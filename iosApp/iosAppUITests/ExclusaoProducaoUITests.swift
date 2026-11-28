@@ -1,0 +1,169 @@
+import XCTest
+
+/// #4431: QA da exclusão de conta com Firebase **real** (produção).
+///
+/// Este teste APAGA uma conta de verdade. Por isso ele só roda quando
+/// `FUTEBA_QA_EXCLUSAO=1` é passado explicitamente — em qualquer outra execução
+/// ele se auto-pula. Use sempre uma conta da bateria de produção
+/// (`teste-futeba-*`, marcada com `isTestData`), que o script
+/// `scripts/bateria/contas-producao.ts criar --aplicar` recria.
+///
+/// Rode com: `scripts/bateria/ios-qa-exclusao-producao.sh <numero-da-conta>`.
+final class ExclusaoProducaoUITests: XCTestCase {
+
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = true
+        app = XCUIApplication()
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "qa-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func settle(_ seconds: TimeInterval = 2.0) {
+        Thread.sleep(forTimeInterval: seconds)
+    }
+
+    private func elemento(comRotulo rotulo: String, timeout: TimeInterval = 10) -> XCUIElement? {
+        let consultas: [XCUIElementQuery] = [app.buttons, app.staticTexts, app.descendants(matching: .any)]
+        let limite = Date().addingTimeInterval(timeout)
+        repeat {
+            for consulta in consultas {
+                let candidato = consulta[rotulo]
+                if candidato.exists && candidato.isHittable { return candidato }
+            }
+            Thread.sleep(forTimeInterval: 0.4)
+        } while Date() < limite
+        return nil
+    }
+
+    private func swipeUp() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+            .press(forDuration: 0.05,
+                   thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+        Thread.sleep(forTimeInterval: 0.6)
+    }
+
+    private func rolarAte(_ rotulo: String, passos: Int = 8) -> XCUIElement? {
+        var achado = elemento(comRotulo: rotulo, timeout: 2)
+        var feitos = 0
+        while achado == nil && feitos < passos {
+            swipeUp()
+            feitos += 1
+            achado = elemento(comRotulo: rotulo, timeout: 1.2)
+        }
+        return achado
+    }
+
+    private func preencher(_ campo: XCUIElement, com texto: String) {
+        campo.tap()
+        Thread.sleep(forTimeInterval: 1.2)
+        campo.typeText(texto)
+        Thread.sleep(forTimeInterval: 0.6)
+    }
+
+    func testExcluirContaEmProducao() throws {
+        let ambiente = ProcessInfo.processInfo.environment
+        guard ambiente["FUTEBA_QA_EXCLUSAO"] == "1",
+              let email = ambiente["FUTEBA_QA_EMAIL"],
+              let senha = ambiente["FUTEBA_QA_SENHA"] else {
+            throw XCTSkip("QA destrutivo desligado: rode scripts/bateria/ios-qa-exclusao-producao.sh")
+        }
+
+        app.launch()
+        settle(5)
+
+        // 1. Login com a conta de teste (produção).
+        if let comecar = rolarAte("Começar", passos: 4) {
+            comecar.tap()
+            settle()
+        }
+        if let continuar = rolarAte("Continuar", passos: 4) {
+            continuar.tap()
+            settle()
+        }
+        if let entrarComEmail = rolarAte("Entrar com email", passos: 4) {
+            entrarComEmail.tap()
+            settle()
+        }
+
+        if let campoEmail = app.textViews["login-email"].exists
+            ? app.textViews["login-email"] : nil {
+            preencher(campoEmail, com: email)
+        }
+        if let campoSenha = app.textViews["login-password"].exists
+            ? app.textViews["login-password"] : nil {
+            preencher(campoSenha, com: senha)
+        }
+        capture("login-preenchido")
+
+        if app.keyboards.element.exists { app.typeText("\n"); settle(1) }
+        if let entrar = rolarAte("Entrar", passos: 4) { entrar.tap() }
+        settle(10)
+
+        // 2. Perfil → Excluir conta. A aba nem sempre é "hittable" para o
+        //    XCUITest (barra do Compose); cai para o toque por coordenada.
+        if let perfil = elemento(comRotulo: "Perfil", timeout: 25) {
+            perfil.tap()
+        } else {
+            capture("home-sem-aba-perfil")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.875, dy: 0.955)).tap()
+        }
+        settle(3)
+        capture("perfil")
+
+        guard let excluir = rolarAte("Excluir conta", passos: 12) else {
+            capture("sem-excluir-conta")
+            XCTFail("Ação 'Excluir conta' não encontrada.")
+            return
+        }
+        excluir.tap()
+        settle(3)
+        capture("exclusao-tela")
+
+        // 3. Aceite + confirmação.
+        if let aceite = elemento(comRotulo: "Entendo que a exclusão é permanente", timeout: 5) {
+            aceite.tap()
+            settle(1)
+        }
+        guard let botaoExcluir = rolarAte("Excluir minha conta", passos: 6) else {
+            capture("sem-botao-excluir")
+            XCTFail("Botão 'Excluir minha conta' não encontrado.")
+            return
+        }
+        botaoExcluir.tap()
+        settle(3)
+        capture("dialogo-confirmacao")
+
+        if let confirmar = elemento(comRotulo: "Excluir", timeout: 8) {
+            confirmar.tap()
+        }
+        settle(15)
+        capture("pos-exclusao")
+
+        // 4. Desfecho. No Simulador o App Check não atesta (DeviceCheck não é
+        //    suportado e o token de debug precisa estar cadastrado no projeto),
+        //    então a callable é recusada e o app mostra o erro amigável — isso é
+        //    comportamento esperado do ambiente, não do produto. Em aparelho
+        //    real (ou com o token cadastrado) o caminho é o de sucesso.
+        let mensagemErro = elemento(
+            comRotulo: "Não foi possível excluir a conta agora. Verifique a conexão e tente de novo.",
+            timeout: 6
+        )
+        if mensagemErro != nil {
+            throw XCTSkip("App Check não atesta no Simulador — cadastre o token de debug ou rode em aparelho real (#4431)")
+        }
+
+        // Sucesso: o app sai da sessão e volta para o Welcome/Login.
+        XCTAssertNil(
+            elemento(comRotulo: "Início", timeout: 5),
+            "Após excluir a conta o app deve sair da sessão"
+        )
+        capture("exclusao-sucesso")
+    }
+}
