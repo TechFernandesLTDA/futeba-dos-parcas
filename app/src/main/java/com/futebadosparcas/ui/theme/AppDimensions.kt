@@ -43,6 +43,13 @@ object AppDimensions {
     val padding_dialog = 24.dp
     val padding_medium = spacing_medium
 
+    /**
+     * Folga inferior para listas que dividem a tela com um FAB.
+     * O Scaffold do Material 3 NÃO reserva espaço para o FAB: sem esse padding
+     * o último item da lista fica escondido atrás do botão.
+     */
+    val fab_clearance = 88.dp
+
     // ==========================================
     // BORDERS - Border radius
     // ==========================================

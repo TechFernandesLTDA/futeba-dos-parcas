@@ -108,15 +108,18 @@ sealed class Screen(
     // ==================== ROOT DESTINATIONS (Bottom Navigation) ====================
     data object Home : Screen("home", isRoot = true)
     data object Games : Screen("games", isRoot = true)
-    data object Players : Screen("players", isRoot = true)
-    data object League : Screen("league", isRoot = true) // Liga como principal (antes era Statistics)
+    // Players e League NÃO são abas da bottom nav (Home/Games/Groups/Ranking/Profile).
+    // Ver rememberBottomNavItems() em MainActivityCompose.kt.
+    data object Players : Screen("players")
+    data object League : Screen("league")
     data object Profile : Screen("profile", isRoot = true)
 
     // ==================== SECONDARY DESTINATIONS ====================
 
     // Statistics & Rankings (Statistics agora é secundário, acessível via League)
     data object Statistics : Screen("statistics", titleResId = R.string.nav_statistics)
-    data object Ranking : Screen("ranking", titleResId = R.string.fragment_statistics_text_1)
+    // Ranking É uma aba da bottom nav: sem botão de voltar na TopBar.
+    data object Ranking : Screen("ranking", isRoot = true, titleResId = R.string.fragment_statistics_text_1)
     data object Evolution : Screen("evolution", titleResId = R.string.fragment_statistics_text_2)
     data object Badges : Screen("badges", titleResId = R.string.badges_title)
     data object WeeklyRanking : Screen("weekly_ranking", titleResId = R.string.weekly_ranking)
@@ -162,7 +165,8 @@ sealed class Screen(
     }
 
     // Group management
-    data object Groups : Screen("groups", titleResId = R.string.groups)
+    // Groups É uma aba da bottom nav: sem botão de voltar na TopBar.
+    data object Groups : Screen("groups", isRoot = true, titleResId = R.string.groups)
     data object DiscoverGroups : Screen("groups/discover", titleResId = R.string.discover_groups_title)
     data object GroupDetail : Screen("group_detail/{groupId}", titleResId = R.string.group_detail) {
         fun createRoute(groupId: String) = "group_detail/$groupId"
@@ -619,6 +623,8 @@ fun AppNavHost(
             val viewModel: com.futebadosparcas.ui.statistics.RankingViewModel = koinViewModel()
             SecondaryScreenWrapper(
                 titleResId = Screen.Ranking.titleResId,
+                // Ranking é aba da bottom nav — voltar aqui sairia do contexto da aba.
+                showBackButton = false,
                 onNavigateBack = { navController.popBackStack() }
             ) {
                 RankingScreen(
@@ -798,8 +804,7 @@ fun AppNavHost(
                 },
                 onWallClick = { groupId ->
                     navController.navigate(Screen.GroupWall.createRoute(groupId))
-                },
-                onBackClick = { navController.popBackStack() }
+                }
             )
         }
 
@@ -1243,6 +1248,7 @@ fun AppNavHost(
 private fun SecondaryScreenWrapper(
     titleResId: Int?,
     onNavigateBack: () -> Unit,
+    showBackButton: Boolean = true,
     content: @Composable () -> Unit
 ) {
     Scaffold(
@@ -1254,11 +1260,13 @@ private fun SecondaryScreenWrapper(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
+                    if (showBackButton) {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.back)
+                            )
+                        }
                     }
                 },
                 // Usa surface/onSurface (não primary/onPrimary) para garantir

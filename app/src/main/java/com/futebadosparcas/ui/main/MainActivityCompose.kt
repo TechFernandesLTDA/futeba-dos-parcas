@@ -548,7 +548,8 @@ fun MainScreen(
                 onNavigate(route)
             }
         },
-        destinations = if (showNavigation) navDestinations else emptyList(),
+        destinations = navDestinations,
+        visible = showNavigation,
         modifier = Modifier
             .fillMaxSize()
             .then(keyboardShortcutsModifier)
@@ -607,7 +608,7 @@ private fun rememberBottomNavItems(): List<BottomNavItem> {
     val rankingLabel = stringResource(R.string.nav_ranking)
     val profileLabel = stringResource(R.string.nav_profile)
 
-    return remember {
+    return remember(homeLabel, gamesLabel, groupsLabel, rankingLabel, profileLabel) {
         listOf(
             BottomNavItem(
                 route = Screen.Home.route,
