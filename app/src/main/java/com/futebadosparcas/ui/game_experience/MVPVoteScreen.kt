@@ -33,6 +33,7 @@ import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
 import com.futebadosparcas.ui.components.ShimmerBox
 import com.futebadosparcas.ui.components.team.TeamBadgeById
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.rememberReduceMotion
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
@@ -270,7 +271,7 @@ private fun CandidateCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Column(
             modifier = Modifier

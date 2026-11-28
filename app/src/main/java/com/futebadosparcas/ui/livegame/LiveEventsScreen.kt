@@ -25,6 +25,7 @@ import com.futebadosparcas.ui.components.ShimmerBox
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.theme.AppDimensions
 
 /**
  * LiveEventsScreen - Exibe eventos ao vivo de um jogo
@@ -124,7 +125,7 @@ private fun GameEventCard(
         colors = CardDefaults.cardColors(
             containerColor = getEventColor(event.eventType)
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Row(
             modifier = Modifier

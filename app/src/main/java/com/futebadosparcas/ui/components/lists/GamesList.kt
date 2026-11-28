@@ -25,6 +25,7 @@ import com.futebadosparcas.domain.model.Game
 import com.futebadosparcas.domain.model.GameGender
 import com.futebadosparcas.domain.model.GameStatus
 import com.futebadosparcas.ui.components.animation.pressScale
+import com.futebadosparcas.ui.theme.AppDimensions
 import java.util.*
 
 /**
@@ -148,9 +149,9 @@ fun GameCard(
             .pressScale()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Column(
@@ -450,7 +451,7 @@ fun GamesListShimmer(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
             ) {
                 GameCardShimmer()
             }

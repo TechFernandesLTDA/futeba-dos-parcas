@@ -32,6 +32,7 @@ import com.futebadosparcas.domain.model.PlayerPosition
 import com.futebadosparcas.data.model.DraftState
 import com.futebadosparcas.domain.model.TeamColor
 import com.futebadosparcas.ui.components.CachedProfileImage
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.MotionDuration
 import com.futebadosparcas.ui.theme.MotionEasing
 import com.futebadosparcas.ui.theme.rememberReduceMotion
@@ -234,10 +235,10 @@ private fun PickablePlayerCard(
             .width(100.dp)
             .scale(scale),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp,
+            defaultElevation = AppDimensions.elevation_small,
             pressedElevation = 8.dp
         )
     ) {

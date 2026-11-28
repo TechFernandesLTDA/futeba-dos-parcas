@@ -39,6 +39,7 @@ import com.futebadosparcas.ui.components.dialogs.ConfirmationDialogType
 import com.futebadosparcas.ui.components.states.ErrorState
 import com.futebadosparcas.ui.components.states.LoadingState
 import com.futebadosparcas.ui.components.states.LoadingItemType
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.systemBarsPadding
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -431,7 +432,7 @@ private fun SummaryCard(summary: AndroidCashboxSummary) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Column(
             modifier = Modifier
@@ -626,7 +627,7 @@ private fun EntryCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {

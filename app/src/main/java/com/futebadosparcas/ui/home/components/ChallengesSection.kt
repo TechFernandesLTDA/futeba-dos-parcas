@@ -105,7 +105,7 @@ fun ChallengeCard(challenge: WeeklyChallenge, progress: UserChallengeProgress?, 
             Modifier.width(280.dp)
         },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Column(modifier = Modifier.padding(AppDimensions.spacing_medium)) {
             Row(

@@ -166,7 +166,7 @@ private fun GamesByStatusSection(
                 MaterialTheme.colorScheme.surfaceVariant
             }
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isPending) 3.dp else 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isPending) AppDimensions.elevation_medium else AppDimensions.elevation_small),
         border = if (isPending) {
             BorderStroke(
                 width = 1.5.dp,
@@ -342,10 +342,10 @@ private fun GameConfirmationCard(
             containerColor = if (isPending) {
                 MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.1f)
             } else {
-                MaterialTheme.colorScheme.surface
+                MaterialTheme.colorScheme.surfaceContainerLow
             }
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isPending) 3.dp else 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isPending) AppDimensions.elevation_medium else 1.dp),
         border = if (isPending) {
             BorderStroke(AppDimensions.elevation_small, statusColor.copy(alpha = 0.3f))
         } else null

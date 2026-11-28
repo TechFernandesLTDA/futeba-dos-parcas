@@ -222,7 +222,7 @@ fun RankingItem(
             containerColor = if (isTopThree) {
                 divisionColor(division).copy(alpha = 0.1f)
             } else {
-                MaterialTheme.colorScheme.surface
+                MaterialTheme.colorScheme.surfaceContainerLow
             }
         )
     ) {
@@ -355,7 +355,7 @@ private fun RankBadge(
             Text(
                 text = rank.toString(),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 color = ContrastHelper.getContrastingTextColor(medalColor)
             )
         }

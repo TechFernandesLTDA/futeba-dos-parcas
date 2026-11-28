@@ -48,6 +48,7 @@ import com.futebadosparcas.data.model.BadgeType
 import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
 import com.futebadosparcas.ui.components.animation.BadgeConfetti
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.GamificationColors
 import com.futebadosparcas.ui.theme.LocalIsDarkTheme
 import com.futebadosparcas.ui.theme.MotionDuration
@@ -226,7 +227,7 @@ private fun BadgeProgressHeader(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Column(
             modifier = Modifier
@@ -367,7 +368,7 @@ private fun BadgeCard(
             .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
@@ -527,7 +528,7 @@ private fun BadgeDetailDialog(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {

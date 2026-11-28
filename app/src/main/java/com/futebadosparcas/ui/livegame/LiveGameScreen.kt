@@ -401,7 +401,7 @@ private fun TeamScoreBoard(
             Text(
                 text = stringResource(R.string.live_game_vs),
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
@@ -491,7 +491,7 @@ private fun TeamScoreCard(
                 Text(
                     text = teamScore.score.toString(),
                     style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.Bold,
                     color = accent
                 )
             }

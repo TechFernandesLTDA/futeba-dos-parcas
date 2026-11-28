@@ -33,6 +33,7 @@ import com.futebadosparcas.ui.components.EmptyStateType
 import com.futebadosparcas.ui.components.states.ErrorState
 import com.futebadosparcas.ui.components.states.LoadingItemType
 import com.futebadosparcas.ui.components.states.LoadingState
+import com.futebadosparcas.ui.theme.AppDimensions
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -253,8 +254,8 @@ private fun DiscoverGroupCard(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp,
-            pressedElevation = 6.dp
+            defaultElevation = AppDimensions.elevation_small,
+            pressedElevation = AppDimensions.elevation_medium
         )
     ) {
         Row(

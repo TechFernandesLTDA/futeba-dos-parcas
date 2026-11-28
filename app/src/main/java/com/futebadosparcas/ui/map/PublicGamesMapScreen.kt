@@ -326,7 +326,7 @@ private fun MapGameCard(game: MapGameMarker, isSelected: Boolean, onClick: () ->
 @Composable
 private fun MapFiltersOverlay(filters: MapFilters, onFiltersChange: (MapFilters) -> Unit,
                               onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(16.dp)) {
             Text(stringResource(R.string.quick_filters), style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(8.dp))

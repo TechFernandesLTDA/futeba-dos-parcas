@@ -76,7 +76,7 @@ fun FirstStepsChecklist(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
         ) {
             Column(modifier = Modifier.padding(AppDimensions.spacing_large)) {
                 // Cabeçalho com título e botão dispensar
