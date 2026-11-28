@@ -266,7 +266,9 @@ private fun AttendanceTrendCard(trend: List<Float>) {
                 verticalAlignment = Alignment.Bottom
             ) {
                 trend.takeLast(10).forEach { value ->
-                    val height = (value * 70).dp
+                    // Clampa em [0,1]: valor > 100% fazia a barra estourar os
+                    // 80dp do container e ser cortada.
+                    val height = (70 * value.coerceIn(0f, 1f)).dp
                     val color = when {
                         value >= 0.8f -> com.futebadosparcas.ui.theme.BrandColors.WhatsApp
                         value >= 0.5f -> MaterialTheme.colorScheme.tertiary

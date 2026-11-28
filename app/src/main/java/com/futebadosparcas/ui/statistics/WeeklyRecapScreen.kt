@@ -13,19 +13,24 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -338,13 +343,7 @@ private fun IntroSlide(data: WeeklyRecapData) {
         visible = true
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    RecapSlide {
         AnimatedVisibility(
             visible = visible,
             enter = fadeIn() + slideInVertically { -50 }
@@ -412,13 +411,7 @@ private fun GamesPlayedSlide(data: WeeklyRecapData) {
         animatedMinutes = data.totalMinutesPlayed
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    RecapSlide {
         Text(
             text = stringResource(R.string.recap_you_played),
             style = MaterialTheme.typography.headlineSmall,
@@ -490,13 +483,7 @@ private fun PerformanceSlide(data: WeeklyRecapData) {
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    RecapSlide {
         Text(
             text = stringResource(R.string.recap_your_performance),
             style = MaterialTheme.typography.headlineSmall,
@@ -650,13 +637,7 @@ private fun StatBox(
 
 @Composable
 private fun SocialSlide(data: WeeklyRecapData) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    RecapSlide {
         Text(
             text = stringResource(R.string.recap_social_life),
             style = MaterialTheme.typography.headlineSmall,
@@ -772,13 +753,7 @@ private fun SocialSlide(data: WeeklyRecapData) {
 
 @Composable
 private fun AchievementsSlide(data: WeeklyRecapData) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    RecapSlide {
         Text(
             text = stringResource(R.string.recap_achievements),
             style = MaterialTheme.typography.headlineSmall,
@@ -953,13 +928,7 @@ private fun FunFactsSlide(data: WeeklyRecapData) {
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    RecapSlide {
         Text(
             text = stringResource(R.string.recap_curiosities),
             style = MaterialTheme.typography.headlineSmall,
@@ -1033,13 +1002,7 @@ private fun SummarySlide(
     data: WeeklyRecapData,
     onShare: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    RecapSlide {
         Text(
             text = stringResource(R.string.recap_thats_it),
             style = MaterialTheme.typography.displaySmall,
@@ -1167,3 +1130,32 @@ fun createSampleWeeklyRecapData() = WeeklyRecapData(
         "Você marcou mais gols de pé esquerdo (4) do que de direito (3)"
     )
 )
+
+/**
+ * Container padrão de um slide do recap.
+ *
+ * Os slides ocupam a tela inteira dentro do `HorizontalPager` e antes eram
+ * `Column(fillMaxSize)` sem rolagem: em telas baixas (landscape/split-screen) ou
+ * com fontScale alto o conteúdo era cortado sem forma de alcançá-lo.
+ *
+ * Mantém a centralização vertical quando o conteúdo cabe (`heightIn` = viewport)
+ * e passa a rolar quando não cabe.
+ */
+@Composable
+private fun RecapSlide(
+    content: @Composable ColumnScope.() -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val viewportHeight = maxHeight
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = viewportHeight)
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            content = content
+        )
+    }
+}

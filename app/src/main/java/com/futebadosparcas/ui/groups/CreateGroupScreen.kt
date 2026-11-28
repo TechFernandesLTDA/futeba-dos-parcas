@@ -40,6 +40,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.CachedProfileImage
 import com.futebadosparcas.ui.theme.FutebaTheme
 import com.futebadosparcas.ui.theme.AppDimensions
@@ -168,6 +169,7 @@ fun CreateGroupScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
+                .adaptiveContentWidth()
                 .padding(paddingValues)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
