@@ -19,7 +19,12 @@ enum BateriaEmulador {
     private static let ambiente = ProcessInfo.processInfo.environment
     private static let projeto = "demo-futebadosparcas"
 
-    static var ativo: Bool { ambiente["FUTEBA_BATERIA"] == "1" }
+    static var ativo: Bool {
+        let ligado = ambiente["FUTEBA_BATERIA"] == "1"
+        // Visível em `xcrun simctl spawn booted log stream` (NSLog, não print).
+        NSLog("[bateria] FUTEBA_BATERIA=%@ ativo=%d", ambiente["FUTEBA_BATERIA"] ?? "nil", ligado ? 1 : 0)
+        return ligado
+    }
 
     static func configurar() {
         let host = ambiente["FUTEBA_BATERIA_HOST"] ?? "127.0.0.1"
