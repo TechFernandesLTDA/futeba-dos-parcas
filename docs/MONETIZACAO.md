@@ -2,13 +2,13 @@
 
 Decisão de 11/11/2026 (Renan): todos os apps TECHFERNANDES saem em Android, web e iOS com monetização. No Futeba dos Parças: banner AdMob no Android e no iOS, assinatura anual "Sem anúncios" e, no futuro, AdSense na web.
 
-Situação em 22/11/2026 (horário de Brasília):
+Situação em 28/11/2026 (horário de Brasília):
 
 | Frente | Estado |
 |---|---|
-| iOS | 1.11.0 (build 31) na App Store, publicada em 22/11/2026, 15:30. A ficha já cita banners e a assinatura por R$ 9,90. |
-| Android em produção | 1.43.6. Ainda não tem banners nem assinatura. A ficha pública do Play, de propósito, não cita os dois. |
-| Android na trilha interna | 1.45.0 (build 96), com as artes da pelada, AdMob e a assinatura. Subiu em 21/11/2026. Falta testar a compra com conta Google testadora e o rollout para produção (5%, 20%, 50% e 100%). |
+| iOS | 1.11.1 (build 32) na App Store (`READY_FOR_SALE`, conferido em 28/11/2026). A ficha já cita banners e a assinatura por R$ 9,90. |
+| Android em produção | 1.45.0 (build 96) em rollout de 5% (conferido em 28/11/2026); os outros 95% seguem na 1.43.6, sem banners nem assinatura. A ficha pública do Play, de propósito, ainda não cita os dois: só depois dos 100%. |
+| Android na trilha interna | 1.46.0 (build 97), enviada em 28/11/2026 pela tag `android-v1.46.0` (edit `04954426694716439422`): correções de convites, grupos, caixa e widget, e abertura mais rápida. Falta testar a compra com conta Google testadora e decidir o rollout (1.45.0 além de 5% ou 1.46.0 no lugar). |
 | Assinatura no Play | Produto `sem_anuncios_anual`, plano básico `anual`, criado e ativado em 21/11/2026. No Brasil: R$ 9,99. |
 | Assinatura na App Store | Produto `futeba_sem_anuncios_anual`. No Brasil: R$ 9,90. |
 | Web | Sem AdSense no ar. A política de privacidade v2.1 (em vigor desde 14/11/2026) diz que a versão web não mostra anúncios. |
