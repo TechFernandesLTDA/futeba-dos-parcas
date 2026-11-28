@@ -53,6 +53,7 @@ import java.util.Locale
 import com.futebadosparcas.ui.adaptive.rememberWindowSizeClass
 import com.futebadosparcas.R
 import com.futebadosparcas.ui.theme.AppDimensions
+import com.futebadosparcas.ui.theme.statusBarsPadding
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -273,7 +274,11 @@ private fun ProfileContent(
 
     // Em tablets, centraliza o conteúdo com largura máxima para leitura confortável
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            // Perfil é destino raiz sem Scaffold/TopAppBar: sem este inset o
+            // header (avatar + nome) ficava sob a status bar e o notch.
+            .statusBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
     LazyColumn(

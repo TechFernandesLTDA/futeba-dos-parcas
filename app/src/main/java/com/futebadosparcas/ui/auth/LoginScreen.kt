@@ -64,6 +64,7 @@ import com.futebadosparcas.BuildConfig
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
 import com.futebadosparcas.ui.theme.AppDimensions
+import com.futebadosparcas.ui.theme.imePadding
 import com.futebadosparcas.ui.theme.systemBarsPadding
 import com.futebadosparcas.ui.theme.surfaceGradient
 import com.futebadosparcas.util.ValidationHelper
@@ -99,6 +100,7 @@ fun LoginScreen(
                 .fillMaxSize()
                 .background(surfaceGradient())
                 .systemBarsPadding()
+                .imePadding()
         ) {
             Column(
                 modifier = Modifier

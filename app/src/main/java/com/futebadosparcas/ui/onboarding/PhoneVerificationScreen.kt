@@ -44,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
+import com.futebadosparcas.ui.components.design.CenteredScrollColumn
 import com.futebadosparcas.ui.theme.AppDimensions
+import com.futebadosparcas.ui.theme.systemBarsAndImePadding
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -88,10 +90,13 @@ fun PhoneVerificationScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Column(
+        // Rolável + insets de sistema/IME: sem isso o cartão ficava atrás do
+        // notch e o campo de código era coberto pelo teclado.
+        CenteredScrollColumn(
             modifier = Modifier
-                .fillMaxSize()
+                .systemBarsAndImePadding()
                 .padding(AppDimensions.spacing_extraLarge),
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center,
         ) {
             Card(

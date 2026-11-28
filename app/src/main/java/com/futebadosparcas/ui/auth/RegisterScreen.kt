@@ -54,9 +54,11 @@ import androidx.compose.ui.unit.dp
 import com.futebadosparcas.BuildConfig
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
+import com.futebadosparcas.ui.components.design.CenteredScrollColumn
 import com.futebadosparcas.ui.theme.AppDimensions
-import com.futebadosparcas.ui.theme.systemBarsPadding
+import com.futebadosparcas.ui.theme.imePadding
 import com.futebadosparcas.ui.theme.surfaceGradient
+import com.futebadosparcas.ui.theme.systemBarsPadding
 import com.futebadosparcas.util.ValidationHelper
 
 @Composable
@@ -82,10 +84,12 @@ fun RegisterScreen(
                 .fillMaxSize()
                 .background(surfaceGradient())
         ) {
-            Column(
+            // Rolável + insets de teclado: o formulário é longo e, com o IME
+            // aberto ou fontScale alto, o CTA ficava inalcançável fora da tela.
+            CenteredScrollColumn(
                 modifier = Modifier
-                    .fillMaxSize()
                     .systemBarsPadding()
+                    .imePadding()
                     .padding(AppDimensions.spacing_extraLarge),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
