@@ -309,7 +309,7 @@ private fun CurrentLevelCard(
                 Text(
                     text = stringResource(R.string.level_number, level),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                 )
@@ -527,7 +527,7 @@ private fun LevelJourneyItem(
     val cardColor = when {
         isCurrent -> MaterialTheme.colorScheme.primaryContainer
         isUnlocked -> MaterialTheme.colorScheme.surfaceVariant
-        else -> MaterialTheme.colorScheme.surface
+        else -> MaterialTheme.colorScheme.surfaceContainerLow
     }
 
     val borderColor = when {
@@ -917,7 +917,7 @@ private fun LevelBadgeDialog(
                     Text(
                         text = stringResource(R.string.level_number, level),
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
                     )

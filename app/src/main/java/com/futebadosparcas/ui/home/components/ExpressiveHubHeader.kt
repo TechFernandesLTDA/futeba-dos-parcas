@@ -349,7 +349,7 @@ private fun XpProgressSection(
             Text(
                 text = summary.levelName.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

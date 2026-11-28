@@ -133,9 +133,9 @@ fun PublicGameCard(game: Game, onClick: () -> Unit, fillWidth: Boolean = false) 
                 .clickable(onClick = onClick)
         },
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small),
         shape = RoundedCornerShape(AppDimensions.radius_medium)
     ) {
         Column {

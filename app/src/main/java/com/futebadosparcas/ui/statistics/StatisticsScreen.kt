@@ -751,9 +751,9 @@ private fun RankingItem(
             .clickable { onPlayerClick(item.userId) },
         shape = RoundedCornerShape(AppDimensions.radius_medium),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Row(
             modifier = Modifier

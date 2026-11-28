@@ -27,6 +27,7 @@ import coil3.compose.AsyncImage
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.ui.adaptive.WindowWidthSizeClass
 import com.futebadosparcas.ui.adaptive.rememberWindowSizeClass
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.GamificationColors
 import com.futebadosparcas.ui.components.CachedProfileImage
 
@@ -147,9 +148,9 @@ fun PlayerCard(
             .padding(8.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Column(
@@ -201,7 +202,7 @@ fun PlayerCard(
                         .offset(x = 4.dp, y = 4.dp),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
-                    shadowElevation = 2.dp
+                    shadowElevation = AppDimensions.elevation_small
                 ) {
                     Text(
                         text = player.level.toString(),
@@ -373,7 +374,7 @@ fun PlayersGridShimmer(
                     .fillMaxWidth()
                     .padding(8.dp),
                 shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
             ) {
                 PlayerCardShimmer()
             }

@@ -60,6 +60,7 @@ import com.futebadosparcas.ui.games.components.GameChatSection
 import com.futebadosparcas.ui.games.components.GameCommentsSection
 import com.futebadosparcas.ui.games.components.GameVideosSection
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.MatchEventColors
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
@@ -831,7 +832,7 @@ fun GameHeaderSection(
 ) {
     Card(
         modifier = Modifier.padding(16.dp).fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -1016,7 +1017,7 @@ fun ConfirmationCard(
 ) {
     Card(
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),

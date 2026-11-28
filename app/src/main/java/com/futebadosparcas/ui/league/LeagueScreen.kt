@@ -212,7 +212,7 @@ fun LeagueContent(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 2.dp
+                shadowElevation = AppDimensions.elevation_small
             ) {
                 Column {
                     // Fase 4b: filtro de gênero (Todos/Masculino/Feminino/Misto).
@@ -413,7 +413,7 @@ fun LeagueHeader(
                             text = if (myPosition != null) "#$myPosition" else stringResource(R.string.league_no_position),
                             color = MaterialTheme.colorScheme.onSurface,
                             fontSize = MaterialTheme.typography.displayMedium.fontSize,
-                            fontWeight = FontWeight.Black
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     
@@ -821,7 +821,7 @@ fun RankingListItem(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = stringResource(R.string.league_points_format, item.participation.points),
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = MaterialTheme.typography.bodyLarge.fontSize
                 )

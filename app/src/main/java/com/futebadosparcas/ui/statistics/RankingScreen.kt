@@ -308,7 +308,7 @@ private fun PodiumSection(topPlayers: List<PlayerRankingItem>, category: Ranking
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Column(
             modifier = Modifier

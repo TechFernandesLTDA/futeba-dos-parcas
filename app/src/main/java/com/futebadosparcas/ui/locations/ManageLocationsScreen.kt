@@ -36,6 +36,7 @@ import com.futebadosparcas.ui.components.dialogs.LocationExportDialog
 import com.futebadosparcas.ui.components.states.ErrorState
 import com.futebadosparcas.ui.components.LocationListSkeleton
 import com.futebadosparcas.ui.locations.components.WelcomeLocationEmptyState
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
 import com.futebadosparcas.ui.adaptive.ExpandedListDetailPane
@@ -441,7 +442,7 @@ private fun LocationCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Column(
             modifier = Modifier.padding(12.dp),

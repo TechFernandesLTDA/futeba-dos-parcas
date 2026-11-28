@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.data.model.SavedTeamFormation
 import com.futebadosparcas.data.model.TeamColor
+import com.futebadosparcas.ui.theme.AppDimensions
 import java.text.SimpleDateFormat
 import java.util.*
 import com.futebadosparcas.R
@@ -188,9 +189,9 @@ private fun FormationCard(
                 onLoad()
             },
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small)
     ) {
         Column(
             modifier = Modifier.padding(12.dp)
@@ -452,7 +453,7 @@ fun FormationDetailCard(
             .fillMaxWidth()
             .animateContentSize(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         onClick = { isExpanded = !isExpanded }
     ) {

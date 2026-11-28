@@ -603,7 +603,7 @@ private fun PlayerCard(
             .semantics(mergeDescendants = true) { }
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(AppDimensions.radius_large),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = AppDimensions.elevation_small),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) {
                 MaterialTheme.colorScheme.primaryContainer
