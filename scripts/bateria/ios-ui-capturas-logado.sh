@@ -76,11 +76,20 @@ ID_DISPOSITIVO="$(xcrun simctl list devices available |
 [ -n "$ID_DISPOSITIVO" ] || erro "simulador \"$DISPOSITIVO\" não encontrado"
 xcrun simctl boot "$ID_DISPOSITIVO" 2>/dev/null || true
 
-# 3. Teste com o app em modo bateria (o xcodebuild herda este ambiente e o
-#    teste repassa ao app via launchEnvironment).
-RESULTADO="$SAIDA/logado.xcresult"
-rm -rf "$RESULTADO" "$SAIDA/capturas"
-mkdir -p "$SAIDA/capturas"
+# 3. Teste com o app em modo bateria, um run por modo (appearance/content_size
+#    são estado do dispositivo, então cada modo precisa da sua execução).
+rodar_modo_logado() {
+  local modo="$1" aparecimento="$2" tamanho="$3"
+  local resultado="$SAIDA/$modo.xcresult"
+  local capturas="$SAIDA/$modo"
+
+  aviso "modo $modo (appearance=$aparecimento, content_size=${tamanho:-padrão})"
+  xcrun simctl ui "$ID_DISPOSITIVO" appearance "$aparecimento" 2>/dev/null || true
+  if [ -n "$tamanho" ]; then
+    xcrun simctl ui "$ID_DISPOSITIVO" content_size "$tamanho" 2>/dev/null || true
+  fi
+  rm -rf "$resultado" "$capturas"
+  mkdir -p "$capturas"
 
 aviso "rodando o teste (conta $CONTA)"
 # O xcodebuild só entrega ao runner as variáveis com o prefixo TEST_RUNNER_
@@ -100,12 +109,25 @@ xcodebuild test \
   -destination "platform=iOS Simulator,id=$ID_DISPOSITIVO" \
   -configuration Debug \
   -derivedDataPath "$DERIVADOS" \
-  -resultBundlePath "$RESULTADO" \
-  >"$SAIDA/logado.log" 2>&1 || aviso "o teste falhou (veja $SAIDA/logado.log)"
+  -resultBundlePath "$resultado" \
+  >"$SAIDA/logado-$modo.log" 2>&1 || aviso "o teste falhou no modo $modo (veja $SAIDA/logado-$modo.log)"
 
-xcrun xcresulttool export attachments --path "$RESULTADO" \
-  --output-path "$SAIDA/capturas" >/dev/null 2>&1 ||
-  aviso "aviso: xcresulttool export attachments falhou"
+  xcrun xcresulttool export attachments --path "$resultado" \
+    --output-path "$capturas" >/dev/null 2>&1 ||
+    aviso "aviso: xcresulttool export attachments falhou no modo $modo"
+}
+
+for modo in ${MODOS:-claro escuro ax3}; do
+  case "$modo" in
+    claro) rodar_modo_logado claro light "" ;;
+    escuro) rodar_modo_logado escuro dark "" ;;
+    ax3) rodar_modo_logado ax3 light accessibility-extra-large ;;
+    *) erro "modo desconhecido: $modo" ;;
+  esac
+done
+
+xcrun simctl ui "$ID_DISPOSITIVO" appearance light 2>/dev/null || true
+xcrun simctl ui "$ID_DISPOSITIVO" content_size large 2>/dev/null || true
 
 aviso "concluído. Capturas:"
-find "$SAIDA/capturas" -name '*.png' | sort | sed 's/^/  /'
+find "$SAIDA" -name '*.png' | sort | sed 's/^/  /'
