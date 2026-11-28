@@ -121,6 +121,14 @@ jobs:
       - name: Selecionar porta livre para o preview E2E
         run: node scripts/ci/allocate-web-e2e-port.js
 
+      - name: Liberar portas do emulador (órfãos de runs anteriores)
+        # #4670: um job cancelado deixa o `firebase emulators:start` em background
+        # segurando as portas fixas, e o run seguinte morre com EADDRINUSE (o log
+        # do emulador só aparece no fim). O script encerra SOMENTE emulador cujo
+        # cwd está neste workspace (por PID, sem pkill) e falha mostrando o dono
+        # da porta quando não pode agir.
+        run: scripts/ci/free-emulator-ports.sh
+
       - name: E2E (emulador + seed + Playwright)
         timeout-minutes: 20
         # emulators:exec morria silenciosamente após 'Serving at port' em TODOS
