@@ -51,6 +51,7 @@ import com.futebadosparcas.data.model.SavedTeamFormation
 import com.futebadosparcas.data.model.DraftState
 import com.futebadosparcas.data.model.DraftRevealAnimation
 import com.futebadosparcas.domain.ai.SwapSuggestion
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.AppTopBar
 import com.futebadosparcas.ui.components.CachedProfileImage
 import com.futebadosparcas.ui.components.EmptyState
@@ -205,6 +206,9 @@ private fun TeamFormationContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // #adaptive: sem isso a tela de formação ocupava a largura toda do
+            // tablet/foldable (uma coluna esticada de ponta a ponta).
+            .adaptiveContentWidth()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)

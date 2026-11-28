@@ -2,6 +2,8 @@ package com.futebadosparcas.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -701,6 +703,7 @@ private fun HomeLoadingState(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(AppDimensions.spacing_large),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -715,8 +718,10 @@ private fun HomeLoadingState(
         ShimmerBox(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
+                // padding antes de height: com height primeiro o padding era
+                // descontado do próprio shimmer (bug clássico de ordem).
                 .padding(bottom = AppDimensions.spacing_large)
+                .height(200.dp)
         )
 
         // Shimmer para cards
@@ -724,8 +729,8 @@ private fun HomeLoadingState(
             ShimmerBox(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(100.dp)
                     .padding(bottom = AppDimensions.spacing_medium)
+                    .height(100.dp)
             )
         }
     }

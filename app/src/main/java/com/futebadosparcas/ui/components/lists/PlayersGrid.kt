@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.futebadosparcas.R
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +25,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.futebadosparcas.domain.model.User
+import com.futebadosparcas.ui.adaptive.WindowWidthSizeClass
+import com.futebadosparcas.ui.adaptive.rememberWindowSizeClass
 import com.futebadosparcas.ui.theme.GamificationColors
 import com.futebadosparcas.ui.components.CachedProfileImage
 
@@ -68,12 +69,13 @@ fun PlayersGrid(
     emptyMessage: String = stringResource(R.string.players_grid_empty),
     contentPadding: PaddingValues = PaddingValues(8.dp)
 ) {
-    // Determina o número de colunas baseado no tamanho da tela
-    val configuration = LocalConfiguration.current
-    val columns = when {
-        configuration.screenWidthDp >= 840 -> 4 // Tablets landscape
-        configuration.screenWidthDp >= 600 -> 3 // Tablets portrait
-        else -> 2 // Phones
+    // #adaptive: breakpoints canônicos do tema (evita duplicar a regra do
+    // rememberWindowSizeClass em cada grid).
+    val windowSizeClass = rememberWindowSizeClass()
+    val columns = when (windowSizeClass.widthSizeClass) {
+        WindowWidthSizeClass.EXPANDED -> if (windowSizeClass.widthDp >= 1200.dp) 4 else 3
+        WindowWidthSizeClass.MEDIUM -> 3
+        else -> 2
     }
 
     when {

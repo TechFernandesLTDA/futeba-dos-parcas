@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.R
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
 import com.futebadosparcas.ui.components.states.LoadingItemType
@@ -119,7 +120,7 @@ fun SocialFeedScreen(
                         bottom = 16.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize().adaptiveContentWidth()
                 ) {
                     items(state.posts, key = { "${it.post.groupId}-${it.post.id}" }) { feedPost ->
                         WallPostCard(

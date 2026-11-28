@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.R
 import com.futebadosparcas.data.repository.DirectMessagesRepository
 import com.futebadosparcas.data.repository.NearbyPlayer
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
 import com.futebadosparcas.ui.components.states.LoadingItemType
@@ -182,7 +183,7 @@ fun NearbyPlayersScreen(
                 bottom = 16.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize().adaptiveContentWidth()
         ) {
             item {
                 SharingCard(
