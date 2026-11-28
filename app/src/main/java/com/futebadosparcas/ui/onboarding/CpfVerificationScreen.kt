@@ -37,7 +37,9 @@ import com.futebadosparcas.domain.util.CpfValidator
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.delay
+import com.futebadosparcas.ui.components.design.CenteredScrollColumn
 import com.futebadosparcas.ui.theme.AppDimensions
+import com.futebadosparcas.ui.theme.systemBarsAndImePadding
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -70,10 +72,13 @@ fun CpfVerificationScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Column(
+        // Rolável + insets de sistema/IME: sem isso o cartão ficava atrás do
+        // notch e o botão "Concluir" era coberto pelo teclado.
+        CenteredScrollColumn(
             modifier = Modifier
-                .fillMaxSize()
+                .systemBarsAndImePadding()
                 .padding(AppDimensions.spacing_extraLarge),
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Center,
         ) {
             Card(

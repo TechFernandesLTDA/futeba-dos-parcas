@@ -33,6 +33,7 @@ import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
 import com.futebadosparcas.ui.components.ExpressiveFilterChip
 import com.futebadosparcas.ui.theme.AppDimensions
+import com.futebadosparcas.ui.theme.imePadding
 /**
  * Tela de configuração inicial do perfil.
  * Coleta informações básicas do jogador.
@@ -69,6 +70,7 @@ fun ProfileSetupScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(scrollState)
                 .padding(AppDimensions.spacing_extraLarge),
             horizontalAlignment = Alignment.CenterHorizontally

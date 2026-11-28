@@ -46,6 +46,7 @@ import com.futebadosparcas.ui.components.team.TeamPickerDialog
 import com.futebadosparcas.ui.components.team.TeamBadge
 import com.futebadosparcas.domain.model.FavoriteTeam
 import com.futebadosparcas.data.datasource.ProfilePhotoValidation
+import com.futebadosparcas.ui.theme.imePadding
 
 /**
  * EditProfileScreen - Tela de edição de perfil em Compose
@@ -317,6 +318,7 @@ private fun EditProfileContent(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .adaptiveContentWidth()
             .verticalScroll(scrollState)
             .padding(16.dp),

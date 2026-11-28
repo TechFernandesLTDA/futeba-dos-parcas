@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardOptions
 import com.futebadosparcas.ui.components.rememberDiscardChangesGuard
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.theme.imePadding
 
 /** Teto de datas exibidas no preview de recorrencia (spec #2398, CA1). */
 private const val RECURRENCE_PREVIEW_CAP = 12
@@ -462,6 +463,7 @@ private fun CreateGameContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .adaptiveContentWidth()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),

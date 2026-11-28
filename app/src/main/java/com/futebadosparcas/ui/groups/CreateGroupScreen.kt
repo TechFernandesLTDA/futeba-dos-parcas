@@ -43,6 +43,7 @@ import coil3.request.ImageRequest
 import com.futebadosparcas.ui.components.CachedProfileImage
 import com.futebadosparcas.ui.theme.FutebaTheme
 import com.futebadosparcas.ui.theme.AppDimensions
+import com.futebadosparcas.ui.theme.imePadding
 import java.io.File
 import com.futebadosparcas.R
 import com.futebadosparcas.domain.model.GameGender
@@ -168,6 +169,7 @@ fun CreateGroupScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
