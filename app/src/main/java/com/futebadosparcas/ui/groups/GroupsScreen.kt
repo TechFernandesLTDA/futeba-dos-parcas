@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -42,6 +41,7 @@ import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.CachedProfileImage
 import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.MotionDuration
 import com.futebadosparcas.ui.theme.MotionEasing
 import com.futebadosparcas.ui.theme.rememberReduceMotion
@@ -68,8 +68,7 @@ fun GroupsScreen(
     onInvitePlayersClick: (String) -> Unit = {},
     onCashboxClick: (String) -> Unit = {},
     onCreateGameInGroupClick: (String) -> Unit = {},
-    onWallClick: (String) -> Unit = {},
-    onBackClick: () -> Unit
+    onWallClick: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -78,7 +77,6 @@ fun GroupsScreen(
     Scaffold(
         topBar = {
             GroupsTopBar(
-                onBackClick = onBackClick,
                 onDiscoverGroupsClick = onDiscoverGroupsClick
             )
         },
@@ -165,7 +163,6 @@ fun GroupsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GroupsTopBar(
-    onBackClick: () -> Unit,
     onDiscoverGroupsClick: () -> Unit = {}
 ) {
     TopAppBar(
@@ -176,14 +173,8 @@ private fun GroupsTopBar(
                 fontWeight = FontWeight.Bold
             )
         },
-        navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.close)
-                )
-            }
-        },
+        // Sem navigationIcon: Groups é aba da bottom nav (root), então um botão de
+        // voltar aqui destoava de Home/Jogos e podia fechar o app.
         actions = {
             IconButton(onClick = onDiscoverGroupsClick) {
                 Icon(
@@ -255,7 +246,12 @@ private fun GroupsSuccessContent(
             modifier = Modifier
                 .fillMaxSize()
                 .adaptiveContentWidth(),
-            contentPadding = PaddingValues(vertical = 8.dp) // Padding mínimo, FAB já é posicionado pelo Scaffold
+            contentPadding = PaddingValues(
+                top = 8.dp,
+                // O Scaffold do M3 não reserva espaço para o FAB: sem isso o
+                // último grupo ficava escondido atrás do botão "+".
+                bottom = AppDimensions.fab_clearance
+            )
         ) {
             // Campo de busca
             if (showSearch) {

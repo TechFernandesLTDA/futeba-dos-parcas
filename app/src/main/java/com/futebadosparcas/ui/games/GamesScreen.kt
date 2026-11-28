@@ -276,8 +276,10 @@ private fun GamesListContent(
                 .fillMaxSize()
                 .adaptiveContentWidth(),
             contentPadding = PaddingValues(
-                horizontal = windowSizeClass.horizontalPadding,
-                vertical = AppDimensions.spacing_small
+                start = windowSizeClass.horizontalPadding,
+                end = windowSizeClass.horizontalPadding,
+                top = AppDimensions.spacing_small,
+                bottom = AppDimensions.fab_clearance
             ),
             verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_small)
         ) {
@@ -298,8 +300,10 @@ private fun GamesListContent(
                 .fillMaxSize()
                 .adaptiveContentWidth(),
             contentPadding = PaddingValues(
-                horizontal = windowSizeClass.horizontalPadding,
-                vertical = AppDimensions.spacing_small
+                start = windowSizeClass.horizontalPadding,
+                end = windowSizeClass.horizontalPadding,
+                top = AppDimensions.spacing_small,
+                bottom = AppDimensions.fab_clearance
             ),
             horizontalArrangement = Arrangement.spacedBy(windowSizeClass.gridSpacing),
             verticalArrangement = Arrangement.spacedBy(windowSizeClass.gridSpacing)

@@ -47,6 +47,7 @@ import com.futebadosparcas.ui.components.EmptyStateType
 import com.futebadosparcas.ui.components.ShimmerListContent
 import com.futebadosparcas.ui.components.ShimmerBox
 import com.futebadosparcas.ui.components.design.AppTopBar
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.GamificationColors
 import com.futebadosparcas.ui.theme.MotionDuration
 import com.futebadosparcas.ui.theme.MotionEasing
@@ -614,7 +615,16 @@ private fun NotificationsContent(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().adaptiveContentWidth(),
-        contentPadding = PaddingValues(vertical = 8.dp)
+        contentPadding = PaddingValues(
+            top = 8.dp,
+            // O FAB "Limpar tudo" aparece com >20 itens; sem folga o último
+            // item da lista ficava atrás dele.
+            bottom = if (notifications.size > 20) {
+                AppDimensions.fab_clearance + 8.dp
+            } else {
+                8.dp
+            }
+        )
     ) {
         groupedNotifications.forEach { (section, notificationsList) ->
             // Melhoria 7 e 12: Cabeçalho melhorado com contagem

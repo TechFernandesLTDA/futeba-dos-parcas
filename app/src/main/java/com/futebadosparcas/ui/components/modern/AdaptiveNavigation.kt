@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.navigationsuite.ExperimentalMaterial3AdaptiveNavigationSuiteApi
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -49,17 +53,38 @@ data class NavDestination(
  * @param selectedDestination Rota atual selecionada
  * @param onNavigate Callback ao navegar
  * @param destinations Lista de destinos de navegação
+ * @param visible Quando false, a suíte de navegação é escondida e o conteúdo
+ *   ocupa a tela inteira (telas secundárias). Não esvazie [destinations]: uma
+ *   lista vazia mantém a barra montada e reserva ~80dp no rodapé.
  * @param content Conteúdo principal da tela
  */
+@OptIn(ExperimentalMaterial3AdaptiveNavigationSuiteApi::class)
 @Composable
 fun AdaptiveNavigationScaffold(
     selectedDestination: String,
     onNavigate: (String) -> Unit,
     destinations: List<NavDestination>,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    // #nav: esconder a suíte via state em vez de passar lista vazia. Com a lista
+    // vazia o NavigationSuiteScaffold continuava medindo/posicionando a barra e
+    // reservava sua altura no conteúdo — faixa em branco de ~80dp na base de
+    // TODAS as telas secundárias, cortando o último item das listas.
+    val navigationState = rememberNavigationSuiteScaffoldState(
+        initialValue = if (visible) {
+            NavigationSuiteScaffoldValue.Visible
+        } else {
+            NavigationSuiteScaffoldValue.Hidden
+        }
+    )
+    LaunchedEffect(visible) {
+        if (visible) navigationState.show() else navigationState.hide()
+    }
+
     NavigationSuiteScaffold(
+        state = navigationState,
         navigationSuiteItems = {
             destinations.forEach { destination ->
                 val isSelected = selectedDestination == destination.route
