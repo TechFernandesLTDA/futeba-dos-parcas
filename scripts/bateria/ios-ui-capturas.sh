@@ -50,6 +50,10 @@ ID_DISPOSITIVO="$(xcrun simctl list devices available |
 aviso "simulador: $DISPOSITIVO ($ID_DISPOSITIVO)"
 xcrun simctl boot "$ID_DISPOSITIVO" 2>/dev/null || true
 
+# Estado limpo: o app guarda o onboarding concluído e, sem isso, abre direto no
+# Login (o "Começar" desaparece e as capturas do Welcome saem vazias).
+xcrun simctl uninstall "$ID_DISPOSITIVO" com.futebadosparcas 2>/dev/null || true
+
 # 3. Um run por modo. `appearance`/`content_size` são estado do dispositivo,
 #    então cada modo precisa da sua própria execução do teste.
 rodar_modo() {

@@ -169,6 +169,7 @@ targets:
       # compilam no Xcode atual. Este target focado cobre o ciclo push sem
       # ampliar a manutenção para suites fora do escopo da #3741.
       - path: iosAppTests/Services/PushTokenManagerTests.swift
+      - path: iosAppTests/BateriaAuthProbeTests.swift
     dependencies:
       - target: iosApp
     settings:

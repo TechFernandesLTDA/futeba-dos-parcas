@@ -101,7 +101,6 @@ xcodebuild test \
   -configuration Debug \
   -derivedDataPath "$DERIVADOS" \
   -resultBundlePath "$RESULTADO" \
-  CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
   >"$SAIDA/logado.log" 2>&1 || aviso "o teste falhou (veja $SAIDA/logado.log)"
 
 xcrun xcresulttool export attachments --path "$RESULTADO" \

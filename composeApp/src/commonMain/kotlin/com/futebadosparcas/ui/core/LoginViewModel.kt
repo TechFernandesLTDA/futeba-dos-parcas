@@ -84,6 +84,9 @@ class LoginViewModel(
                     )
                 },
                 onFailure = { error ->
+                    // Diagnóstico: o código do HttpsError/AuthError aparece no log
+                    // do app (Console/Crashlytics) sem vazar para o usuário.
+                    println("LoginViewModel: falha no sign-in: ${error::class.simpleName}: ${error.message}")
                     _loginState.value = LoginState.Error(
                         friendlyAuthError(error.message, "Erro ao fazer login")
                     )
