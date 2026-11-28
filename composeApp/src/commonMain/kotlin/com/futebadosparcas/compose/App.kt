@@ -384,6 +384,33 @@ fun AppNavigation(
     val authRepository: AuthRepository? = koinInjectOrNull<AuthRepository>()
     val preferencesService: PreferencesService? = koinInjectOrNull<PreferencesService>()
     val platformShare = remember { runCatching { PlatformShareFactory.create() }.getOrNull() }
+    // #4671: no modo bateria o login automático (BateriaEmulador) é assíncrono.
+    // Espera a sessão existir (com teto) antes de escolher a tela inicial; sem
+    // isso o app abre no Welcome e o roteiro automatizado não chega nas telas
+    // internas. Fora do modo bateria a decisão é imediata, como antes.
+    var bateriaPronto by remember { mutableStateOf(!isBateriaMode()) }
+    LaunchedEffect(bateriaPronto) {
+        if (!isBateriaMode() || bateriaPronto) return@LaunchedEffect
+        val limite = 100
+        repeat(limite) {
+            if (authRepository?.isLoggedIn() == true) {
+                bateriaPronto = true
+                return@LaunchedEffect
+            }
+            kotlinx.coroutines.delay(200)
+        }
+        bateriaPronto = true
+    }
+
+    if (!bateriaPronto) {
+        // Tela neutra enquanto a sessão do modo bateria se estabelece (~ms).
+        androidx.compose.material3.Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = androidx.compose.material3.MaterialTheme.colorScheme.background
+        ) {}
+        return
+    }
+
     val startDestination = if (authRepository?.isLoggedIn() == true) AppRoutes.HOME else AppRoutes.WELCOME
     val reduceMotion = rememberReduceMotion()
     val shareScope = rememberCoroutineScope()

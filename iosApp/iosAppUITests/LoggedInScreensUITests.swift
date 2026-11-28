@@ -124,6 +124,23 @@ final class LoggedInScreensUITests: XCTestCase {
         app.launch()
         settle(4)
 
+        // #4671: com o gate de sessão no AppNavigation, o app já abre logado
+        // (abas visíveis). Só faz o fluxo de login quando não houver sessão.
+        if let perfilJaLogado = elemento(comRotulo: "Perfil", timeout: 20) {
+            perfilJaLogado.tap()
+            settle()
+            capture("perfil")
+            guard let excluir = rolarAte("Excluir conta", passos: 10) else {
+                capture("perfil-sem-excluir")
+                XCTFail("Ação 'Excluir conta' não encontrada no perfil.")
+                return
+            }
+            excluir.tap()
+            settle(3)
+            capture("exclusao-de-conta")
+            return
+        }
+
         guard let comecar = rolarAte("Começar") else {
             capture("login-falhou-welcome")
             XCTFail("Botão 'Começar' não apareceu.")
