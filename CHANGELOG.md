@@ -2614,6 +2614,28 @@ _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
 
+### [1.19.0][functions-1.19.0] - 2026-11-28
+
+#### Adicionado
+- Status `INELIGIBLE_MIN_PLAYERS` com `xp_reward_hold_reasons: ["MIN_PLAYERS"]` quando o jogo termina abaixo de `minPlayersForXp` (#4658).
+
+#### Mudado
+- Piso de XP centralizado em `shared/xp-constants.json` (`minPlayersForXp: 6`), com espelho em `functions/src/_constants/xp-constants.json` (#4658).
+- Mensagem de voto com o motivo real (#4631).
+
+#### Corrigido
+- Quem sai ou é removido do grupo sai dos jogos futuros, com backfill de quem saiu antes do trigger (#4639, #4641).
+- Jogo novo sem `players` vazio (#4640); jogo sem `dateTime` ganha o campo a partir de `date` e `time` (#4624).
+- Placar final chega aos documentos de `teams` (#4626); jogo com times formados no web inicia (#4625).
+- Aprovar XP retido limpa a marca de sobreposição (#4628).
+- Parar de gravar `id` em membros de grupo e no espelho de grupos (#4587); seis defeitos de permissão (#4599).
+
+#### Segurança
+- Dependências com alertas do Dependabot corrigidas (#4600).
+- As correções #4587 a #4641 já estavam em produção desde 23/11/2026 (deploy pela master); esta versão publica o #4658 e registra o conjunto.
+
+_Issues: #4629 · PRs: #4587, #4599, #4600, #4624, #4625, #4626, #4628, #4631, #4636, #4639, #4640, #4641, #4658_
+
 ### [1.18.0][functions-1.18.0] - 2026-11-14
 
 #### Mudado
@@ -3770,6 +3792,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.19.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.0.md
 [functions-1.18.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.18.0.md
 [functions-1.17.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.17.0.md
 [functions-1.15.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.15.1.md
