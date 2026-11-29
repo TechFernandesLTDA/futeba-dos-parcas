@@ -61,6 +61,7 @@ class ProfileScreenTest {
                     onSchedulesClick = { cliques += "horarios" },
                     onLevelJourneyClick = { cliques += "jornada" },
                     onUserManagementClick = { cliques += "usuarios" },
+                    onGameReviewQueueClick = { cliques += "revisao-xp" },
                     onMyLocationsClick = { cliques += "meus-locais" },
                     onManageLocationsClick = { cliques += "locais" },
                     onFieldOwnerDashboardClick = { cliques += "painel-quadra" },
