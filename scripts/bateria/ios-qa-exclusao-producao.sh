@@ -47,6 +47,32 @@ if [ "${CONFIRMAR:-}" != "1" ]; then
   exit 0
 fi
 
+# Cadastro do token no App Check: usa a App Check Admin API via service account.
+PROJETO_APPCHECK="${APPCHECK_PROJECT:-futebadosparcas}"
+APP_ID_APPCHECK="${APPCHECK_APP_ID:-1:490094091078:ios:e51b069afe7aefa3b5a347}"
+SA_APPCHECK="${APPCHECK_SERVICE_ACCOUNT:-firebase-adminsdk-fbsvc@futebadosparcas.iam.gserviceaccount.com}"
+
+registrar_token_appcheck() {
+  local token="$1" acesso http
+  command -v gcloud >/dev/null || {
+    aviso "gcloud ausente: cadastre manualmente o token $token no App Check"
+    return 1
+  }
+  acesso="$(gcloud auth print-access-token --account="$SA_APPCHECK" 2>/dev/null)" || {
+    aviso "sem token de acesso para $SA_APPCHECK"
+    return 1
+  }
+  http="$(curl -s -o "$SAIDA/appcheck.json" -w '%{http_code}' -X POST \
+    "https://firebaseappcheck.googleapis.com/v1beta/projects/$PROJETO_APPCHECK/apps/$APP_ID_APPCHECK/debugTokens" \
+    -H "Authorization: Bearer $acesso" -H "Content-Type: application/json" \
+    -d "{\"displayName\":\"QA exclusao (script)\",\"token\":\"$token\"}")"
+  # 409 = já cadastrado, que também serve.
+  case "$http" in
+    200|409) aviso "token de depuração cadastrado no App Check ($http)" ;;
+    *) aviso "App Check recusou o cadastro (HTTP $http)"; return 1 ;;
+  esac
+}
+
 command -v xcodebuild >/dev/null || erro "xcodebuild ausente"
 mkdir -p "$SAIDA"
 
@@ -65,11 +91,48 @@ RESULTADO="$SAIDA/exclusao.xcresult"
 rm -rf "$RESULTADO" "$SAIDA/capturas"
 mkdir -p "$SAIDA/capturas"
 
+aviso "compilando o pacote de teste"
+xcodebuild build-for-testing \
+  -workspace iosApp/iosApp.xcworkspace \
+  -scheme iosAppUITests \
+  -destination "platform=iOS Simulator,id=$ID_DISPOSITIVO" \
+  -configuration Debug \
+  -derivedDataPath "$DERIVADOS" \
+  >"$SAIDA/build.log" 2>&1 || erro "build falhou (veja $SAIDA/build.log)"
+
+# O AppCheckDebugProviderFactory grava o token gerado em GACAppCheckDebugToken
+# nos user defaults do app. Lemos de lá (o log do simulador não é confiável
+# para isso) e cadastramos antes de rodar o teste, porque o token muda a cada
+# instalação limpa. O `xcodebuild test` reinstala por cima e preserva o
+# container, então o token continua o mesmo durante o teste.
+APP_BUNDLE="$DERIVADOS/Build/Products/Debug-iphonesimulator/iosApp.app"
+[ -d "$APP_BUNDLE" ] || erro "bundle do app não encontrado em $APP_BUNDLE"
+xcrun simctl install "$ID_DISPOSITIVO" "$APP_BUNDLE" >/dev/null 2>&1 || true
+
+aviso "gerando o token de depuração do App Check"
+xcrun simctl launch "$ID_DISPOSITIVO" com.futebadosparcas >/dev/null 2>&1 || true
+TOKEN_APPCHECK=""
+PLIST_APP="$(xcrun simctl get_app_container "$ID_DISPOSITIVO" com.futebadosparcas data 2>/dev/null)/Library/Preferences/com.futebadosparcas.plist"
+for _ in $(seq 1 20); do
+  TOKEN_APPCHECK="$(plutil -extract GACAppCheckDebugToken raw -o - "$PLIST_APP" 2>/dev/null || true)"
+  [ -n "$TOKEN_APPCHECK" ] && break
+  sleep 1
+done
+xcrun simctl terminate "$ID_DISPOSITIVO" com.futebadosparcas >/dev/null 2>&1 || true
+[ -n "$TOKEN_APPCHECK" ] || erro "o app não gerou o token de depuração (plist: $PLIST_APP)"
+aviso "token do app: ${TOKEN_APPCHECK:0:8}…"
+
+# Idempotente: 409 significa que o token já estava cadastrado.
+if [ "${PULAR_REGISTRO_APPCHECK:-}" != "1" ]; then
+  registrar_token_appcheck "$TOKEN_APPCHECK" ||
+    aviso "o token não está cadastrado; o teste vai se auto-pular"
+fi
+
 aviso "rodando o fluxo de exclusão (produção)"
 TEST_RUNNER_FUTEBA_QA_EXCLUSAO=1 \
 TEST_RUNNER_FUTEBA_QA_EMAIL="$EMAIL" \
 TEST_RUNNER_FUTEBA_QA_SENHA="$SENHA" \
-xcodebuild test \
+xcodebuild test-without-building \
   -workspace iosApp/iosApp.xcworkspace \
   -scheme iosAppUITests \
   -only-testing:iosAppUITests/ExclusaoProducaoUITests \
