@@ -19,6 +19,13 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 - App abre no simulador, exclusão de conta pela callable `deleteAccount` e ajustes de prontidão para a App Store (#4421).
 - Exclusão de conta distingue grupos sem dono de login antigo (#4442).
 
+### Android (próxima versão após 1.46.0)
+- **Teclado e edge-to-edge**: o botão de ação não fica mais atrás do teclado em Editar Perfil, Criar Jogo, Criar Grupo, Configurações de Gamificação, Setup de Perfil, Login e Register. Verificação de CPF e de Telefone passaram a respeitar status bar/notch e a rolar; o relatório de evolução (`EvolutionScreen`) não é mais cortado; o Perfil não desenha mais sob o relógio/bateria (#4678).
+- **Diálogos**: o resumo pós-jogo ganhou rolagem interna e largura máxima, e o seletor de time não estoura mais a sheet (#4678).
+- **Navegação**: removida a faixa morta de ~80dp no rodapé das telas secundárias; Grupos e Ranking, por serem abas, não exibem mais seta de voltar; o FAB não cobre mais o último item em Jogos, Grupos e Notificações; os rótulos da bottom nav acompanham a troca de idioma (#4679).
+- **Tema**: cards passaram a se destacar do fundo no tema escuro (separação tonal no lugar de sombra); 42 elevações normalizadas para a escala oficial; pesos de fonte 800/900, que não têm arquivo em `res/font`, substituídos por Bold (#4681).
+- **Telas grandes**: oito telas passaram a usar largura máxima de leitura em tablet/foldable; a retrospectiva semanal rola em vez de cortar; o gráfico de estatísticas do dono não estoura mais o container; removidas duas APIs de layout mortas (#4680).
+
 ### Repositório e CI
 - Repositório público com ruleset na `master` (PR, squash, 5 checks), aprovação para PRs de fork e secret scanning (#4394).
 - Runners self-hosted no Mac e no prod-01; versões do projeto fixadas com mise (#4387).

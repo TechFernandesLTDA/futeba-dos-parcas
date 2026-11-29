@@ -723,7 +723,7 @@ private fun TeamCard(
             containerColor = if (isDragOver) {
                 colorValue.copy(alpha = 0.2f)
             } else {
-                MaterialTheme.colorScheme.surface
+                MaterialTheme.colorScheme.surfaceContainerLow
             }
         ),
         border = BorderStroke(

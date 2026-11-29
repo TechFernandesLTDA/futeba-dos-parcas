@@ -249,7 +249,7 @@ private fun PlayerCardContent(
             containerColor = when {
                 hasCheckedIn -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
                 isOnTheWay -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f)
-                else -> MaterialTheme.colorScheme.surface
+                else -> MaterialTheme.colorScheme.surfaceContainerLow
             }
         ),
         shape = RoundedCornerShape(12.dp)
