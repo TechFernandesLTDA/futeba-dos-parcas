@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.platform.firebase.CallableException
 import com.futebadosparcas.platform.firebase.CallableGroup
+import com.futebadosparcas.platform.logging.PlatformLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -88,6 +89,19 @@ class DeleteAccountViewModel(
                     _uiState.value = DeleteAccountUiState.Deleted
                 },
                 onFailure = { error ->
+                    // Sem isso, toda falha da callable virava o mesmo cartão
+                    // genérico na tela e não havia como saber qual código o
+                    // servidor devolveu (#4431). Código, motivo e mensagem vão
+                    // para o console; nada de PII.
+                    val callable = error as? CallableException
+                    val causa = error.cause
+                    PlatformLogger.e(
+                        "DeleteAccount",
+                        "exclusão recusada: classe=${error::class.simpleName} " +
+                            "code=${callable?.code ?: "-"} " +
+                            "reason=${callable?.reason ?: "-"} " +
+                            "cause=${causa?.let { "${it::class.simpleName}: ${it.message}" } ?: "-"}"
+                    )
                     _uiState.value = classify(error)
                 }
             )

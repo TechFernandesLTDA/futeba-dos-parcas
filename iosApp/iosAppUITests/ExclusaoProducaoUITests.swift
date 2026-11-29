@@ -160,21 +160,35 @@ final class ExclusaoProducaoUITests: XCTestCase {
             ("delete_account_error_unavailable",
              "A exclusão pelo app ainda não está disponível. Você pode pedir a exclusão pela página oficial, com o mesmo resultado."),
         ]
+        // `exists` e não `isHittable`: com o texto quebrado em várias linhas o
+        // elemento pode existir visível sem ser "hittable", e a versão anterior
+        // disso dava falso positivo (passava sem excluir nada).
         for (chave, texto) in desfechos {
-            if elemento(comRotulo: texto, timeout: 4) != nil {
+            if app.descendants(matching: .any)[texto].waitForExistence(timeout: 8) {
+                // O cartão de erro fica no rodapé; rolar garante que o
+                // diagnóstico (código bruto da callable) entre na captura.
+                app.swipeUp()
+                settle(1)
                 capture("erro-\(chave)")
                 throw XCTSkip("""
-                A exclusão não concluiu no Simulador e o app mostrou `\(chave)`. \
-                O App Check já está atestando (token de depuração cadastrado pelo \
-                script), então a causa está no ambiente — ver as capturas (#4431).
+                A exclusão não concluiu e o app mostrou `\(chave)`. Ver a captura \
+                `qa-erro-\(chave)` com o código bruto da callable (#4431).
                 """)
             }
         }
 
-        // Sucesso: o app sai da sessão e volta para o Welcome/Login.
-        XCTAssertNil(
-            elemento(comRotulo: "Início", timeout: 5),
-            "Após excluir a conta o app deve sair da sessão"
+        // Sucesso tem que ser positivo: a exclusão encerra a sessão e a tela
+        // de exclusão deixa de existir. Só a ausência de "Início" não provava
+        // nada (o cartão de erro também não tem "Início").
+        let voltouParaLogin = elemento(comRotulo: "Entrar com email", timeout: 25) != nil ||
+            elemento(comRotulo: "Começar", timeout: 5) != nil
+        XCTAssertFalse(
+            app.descendants(matching: .any)["Excluir conta"].exists,
+            "A tela de exclusão continua aberta: a exclusão não concluiu"
+        )
+        XCTAssertTrue(
+            voltouParaLogin,
+            "Após excluir a conta o app deve voltar para o Welcome/Login"
         )
         capture("exclusao-sucesso")
     }
