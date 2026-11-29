@@ -39,7 +39,6 @@ class GroupsScreenTest {
     private val gruposAbertos = mutableListOf<String>()
     private var criarGrupo = 0
     private var descobrir = 0
-    private var voltou = 0
 
     @Before
     fun setup() {
@@ -56,8 +55,7 @@ class GroupsScreenTest {
                     viewModel = viewModel,
                     onGroupClick = { gruposAbertos += it },
                     onCreateGroupClick = { criarGrupo++ },
-                    onDiscoverGroupsClick = { descobrir++ },
-                    onBackClick = { voltou++ }
+                    onDiscoverGroupsClick = { descobrir++ }
                 )
             }
         }
@@ -149,15 +147,25 @@ class GroupsScreenTest {
     }
 
     @Test
-    fun barraSuperior_fecharEDescobrirGruposChamamANavegacao() {
+    fun barraSuperior_descobrirGruposChamaANavegacao() {
         uiState.value = GroupsUiState.Empty
         abrirTela()
 
-        composeTestRule.onNodeWithContentDescription(appString(R.string.close)).performClick()
         composeTestRule.onNodeWithContentDescription(appString(R.string.discover_groups_title)).performClick()
 
-        assertEquals(1, voltou)
         assertEquals(1, descobrir)
+    }
+
+    /**
+     * #4679: Grupos é uma aba, então a barra superior não mostra mais a seta de
+     * voltar — antes ela existia e este teste clicava nela.
+     */
+    @Test
+    fun barraSuperior_semSetaDeVoltarPorSerAba() {
+        uiState.value = GroupsUiState.Empty
+        abrirTela()
+
+        composeTestRule.onNodeWithContentDescription(appString(R.string.close)).assertDoesNotExist()
     }
 
     private fun grupos() = listOf(
