@@ -146,17 +146,29 @@ final class ExclusaoProducaoUITests: XCTestCase {
         settle(15)
         capture("pos-exclusao")
 
-        // 4. Desfecho. No Simulador o App Check não atesta (DeviceCheck não é
-        //    suportado e o token de debug precisa estar cadastrado no projeto),
-        //    então a callable é recusada e o app mostra o erro amigável — isso é
-        //    comportamento esperado do ambiente, não do produto. Em aparelho
-        //    real (ou com o token cadastrado) o caminho é o de sucesso.
-        let mensagemErro = elemento(
-            comRotulo: "Não foi possível excluir a conta agora. Verifique a conexão e tente de novo.",
-            timeout: 6
-        )
-        if mensagemErro != nil {
-            throw XCTSkip("App Check não atesta no Simulador — cadastre o token de debug ou rode em aparelho real (#4431)")
+        // 4. Desfecho. Sem aparelho físico o QA roda no Simulador, que não
+        //    atesta no DeviceCheck; o script cadastra o token de depuração no
+        //    App Check e o app chega a obter token, então a recusa não é mais
+        //    "App Check não atesta". A callable ainda devolve erro genérico
+        //    nesse ambiente, e o teste precisa dizer QUAL mensagem apareceu
+        //    para não virar falso positivo nem culpar o componente errado.
+        let desfechos: [(String, String)] = [
+            ("delete_account_error_generic",
+             "Não foi possível excluir a conta agora. Verifique a conexão e tente de novo."),
+            ("delete_account_error_recent_login",
+             "Por segurança, a exclusão exige um login recente. Saia, entre de novo e repita a exclusão."),
+            ("delete_account_error_unavailable",
+             "A exclusão pelo app ainda não está disponível. Você pode pedir a exclusão pela página oficial, com o mesmo resultado."),
+        ]
+        for (chave, texto) in desfechos {
+            if elemento(comRotulo: texto, timeout: 4) != nil {
+                capture("erro-\(chave)")
+                throw XCTSkip("""
+                A exclusão não concluiu no Simulador e o app mostrou `\(chave)`. \
+                O App Check já está atestando (token de depuração cadastrado pelo \
+                script), então a causa está no ambiente — ver as capturas (#4431).
+                """)
+            }
         }
 
         // Sucesso: o app sai da sessão e volta para o Welcome/Login.

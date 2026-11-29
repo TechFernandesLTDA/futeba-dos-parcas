@@ -2549,3 +2549,42 @@ Android ignora `@SerialName`, então as chaves saíam em camelCase e criar grupo
   Produção não tinha nenhum documento a migrar.
 - Ficam para decisão do Renan: cadastro pelo Android sem código de convite (a regra nega) e o esquema do modelo
   de jogo, que é diferente no web.
+
+## 2026-11-29: App Check fica UNENFORCED nos SDKs e reforçado nas callables (epic #4398)
+
+Contexto: o épico de lançamento deixou como último item em aberto a decisão sobre o App Check
+(Firestore/Storage/Auth em `UNENFORCED`), junto do teto de `maxInstances` e das chaves da SA.
+
+Estado verificado em produção pela App Check Admin API (`projects/futebadosparcas/services`, 2026-11-29):
+
+```
+firebasestorage.googleapis.com    UNENFORCED
+firestore.googleapis.com          UNENFORCED
+identitytoolkit.googleapis.com    UNENFORCED
+```
+
+As callables seguem outro caminho: `secureCallable` liga `enforceAppCheck` por padrão sempre que
+`FUNCTIONS_EMULATOR != "true"` (`functions/src/middleware/secure-callable-wrapper.ts:151-165`). Toda função
+escrita pelo wrapper já nasce protegida — `deleteAccount` inclusive, que só dispensa o consumo do token
+para permitir repetir a chamada depois de transferir um grupo.
+
+Decisão: manter os três serviços de SDK em `UNENFORCED` e a proteção onde ela é decisiva (as callables).
+
+- Enforcement no Firestore/Storage/Auth vale para o cliente inteiro: qualquer instalação sem App Check
+  (versão antiga, build debug, emulador, aparelho sem Play Integrity/DeviceCheck) passaria a receber erro em
+  toda leitura. Esses SDKs não têm rollout gradual por versão.
+- O tráfego sensível já passa por callable (`deleteAccount`, `exportMyData`, verificação de CPF, mídia de
+  jogo), e é exatamente ali que `enforceAppCheck` está ligado.
+- As regras do Firestore continuam sendo a barreira de autorização. App Check é camada contra abuso
+  automatizado, não contra usuário autenticado mal-intencionado.
+
+Risco aceito: um cliente que fale direto com o Firestore sem atestado lê o que as regras permitirem àquele
+usuário. Reavaliar quando a cobertura de App Check no console estiver alta por app ou se aparecer onda de
+abuso com credencial válida.
+
+Demais itens do mesmo checklist do #4398:
+
+- `maxInstances`: teto global de 10 em `functions/src/index.ts:26`, com exceções explícitas e justificadas
+  (`wall-media-pipeline` 100, `public-game-page` 3, `crashlytics-alerts` 2).
+- Chaves da SA `firebase-adminsdk-fbsvc`: `iam.serviceAccountKeys.list` é negado para a própria SA, então
+  contagem e rotação exigem o console. Fica registrado como passo do dono do projeto.
