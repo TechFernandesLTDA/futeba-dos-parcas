@@ -18,6 +18,11 @@ set -euo pipefail
 
 : "${REPO_URL:?}" "${RUNNER_VERSION:?}" "${REG_TOKEN:?}" "${RUNNERS:?}"
 
+# O wsl.exe herda a pasta do Windows (/mnt/c/... no primeiro boot, antes do
+# automount desligar). Lá o npx leria o .npmrc do repo (cache=.npm-cache) e
+# usaria o cache do Windows (já deu EINTEGRITY). Sempre a partir do /root.
+cd /root
+
 RUNNER_USER=gha
 RUNNER_HOME=/home/${RUNNER_USER}
 RUNNERS_DIR=${RUNNER_HOME}/runners
@@ -54,8 +59,15 @@ install_packages() {
   apt-get install -y -qq --no-install-recommends \
     ca-certificates curl wget git git-lfs jq unzip zip xz-utils tar gzip \
     build-essential python3 python3-venv python3-pip lsof procps file \
-    openssl libicu74 libkrb5-3 zlib1g docker.io docker-buildx \
-    nodejs npm >/dev/null
+    openssl libicu74 libkrb5-3 zlib1g docker.io docker-buildx >/dev/null
+  # Node 22 LTS oficial no host (o nodejs do apt é 18; o Playwright exige >= 20).
+  # Os workflows usam o próprio setup-node; este serve ao install-deps abaixo.
+  if ! node -v 2>/dev/null | grep -q '^v22\.'; then
+    local nv
+    nv=$(curl -fsSL https://nodejs.org/dist/index.json | jq -r '[.[] | select(.version | startswith("v22."))][0].version')
+    curl -fsSL "https://nodejs.org/dist/${nv}/node-${nv}-linux-x64.tar.xz" \
+      | tar -xJ -C /usr/local --strip-components=1 --exclude='*.md' --exclude=LICENSE
+  fi
   # Bibliotecas de sistema do Chromium (Playwright/Lighthouse). O workflow só
   # baixa o navegador; as libs exigiriam sudo, que o usuário do runner não tem.
   npx -y playwright@latest install-deps chromium >/dev/null

@@ -35,7 +35,11 @@ function Invoke-Wsl([string]$Script) {
   $psi.Arguments = "-d $Distro -u root -- bash -s"
   $psi.UseShellExecute = $false
   $psi.RedirectStandardInput = $true
-  $p = [System.Diagnostics.Process]::Start($psi)
+  # No PowerShell 5.1 o StandardInput usa Console.InputEncoding e, se for UTF-8 com
+  # preâmbulo, grava um BOM antes do script (o bash lê "﻿export"). Sem BOM aqui.
+  $prevEnc = [Console]::InputEncoding
+  [Console]::InputEncoding = New-Object System.Text.UTF8Encoding $false
+  try { $p = [System.Diagnostics.Process]::Start($psi) } finally { [Console]::InputEncoding = $prevEnc }
   $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes(($Script -replace "`r`n", "`n"))
   $p.StandardInput.BaseStream.Write($bytes, 0, $bytes.Length)
   $p.StandardInput.Close()
@@ -45,7 +49,8 @@ function Invoke-Wsl([string]$Script) {
 
 if ($Status) {
   wsl -d $Distro -u root -- systemctl list-units 'actions.runner.*' --no-legend --plain
-  gh api "repos/$Repo/actions/runners" --jq '.runners[] | "\(.name)\t\(.status)\tbusy=\(.busy)\t\([.labels[].name]|join(","))"'
+  # Sem aspas duplas no jq: o PowerShell 5.1 as remove ao chamar um .exe.
+  gh api "repos/$Repo/actions/runners" --jq '.runners[] | [.name, .status, (.busy|tostring), (.labels|map(.name)|tostring)] | @tsv'
   return
 }
 

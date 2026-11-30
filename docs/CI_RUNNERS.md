@@ -147,8 +147,8 @@ versionado em `scripts/ci/runners/pc-wsl/`:
 
 ```powershell
 # No Windows, sem admin (com o WSL já instalado). Gera o token pelo gh e registra os 3 runners.
-powershell -ExecutionPolicy Bypass -File scripts\ciunners\pc-wslootstrap.ps1
-powershell -ExecutionPolicy Bypass -File scripts\ciunners\pc-wslootstrap.ps1 -Status
+powershell -ExecutionPolicy Bypass -File scripts\ci\runners\pc-wsl\bootstrap.ps1
+powershell -ExecutionPolicy Bypass -File scripts\ci\runners\pc-wsl\bootstrap.ps1 -Status
 ```
 
 - **Recursos**: `%USERPROFILE%\.wslconfig` limita o WSL a 12 threads e 16 GB (sobram 4 threads e
@@ -164,6 +164,11 @@ powershell -ExecutionPolicy Bypass -File scripts\ciunners\pc-wslootstrap.ps1 -
 - **Limpeza**: `gha-cleanup.timer` (domingo 04:00) faz `docker system prune` e apaga workspaces com
   mais de 7 dias.
 - Gradle: `GRADLE_USER_HOME=/home/gha/.gradle-ci`, sem daemon, 4 workers.
+- Node 22 LTS oficial em `/usr/local` (o `nodejs` do apt do 24.04 é 18 e o Playwright exige >= 20);
+  os workflows continuam usando o próprio `setup-node`.
+- Armadilhas já resolvidas no bootstrap: o PowerShell 5.1 punha um BOM no stdin do `wsl.exe`
+  (`\uFEFFexport: command not found`) e removia as aspas duplas do `gh --jq`; o `setup.sh` roda a
+  partir do `/root` porque, no primeiro boot, herdava a pasta do repo e usava o `.npm-cache` do Windows.
 
 ## Runner dedicado a emuladores (futeba-emulators)
 
