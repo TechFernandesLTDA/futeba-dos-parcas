@@ -158,8 +158,11 @@ powershell -ExecutionPolicy Bypass -File scripts\ci\runners\pc-wsl\bootstrap.ps1
 - **Isolamento**: `/etc/wsl.conf` desliga `automount` e `interop`. Um job não enxerga `C:\` (chaves
   SSH, OneDrive) nem executa `.exe` do Windows. Usuário `gha` sem `sudo`; está no grupo `docker`
   (o media gate do `functions-ci` precisa), o que dá root só dentro da VM do WSL.
-- **Disponibilidade**: tarefa agendada `GitHub Runners WSL (futeba)` (logon do Renan) mantém a distro
-  de pé; `vmIdleTimeout=-1`. Com o PC desligado os runners ficam offline e os jobs vão para o Mac e a
+- **Disponibilidade**: tarefa agendada `GitHub Runners WSL (futeba)` mantém a distro de pé;
+  `vmIdleTimeout=-1`. O `bootstrap.ps1` a cria só com gatilho de logon (sem admin); o
+  `autostart.ps1`, rodado **uma vez como administrador**, a troca por S4U com gatilhos de
+  inicialização e logon: os runners voltam sozinhos depois de um reinício (Windows Update), sem
+  ninguém logado, sem senha guardada e sem elevação. Com o PC desligado os runners ficam offline e os jobs vão para o Mac e a
   prod-01, sem mudança de variável.
 - **Limpeza**: `gha-cleanup.timer` (domingo 04:00) faz `docker system prune` e apaga workspaces com
   mais de 7 dias.
