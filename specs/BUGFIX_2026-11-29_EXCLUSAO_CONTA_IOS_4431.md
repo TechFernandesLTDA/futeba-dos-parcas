@@ -1,6 +1,6 @@
 # BUGFIX: exclusão de conta falha no app iOS com `INTERNAL` (a callable funciona)
 
-> **Status:** `DRAFT`
+> **Status:** `DOCUMENTED` (causa determinada; correção depende do próximo passo da seção 3)
 > **Severidade:** `HIGH` (requisito App Store 5.1.1(v): o usuário do iPhone não consegue excluir a conta pelo app)
 > **Autor:** Renan Locatiz Fernandes (via Codex)
 > **Data:** 2026-11-29
@@ -73,16 +73,57 @@ O erro nativo é `FIRFunctionsErrorCodeInternal` (13). O SDK da Apple produz ess
 
 O detalhe que fecha o cerco: **o `rate_limits` da conta nunca é criado**. Se a requisição chegasse ao wrapper, o `checkRateLimit` gravaria o bucket mesmo quando nega. Logo, a requisição não chega à função e não é barrada por autenticação (que devolveria JSON `401`). Sobra falha local do SDK ou resposta fora do protocolo.
 
-A hipótese mais aderente é a URL: `us-central1-…cloudfunctions.net/deleteAccount` devolve **HTML 404**, que não é JSON de callable, e o SDK traduz isso para `INTERNAL` com exatamente a mensagem observada. Contradiz o klib, que mostra a região sendo repassada — então falta confirmar qual host o app realmente usa.
+### 2.1 Causa determinada (2026-11-30): é o **FirebaseAuth**, não o Functions
+
+A mensagem que chega na tela está literalmente no FirebaseAuth:
+
+```
+iosApp/Pods/FirebaseAuth/.../Utilities/AuthErrors.swift:904
+private let kErrorInternalError =
+  "An internal error has occurred, print and inspect the error details for more information."
+...
+case internalError = 17999
+```
+
+E `AuthErrorUtils.error(code: .public(.internalError), underlyingError:)` embrulha um
+`NSError(domain: "FIRAuthInternalErrorDomain", code: <interno>)` dentro de
+`NSError(domain: "FIRAuthErrorDomain", code: 17999, userInfo: [NSUnderlyingErrorKey: …])`.
+
+O `toException()` do GitLive só reconhece `com.firebase.functions`; qualquer outro domínio vira
+`FunctionsExceptionCode.UNKNOWN`. Por isso a tela sempre mostrou `code=unknown`.
+
+Consequência: o `deleteAccount` não falha na callable — falha ao pedir o **ID token ao Auth**, e essa exceção
+vaza pelo `awaitResult` do GitLive embrulhada num `FirebaseFunctionsException`. É coerente com o resto:
+
+| Medição | Leitura |
+|---|---|
+| `rate_limits` nunca criado | a requisição não chega ao wrapper |
+| `audit_logs` vazio | idem |
+| `{"data":null}` + tokens reais → `200 success` | backend correto |
+| App Check troca token com 200 | App Check não é o bloqueio |
+| região via `functionsForRegion` | não é a URL |
+
+Hipóteses anteriores (URL `us-central1`, App Check, região) ficam **descartadas**.
 
 ---
 
 ## 3. Correção Proposta
 
-1. Instrumentar o URL efetivo no cliente (log de `Functions` com o endpoint resolvido) para confirmar o host.
-2. Se for região: passar a região explicitamente no `httpsCallable` e cobrir com teste.
-3. Melhorar o mapeamento: `CallableException` deve carregar o código nativo mesmo quando o GitLive devolve `unknown`, para o app classificar e a tela explicar.
-4. Teste de regressão: o QA do #4431 passa a exigir a volta ao Login (não apenas a ausência de "Início"), eliminando o falso positivo que existia.
+O que falta é o **código interno** do `FIRAuthInternalErrorDomain`, que distingue keychain, usuário nulo,
+token inválido etc. O GitLive não o expõe (`FirebaseFunctionsException` só carrega message/code/details, e o
+Auth não preenche `details`). Dois caminhos:
+
+1. **Menor:** em Swift (DEBUG), `Auth.auth().currentUser?.getIDTokenForcingRefresh(true)` e imprimir o `NSError`
+   completo. Se falhar com 17999, o problema é o Auth e independe da callable; se passar, é o interop do Functions.
+2. **Definitivo:** chamar `deleteAccount` pelo `FIRFunctions` nativo no `iosMain`, o que dá acesso a
+   `error.domain`, `error.code` e `NSUnderlyingErrorKey` — exige cinterop do `FirebaseFunctions` no módulo
+   `shared`, que hoje não existe (só o GitLive tem).
+
+Independente do código interno, duas melhorias valem por si:
+
+3. `CallableException` deve carregar o código nativo mesmo quando o GitLive devolve `unknown` (o campo `details`
+   já viaja desde #4695), para o app classificar e a tela explicar em vez de "erro genérico".
+4. Teste de regressão: o QA exige voltar ao Login (feito em #4691), eliminando o falso positivo que existia.
 
 ---
 
