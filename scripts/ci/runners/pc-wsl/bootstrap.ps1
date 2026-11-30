@@ -27,6 +27,7 @@ $env:WSL_UTF8 = '1'
 $Runners = @(
   'pc-futeba-1|futeba-general,futeba-emulators,futeba-linux,pc-wsl|9G|800%'
   'pc-futeba-2|futeba-linux,pc-wsl|4G|400%'
+  'pc-futeba-3|futeba-linux,pc-wsl|3G|300%'
   'pc-futeba-poller-1|futeba-poller,pc-wsl|1G|50%'
 ) -join ';'
 
@@ -64,6 +65,10 @@ $version = gh api repos/actions/runner/releases/latest --jq '.tag_name' | ForEac
 $token = gh api --method POST "repos/$Repo/actions/runners/registration-token" --jq '.token'
 if (-not $token) { throw 'gh não gerou o token de registro (precisa ser admin do repo)' }
 
+# Distro já com systemd e sem /mnt/c: o wsl.conf vale e não há motivo para reiniciá-la
+# (o terminate mataria jobs em andamento só para acrescentar um runner).
+$jaConfigurada = (wsl -d $Distro -u root -- sh -c 'test -d /run/systemd/system && ! mountpoint -q /mnt/c && echo ok') -eq 'ok'
+
 $setup = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'setup.sh')
 $header = @"
 export REPO_URL='https://github.com/$Repo'
@@ -75,8 +80,8 @@ export SKIP_PACKAGES='$([int][bool]$SkipPackages)'
 Invoke-Wsl ($header + "`n" + $setup)
 Remove-Variable token, header
 
-# wsl.conf mudou (systemd, automount off): reinicia só esta distro.
-wsl --terminate $Distro | Out-Null
+# Primeira vez (systemd, automount off): reinicia só esta distro para o wsl.conf valer.
+if (-not $jaConfigurada) { wsl --terminate $Distro | Out-Null }
 
 # Mantém a distro (e os runners) de pé enquanto o Renan estiver logado.
 $taskName = 'GitHub Runners WSL (futeba)'

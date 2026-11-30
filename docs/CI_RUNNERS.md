@@ -14,7 +14,7 @@
 ## Topologia de runners
 
 > Desde 31/10/2026 o CI roda no Mac (`mac-futeba-1`, `mac-futeba-poller-1`, `mac-futeba-poller-2`) e na VM `tf-atendimento-prod-01` (OCI, E5.Flex — `oci-prod01-futeba`).
-> Desde 29/11/2026 o PC Windows do Renan (Ryzen 7 5700X3D, 32 GB) entra no pool com três runners numa distro WSL2 dedicada (`pc-futeba-1`, `pc-futeba-2`, `pc-futeba-poller-1`). Ele **soma** capacidade: nenhuma label é exclusiva do PC, então com o PC desligado tudo continua no Mac e na prod-01.
+> Desde 29/11/2026 o PC Windows do Renan (Ryzen 7 5700X3D, 32 GB) entra no pool com quatro runners numa distro WSL2 dedicada (`pc-futeba-1`, `pc-futeba-2`, `pc-futeba-3`, `pc-futeba-poller-1`). Ele **soma** capacidade: nenhuma label é exclusiva do PC, então com o PC desligado tudo continua no Mac e na prod-01.
 
 | Runner (repo) | Labels | Papel | Variável |
 | --- | --- | --- | --- |
@@ -23,6 +23,7 @@
 | `mac-futeba-poller-1`, `mac-futeba-poller-2` | `futeba-poller` | Polling do E2E Gate, issue pós-merge, classificação de escopo | `RUNNER_LABELS_POLLER` |
 | `pc-futeba-1` (PC, WSL2 `Ubuntu-24.04`, usuário `gha`) | `Linux`, `X64`, `futeba-general`, `futeba-emulators`, `futeba-linux`, `pc-wsl` | Segundo runner pesado: Gradle (Android, KMP-Android), docker, Lighthouse, deploys com segredo e emuladores Firebase. **Não** tem `futeba`/`macOS`: iOS e TestFlight continuam só no Mac | `RUNNER_LABELS_HEAVY`, `RUNNER_LABELS_EMULATORS`, `RUNNER_LABELS_LINUX` |
 | `pc-futeba-2` (PC) | `Linux`, `X64`, `futeba-linux`, `pc-wsl` | Pool leve | `RUNNER_LABELS_LINUX` |
+| `pc-futeba-3` (PC) | `Linux`, `X64`, `futeba-linux`, `pc-wsl` | Pool leve (o de mais fila) | `RUNNER_LABELS_LINUX` |
 | `pc-futeba-poller-1` (PC) | `Linux`, `X64`, `futeba-poller`, `pc-wsl` | Polling do E2E Gate | `RUNNER_LABELS_POLLER` |
 
 Valores das variáveis do repositório:
@@ -31,7 +32,7 @@ Valores das variáveis do repositório:
 | --- | --- | --- |
 | `RUNNER_LABELS_HEAVY` | `["self-hosted","futeba-general"]` | Mac e `pc-futeba-1` |
 | `RUNNER_LABELS_EMULATORS` | `["self-hosted","futeba-emulators"]` | Mac e `pc-futeba-1` |
-| `RUNNER_LABELS_LINUX` | `["self-hosted","futeba-linux"]` | Mac, prod-01, `pc-futeba-1` e `pc-futeba-2` |
+| `RUNNER_LABELS_LINUX` | `["self-hosted","futeba-linux"]` | Mac, prod-01, `pc-futeba-1`, `pc-futeba-2` e `pc-futeba-3` |
 | `RUNNER_LABELS_POLLER` | `["self-hosted","futeba-poller"]` | pollers do Mac e `pc-futeba-poller-1` |
 
 ### Isolamento do runner da prod-01
@@ -153,7 +154,7 @@ powershell -ExecutionPolicy Bypass -File scripts\ci\runners\pc-wsl\bootstrap.ps1
 
 - **Recursos**: `%USERPROFILE%\.wslconfig` limita o WSL a 12 threads e 14 GB (sobram 4 threads e
   ~18 GB para o Windows e o HashPilot, que usa a GPU). Por runner (systemd `10-limites.conf`):
-  `pc-futeba-1` 9 GB / 8 CPUs, `pc-futeba-2` 4 GB / 4 CPUs, poller 1 GB / 0,5 CPU; `Nice=10`,
+  `pc-futeba-1` 9 GB / 8 CPUs, `pc-futeba-2` 4 GB / 4 CPUs, `pc-futeba-3` 3 GB / 3 CPUs, poller 1 GB / 0,5 CPU; `Nice=10`,
   pesos de CPU/IO baixos para o PC continuar responsivo.
 - **Isolamento**: `/etc/wsl.conf` desliga `automount` e `interop`. Um job não enxerga `C:\` (chaves
   SSH, OneDrive) nem executa `.exe` do Windows. Usuário `gha` sem `sudo`; está no grupo `docker`
