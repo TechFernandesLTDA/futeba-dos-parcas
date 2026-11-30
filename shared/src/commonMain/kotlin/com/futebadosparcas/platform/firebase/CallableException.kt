@@ -23,7 +23,9 @@ class CallableException(
     message: String?,
     cause: Throwable? = null,
     val reason: String? = null,
-    val groups: List<CallableGroup> = emptyList()
+    val groups: List<CallableGroup> = emptyList(),
+    /** `details` bruto do SDK, preservado para diagnóstico (#4692). */
+    val details: Any? = null
 ) : Exception(message, cause) {
     companion object {
         const val NOT_FOUND = "not-found"

@@ -497,7 +497,8 @@ internal class FirebaseUsersDataSource(
                     cause = e,
                     // #4440: details.reason/groups distinguem os dois failed-precondition.
                     reason = CallableException.reasonFromDetails(e.details),
-                    groups = CallableException.groupsFromDetails(e.details)
+                    groups = CallableException.groupsFromDetails(e.details),
+                    details = e.details
                 )
             )
         } catch (e: Exception) {

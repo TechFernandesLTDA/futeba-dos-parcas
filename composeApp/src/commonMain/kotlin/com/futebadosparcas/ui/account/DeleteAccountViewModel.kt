@@ -95,13 +95,10 @@ class DeleteAccountViewModel(
                     // para o console; nada de PII.
                     val callable = error as? CallableException
                     val causa = error.cause
-                    PlatformLogger.e(
-                        "DeleteAccount",
-                        "exclusão recusada: classe=${error::class.simpleName} " +
-                            "code=${callable?.code ?: "-"} " +
-                            "reason=${callable?.reason ?: "-"} " +
-                            "cause=${causa?.let { "${it::class.simpleName}: ${it.message}" } ?: "-"}"
-                    )
+                    val diagnostico = "code=${callable?.code ?: "-"} " +
+                        "details=${callable?.details ?: "-"} " +
+                        "cause=${causa?.let { "${it::class.simpleName}: ${it.message}" } ?: "-"}"
+                    PlatformLogger.e("DeleteAccount", "exclusão recusada: $diagnostico")
                     _uiState.value = classify(error)
                 }
             )
