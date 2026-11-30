@@ -1,6 +1,6 @@
 # CI: runners, workflows e como reativar
 
-> Atualizado em 06/11/2026 (Onda H). Este documento é a fonte de verdade da topologia de CI.
+> Atualizado em 29/11/2026 (runners do PC Windows). Antes: 06/11/2026 (Onda H). Este documento é a fonte de verdade da topologia de CI.
 > Guias históricos de instalação de runners (`SELF_HOSTED_RUNNER.md` e `wsl2-self-hosted-runner.md`) foram arquivados em `docs/archive/`.
 
 ## Estado atual (importante)
@@ -14,21 +14,25 @@
 ## Topologia de runners
 
 > Desde 31/10/2026 o CI roda no Mac (`mac-futeba-1`, `mac-futeba-poller-1`, `mac-futeba-poller-2`) e na VM `tf-atendimento-prod-01` (OCI, E5.Flex — `oci-prod01-futeba`).
+> Desde 29/11/2026 o PC Windows do Renan (Ryzen 7 5700X3D, 32 GB) entra no pool com três runners numa distro WSL2 dedicada (`pc-futeba-1`, `pc-futeba-2`, `pc-futeba-poller-1`). Ele **soma** capacidade: nenhuma label é exclusiva do PC, então com o PC desligado tudo continua no Mac e na prod-01.
 
 | Runner (repo) | Labels | Papel | Variável |
 | --- | --- | --- | --- |
 | `mac-futeba-1` (`~/actions-runner-2`) | `futeba`, `futeba-general`, `futeba-emulators`, `futeba-linux` | Único runner pesado: Gradle (Android, KMP), emuladores Firebase, Lighthouse, docker (Colima), deploys com segredo, iOS | `RUNNER_LABELS_HEAVY`, `RUNNER_LABELS_EMULATORS` e parte do pool leve |
 | `oci-prod01-futeba` (prod-01, usuário `gha-futeba`) | `Linux`, `X64`, `futeba-linux` | Pool leve: Functions (build, lint, testes), Web (shards e gate), Semgrep, gitleaks, padrões, automações | `RUNNER_LABELS_LINUX` (junto com o Mac) |
 | `mac-futeba-poller-1`, `mac-futeba-poller-2` | `futeba-poller` | Polling do E2E Gate, issue pós-merge, classificação de escopo | `RUNNER_LABELS_POLLER` |
+| `pc-futeba-1` (PC, WSL2 `Ubuntu-24.04`, usuário `gha`) | `Linux`, `X64`, `futeba-general`, `futeba-emulators`, `futeba-linux`, `pc-wsl` | Segundo runner pesado: Gradle (Android, KMP-Android), docker, Lighthouse, deploys com segredo e emuladores Firebase. **Não** tem `futeba`/`macOS`: iOS e TestFlight continuam só no Mac | `RUNNER_LABELS_HEAVY`, `RUNNER_LABELS_EMULATORS`, `RUNNER_LABELS_LINUX` |
+| `pc-futeba-2` (PC) | `Linux`, `X64`, `futeba-linux`, `pc-wsl` | Pool leve | `RUNNER_LABELS_LINUX` |
+| `pc-futeba-poller-1` (PC) | `Linux`, `X64`, `futeba-poller`, `pc-wsl` | Polling do E2E Gate | `RUNNER_LABELS_POLLER` |
 
 Valores das variáveis do repositório:
 
 | Variável | Valor | Runners |
 | --- | --- | --- |
-| `RUNNER_LABELS_HEAVY` | `["self-hosted","futeba-general"]` | Mac |
-| `RUNNER_LABELS_EMULATORS` | `["self-hosted","futeba-emulators"]` | Mac |
-| `RUNNER_LABELS_LINUX` | `["self-hosted","futeba-linux"]` | Mac e prod-01 |
-| `RUNNER_LABELS_POLLER` | `["self-hosted","futeba-poller"]` | pollers do Mac |
+| `RUNNER_LABELS_HEAVY` | `["self-hosted","futeba-general"]` | Mac e `pc-futeba-1` |
+| `RUNNER_LABELS_EMULATORS` | `["self-hosted","futeba-emulators"]` | Mac e `pc-futeba-1` |
+| `RUNNER_LABELS_LINUX` | `["self-hosted","futeba-linux"]` | Mac, prod-01, `pc-futeba-1` e `pc-futeba-2` |
+| `RUNNER_LABELS_POLLER` | `["self-hosted","futeba-poller"]` | pollers do Mac e `pc-futeba-poller-1` |
 
 ### Isolamento do runner da prod-01
 
@@ -136,9 +140,34 @@ Regras para novos workflows neste repo:
 - Na OCI (`oci-prod01-futeba`):
   - Serviço systemd `actions.runner.TechFernandesLTDA-futeba-dos-parcas.oci-prod01-futeba.service` rodando sob o usuário isolado `gha-futeba`.
 
+## Runners do PC Windows (WSL2)
+
+Distro WSL2 `Ubuntu-24.04` **dedicada** aos runners (não usar para desenvolvimento). Provisionamento
+versionado em `scripts/ci/runners/pc-wsl/`:
+
+```powershell
+# No Windows, sem admin (com o WSL já instalado). Gera o token pelo gh e registra os 3 runners.
+powershell -ExecutionPolicy Bypass -File scripts\ciunners\pc-wslootstrap.ps1
+powershell -ExecutionPolicy Bypass -File scripts\ciunners\pc-wslootstrap.ps1 -Status
+```
+
+- **Recursos**: `%USERPROFILE%\.wslconfig` limita o WSL a 12 threads e 16 GB (sobram 4 threads e
+  ~16 GB para o Windows e o HashPilot, que usa a GPU). Por runner (systemd `10-limites.conf`):
+  `pc-futeba-1` 10 GB / 8 CPUs, `pc-futeba-2` 4 GB / 4 CPUs, poller 1 GB / 0,5 CPU; `Nice=10`,
+  pesos de CPU/IO baixos para o PC continuar responsivo.
+- **Isolamento**: `/etc/wsl.conf` desliga `automount` e `interop`. Um job não enxerga `C:\` (chaves
+  SSH, OneDrive) nem executa `.exe` do Windows. Usuário `gha` sem `sudo`; está no grupo `docker`
+  (o media gate do `functions-ci` precisa), o que dá root só dentro da VM do WSL.
+- **Disponibilidade**: tarefa agendada `GitHub Runners WSL (futeba)` (logon do Renan) mantém a distro
+  de pé; `vmIdleTimeout=-1`. Com o PC desligado os runners ficam offline e os jobs vão para o Mac e a
+  prod-01, sem mudança de variável.
+- **Limpeza**: `gha-cleanup.timer` (domingo 04:00) faz `docker system prune` e apaga workspaces com
+  mais de 7 dias.
+- Gradle: `GRADLE_USER_HOME=/home/gha/.gradle-ci`, sem daemon, 4 workers.
+
 ## Runner dedicado a emuladores (futeba-emulators)
 
-Os jobs que sobem emuladores Firebase (Web E2E, Functions Integration, Test Harness, Realtime Load) usam `vars.RUNNER_LABELS_EMULATORS = ["self-hosted","futeba-emulators"]`. Só o `mac-futeba-1` tem essa label. Os runners de um mesmo host compartilham 127.0.0.1 (9099/8085/5001), então um único runner serializa esses jobs pela fila nativa do GitHub, sem cancelar nada. Para adicionar capacidade, use portas dinâmicas por job antes de pôr a label em outro runner.
+Os jobs que sobem emuladores Firebase (Web E2E, Functions Integration, Test Harness, Realtime Load) usam `vars.RUNNER_LABELS_EMULATORS = ["self-hosted","futeba-emulators"]`. Têm essa label o `mac-futeba-1` e o `pc-futeba-1`: **um runner por host**. Os runners de um mesmo host compartilham 127.0.0.1 (9099/8085/5001), então cada host serializa esses jobs pela fila nativa do GitHub, sem cancelar nada; com dois hosts, dois jobs de emulador rodam em paralelo. Para adicionar capacidade, use portas dinâmicas por job antes de pôr a label em outro runner.
 
 ## Runners do E2E Gate (futeba-poller)
 
