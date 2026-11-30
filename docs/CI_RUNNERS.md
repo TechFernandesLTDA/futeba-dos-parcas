@@ -151,9 +151,9 @@ powershell -ExecutionPolicy Bypass -File scripts\ci\runners\pc-wsl\bootstrap.ps1
 powershell -ExecutionPolicy Bypass -File scripts\ci\runners\pc-wsl\bootstrap.ps1 -Status
 ```
 
-- **Recursos**: `%USERPROFILE%\.wslconfig` limita o WSL a 12 threads e 16 GB (sobram 4 threads e
-  ~16 GB para o Windows e o HashPilot, que usa a GPU). Por runner (systemd `10-limites.conf`):
-  `pc-futeba-1` 10 GB / 8 CPUs, `pc-futeba-2` 4 GB / 4 CPUs, poller 1 GB / 0,5 CPU; `Nice=10`,
+- **Recursos**: `%USERPROFILE%\.wslconfig` limita o WSL a 12 threads e 14 GB (sobram 4 threads e
+  ~18 GB para o Windows e o HashPilot, que usa a GPU). Por runner (systemd `10-limites.conf`):
+  `pc-futeba-1` 9 GB / 8 CPUs, `pc-futeba-2` 4 GB / 4 CPUs, poller 1 GB / 0,5 CPU; `Nice=10`,
   pesos de CPU/IO baixos para o PC continuar responsivo.
 - **Isolamento**: `/etc/wsl.conf` desliga `automount` e `interop`. Um job não enxerga `C:\` (chaves
   SSH, OneDrive) nem executa `.exe` do Windows. Usuário `gha` sem `sudo`; está no grupo `docker`
@@ -167,6 +167,7 @@ powershell -ExecutionPolicy Bypass -File scripts\ci\runners\pc-wsl\bootstrap.ps1
 - **Limpeza**: `gha-cleanup.timer` (domingo 04:00) faz `docker system prune` e apaga workspaces com
   mais de 7 dias.
 - Gradle: `GRADLE_USER_HOME=/home/gha/.gradle-ci`, sem daemon, 4 workers.
+- `gh` (repositório apt oficial do GitHub): `e2e-gate.js`, `version-bump`, `claude*.yml` e `deploy-production` o chamam direto. Sem ele o E2E Gate falhou com `spawnSync gh ENOENT` (29/11/2026).
 - Node 22 LTS oficial em `/usr/local` (o `nodejs` do apt do 24.04 é 18 e o Playwright exige >= 20);
   os workflows continuam usando o próprio `setup-node`.
 - Armadilhas já resolvidas no bootstrap: o PowerShell 5.1 punha um BOM no stdin do `wsl.exe`

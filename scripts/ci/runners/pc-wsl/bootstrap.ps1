@@ -25,7 +25,7 @@ $env:WSL_UTF8 = '1'
 # pc-futeba-2: pool leve (Functions, Web, Semgrep, gitleaks, automações).
 # pc-futeba-poller-1: só polling do E2E Gate.
 $Runners = @(
-  'pc-futeba-1|futeba-general,futeba-emulators,futeba-linux,pc-wsl|10G|800%'
+  'pc-futeba-1|futeba-general,futeba-emulators,futeba-linux,pc-wsl|9G|800%'
   'pc-futeba-2|futeba-linux,pc-wsl|4G|400%'
   'pc-futeba-poller-1|futeba-poller,pc-wsl|1G|50%'
 ) -join ';'
@@ -80,6 +80,14 @@ wsl --terminate $Distro | Out-Null
 
 # Mantém a distro (e os runners) de pé enquanto o Renan estiver logado.
 $taskName = 'GitHub Runners WSL (futeba)'
+$existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+if ($existing -and $existing.Principal.LogonType -eq 'S4U') {
+  # Já trocada pelo autostart.ps1 (inicialização, sem logon): não rebaixar para a de logon.
+  Start-ScheduledTask -TaskName $taskName
+  Start-Sleep -Seconds 20
+  & $PSCommandPath -Status -Distro $Distro
+  return
+}
 $action = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless wsl.exe -d $Distro -u root -- sleep infinity"
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)

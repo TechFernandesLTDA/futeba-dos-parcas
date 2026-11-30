@@ -60,6 +60,19 @@ install_packages() {
     ca-certificates curl wget git git-lfs jq unzip zip xz-utils tar gzip \
     build-essential python3 python3-venv python3-pip lsof procps file \
     openssl libicu74 libkrb5-3 zlib1g docker.io docker-buildx >/dev/null
+  # gh (CLI do GitHub): e2e-gate.js (pollers), version-bump, claude*.yml e
+  # deploy-production chamam `gh` direto, contando com ele no runner (o Mac
+  # e a prod-01 já têm). Repositório apt oficial; o do Ubuntu é antigo.
+  if ! command -v gh >/dev/null; then
+    install -d -m 0755 /etc/apt/keyrings
+    curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+      -o /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    chmod 0644 /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+      > /etc/apt/sources.list.d/github-cli.list
+    apt-get update -qq
+    apt-get install -y -qq gh >/dev/null
+  fi
   # Node 22 LTS oficial no host (o nodejs do apt é 18; o Playwright exige >= 20).
   # Os workflows usam o próprio setup-node; este serve ao install-deps abaixo.
   if ! node -v 2>/dev/null | grep -q '^v22\.'; then
