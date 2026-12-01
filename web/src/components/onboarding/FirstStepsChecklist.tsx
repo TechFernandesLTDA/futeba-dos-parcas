@@ -59,9 +59,19 @@ interface FirstStepsChecklistProps {
   progressLabel?: string;
   /** Max incomplete items shown before truncation (default: all). */
   maxIncomplete?: number;
+  /** Max TOTAL items shown (completed + pending). Default: no total cap. */
+  maxVisible?: number;
 }
 
-export function FirstStepsChecklist({ steps, visible, onDismiss, title, progressLabel, maxIncomplete }: FirstStepsChecklistProps) {
+export function FirstStepsChecklist({
+  steps,
+  visible,
+  onDismiss,
+  title,
+  progressLabel,
+  maxIncomplete,
+  maxVisible,
+}: FirstStepsChecklistProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const navigate = useNavigate();
@@ -79,21 +89,24 @@ export function FirstStepsChecklist({ steps, visible, onDismiss, title, progress
     navigate(step.navigateTo);
   };
 
-  const visibleSteps: ChecklistStep[] = [];
-  const hiddenSteps: ChecklistStep[] = [];
-  let incompleteShown = 0;
-  const limit = maxIncomplete ?? steps.length;
+  const incompleteLimit = maxIncomplete ?? steps.length;
+  const totalLimit = maxVisible !== undefined ? Math.max(0, maxVisible) : Number.POSITIVE_INFINITY;
 
-  for (const step of steps) {
-    if (step.completed) {
-      visibleSteps.push(step);
-    } else if (incompleteShown < limit) {
-      visibleSteps.push(step);
-      incompleteShown++;
-    } else {
-      hiddenSteps.push(step);
-    }
-  }
+  const incomplete = steps.filter(s => !s.completed);
+  const completed = steps.filter(s => s.completed);
+
+  const visibleIncompleteLimit = Math.min(incompleteLimit, totalLimit);
+  const visibleIncomplete = incomplete.slice(0, visibleIncompleteLimit);
+  const hiddenSteps = incomplete.slice(visibleIncompleteLimit);
+
+  // Fill remaining budget with the most recently completed steps (tail of the array)
+  const remainingBudget = Number.isFinite(totalLimit)
+    ? Math.max(0, totalLimit - visibleIncomplete.length)
+    : completed.length;
+  const visibleCompleted = remainingBudget > 0 ? completed.slice(-remainingBudget) : [];
+
+  const visibleSet = new Set<ChecklistStep>([...visibleIncomplete, ...visibleCompleted]);
+  const visibleSteps = steps.filter(step => visibleSet.has(step));
   const truncated = hiddenSteps.length > 0;
 
   return (
