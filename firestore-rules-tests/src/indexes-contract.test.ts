@@ -140,6 +140,29 @@ describe("firestore.indexes.json — contratos operacionais", () => {
     }
   });
 
+  it("mantém os índices de ranking da liga em season_participation sem user_id", () => {
+    const requiredSignatures = [
+      [
+        "season_participation",
+        "COLLECTION",
+        "season_id:ASCENDING",
+        "points:DESCENDING",
+      ].join("|"),
+      [
+        "season_participation",
+        "COLLECTION",
+        "season_id:ASCENDING",
+        "group_id:ASCENDING",
+        "points:DESCENDING",
+      ].join("|"),
+    ];
+    const actualSignatures = new Set(config.indexes.map(indexSignature));
+
+    for (const signature of requiredSignatures) {
+      expect(actualSignatures.has(signature), signature).toBe(true);
+    }
+  });
+
   it("não contém índices compostos duplicados", () => {
     const signatures = config.indexes.map(indexSignature);
     expect(new Set(signatures).size).toBe(signatures.length);

@@ -315,4 +315,35 @@ describe("games/{gameId}/comments", () => {
       })
     );
   });
+
+  it("dono e jogador confirmado leem comentarios de jogo PRIVATE sem group_id; terceiro nao le", async () => {
+    const privateGameId = "game-comments-private-no-group";
+    await seedDoc(testEnv, `games/${privateGameId}`, {
+      owner_id: UID_PLAYER_B,
+      status: "FINISHED",
+      visibility: "PRIVATE",
+      date_time: recentDate,
+    });
+    await seedDoc(testEnv, `confirmations/${privateGameId}_${UID_PLAYER_A}`, {
+      game_id: privateGameId,
+      user_id: UID_PLAYER_A,
+      status: "CONFIRMED",
+    });
+    await seedDoc(testEnv, `games/${privateGameId}/comments/comment-private`, {
+      ...baseComment,
+      author_id: UID_PLAYER_B,
+      author_name: "Player B",
+      created_at: recentDate,
+    });
+
+    await assertSucceeds(
+      asPlayerB(testEnv).doc(`games/${privateGameId}/comments/comment-private`).get()
+    );
+    await assertSucceeds(
+      asPlayerA(testEnv).doc(`games/${privateGameId}/comments/comment-private`).get()
+    );
+    await assertFails(
+      asUser(testEnv, UID_OUTSIDER).doc(`games/${privateGameId}/comments/comment-private`).get()
+    );
+  });
 });

@@ -432,4 +432,34 @@ describe("games/{gameId}/chat — data do jogo (bugfix-2026-11-23)", () => {
       })
     );
   });
+
+  it("dono e jogador confirmado leem chat de jogo PRIVATE sem group_id; terceiro não lê", async () => {
+    const privateGameId = "game-chat-private-no-group";
+    await seedDoc(testEnv, `games/${privateGameId}`, {
+      owner_id: UID_PLAYER_B,
+      status: "SCHEDULED",
+      visibility: "PRIVATE",
+      dateTime: recentDate,
+    });
+    await seedDoc(testEnv, `confirmations/${privateGameId}_${UID_PLAYER_A}`, {
+      game_id: privateGameId,
+      user_id: UID_PLAYER_A,
+      status: "CONFIRMED",
+    });
+    await seedDoc(testEnv, `games/${privateGameId}/chat/msg-private`, {
+      ...baseMessage,
+      sender_id: UID_PLAYER_B,
+      created_at: recentDate,
+    });
+
+    await assertSucceeds(
+      asPlayerB(testEnv).doc(`games/${privateGameId}/chat/msg-private`).get()
+    );
+    await assertSucceeds(
+      asPlayerA(testEnv).doc(`games/${privateGameId}/chat/msg-private`).get()
+    );
+    await assertFails(
+      asUser(testEnv, UID_OUTSIDER).doc(`games/${privateGameId}/chat/msg-private`).get()
+    );
+  });
 });
