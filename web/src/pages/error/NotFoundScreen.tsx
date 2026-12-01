@@ -23,23 +23,32 @@ export const NotFoundScreen: React.FC = () => {
   });
 
   useEffect(() => {
+    let cancelled = false;
     // Registra o 404 para saber qual link está quebrado
     const attemptedPath = attemptedPathRef.current;
     logError(new Error(`Rota não encontrada: ${attemptedPath}`), {
       kind: 'route-not-found',
       attemptedPath,
-    }).then((id) => {
-      setErrorId(id);
-      setLogEntry({
-        errorId: id,
-        kind: 'route-not-found',
-        message: `Rota não encontrada: ${attemptedPath}`,
-        url: window.location.href,
-        route: attemptedPath,
-        context: { kind: 'route-not-found', attemptedPath },
-        createdAt: new Date().toISOString(),
+    })
+      .then((id) => {
+        if (cancelled) return;
+        setErrorId(id);
+        setLogEntry({
+          errorId: id,
+          kind: 'route-not-found',
+          message: `Rota não encontrada: ${attemptedPath}`,
+          url: window.location.href,
+          route: attemptedPath,
+          context: { kind: 'route-not-found', attemptedPath },
+          createdAt: new Date().toISOString(),
+        });
+      })
+      .catch(() => {
+        // Silencioso: tela 404 segue utilizável mesmo se logError falhar
       });
-    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -60,17 +69,17 @@ export const NotFoundScreen: React.FC = () => {
     >
       <Arte id="bola_na_trave" larguraMaxima={240} sx={{ mb: 1, '@media (max-height: 520px)': { maxWidth: 140 } }} />
       <Typography id="not-found-title" variant="h4" fontWeight={700} color={theme.palette.text.primary}>
-        404 — Página não encontrada
+        {t('notFound.title')}
       </Typography>
       <Typography variant="body1" color={theme.palette.text.secondary}>
-        O endereço que você tentou acessar não existe.
+        {t('notFound.description')}
       </Typography>
 
       {/* Código do erro para facilitar suporte */}
       {errorId && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Typography variant="caption" color="text.secondary">
-            Código:
+            {t('notFound.codeLabel')}
           </Typography>
           <Chip label={errorId} size="small" variant="outlined" sx={{ fontFamily: 'monospace' }} />
         </Box>
@@ -83,7 +92,7 @@ export const NotFoundScreen: React.FC = () => {
           onClick={() => navigate('/')}
           aria-label={t('a11y.backToHome')}
         >
-          Voltar pro início
+          {t('notFound.backToHome')}
         </Button>
         {logEntry && <ErrorDetailsButton entry={logEntry} />}
       </Box>

@@ -9,6 +9,7 @@ import {
   Button,
   List,
   ListItem,
+  ListItemButton,
   ListItemAvatar,
   ListItemText,
   Radio,
@@ -183,14 +184,23 @@ export const MVPVoteScreen: React.FC = () => {
   // #2724: motion de celebração no reveal de voto registrado. Respeita prefers-reduced-motion.
   useEffect(() => {
     if (!hasVoted || reduceMotion) return;
-    import('canvas-confetti').then(({ default: confetti }) => {
-      confetti({
-        particleCount: 150,
-        spread: 90,
-        origin: { y: 0.5 },
-        disableForReducedMotion: true,
+    let cancelled = false;
+    import('canvas-confetti')
+      .then(({ default: confetti }) => {
+        if (cancelled) return;
+        confetti({
+          particleCount: 150,
+          spread: 90,
+          origin: { y: 0.5 },
+          disableForReducedMotion: true,
+        });
+      })
+      .catch(() => {
+        // Confetti é opcional; erro ao carregar chunk não afeta a votação
       });
-    });
+    return () => {
+      cancelled = true;
+    };
   }, [hasVoted, reduceMotion]);
 
   const ballotReady = loadedBallotCategories.size === 3;
@@ -467,8 +477,8 @@ export const MVPVoteScreen: React.FC = () => {
                     <ListItem
                       key={player.userId}
                       dense
+                      disablePadding
                       aria-disabled={conflictsWithWorst}
-                      onClick={() => !ballotVotes.MVP && !conflictsWithWorst && selectMvp(player.userId)}
                       secondaryAction={
                         <Radio
                           checked={mvpVote === player.userId}
@@ -483,33 +493,38 @@ export const MVPVoteScreen: React.FC = () => {
                       sx={{
                         borderRadius: 2,
                         mb: 1,
-                        cursor: conflictsWithWorst ? 'not-allowed' : 'pointer',
                         transition: (t) => t.transitions.create('all', { duration: t.transitions.duration.shorter }),
                         transform: mvpVote === player.userId ? 'scale(1.02)' : 'scale(1)',
                         bgcolor: mvpVote === player.userId ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
                         boxShadow: mvpVote === player.userId ? `0 0 0 1px ${alpha(theme.palette.primary.main, 0.4)}` : 'none',
                       }}
                     >
-                      <ListItemAvatar>
-                        <PlayerAvatar
-                          name={player.userName}
-                          photoUrl={player.userPhoto}
-                          size={44}
+                      <ListItemButton
+                        disabled={Boolean(ballotVotes.MVP) || conflictsWithWorst}
+                        onClick={() => selectMvp(player.userId)}
+                        sx={{ borderRadius: 2, pr: 7 }}
+                      >
+                        <ListItemAvatar>
+                          <PlayerAvatar
+                            name={player.userName}
+                            photoUrl={player.userPhoto}
+                            size={44}
+                          />
+                        </ListItemAvatar>
+                        <ListItemText
+                          primary={
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              {player.userName}
+                              <TeamBadge teamId={player.favoriteTeam} size={18} />
+                            </Box>
+                          }
+                          secondary={conflictsWithWorst
+                            ? t('mvp.conflictingCandidate')
+                            : player.position === 'GOALKEEPER'
+                              ? t('a11y.goalkeeper')
+                              : t('games.detail.fieldPlayer')}
                         />
-                      </ListItemAvatar>
-                      <ListItemText
-                        primary={
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            {player.userName}
-                            <TeamBadge teamId={player.favoriteTeam} size={18} />
-                          </Box>
-                        }
-                        secondary={conflictsWithWorst
-                          ? t('mvp.conflictingCandidate')
-                          : player.position === 'GOALKEEPER'
-                            ? t('a11y.goalkeeper')
-                            : t('games.detail.fieldPlayer')}
-                      />
+                      </ListItemButton>
                     </ListItem>
                       );
                     })}
@@ -541,8 +556,8 @@ export const MVPVoteScreen: React.FC = () => {
                         <ListItem
                           key={player.userId}
                           dense
+                          disablePadding
                           aria-disabled={conflictsWithWorst}
-                          onClick={() => !ballotVotes.BEST_GOALKEEPER && !conflictsWithWorst && selectBestGoalkeeper(player.userId)}
                           secondaryAction={
                             <Radio
                               checked={bestGkVote === player.userId}
@@ -554,32 +569,37 @@ export const MVPVoteScreen: React.FC = () => {
                               }}
                             />
                           }
-                        sx={{
-                          borderRadius: 2,
-                          mb: 1,
-                          cursor: conflictsWithWorst ? 'not-allowed' : 'pointer',
-                          transition: (t) => t.transitions.create('all', { duration: t.transitions.duration.shorter }),
-                          transform: bestGkVote === player.userId ? 'scale(1.02)' : 'scale(1)',
-                          bgcolor: bestGkVote === player.userId ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
-                          boxShadow: bestGkVote === player.userId ? `0 0 0 1px ${alpha(theme.palette.primary.main, 0.4)}` : 'none',
-                        }}
+                          sx={{
+                            borderRadius: 2,
+                            mb: 1,
+                            transition: (t) => t.transitions.create('all', { duration: t.transitions.duration.shorter }),
+                            transform: bestGkVote === player.userId ? 'scale(1.02)' : 'scale(1)',
+                            bgcolor: bestGkVote === player.userId ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
+                            boxShadow: bestGkVote === player.userId ? `0 0 0 1px ${alpha(theme.palette.primary.main, 0.4)}` : 'none',
+                          }}
                         >
-                          <ListItemAvatar>
-                            <PlayerAvatar
-                              name={player.userName}
-                              photoUrl={player.userPhoto}
-                              size={44}
+                          <ListItemButton
+                            disabled={Boolean(ballotVotes.BEST_GOALKEEPER) || conflictsWithWorst}
+                            onClick={() => selectBestGoalkeeper(player.userId)}
+                            sx={{ borderRadius: 2, pr: 7 }}
+                          >
+                            <ListItemAvatar>
+                              <PlayerAvatar
+                                name={player.userName}
+                                photoUrl={player.userPhoto}
+                                size={44}
+                              />
+                            </ListItemAvatar>
+                            <ListItemText
+                              primary={
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  {player.userName}
+                                  <TeamBadge teamId={player.favoriteTeam} size={18} />
+                                </Box>
+                              }
+                              secondary={conflictsWithWorst ? t('mvp.conflictingCandidate') : undefined}
                             />
-                          </ListItemAvatar>
-                          <ListItemText
-                            primary={
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                {player.userName}
-                                <TeamBadge teamId={player.favoriteTeam} size={18} />
-                              </Box>
-                            }
-                            secondary={conflictsWithWorst ? t('mvp.conflictingCandidate') : undefined}
-                          />
+                          </ListItemButton>
                         </ListItem>
                         );
                       })}
@@ -633,8 +653,8 @@ export const MVPVoteScreen: React.FC = () => {
                         <ListItem
                           key={player.userId}
                           dense
+                          disablePadding
                           aria-disabled={conflictsWithPositive}
-                          onClick={() => !ballotVotes.WORST && !conflictsWithPositive && selectWorstPlayer(player.userId)}
                           secondaryAction={
                             <Radio
                               checked={worstPlayerVote === player.userId}
@@ -646,36 +666,41 @@ export const MVPVoteScreen: React.FC = () => {
                               }}
                             />
                           }
-                        sx={{
-                          borderRadius: 2,
-                          mb: 1,
-                          cursor: conflictsWithPositive ? 'not-allowed' : 'pointer',
-                          transition: (t) => t.transitions.create('all', { duration: t.transitions.duration.shorter }),
-                          transform: worstPlayerVote === player.userId ? 'scale(1.02)' : 'scale(1)',
-                          bgcolor: worstPlayerVote === player.userId ? alpha(theme.palette.error.main, 0.1) : 'transparent',
-                          boxShadow: worstPlayerVote === player.userId ? `0 0 0 1px ${alpha(theme.palette.error.main, 0.4)}` : 'none',
-                        }}
+                          sx={{
+                            borderRadius: 2,
+                            mb: 1,
+                            transition: (t) => t.transitions.create('all', { duration: t.transitions.duration.shorter }),
+                            transform: worstPlayerVote === player.userId ? 'scale(1.02)' : 'scale(1)',
+                            bgcolor: worstPlayerVote === player.userId ? alpha(theme.palette.error.main, 0.1) : 'transparent',
+                            boxShadow: worstPlayerVote === player.userId ? `0 0 0 1px ${alpha(theme.palette.error.main, 0.4)}` : 'none',
+                          }}
                         >
-                          <ListItemAvatar>
-                            <PlayerAvatar
-                              name={player.userName}
-                              photoUrl={player.userPhoto}
-                              size={44}
+                          <ListItemButton
+                            disabled={Boolean(ballotVotes.WORST) || conflictsWithPositive}
+                            onClick={() => selectWorstPlayer(player.userId)}
+                            sx={{ borderRadius: 2, pr: 7 }}
+                          >
+                            <ListItemAvatar>
+                              <PlayerAvatar
+                                name={player.userName}
+                                photoUrl={player.userPhoto}
+                                size={44}
+                              />
+                            </ListItemAvatar>
+                            <ListItemText
+                              primary={
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  {player.userName}
+                                  <TeamBadge teamId={player.favoriteTeam} size={18} />
+                                </Box>
+                              }
+                              secondary={conflictsWithPositive
+                                ? t('mvp.conflictingCandidate')
+                                : player.position === 'GOALKEEPER'
+                                  ? t('a11y.goalkeeper')
+                                  : t('games.detail.fieldPlayer')}
                             />
-                          </ListItemAvatar>
-                          <ListItemText
-                            primary={
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                {player.userName}
-                                <TeamBadge teamId={player.favoriteTeam} size={18} />
-                              </Box>
-                            }
-                            secondary={conflictsWithPositive
-                              ? t('mvp.conflictingCandidate')
-                              : player.position === 'GOALKEEPER'
-                                ? t('a11y.goalkeeper')
-                                : t('games.detail.fieldPlayer')}
-                          />
+                          </ListItemButton>
                         </ListItem>
                         );
                       })}

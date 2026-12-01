@@ -106,6 +106,15 @@ vi.mock('../../../hooks/useGamificationColors', () => ({
     mvp: '#FFD700',
     streak: '#FF5722',
   }),
+  useGamificationTextColors: () => ({
+    gold: '#A16207',
+    silver: '#616161',
+    bronze: '#8A4B00',
+    xp: '#9C27B0',
+    level: '#00707F',
+    mvp: '#A16207',
+    streak: '#C2410C',
+  }),
 }));
 
 vi.mock('../../../hooks/useLookingForGameToday', () => ({

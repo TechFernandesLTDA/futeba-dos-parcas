@@ -13,7 +13,7 @@ export function useLocalStorage<T>(key: string, initialValue: T): [T, (value: T 
       const item = localStorage.getItem(key);
       return item !== null ? (JSON.parse(item) as T) : initialValue;
     } catch (error) {
-      console.warn(`Failed to read "${key}" from localStorage:`, error);
+      logger.warn(`Failed to read "${key}" from localStorage:`, error);
       return initialValue;
     }
   });

@@ -276,14 +276,23 @@ export const PostGameReportScreen: React.FC = () => {
   // #2724: motion de celebração ao subir de nível. Respeita prefers-reduced-motion.
   useEffect(() => {
     if (reduceMotion || !levelData?.leveledUp) return;
-    import('canvas-confetti').then(({ default: confetti }) => {
-      confetti({
-        particleCount: 120,
-        spread: 70,
-        origin: { y: 0.6 },
-        disableForReducedMotion: true,
+    let cancelled = false;
+    import('canvas-confetti')
+      .then(({ default: confetti }) => {
+        if (cancelled) return;
+        confetti({
+          particleCount: 120,
+          spread: 70,
+          origin: { y: 0.6 },
+          disableForReducedMotion: true,
+        });
+      })
+      .catch(() => {
+        // Confetti é opcional; erro ao carregar chunk não afeta o relatório
       });
-    });
+    return () => {
+      cancelled = true;
+    };
   }, [reduceMotion, levelData?.leveledUp]);
 
   const handleShare = async () => {

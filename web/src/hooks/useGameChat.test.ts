@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { createTestWrapper } from '../test/renderWithProviders';
+import { createTestWrapper, renderWithProviders } from '../test/renderWithProviders';
 // Importado APÓS o vi.mock: resolve para o MockTimestamp definido na factory,
 // garantindo que instanceof Timestamp em utils/firestoreHelpers funcione.
 import { Timestamp } from 'firebase/firestore';
@@ -97,6 +98,7 @@ vi.mock('../utils/logger', () => ({
 }));
 
 import { useGameChat, useSendGameMessage, useDeleteGameMessage } from './useGameChat';
+import { GameChatPanel } from '../pages/game/GameChatPanel';
 
 function makeDocRef(...segments: unknown[]) {
   const path = segments.filter((s) => typeof s === 'string').join('/');
@@ -379,6 +381,11 @@ describe('useGameChat', () => {
 });
 
 describe('useSendGameMessage', () => {
+  it('não abre listener onSnapshot ao usar useSendGameMessage isoladamente', () => {
+    renderHook(() => useSendGameMessage('game-1'), { wrapper: createTestWrapper() });
+    expect(mockOnSnapshot).not.toHaveBeenCalled();
+  });
+
   it('mostra toast de sucesso e reseta sending após envio', async () => {
     const { result } = renderHook(() => useSendGameMessage('game-1'), { wrapper: createTestWrapper() });
     expect(result.current.sending).toBe(false);
@@ -400,6 +407,11 @@ describe('useSendGameMessage', () => {
 });
 
 describe('useDeleteGameMessage', () => {
+  it('não abre listener onSnapshot ao usar useDeleteGameMessage isoladamente', () => {
+    renderHook(() => useDeleteGameMessage('game-1'), { wrapper: createTestWrapper() });
+    expect(mockOnSnapshot).not.toHaveBeenCalled();
+  });
+
   it('reseta deleting após exclusão bem-sucedida', async () => {
     const { result } = renderHook(() => useDeleteGameMessage('game-1'), { wrapper: createTestWrapper() });
     await act(async () => {
@@ -416,5 +428,20 @@ describe('useDeleteGameMessage', () => {
       .rejects.toThrow('not-found: mensagem sumiu');
     expect(mockShowError).toHaveBeenCalledWith('not-found: mensagem sumiu');
     expect(result.current.deleting).toBe(false);
+  });
+});
+
+describe('GameChatPanel subscription uniqueness', () => {
+  it('abre apenas uma assinatura onSnapshot mesmo usando chat, envio e exclusão juntos', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    renderWithProviders(
+      React.createElement(GameChatPanel, {
+        gameId: 'game-1',
+        isConfirmedPlayer: true,
+        isOwner: false,
+        canManage: false,
+      }),
+    );
+    expect(mockOnSnapshot).toHaveBeenCalledTimes(1);
   });
 });

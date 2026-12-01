@@ -156,6 +156,7 @@ export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
           <Switch
             checked={formData.recurrenceEnabled}
             onChange={(e) => handleInputChange('recurrenceEnabled', e.target.checked)}
+            inputProps={{ 'aria-label': t('games.create.recurrence') }}
           />
         </Box>
         {formData.recurrenceEnabled && (

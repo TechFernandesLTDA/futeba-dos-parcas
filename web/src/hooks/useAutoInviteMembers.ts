@@ -49,11 +49,23 @@ export function useAutoInviteMembers() {
           membersToInvite.map((memberDoc) => memberDoc.id),
           groupId,
         );
-        const batch = writeBatch(db);
 
-        // Criar PENDING para os membros do grupo
-        let inviteCount = 0;
-        for (const memberDoc of membersToInvite) {
+        const confirmationRefs = membersToInvite.map((memberDoc) =>
+          doc(db, 'confirmations', `${gameId}_${memberDoc.id}`),
+        );
+        const confirmationSnaps = await Promise.all(
+          confirmationRefs.map((confirmationRef) => getDoc(confirmationRef)),
+        );
+
+        const pendingInvites: Array<{
+          ref: ReturnType<typeof doc>;
+          memberId: string;
+          memberName: string;
+        }> = [];
+
+        // Criar PENDING para os membros do grupo que ainda não têm confirmação
+        membersToInvite.forEach((memberDoc, index) => {
+          if (confirmationSnaps[index]?.exists()) return;
           const memberData = memberDoc.data();
           const memberId = memberDoc.id;
           const memberName = usableMemberName(memberData.display_name)
@@ -61,25 +73,33 @@ export function useAutoInviteMembers() {
             || usableMemberName(usersById.get(memberId)?.name)
             || 'Jogador';
 
-          const confirmationRef = doc(db, 'confirmations', `${gameId}_${memberId}`);
-          const confirmationSnap = await getDoc(confirmationRef);
-          if (confirmationSnap.exists()) continue;
-          batch.set(confirmationRef, {
-            game_id: gameId,
-            user_id: memberId,
-            user_name: memberName,
-            status: 'PENDING',
-            position: 'FIELD',
-            is_casual_player: false,
-            created_at: serverTimestamp(),
+          pendingInvites.push({
+            ref: confirmationRefs[index],
+            memberId,
+            memberName,
           });
+        });
 
-          inviteCount++;
-        }
-
+        const inviteCount = pendingInvites.length;
         if (inviteCount === 0) return 0;
 
-        await batch.commit();
+        const BATCH_LIMIT = 450;
+        for (let i = 0; i < inviteCount; i += BATCH_LIMIT) {
+          const batch = writeBatch(db);
+          const chunk = pendingInvites.slice(i, i + BATCH_LIMIT);
+          for (const item of chunk) {
+            batch.set(item.ref, {
+              game_id: gameId,
+              user_id: item.memberId,
+              user_name: item.memberName,
+              status: 'PENDING',
+              position: 'FIELD',
+              is_casual_player: false,
+              created_at: serverTimestamp(),
+            });
+          }
+          await batch.commit();
+        }
 
         // Confirmar presenca do owner via callable transacional (#3501):
         // regras Firestore bloqueiam client writes com status CONFIRMED.

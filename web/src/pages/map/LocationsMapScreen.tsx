@@ -90,6 +90,12 @@ function getFieldTypeLabel(type?: FieldType) {
   return FIELD_TYPE_CONFIG[type || 'OUTROS']?.label || FIELD_TYPE_CONFIG.OUTROS.label;
 }
 
+function hasValidLocationCoords(
+  loc: Location | null,
+): loc is Location & { latitude: number; longitude: number } {
+  return loc !== null && typeof loc.latitude === 'number' && typeof loc.longitude === 'number';
+}
+
 function LocationsMapView({ locations, selectedLocation, onLocationSelect, mapCenter }: {
   locations: Location[];
   selectedLocation: Location | null;
@@ -131,17 +137,17 @@ function LocationsMapView({ locations, selectedLocation, onLocationSelect, mapCe
       zoom={12}
     >
       {locations
-        .filter(loc => loc.latitude && loc.longitude)
+        .filter(hasValidLocationCoords)
         .map(loc => (
           <MarkerF
             key={loc.id}
-            position={{ lat: loc.latitude!, lng: loc.longitude! }}
+            position={{ lat: loc.latitude, lng: loc.longitude }}
             onClick={() => onLocationSelect(loc)}
           />
         ))}
-      {selectedLocation && selectedLocation.latitude && (
+      {hasValidLocationCoords(selectedLocation) && (
         <InfoWindowF
-          position={{ lat: selectedLocation.latitude, lng: selectedLocation.longitude! }}
+          position={{ lat: selectedLocation.latitude, lng: selectedLocation.longitude }}
           onCloseClick={() => onLocationSelect(null)}
         >
           <Box sx={{ p: 0.5, maxWidth: 200 }}>

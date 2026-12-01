@@ -34,6 +34,9 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useTranslation } from 'react-i18next';
 import { clearDeveloperCache } from './devToolsCache';
 import { useHideMobileTopBar } from '../../hooks/useMobileTopBarVisibility';
+import { createLogger } from '../../utils/logger';
+
+const logger = createLogger('DevToolsScreen');
 
 export const DevToolsScreen: React.FC = () => {
   useHideMobileTopBar();
@@ -58,7 +61,7 @@ export const DevToolsScreen: React.FC = () => {
     try {
       clearDeveloperCache(import.meta.env.MODE);
     } catch (error) {
-      console.warn('Failed to clear developer cache:', error);
+      logger.warn('Failed to clear developer cache:', error);
     }
     setLastAction('Cache limpo com sucesso!');
   };
@@ -67,12 +70,12 @@ export const DevToolsScreen: React.FC = () => {
     try {
       localStorage.removeItem('appGuideShown');
     } catch (error) {
-      console.warn('Failed to remove appGuideShown from localStorage:', error);
+      logger.warn('Failed to remove appGuideShown from localStorage:', error);
     }
     try {
       localStorage.removeItem('profileSetupComplete');
     } catch (error) {
-      console.warn('Failed to remove profileSetupComplete from localStorage:', error);
+      logger.warn('Failed to remove profileSetupComplete from localStorage:', error);
     }
     setLastAction('Onboarding resetado!');
   };

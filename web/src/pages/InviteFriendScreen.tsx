@@ -27,6 +27,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useGamificationColors } from '../hooks/useGamificationColors';
+import { getPrimaryOnTint } from '../theme';
 import { functions } from '../services/firebaseFunctions';
 import { useTranslation } from 'react-i18next';
 
@@ -41,8 +42,9 @@ export const InviteFriendScreen: React.FC = () => {
   const theme = useTheme();
   const gColors = useGamificationColors();
   const [generating, setGenerating] = useState(false);
+  const [generatedCode, setGeneratedCode] = useState<string | null>(null);
 
-  const inviteCode = user?.inviteCode ?? '';
+  const inviteCode = generatedCode ?? user?.inviteCode ?? '';
   const inviteCount = user?.inviteCount ?? 0;
   const inviteLink = inviteCode ? `https://futebadosparcas.com.br/invite/${inviteCode}` : '';
 
@@ -84,11 +86,8 @@ export const InviteFriendScreen: React.FC = () => {
     setGenerating(true);
     try {
       const result = await generateMyInviteCode();
+      setGeneratedCode(result.data.inviteCode);
       showSuccess(t('feedback.groups.inviteCodeGenerated'));
-      if (user) {
-        user.inviteCode = result.data.inviteCode;
-        window.location.reload();
-      }
     } catch (err) {
       showError((err as Error).message || t('invite.generateError'));
     } finally {
@@ -230,7 +229,7 @@ function ConqueredChip({ label }: { label: string }) {
         py: 0.3,
         borderRadius: 1,
         bgcolor: alpha(theme.palette.success.main, 0.12),
-        color: theme.palette.success.main,
+        color: getPrimaryOnTint(theme),
         fontSize: '0.75rem',
         fontWeight: 'bold',
       }}

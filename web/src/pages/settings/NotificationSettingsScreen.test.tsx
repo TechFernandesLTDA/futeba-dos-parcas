@@ -28,6 +28,7 @@ vi.mock('../../hooks/useNotificationSettings', () => ({
     setPreference: mockSetPreference,
     setMuteUntil: mockSetMuteUntil,
     clearMute: mockClearMute,
+    refresh: vi.fn(),
   }),
 }));
 
@@ -57,6 +58,7 @@ vi.mock('react-i18next', () => ({
         'settings.notifications.reminderTitle': 'Lembrete',
         'settings.notifications.muteTitle': 'Silenciar',
         'settings.notifications.muteFor': 'Silenciar por {period}',
+        'page.title.notifications': 'Notificações',
         'common.back': 'Voltar',
         'common.retry': 'Tentar novamente',
       };

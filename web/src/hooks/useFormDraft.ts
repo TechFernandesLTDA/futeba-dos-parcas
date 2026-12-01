@@ -1,4 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { createLogger } from '../utils/logger';
+
+const logger = createLogger('useFormDraft');
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const DEBOUNCE_MS = 500;
@@ -46,7 +49,7 @@ export function useFormDraft<T extends Record<string, unknown>>(
       }
       return entry.data;
     } catch (error) {
-      console.warn('Failed to read form draft from localStorage:', error);
+      logger.warn('Failed to read form draft from localStorage:', error);
       return null;
     }
   });
@@ -56,7 +59,7 @@ export function useFormDraft<T extends Record<string, unknown>>(
     try {
       localStorage.setItem(storageKey, JSON.stringify(entry));
     } catch (error) {
-      console.warn('Failed to save form draft to localStorage:', error);
+      logger.warn('Failed to save form draft to localStorage:', error);
     }
     if (updateState) {
       setDraft(data);
@@ -82,7 +85,7 @@ export function useFormDraft<T extends Record<string, unknown>>(
     try {
       localStorage.removeItem(storageKey);
     } catch (error) {
-      console.warn('Failed to clear form draft from localStorage:', error);
+      logger.warn('Failed to clear form draft from localStorage:', error);
     }
     setDraft(null);
   }, [storageKey]);

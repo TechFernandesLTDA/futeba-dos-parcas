@@ -301,29 +301,31 @@ function acquireGamesSubscription(
     clientSubscriptions = new Map();
     gamesSubscriptions.set(queryClient, clientSubscriptions);
   }
-  let subscription = clientSubscriptions.get(registryKey);
-  if (!subscription) {
-    subscription = {
+  const registry = clientSubscriptions;
+  let existingSubscription = registry.get(registryKey);
+  if (!existingSubscription) {
+    existingSubscription = {
       queryClient,
       queryKey,
       firestoreQueries,
       filters,
       subscribers: new Set(),
     };
-    clientSubscriptions.set(registryKey, subscription);
+    registry.set(registryKey, existingSubscription);
   }
+  const subscription = existingSubscription;
   subscription.subscribers.add(subscriber);
   if (!subscription.unsubscribe) startGamesSubscription(subscription);
   else if (queryClient.getQueryData(queryKey) !== undefined) subscriber.onData();
 
   return {
-    restart: () => startGamesSubscription(subscription!),
+    restart: () => startGamesSubscription(subscription),
     release: () => {
-      subscription!.subscribers.delete(subscriber);
-      if (subscription!.subscribers.size === 0) {
-        subscription!.unsubscribe?.();
-        subscription!.lifecycle?.cancel();
-        clientSubscriptions!.delete(registryKey);
+      subscription.subscribers.delete(subscriber);
+      if (subscription.subscribers.size === 0) {
+        subscription.unsubscribe?.();
+        subscription.lifecycle?.cancel();
+        registry.delete(registryKey);
       }
     },
   };

@@ -5,6 +5,7 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 
 const mockOnSnapshot = vi.fn();
 const mockDoc = vi.fn();
+const mockLoggerError = vi.fn();
 
 vi.mock('firebase/firestore', () => ({
   doc: (...args: any[]) => mockDoc(...args),
@@ -12,6 +13,10 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 vi.mock('../services/firebase', () => ({ db: {} }));
+
+vi.mock('../utils/logger', () => ({
+  createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: (...args: any[]) => mockLoggerError(...args), debug: vi.fn() }),
+}));
 
 import { useCashboxSummary } from './useCashboxSummary';
 
@@ -45,6 +50,7 @@ describe('useCashboxSummary', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.entryCount).toBe(0);
     expect(result.current.balanceCents).toBe(0);
+    expect(result.current.error).toBeNull();
     expect(mockOnSnapshot).not.toHaveBeenCalled();
   });
 
@@ -129,19 +135,31 @@ describe('useCashboxSummary', () => {
     expect(result.current.entryCount).toBe(2);
   });
 
-  it('erro do snapshot: desliga loading e mantém valores anteriores', async () => {
+  it('erro do snapshot: desliga loading, registra log, expõe error e mantém valores anteriores', async () => {
     const { result } = renderHook(() => useCashboxSummary('group-1'));
     act_emitting(() => callbacks[0].next({
       exists: () => true,
       data: () => ({ entry_count: 5, balance_cents: 500 }),
     }));
     await waitFor(() => expect(result.current.balanceCents).toBe(500));
+    expect(result.current.error).toBeNull();
 
-    act_emitting(() => callbacks[0].error(new Error('stream aborted')));
+    const err = Object.assign(new Error('stream aborted'), { code: 'unavailable' });
+    act_emitting(() => callbacks[0].error(err));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    // O callback de erro não zera nem reseta os valores — só loading.
+    expect(result.current.error).toBeTruthy();
+    expect(mockLoggerError).toHaveBeenCalledWith('Erro no listener de resumo do caixa:', err);
+    // O callback de erro não zera nem reseta os valores — só loading e error.
     expect(result.current.balanceCents).toBe(500);
     expect(result.current.entryCount).toBe(5);
+
+    // Snapshot subsequente limpa o erro.
+    act_emitting(() => callbacks[0].next({
+      exists: () => true,
+      data: () => ({ entry_count: 6, balance_cents: 650 }),
+    }));
+    await waitFor(() => expect(result.current.error).toBeNull());
+    expect(result.current.balanceCents).toBe(650);
   });
 
   it('troca de groupId cancela o listener antigo e reconfigura', async () => {

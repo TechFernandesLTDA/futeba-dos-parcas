@@ -188,6 +188,10 @@
   "admin": {
     "noUserRegisteredDesc": "Ainda não há usuários no sistema.",
     "userManagement": {
+      "a11y": {
+        "selectAll": "Selecionar todos os usuários",
+        "selectUser": "Selecionar usuário {{name}}"
+      },
       "noName": "Sem nome",
       "dateNotInformed": "Não informada",
       "errors": {
@@ -3424,7 +3428,13 @@
     "gameRemindersDesc": "Receber lembretes antes dos jogos",
     "gamification": {
       "animationsSpeed": "Velocidade das Animações",
-      "saveSuccess": "Configurações de gamificação salvas!"
+      "badgeNotifications": "Alertas de Badges",
+      "levelUpNotifications": "Alertas de Level Up",
+      "saveSuccess": "Configurações de gamificação salvas!",
+      "showBadges": "Mostrar Badges",
+      "showLevel": "Mostrar Nível",
+      "showStreak": "Mostrar Sequência",
+      "xpNotifications": "Notificações de XP"
     },
     "gamificationDesc": "XP, Níveis, Conquistas",
     "gamificationTitle": "Gamificação",
@@ -4113,5 +4123,11 @@
     "errorMessage": "Não foi possível carregar o jogo.",
     "retry": "Tentar novamente",
     "privacyNote": "Por privacidade, a lista de jogadores só aparece para quem está no app."
+  },
+  "notFound": {
+    "title": "404 — Página não encontrada",
+    "description": "O endereço que você tentou acessar não existe.",
+    "codeLabel": "Código:",
+    "backToHome": "Voltar pro início"
   }
 }

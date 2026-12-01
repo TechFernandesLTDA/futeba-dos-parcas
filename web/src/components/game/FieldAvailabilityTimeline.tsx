@@ -9,6 +9,7 @@ import {
   Chip,
   Collapse,
   useMediaQuery,
+  alpha,
 } from '@mui/material';
 import { format, addDays, isSameDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -120,7 +121,7 @@ export const FieldAvailabilityTimeline: React.FC<FieldAvailabilityTimelineProps>
                   px: 1,
                   py: 0.5,
                   minWidth: 80,
-                  bgcolor: isToday ? (theme) => `${theme.palette.primary.main}15` : 'transparent',
+                  bgcolor: isToday ? (theme) => alpha(theme.palette.primary.main, 0.08) : 'transparent',
                 }}
               >
                 <Typography variant="caption" fontWeight={isToday ? 700 : 500} align="center" display="block" noWrap>
@@ -135,7 +136,25 @@ export const FieldAvailabilityTimeline: React.FC<FieldAvailabilityTimelineProps>
                     return (
                       <Box
                         key={slotStart}
-                        sx={{ minHeight: 44, display: 'flex', alignItems: 'center', cursor: occupied ? 'default' : 'pointer' }}
+                        component="button"
+                        type="button"
+                        disabled={occupied}
+                        aria-pressed={selected}
+                        aria-label={
+                          occupied
+                            ? `Ocupado ${formatTimeLabel(slotStart)}`
+                            : `Livre ${formatTimeLabel(slotStart)}`
+                        }
+                        sx={{
+                          minHeight: 44,
+                          width: '100%',
+                          p: 0,
+                          border: 'none',
+                          background: 'transparent',
+                          display: 'flex',
+                          alignItems: 'center',
+                          cursor: occupied ? 'default' : 'pointer',
+                        }}
                         onClick={() => {
                           if (!occupied) {
                             onSlotSelect(dayStr, formatTimeLabel(slotStart));

@@ -362,18 +362,19 @@ export class GroupWallMediaOutbox {
   }
 
   private openDatabase(): Promise<IDBDatabase> {
-    if (!this.factory) return Promise.reject(new GroupWallMediaOutboxUnavailableError());
+    const factory = this.factory;
+    if (!factory) return Promise.reject(new GroupWallMediaOutboxUnavailableError());
     if (this.databasePromise) return this.databasePromise;
 
     this.databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = this.factory!.open(this.databaseName, OUTBOX_DATABASE_VERSION);
+      const request = factory.open(this.databaseName, OUTBOX_DATABASE_VERSION);
       let abandoned = false;
       request.onupgradeneeded = () => {
         const database = request.result;
         const store = database.objectStoreNames.contains(OUTBOX_STORE_NAME)
-          ? request.transaction!.objectStore(OUTBOX_STORE_NAME)
+          ? request.transaction?.objectStore(OUTBOX_STORE_NAME)
           : database.createObjectStore(OUTBOX_STORE_NAME, { keyPath: 'key' });
-        if (!store.indexNames.contains(OUTBOX_OWNER_INDEX)) {
+        if (store && !store.indexNames.contains(OUTBOX_OWNER_INDEX)) {
           store.createIndex(OUTBOX_OWNER_INDEX, 'ownerUid', { unique: false });
         }
       };

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
 
   collection,
@@ -61,7 +61,7 @@ export const useUnreadNotificationCount = (userId?: string) => {
     return () => unsubscribe();
   }, [userId]);
 
-  return { unreadCount, loading, error };
+  return useMemo(() => ({ unreadCount, loading, error }), [unreadCount, loading, error]);
 };
 
 export const useNotifications = (userId?: string) => {

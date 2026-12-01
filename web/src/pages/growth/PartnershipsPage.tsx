@@ -4,7 +4,6 @@ import {
   Container,
   Typography,
   Stack,
-  Grid,
   Card,
   CardContent,
   Chip,
@@ -12,6 +11,8 @@ import {
   alpha,
   Divider,
 } from '@mui/material';
+import Grid from '@mui/material/Unstable_Grid2';
+import { getPrimaryOnTint } from '../../theme';
 import Stadium from '@mui/icons-material/Stadium';
 import TrendingUp from '@mui/icons-material/TrendingUp';
 import EventSeat from '@mui/icons-material/EventSeat';
@@ -87,7 +88,7 @@ export function PartnershipsPage() {
       <Box sx={{ pt: { xs: 4, md: 8 }, pb: { xs: 6, md: 10 }, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.03) }}>
         <Container maxWidth="lg">
           <Grid container spacing={5} alignItems="center">
-            <Grid item xs={12} md={7}>
+            <Grid xs={12} md={7}>
               <Stack spacing={2.5}>
                 <Box>
                   <Chip
@@ -95,7 +96,7 @@ export function PartnershipsPage() {
                     size="small"
                     sx={{
                       bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
-                      color: 'primary.main',
+                      color: (theme) => getPrimaryOnTint(theme),
                       fontWeight: 800,
                       letterSpacing: 0.5,
                       mb: 1.5,
@@ -145,7 +146,7 @@ export function PartnershipsPage() {
                 </Stack>
               </Stack>
             </Grid>
-            <Grid item xs={12} md={5}>
+            <Grid xs={12} md={5}>
               <Card
                 sx={{
                   borderRadius: 4,
@@ -192,7 +193,7 @@ export function PartnershipsPage() {
         <Stack spacing={8}>
           <Grid container spacing={4}>
             {benefits.map((benefit, idx) => (
-              <Grid item xs={12} md={4} key={idx}>
+              <Grid xs={12} md={4} key={idx}>
                 <Card
                   sx={{
                     height: '100%',

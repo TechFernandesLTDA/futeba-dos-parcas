@@ -49,7 +49,8 @@ export function MobileTopBar({ unreadCount, title, showBack, onBack, breadcrumbs
       ? breadcrumbs[breadcrumbs.length - 1].label
       : undefined);
 
-  const showCrumbs = showBack && !!breadcrumbs && breadcrumbs.length > 1;
+  const safeBreadcrumbs = breadcrumbs ?? [];
+  const showCrumbs = showBack && safeBreadcrumbs.length > 1;
 
   return (
     <AppBar
@@ -130,8 +131,8 @@ export function MobileTopBar({ unreadCount, title, showBack, onBack, breadcrumbs
             '&::-webkit-scrollbar': { display: 'none' },
           }}
         >
-          {breadcrumbs!.map((item, idx) => {
-            const isLast = idx === breadcrumbs!.length - 1;
+          {safeBreadcrumbs.map((item, idx) => {
+            const isLast = idx === safeBreadcrumbs.length - 1;
             return (
               <Box key={`${item.label}-${idx}`} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
                 {idx > 0 && (

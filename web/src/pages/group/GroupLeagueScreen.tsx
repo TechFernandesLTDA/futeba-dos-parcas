@@ -298,6 +298,16 @@ const GroupLeagueItem = React.memo(function GroupLeagueItem({
   return (
     <Card
       onClick={() => onToggleExpand(standing.id)}
+      role="button"
+      tabIndex={0}
+      aria-expanded={isExpanded}
+      aria-label={t('league.togglePlayerAria', { name: standing.userName })}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onToggleExpand(standing.id);
+        }
+      }}
       sx={{
         mb: 1,
         cursor: 'pointer',

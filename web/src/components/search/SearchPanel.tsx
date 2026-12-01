@@ -64,7 +64,7 @@ function loadSearchHistory(): string[] {
     const raw = localStorage.getItem(SEARCH_HISTORY_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch (error) {
-    console.warn('Failed to read search history from localStorage:', error);
+    logger.warn('Failed to read search history from localStorage:', error);
     return [];
   }
 }
@@ -73,7 +73,7 @@ function saveSearchHistory(queries: string[]): void {
   try {
     localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(queries));
   } catch (error) {
-    console.warn('Failed to save search history to localStorage:', error);
+    logger.warn('Failed to save search history to localStorage:', error);
   }
 }
 
@@ -89,7 +89,7 @@ function clearSearchHistory(): void {
   try {
     localStorage.removeItem(SEARCH_HISTORY_KEY);
   } catch (error) {
-    console.warn('Failed to clear search history from localStorage:', error);
+    logger.warn('Failed to clear search history from localStorage:', error);
   }
 }
 

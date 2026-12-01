@@ -1,7 +1,10 @@
 import { PageContainer } from '../../../components/common/PageContainer';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useGamificationColors } from '../../../hooks/useGamificationColors';
+import { useGamificationColors, useGamificationTextColors } from '../../../hooks/useGamificationColors';
+import { createLogger } from '../../../utils/logger';
+
+const logger = createLogger('RankingsTab');
 import { iconSizes } from '../../../theme/iconSizes';
 import { getPositionBadgeStyle } from '../../../utils/gamificationStyle';
 import { getLevelColor } from '../../../types/user';
@@ -95,7 +98,7 @@ function getPlayerLevel(player: LeaguePlayer): number {
 // Helper to render a single podium card
 const PodiumCard: React.FC<{
   player: LeaguePlayer;
-  config: { position: number; label: string; Icon: React.ElementType; size: number; borderColor: string; bgColor: string; gradient: string; iconColor: string };
+  config: { position: number; label: string; Icon: React.ElementType; size: number; borderColor: string; bgColor: string; gradient: string; iconColor: string; textColor: string };
   showXP: boolean;
   positionChange: number | null;
   onAvatarClick: (userId: string) => void;
@@ -133,7 +136,7 @@ const PodiumCard: React.FC<{
         <Box sx={{ mb: 0.5 }}>
           <config.Icon sx={{ color: config.iconColor, fontSize: iconSizes.lg }} />
         </Box>
-        <Typography variant="caption" fontWeight={700} sx={{ color: config.borderColor, mb: 1, display: 'block' }}>
+        <Typography variant="caption" fontWeight={700} sx={{ color: config.textColor, mb: 1, display: 'block' }}>
           {config.label}
         </Typography>
         <Box sx={{ mb: 0.75, display: 'flex', justifyContent: 'center' }}>
@@ -225,6 +228,7 @@ const PodiumSection: React.FC<{
 }> = ({ players, showXP, positionChanges, onAvatarClick, showDemoData }) => {
   const theme = useTheme();
   const gColors = useGamificationColors();
+  const gTextColors = useGamificationTextColors();
   const isXs = useMediaQuery(theme.breakpoints.down('sm'));
 
   if (players.length === 0) return null;
@@ -239,7 +243,8 @@ const PodiumSection: React.FC<{
       borderColor: gColors.gold,
       bgColor: alpha(gColors.gold, 0.12),
       gradient: `linear-gradient(180deg, ${alpha(gColors.gold, 0.18)}, ${alpha(gColors.gold, 0.04)})`,
-      iconColor: gColors.gold,
+      iconColor: gTextColors.gold,
+      textColor: gTextColors.gold,
     },
     {
       position: 2,
@@ -249,7 +254,8 @@ const PodiumSection: React.FC<{
       borderColor: gColors.silver,
       bgColor: alpha(gColors.silver, 0.12),
       gradient: `linear-gradient(180deg, ${alpha(gColors.silver, 0.15)}, ${alpha(gColors.silver, 0.03)})`,
-      iconColor: gColors.silver,
+      iconColor: gTextColors.silver,
+      textColor: gTextColors.silver,
     },
     {
       position: 3,
@@ -259,7 +265,8 @@ const PodiumSection: React.FC<{
       borderColor: gColors.bronze,
       bgColor: alpha(gColors.bronze, 0.12),
       gradient: `linear-gradient(180deg, ${alpha(gColors.bronze, 0.15)}, ${alpha(gColors.bronze, 0.03)})`,
-      iconColor: gColors.bronze,
+      iconColor: gTextColors.bronze,
+      textColor: gTextColors.bronze,
     },
   ];
 
@@ -342,7 +349,7 @@ const PodiumSection: React.FC<{
 
 export function RankingsTab() {
   const theme = useTheme();
-  const gColors = useGamificationColors();
+  const gTextColors = useGamificationTextColors();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
@@ -378,7 +385,7 @@ export function RankingsTab() {
       prevLiga = JSON.parse(localStorage.getItem('rankings_prev_positions_liga') || '{}') as Record<string, number>;
       prevXp = JSON.parse(localStorage.getItem('rankings_prev_positions_xp') || '{}') as Record<string, number>;
     } catch (error) {
-      console.warn('Failed to read rankings positions from localStorage:', error);
+      logger.warn('Failed to read rankings positions from localStorage:', error);
     }
     const currentLiga: Record<string, number> = {};
     players.forEach((p, i) => { currentLiga[p.userId] = i + 1; });
@@ -399,7 +406,7 @@ export function RankingsTab() {
       localStorage.setItem('rankings_prev_positions_liga', JSON.stringify(currentLiga));
       localStorage.setItem('rankings_prev_positions_xp', JSON.stringify(currentXp));
     } catch (error) {
-      console.warn('Failed to save rankings positions to localStorage:', error);
+      logger.warn('Failed to save rankings positions to localStorage:', error);
     }
     setLigaPositionChanges(ligaChanges);
     setXpPositionChanges(xpChanges);
@@ -562,7 +569,7 @@ export function RankingsTab() {
                         sx={{
                           mt: 0.5,
                           bgcolor: alpha(getDivisionColor(currentPlayer.division, theme), 0.15),
-                          color: getDivisionColor(currentPlayer.division, theme),
+                          color: getDivisionTextColor(currentPlayer.division, theme),
                           fontWeight: 600,
                         }}
                       />
@@ -680,7 +687,7 @@ export function RankingsTab() {
                 </Card>
                 <Card sx={{ flex: 1 }}>
                   <CardActionArea onClick={() => navigate('/level-journey')} sx={{ p: 2, textAlign: 'center' }}>
-                    <StarIcon sx={{ fontSize: iconSizes.xl, color: gColors.gold, mb: 0.5 }} />
+                    <StarIcon sx={{ fontSize: iconSizes.xl, color: gTextColors.gold, mb: 0.5 }} />
                     <Typography variant="body2" fontWeight={600}>
                       {t('profile.levelJourney')}
                     </Typography>

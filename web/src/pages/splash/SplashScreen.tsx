@@ -5,6 +5,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useTranslation } from 'react-i18next';
 import { AppLogo } from '../../components/common/AppLogo';
+import { createLogger } from '../../utils/logger';
+
+const logger = createLogger('SplashScreen');
 
 export const SplashScreen: React.FC = () => {
   useDocumentTitle();
@@ -29,7 +32,7 @@ export const SplashScreen: React.FC = () => {
           hasCompletedSetup = localStorage.getItem('profileSetupComplete');
           hasSeenGuide = localStorage.getItem('appGuideShown');
         } catch (error) {
-          console.warn('Failed to read onboarding flags from localStorage:', error);
+          logger.warn('Failed to read onboarding flags from localStorage:', error);
         }
         
         if (!hasCompletedSetup) {

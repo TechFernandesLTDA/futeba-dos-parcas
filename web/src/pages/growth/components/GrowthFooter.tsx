@@ -2,11 +2,11 @@ import {
   Box,
   Container,
   Divider,
-  Grid,
   Link,
   Stack,
   Typography,
 } from '@mui/material';
+import Grid from '@mui/material/Unstable_Grid2';
 import { Link as RouterLink } from 'react-router-dom';
 import { SEO_PARENT_COMPANY_URL } from '../../../components/seo/metadata';
 import { trackEvent } from '../../../utils/analytics';
@@ -40,7 +40,7 @@ export function GrowthFooter() {
       <Container maxWidth="lg" sx={{ py: 6, pb: { xs: 10, md: 6 } }}>
         <Grid container spacing={4}>
           {/* Brand Column */}
-          <Grid item xs={12} md={4}>
+          <Grid xs={12} md={4}>
             <Stack spacing={1.5}>
               <Typography variant="h6" fontWeight={900}>
                 Futeba dos Parças
@@ -71,7 +71,7 @@ export function GrowthFooter() {
           </Grid>
 
           {/* Guides Column */}
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid xs={12} sm={6} md={4}>
             <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1.5, textTransform: 'uppercase', letterSpacing: 0.5 }}>
               Guias & Conteúdo
             </Typography>
@@ -97,7 +97,7 @@ export function GrowthFooter() {
           </Grid>
 
           {/* Legal & Support Column */}
-          <Grid item xs={12} sm={6} md={4}>
+          <Grid xs={12} sm={6} md={4}>
             <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 1.5, textTransform: 'uppercase', letterSpacing: 0.5 }}>
               Legal & Suporte
             </Typography>

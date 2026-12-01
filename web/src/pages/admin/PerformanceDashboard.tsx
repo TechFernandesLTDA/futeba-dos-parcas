@@ -18,6 +18,7 @@ import {
 } from '@mui/icons-material';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import { EmptyState } from '../../components/common/EmptyState';
+import { ErrorState } from '../../components/common/ErrorState';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -25,6 +26,10 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useTranslation } from 'react-i18next';
 import { buildScreenPerformanceStats } from '../../utils/performanceDashboard';
 import { useHideMobileTopBar } from '../../hooks/useMobileTopBarVisibility';
+import { getFirestoreErrorMessage } from '../../utils/firebaseErrors';
+import { createLogger } from '../../utils/logger';
+
+const logger = createLogger('PerformanceDashboard');
 
 interface PerformanceRecord {
   id: string;
@@ -63,10 +68,17 @@ export const PerformanceDashboard: React.FC = () => {
   const { user } = useAuth();
   const [records, setRecords] = useState<PerformanceRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false; // #2278: evita setState após unmount
+    setLoading(true);
+    setError(null);
 
     const loadRecords = async () => {
       try {
@@ -81,7 +93,8 @@ export const PerformanceDashboard: React.FC = () => {
 
         if (!cancelled) setRecords(data);
       } catch (err) {
-        console.error('Error loading performance records:', err);
+        logger.error('Error loading performance records:', err);
+        if (!cancelled) setError(getFirestoreErrorMessage(err));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -91,7 +104,7 @@ export const PerformanceDashboard: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, retryCount]);
 
   // Agrupar por tela
   const screenStats = buildScreenPerformanceStats(records);
@@ -124,6 +137,13 @@ export const PerformanceDashboard: React.FC = () => {
       <PageContainer maxWidth="dashboard">
         {loading ? (
           <LinearProgress />
+        ) : error ? (
+          <ErrorState
+            message={error}
+            error={error}
+            onRetry={() => setRetryCount((c) => c + 1)}
+            retryLabel={t('common.retry')}
+          />
         ) : records.length === 0 ? (
           <EmptyState
             icon={<SpeedIcon />}

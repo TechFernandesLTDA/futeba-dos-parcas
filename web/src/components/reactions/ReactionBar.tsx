@@ -84,7 +84,7 @@ export const ReactionBar: React.FC<ReactionBarProps> = ({
             aria-label={t('reactions.add')}
             sx={{
               minWidth: 44,
-              minHeight: 36,
+              minHeight: 44,
               border: `1px solid ${theme.palette.divider}`,
               borderRadius: 999,
             }}

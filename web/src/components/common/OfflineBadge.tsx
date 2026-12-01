@@ -13,9 +13,6 @@
  * Para usar com useOnlineStatus do ConnectionStatus:
  *   const isOnline = useOnlineStatus();
  *   <OfflineBadge isOnline={isOnline}>...</OfflineBadge>
- *
- * TODO (follow-up #2222): adotar em GameCreateButton, ConfirmPresenceButton,
- * VoteButton e outros CTAs que disparam writes no Firestore.
  */
 import { Box, Tooltip } from '@mui/material';
 import { useTranslation } from 'react-i18next';

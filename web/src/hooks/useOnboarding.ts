@@ -76,7 +76,7 @@ export function useOnboarding() {
       try {
         shown = localStorage.getItem(LOCALSTORAGE_KEY) === 'true';
       } catch (error) {
-        console.warn('Failed to read onboarding state from localStorage:', error);
+        logger.warn('Failed to read onboarding state from localStorage:', error);
       }
       setState(prev => ({ ...prev, carouselSkipped: shown, carouselCompletedAt: shown ? Date.now() : null }));
       setLoading(false);
@@ -127,7 +127,7 @@ export function useOnboarding() {
     try {
       legacyShown = localStorage.getItem(LOCALSTORAGE_KEY) === 'true';
     } catch (error) {
-      console.warn('Failed to read onboarding state from localStorage:', error);
+      logger.warn('Failed to read onboarding state from localStorage:', error);
     }
     return legacyShown ||
       ((state.carouselCompletedAt !== null || state.carouselSkipped) &&
@@ -150,7 +150,7 @@ export function useOnboarding() {
     try {
       localStorage.setItem(LOCALSTORAGE_KEY, 'true');
     } catch (error) {
-      console.warn('Failed to save onboarding state to localStorage:', error);
+      logger.warn('Failed to save onboarding state to localStorage:', error);
     }
     setState(prev => ({ ...prev, carouselSkipped: true, version: CURRENT_ONBOARDING_VERSION }));
     await persistUpdates({
@@ -165,7 +165,7 @@ export function useOnboarding() {
     try {
       localStorage.setItem(LOCALSTORAGE_KEY, 'true');
     } catch (error) {
-      console.warn('Failed to save onboarding state to localStorage:', error);
+      logger.warn('Failed to save onboarding state to localStorage:', error);
     }
     const now = Date.now();
     setState(prev => ({ ...prev, carouselCompletedAt: now, version: CURRENT_ONBOARDING_VERSION }));

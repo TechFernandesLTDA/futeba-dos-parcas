@@ -13,7 +13,7 @@ import {
 } from '@mui/material';
 import { EmojiEvents as TrophyIcon } from '@mui/icons-material';
 import { useWeeklyRanking } from '../../hooks/useWeeklyRanking';
-import { useGamificationColors } from '../../hooks/useGamificationColors';
+import { useGamificationColors, useGamificationTextColors } from '../../hooks/useGamificationColors';
 import { iconSizes } from '../../theme/iconSizes';
 import { radii } from '../../theme';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +22,7 @@ export const TeamOfTheWeek: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const gColors = useGamificationColors();
+  const gTextColors = useGamificationTextColors();
   const { data, isLoading } = useWeeklyRanking();
 
   if (isLoading) {
@@ -48,7 +49,8 @@ export const TeamOfTheWeek: React.FC = () => {
   }
 
   const top5 = data.rankings.slice(0, 5);
-  const medalColors = [gColors.gold, gColors.silver, gColors.bronze, 'text.secondary', 'text.secondary'];
+  const medalBorderColors = [gColors.gold, gColors.silver, gColors.bronze, 'text.secondary', 'text.secondary'];
+  const medalTextColors = [gTextColors.gold, gTextColors.silver, gTextColors.bronze, 'text.secondary', 'text.secondary'];
 
   return (
     <Card sx={{ mb: 2 }}>
@@ -86,7 +88,7 @@ export const TeamOfTheWeek: React.FC = () => {
                 }}
               >
                 {index < 3 ? (
-                  <TrophyIcon sx={{ color: medalColors[index], fontSize: iconSizes.md }} />
+                  <TrophyIcon sx={{ color: medalTextColors[index], fontSize: iconSizes.md }} />
                 ) : (
                   <Typography variant="body2" fontWeight="bold" fontSize="0.75rem">
                     {positionLabels[index]}º
@@ -99,7 +101,7 @@ export const TeamOfTheWeek: React.FC = () => {
                     width: 44,
                     height: 44,
                     border: '2px solid',
-                    borderColor: medalColors[index],
+                    borderColor: medalBorderColors[index],
                   }}
                 >
                   {player.userName?.charAt(0) || '?'}
