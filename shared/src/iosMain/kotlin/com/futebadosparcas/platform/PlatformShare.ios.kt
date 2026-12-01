@@ -1,5 +1,6 @@
 package com.futebadosparcas.platform
 
+import com.futebadosparcas.platform.logging.PlatformLogger
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,7 +55,7 @@ class IOSPlatformShare : PlatformShare {
 
                 true
             } catch (e: Exception) {
-                e.printStackTrace()
+                PlatformLogger.e("IOSPlatformShare", "Erro ao compartilhar conteúdo", e)
                 false
             }
         }
@@ -80,7 +81,7 @@ class IOSPlatformShare : PlatformShare {
 
                 true
             } catch (e: Exception) {
-                e.printStackTrace()
+                PlatformLogger.e("IOSPlatformShare", "Erro ao compartilhar conteúdo", e)
                 false
             }
         }

@@ -23,12 +23,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -71,6 +74,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
@@ -821,75 +825,105 @@ fun AppNavigation(
         composable(AppRoutes.GROUPS) {
             val dataSource = koinInjectOrNull<FirebaseDataSource>()
             val currentUserId = authRepository?.getCurrentUserId() ?: dataSource?.getCurrentUserId()
-            var userGroups by remember { mutableStateOf(emptyList<UserGroup>()) }
+            var retryKey by remember { mutableIntStateOf(0) }
+            var groupsState by remember(currentUserId, dataSource, retryKey) {
+                mutableStateOf<RealtimeRouteState<List<UserGroup>>>(RealtimeRouteState.Loading)
+            }
 
-            LaunchedEffect(currentUserId, dataSource) {
-                if (!currentUserId.isNullOrBlank() && dataSource != null) {
-                    dataSource.getUserGroupsFlow(currentUserId).collect { result ->
-                        userGroups = result.getOrDefault(emptyList())
-                        if (selectedGroupId.isNullOrBlank()) {
-                            selectedGroupId = userGroups.firstOrNull()?.groupId
+            LaunchedEffect(currentUserId, dataSource, retryKey) {
+                if (dataSource == null || currentUserId.isNullOrBlank()) {
+                    groupsState = RealtimeRouteState.Error("Entre na sua conta para visualizar seus grupos.")
+                    return@LaunchedEffect
+                }
+                dataSource.getUserGroupsFlow(currentUserId).collect { result ->
+                    result.fold(
+                        onSuccess = { groups ->
+                            groupsState = RealtimeRouteState.Success(groups)
+                            if (selectedGroupId.isNullOrBlank()) {
+                                selectedGroupId = groups.firstOrNull()?.groupId
+                            }
+                        },
+                        onFailure = {
+                            groupsState = RealtimeRouteState.Error("Não foi possível carregar seus grupos.")
                         }
-                    }
+                    )
                 }
             }
 
-            val groupActions = userGroups.map { group ->
-                FeatureHubAction(
-                    label = group.groupName.ifBlank { "Grupo" },
-                    description = "Abrir painel do grupo (${group.role})",
-                    icon = Icons.Filled.Group,
-                    onClick = {
-                        selectedGroupId = group.groupId
-                        navController.navigate(AppRoutes.groupDetail(group.groupId))
+            when (val current = groupsState) {
+                RealtimeRouteState.Loading -> RouteLoadingScreen(
+                    title = stringResource(Res.string.groups_hub_title),
+                    onNavigateBack = { navController.popBackStack() }
+                )
+                is RealtimeRouteState.Error -> UnavailableRouteScreen(
+                    title = stringResource(Res.string.groups_hub_title),
+                    message = current.message,
+                    onRetry = { retryKey += 1 },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+                is RealtimeRouteState.Success -> {
+                    val userGroups = current.data
+                    val groupActions = userGroups.map { group ->
+                        FeatureHubAction(
+                            label = group.groupName.ifBlank { "Grupo" },
+                            description = "Abrir painel do grupo (${group.role})",
+                            icon = Icons.Filled.Group,
+                            onClick = {
+                                selectedGroupId = group.groupId
+                                navController.navigate(AppRoutes.groupDetail(group.groupId))
+                            }
+                        )
                     }
-                )
-            }
 
-            val defaultGroupTargetId = selectedGroupId?.takeIf { it.isNotBlank() }
-                ?: userGroups.firstOrNull()?.groupId
-                ?: "meu_grupo"
+                    val defaultGroupTargetId = selectedGroupId?.takeIf { id ->
+                        id.isNotBlank() && userGroups.any { it.groupId == id }
+                    } ?: userGroups.firstOrNull()?.groupId
 
-            FeatureHubScreen(
-                title = stringResource(Res.string.groups_hub_title),
-                body = stringResource(Res.string.groups_hub_body),
-                onNavigateBack = { navController.popBackStack() },
-                actions = groupActions + listOf(
-                    FeatureHubAction(
-                        label = stringResource(Res.string.group_detail_title),
-                        description = stringResource(Res.string.group_detail_body),
-                        icon = Icons.Filled.Group,
-                        onClick = {
-                            selectedGroupId = defaultGroupTargetId
-                            navController.navigate(AppRoutes.groupDetail(defaultGroupTargetId))
-                        }
-                    ),
-                    FeatureHubAction(
-                        label = "Criar Jogo",
-                        description = "Agendar nova partida para o grupo",
-                        icon = Icons.Filled.Add,
-                        onClick = { navController.navigate(AppRoutes.CREATE_GAME) }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.groups_hub_action_games),
-                        description = stringResource(Res.string.groups_hub_action_games_body),
-                        icon = Icons.Filled.SportsSoccer,
-                        onClick = { navController.navigateToTopLevel(AppRoutes.GAMES) }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.groups_hub_action_blocked),
-                        description = stringResource(Res.string.groups_hub_action_blocked_body),
-                        icon = Icons.Filled.Block,
-                        onClick = { navController.navigate(AppRoutes.BLOCKED_PLAYERS) }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.groups_hub_action_whats_new),
-                        description = stringResource(Res.string.groups_hub_action_whats_new_body),
-                        icon = Icons.Filled.NewReleases,
-                        onClick = { navController.navigate(AppRoutes.WHATS_NEW) }
+                    val groupDetailShortcut = defaultGroupTargetId?.let { targetId ->
+                        FeatureHubAction(
+                            label = stringResource(Res.string.group_detail_title),
+                            description = stringResource(Res.string.group_detail_body),
+                            icon = Icons.Filled.Group,
+                            onClick = {
+                                selectedGroupId = targetId
+                                navController.navigate(AppRoutes.groupDetail(targetId))
+                            }
+                        )
+                    }
+
+                    FeatureHubScreen(
+                        title = stringResource(Res.string.groups_hub_title),
+                        body = stringResource(Res.string.groups_hub_body),
+                        onNavigateBack = { navController.popBackStack() },
+                        actions = groupActions + listOfNotNull(groupDetailShortcut) + listOf(
+                            FeatureHubAction(
+                                label = "Criar Jogo",
+                                description = "Agendar nova partida para o grupo",
+                                icon = Icons.Filled.Add,
+                                onClick = { navController.navigate(AppRoutes.CREATE_GAME) }
+                            ),
+                            FeatureHubAction(
+                                label = stringResource(Res.string.groups_hub_action_games),
+                                description = stringResource(Res.string.groups_hub_action_games_body),
+                                icon = Icons.Filled.SportsSoccer,
+                                onClick = { navController.navigateToTopLevel(AppRoutes.GAMES) }
+                            ),
+                            FeatureHubAction(
+                                label = stringResource(Res.string.groups_hub_action_blocked),
+                                description = stringResource(Res.string.groups_hub_action_blocked_body),
+                                icon = Icons.Filled.Block,
+                                onClick = { navController.navigate(AppRoutes.BLOCKED_PLAYERS) }
+                            ),
+                            FeatureHubAction(
+                                label = stringResource(Res.string.groups_hub_action_whats_new),
+                                description = stringResource(Res.string.groups_hub_action_whats_new_body),
+                                icon = Icons.Filled.NewReleases,
+                                onClick = { navController.navigate(AppRoutes.WHATS_NEW) }
+                            )
+                        )
                     )
-                )
-            )
+                }
+            }
         }
 
         // Group detail (B12 — recebe selectedGroupId / routeGroupId, NUNCA selectedGameId)
@@ -2399,19 +2433,30 @@ private fun MvpVotingRoute(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        confirmedPlayers.forEach { player ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = selectedMvpPlayerId == player.userId,
-                                    onClick = { selectedMvpPlayerId = player.userId }
-                                )
-                                Text(
-                                    text = player.getDisplayName(),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
+                        Column(modifier = Modifier.selectableGroup()) {
+                            confirmedPlayers.forEach { player ->
+                                val isSelected = selectedMvpPlayerId == player.userId
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .selectable(
+                                            selected = isSelected,
+                                            onClick = { selectedMvpPlayerId = player.userId },
+                                            role = Role.RadioButton
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = isSelected,
+                                        onClick = null
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = player.getDisplayName(),
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
                             }
                         }
 
@@ -2422,19 +2467,30 @@ private fun MvpVotingRoute(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        confirmedPlayers.forEach { player ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = selectedWorstPlayerId == player.userId,
-                                    onClick = { selectedWorstPlayerId = player.userId }
-                                )
-                                Text(
-                                    text = player.getDisplayName(),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
+                        Column(modifier = Modifier.selectableGroup()) {
+                            confirmedPlayers.forEach { player ->
+                                val isSelected = selectedWorstPlayerId == player.userId
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .selectable(
+                                            selected = isSelected,
+                                            onClick = { selectedWorstPlayerId = player.userId },
+                                            role = Role.RadioButton
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = isSelected,
+                                        onClick = null
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = player.getDisplayName(),
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
                             }
                         }
 

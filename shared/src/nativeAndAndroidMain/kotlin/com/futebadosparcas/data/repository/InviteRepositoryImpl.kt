@@ -6,6 +6,7 @@ import com.futebadosparcas.domain.model.calculateGroupInviteExpirationDate
 import com.futebadosparcas.domain.repository.InviteRepository
 import com.futebadosparcas.platform.firebase.toGroupInviteOrNull
 import com.futebadosparcas.platform.firebase.tryGet
+import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.auth
@@ -49,7 +50,7 @@ class InviteRepositoryImpl(
         doc.tryGet<String>("nickname")?.takeIf { it.isNotBlank() }
             ?: doc.tryGet<String>("name").orEmpty()
     } catch (e: Exception) {
-        println("InviteRepository: perfil do convidado não lido; segue sem nome: ${e.message}")
+        PlatformLogger.w(TAG, "Perfil do convidado não lido; segue sem nome")
         ""
     }
 
@@ -140,7 +141,7 @@ class InviteRepositoryImpl(
 
             Result.success(invite)
         } catch (e: Exception) {
-            println("InviteRepository: erro ao enviar convite: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao enviar convite", e)
             Result.failure(e)
         }
     }
@@ -161,7 +162,7 @@ class InviteRepositoryImpl(
                     .filter { !it.hasExpired() }
             )
         } catch (e: Exception) {
-            println("InviteRepository: erro ao buscar convites pendentes: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar convites pendentes", e)
             Result.failure(e)
         }
     }
@@ -187,7 +188,7 @@ class InviteRepositoryImpl(
                 }
                 .collect { emit(it) }
         }.catch { e ->
-            println("InviteRepository: erro ao observar convites: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao observar convites", e)
             emit(emptyList())
         }
     }
@@ -205,7 +206,7 @@ class InviteRepositoryImpl(
                     .filter { !it.hasExpired() }
             )
         } catch (e: Exception) {
-            println("InviteRepository: erro ao buscar convites do grupo: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar convites do grupo", e)
             Result.failure(e)
         }
     }
@@ -242,7 +243,7 @@ class InviteRepositoryImpl(
             )
             Result.success(Unit)
         } catch (e: Exception) {
-            println("InviteRepository: erro ao responder convite: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao responder convite", e)
             Result.failure(e)
         }
     }
@@ -280,7 +281,7 @@ class InviteRepositoryImpl(
             )
             Result.success(Unit)
         } catch (e: Exception) {
-            println("InviteRepository: erro ao cancelar convite: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao cancelar convite", e)
             Result.failure(e)
         }
     }
@@ -297,7 +298,7 @@ class InviteRepositoryImpl(
                 )
             }
         } catch (e: Exception) {
-            println("InviteRepository: erro ao buscar convite por ID: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar convite por ID", e)
             Result.failure(e)
         }
     }
@@ -320,7 +321,7 @@ class InviteRepositoryImpl(
                 }
             )
         } catch (e: Exception) {
-            println("InviteRepository: erro ao contar convites: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao contar convites", e)
             Result.failure(e)
         }
     }

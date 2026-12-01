@@ -4,6 +4,7 @@ import com.futebadosparcas.domain.model.ThemeMode
 import platform.UIKit.UIApplication
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIWindow
+import platform.UIKit.UIWindowScene
 
 /**
  * iOS: força (ou libera) o `UIUserInterfaceStyle` das janelas do app (#4097).
@@ -20,7 +21,9 @@ internal actual fun applyPlatformThemeMode(mode: ThemeMode) {
         ThemeMode.DARK -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
         ThemeMode.SYSTEM -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
     }
-    UIApplication.sharedApplication.windows
-        .mapNotNull { it as? UIWindow }
+    UIApplication.sharedApplication.connectedScenes
+        .filterIsInstance<UIWindowScene>()
+        .flatMap { it.windows }
+        .filterIsInstance<UIWindow>()
         .forEach { window -> window.overrideUserInterfaceStyle = style }
 }

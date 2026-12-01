@@ -1,10 +1,16 @@
 package com.futebadosparcas.platform.firebase
 
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.auth
-import dev.gitlive.firebase.firestore.*
+import dev.gitlive.firebase.firestore.Direction
+import dev.gitlive.firebase.firestore.FieldValue
+import dev.gitlive.firebase.firestore.FirebaseFirestore
+import dev.gitlive.firebase.firestore.Query
+import dev.gitlive.firebase.firestore.Timestamp
+import dev.gitlive.firebase.firestore.firestore
 import dev.gitlive.firebase.functions.functions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -26,6 +32,10 @@ internal class FirebaseFinanceDataSource(
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val auth: FirebaseAuth = Firebase.auth
 ) {
+    companion object {
+        private const val TAG = "FirebaseFinanceDS"
+    }
+
     // ========== BATCH OPERATIONS ==========
 
     suspend fun executeBatch(operations: List<BatchOperation>): Result<Unit> {
@@ -170,7 +180,7 @@ internal class FirebaseFinanceDataSource(
             paymentRef.set(paymentData)
             Result.success(payment.copy(id = paymentRef.id))
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao criar pagamento: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao criar pagamento", e)
             Result.failure(e)
         }
     }
@@ -182,7 +192,7 @@ internal class FirebaseFinanceDataSource(
                 .update(mapOf("status" to PaymentStatus.PAID.name, "paid_at" to FieldValue.serverTimestamp))
             Result.success(Unit)
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao confirmar pagamento: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao confirmar pagamento", e)
             Result.failure(e)
         }
     }
@@ -193,7 +203,7 @@ internal class FirebaseFinanceDataSource(
                 .where { "user_id" equalTo userId }.orderBy("created_at", Direction.DESCENDING).get()
             Result.success(snapshot.documents.mapNotNull { it.toPaymentOrNull() })
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar pagamentos do usuário: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar pagamentos do usuário", e)
             Result.failure(e)
         }
     }
@@ -240,7 +250,7 @@ internal class FirebaseFinanceDataSource(
                 ?: return Result.failure(Exception("Resposta inválida ao criar entrada"))
             Result.success(entryId)
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao adicionar entrada no caixa: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao adicionar entrada no caixa", e)
             Result.failure(e)
         }
     }
@@ -251,7 +261,7 @@ internal class FirebaseFinanceDataSource(
                 .collection(SUBCOLLECTION_CASHBOX_SUMMARY).document("current").get()
             Result.success(if (doc.exists) doc.toCashboxSummaryOrNull() ?: CashboxSummary() else CashboxSummary())
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar resumo do caixa: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar resumo do caixa", e)
             Result.failure(e)
         }
     }
@@ -270,7 +280,7 @@ internal class FirebaseFinanceDataSource(
                 .orderBy("created_at", Direction.DESCENDING).limit(limit).get()
             Result.success(snapshot.documents.mapNotNull { it.toCashboxEntryOrNull() })
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar histórico do caixa: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar histórico do caixa", e)
             Result.failure(e)
         }
     }
@@ -295,7 +305,7 @@ internal class FirebaseFinanceDataSource(
             val orderField = if (filter.startDate != null || filter.endDate != null) "reference_date" else "created_at"
             Result.success(query.orderBy(orderField, Direction.DESCENDING).limit(limit).get().documents.mapNotNull { it.toCashboxEntryOrNull() })
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar histórico filtrado do caixa: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar histórico filtrado do caixa", e)
             Result.failure(e)
         }
     }
@@ -312,7 +322,7 @@ internal class FirebaseFinanceDataSource(
                 .orderBy("reference_date", Direction.DESCENDING).get()
             Result.success(snapshot.documents.mapNotNull { it.toCashboxEntryOrNull() })
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar entradas por mês: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar entradas por mês", e)
             Result.failure(e)
         }
     }
@@ -323,7 +333,7 @@ internal class FirebaseFinanceDataSource(
             if (doc.exists) Result.success(doc.toCashboxEntryOrNull() ?: return Result.failure(Exception("Erro ao converter entrada")))
             else Result.failure(Exception("Entrada não encontrada"))
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar entrada por ID: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar entrada por ID", e)
             Result.failure(e)
         }
     }
@@ -335,7 +345,7 @@ internal class FirebaseFinanceDataSource(
                 .invoke(mapOf("groupId" to groupId, "entryId" to entryId))
             Result.success(Unit)
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao deletar entrada do caixa: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao deletar entrada do caixa", e)
             Result.failure(e)
         }
     }
@@ -362,7 +372,7 @@ internal class FirebaseFinanceDataSource(
                 )
             )
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao recalcular saldo do caixa: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao recalcular saldo do caixa", e)
             Result.failure(e)
         }
     }

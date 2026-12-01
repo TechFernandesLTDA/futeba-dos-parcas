@@ -3,7 +3,7 @@ import FirebaseStorage
 
 @objc public class FirebaseStorageBridge: NSObject {
 
-    private let storage = Storage.storage()
+    private lazy var storage = Storage.storage()
 
     @objc public func uploadFile(
         path: String,
@@ -23,7 +23,7 @@ import FirebaseStorage
         let uploadTask = storageRef.putData(fileData, metadata: uploadMetadata)
 
         uploadTask.observe(.progress) { snapshot in
-            if let progress = snapshot.progress {
+            if let progress = snapshot.progress, progress.totalUnitCount > 0 {
                 let percentComplete = Double(progress.completedUnitCount) / Double(progress.totalUnitCount)
                 progressCallback(percentComplete)
             }
@@ -40,9 +40,7 @@ import FirebaseStorage
         }
 
         uploadTask.observe(.failure) { snapshot in
-            if let error = snapshot.error {
-                completion(nil, error.localizedDescription)
-            }
+            completion(nil, snapshot.error?.localizedDescription ?? "Upload failed")
         }
     }
 

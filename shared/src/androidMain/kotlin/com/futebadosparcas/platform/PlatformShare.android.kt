@@ -3,6 +3,7 @@ package com.futebadosparcas.platform
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.futebadosparcas.platform.logging.PlatformLogger
 
 /**
  * Implementação Android de PlatformShare usando Intent.ACTION_SEND
@@ -27,7 +28,7 @@ class AndroidPlatformShare(private val context: Context) : PlatformShare {
             context.startActivity(chooserIntent)
             true
         } catch (e: Exception) {
-            e.printStackTrace()
+            PlatformLogger.e("AndroidPlatformShare", "Erro ao compartilhar conteúdo", e)
             false
         }
     }
@@ -50,7 +51,7 @@ class AndroidPlatformShare(private val context: Context) : PlatformShare {
             context.startActivity(chooserIntent)
             true
         } catch (e: Exception) {
-            e.printStackTrace()
+            PlatformLogger.e("AndroidPlatformShare", "Erro ao compartilhar conteúdo", e)
             false
         }
     }

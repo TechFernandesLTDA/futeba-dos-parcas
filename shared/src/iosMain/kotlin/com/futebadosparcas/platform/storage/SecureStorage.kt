@@ -1,5 +1,6 @@
 package com.futebadosparcas.platform.storage
 
+import com.futebadosparcas.platform.logging.PlatformLogger
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
@@ -159,6 +160,6 @@ internal fun requireKeychainSuccess(
 
 internal fun failKeychainOperation(operation: String, status: Int): Nothing {
     // Deliberadamente nao inclui key/value. O codigo e suficiente para diagnostico.
-    println("SecureStorage Keychain failure: operation=$operation status=$status")
+    PlatformLogger.e("SecureStorage", "Keychain failure: operation=$operation status=$status")
     throw SecureStorageException(operation = operation, errorCode = status.toLong())
 }

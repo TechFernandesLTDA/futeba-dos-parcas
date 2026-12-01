@@ -19,14 +19,29 @@ import CoreLocation
     @objc public func getCurrentLocation(
         completion: @escaping (Double, Double, String?) -> Void
     ) {
+        let status = manager.authorizationStatus
+        if status == .denied || status == .restricted {
+            completion(0, 0, "Permissão de localização negada")
+            return
+        }
+
+        let previousCallback = locationCallback
         locationCallback = { location, error in
             if let error = error {
                 completion(0, 0, error)
             } else if let location = location {
                 completion(location.coordinate.latitude, location.coordinate.longitude, nil)
+            } else {
+                completion(0, 0, "Localização indisponível")
             }
         }
-        manager.requestLocation()
+        previousCallback?(nil, "Solicitação de localização substituída")
+
+        if status == .notDetermined {
+            manager.requestWhenInUseAuthorization()
+        } else {
+            manager.requestLocation()
+        }
     }
 
     @objc public func calculateDistance(
@@ -43,18 +58,32 @@ import CoreLocation
     // MARK: - CLLocationManagerDelegate
 
     public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        if let location = locations.last {
-            locationCallback?(location, nil)
-            locationCallback = nil
-        }
+        guard let location = locations.last else { return }
+        let callback = locationCallback
+        locationCallback = nil
+        callback?(location, nil)
     }
 
     public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        locationCallback?(nil, error.localizedDescription)
+        let callback = locationCallback
         locationCallback = nil
+        callback?(nil, error.localizedDescription)
     }
 
     public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        // Handle authorization changes
+        switch manager.authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways:
+            if locationCallback != nil {
+                manager.requestLocation()
+            }
+        case .denied, .restricted:
+            let callback = locationCallback
+            locationCallback = nil
+            callback?(nil, "Permissão de localização negada")
+        case .notDetermined:
+            break
+        @unknown default:
+            break
+        }
     }
 }

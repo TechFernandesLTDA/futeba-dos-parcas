@@ -1,12 +1,14 @@
 package com.futebadosparcas.ui.core
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,180 +91,193 @@ fun ProfileSetupScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Título
-            Text(
-                text = stringResource(Res.string.profile_setup_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = stringResource(Res.string.profile_setup_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Campo Nome
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(Res.string.profile_setup_name)) },
-                placeholder = { Text(stringResource(Res.string.profile_setup_name_hint)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Campo Apelido
-            OutlinedTextField(
-                value = nickname,
-                onValueChange = { nickname = it },
-                label = { Text(stringResource(Res.string.profile_setup_nickname)) },
-                placeholder = { Text(stringResource(Res.string.profile_setup_nickname_hint)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Posição Preferida
-            Text(
-                text = stringResource(Res.string.profile_setup_position),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                positions.take(2).forEach { (label, value) ->
-                    FilterChip(
-                        selected = selectedPosition == value,
-                        onClick = { selectedPosition = if (selectedPosition == value) null else value },
-                        label = { Text(label) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                positions.drop(2).forEach { (label, value) ->
-                    FilterChip(
-                        selected = selectedPosition == value,
-                        onClick = { selectedPosition = if (selectedPosition == value) null else value },
-                        label = { Text(label) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Tipo de Campo Preferido
-            Text(
-                text = stringResource(Res.string.profile_setup_field_type),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = societySelected,
-                    onClick = { societySelected = !societySelected },
-                    label = { Text(stringResource(Res.string.field_type_society)) },
-                    modifier = Modifier.weight(1f)
-                )
-                FilterChip(
-                    selected = futsalSelected,
-                    onClick = { futsalSelected = !futsalSelected },
-                    label = { Text(stringResource(Res.string.field_type_futsal)) },
-                    modifier = Modifier.weight(1f)
-                )
-                FilterChip(
-                    selected = campoSelected,
-                    onClick = { campoSelected = !campoSelected },
-                    label = { Text(stringResource(Res.string.field_type_campo)) },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Botão Continuar
-            Button(
-                onClick = {
-                    val fieldTypes = mutableListOf<String>()
-                    if (societySelected) fieldTypes.add("SOCIETY")
-                    if (futsalSelected) fieldTypes.add("FUTSAL")
-                    if (campoSelected) fieldTypes.add("CAMPO")
-
-                    onContinue(
-                        ProfileSetupData(
-                            name = name.ifBlank { "" },
-                            nickname = nickname.ifBlank { null },
-                            preferredPosition = selectedPosition,
-                            preferredFieldTypes = fieldTypes
-                        )
-                    )
-                },
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp)
+                    .verticalScroll(scrollState)
+                    .heightIn(min = maxHeight)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = stringResource(Res.string.continue_button),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(modifier = Modifier.height(32.dp))
+
+                    // Título
+                    Text(
+                        text = stringResource(Res.string.profile_setup_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.semantics { heading() }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = stringResource(Res.string.profile_setup_subtitle),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(32.dp))
+
+                    // Campo Nome
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(stringResource(Res.string.profile_setup_name)) },
+                        placeholder = { Text(stringResource(Res.string.profile_setup_name_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Campo Apelido
+                    OutlinedTextField(
+                        value = nickname,
+                        onValueChange = { nickname = it },
+                        label = { Text(stringResource(Res.string.profile_setup_nickname)) },
+                        placeholder = { Text(stringResource(Res.string.profile_setup_nickname_hint)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Posição Preferida
+                    Text(
+                        text = stringResource(Res.string.profile_setup_position),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        positions.take(2).forEach { (label, value) ->
+                            FilterChip(
+                                selected = selectedPosition == value,
+                                onClick = { selectedPosition = if (selectedPosition == value) null else value },
+                                label = { Text(label) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        positions.drop(2).forEach { (label, value) ->
+                            FilterChip(
+                                selected = selectedPosition == value,
+                                onClick = { selectedPosition = if (selectedPosition == value) null else value },
+                                label = { Text(label) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Tipo de Campo Preferido
+                    Text(
+                        text = stringResource(Res.string.profile_setup_field_type),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = societySelected,
+                            onClick = { societySelected = !societySelected },
+                            label = { Text(stringResource(Res.string.field_type_society)) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = futsalSelected,
+                            onClick = { futsalSelected = !futsalSelected },
+                            label = { Text(stringResource(Res.string.field_type_futsal)) },
+                            modifier = Modifier.weight(1f)
+                        )
+                        FilterChip(
+                            selected = campoSelected,
+                            onClick = { campoSelected = !campoSelected },
+                            label = { Text(stringResource(Res.string.field_type_campo)) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(modifier = Modifier.height(32.dp))
+
+                    // Botão Continuar
+                    Button(
+                        onClick = {
+                            val fieldTypes = mutableListOf<String>()
+                            if (societySelected) fieldTypes.add("SOCIETY")
+                            if (futsalSelected) fieldTypes.add("FUTSAL")
+                            if (campoSelected) fieldTypes.add("CAMPO")
+
+                            onContinue(
+                                ProfileSetupData(
+                                    name = name.ifBlank { "" },
+                                    nickname = nickname.ifBlank { null },
+                                    preferredPosition = selectedPosition,
+                                    preferredFieldTypes = fieldTypes
+                                )
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.continue_button),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Botão Pular
+                    TextButton(onClick = onSkip) {
+                        Text(
+                            text = stringResource(Res.string.profile_setup_skip),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Botão Pular
-            TextButton(onClick = onSkip) {
-                Text(
-                    text = stringResource(Res.string.profile_setup_skip),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
