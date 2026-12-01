@@ -131,10 +131,17 @@ jobs:
           cache-read-only: true
 
       # #4427: só o ComposeApp.framework (já embute o :shared); o app não linka o shared.framework.
+      #
+      # O link release roda os passes de otimização do Kotlin/Native e estourava o heap
+      # padrão de 6 GiB (`OutOfMemoryError: Java heap space` em
+      # StaticInitializersOptimization, 01/12/2026). 12 GiB é o que o compilador precisa
+      # para o grafo de Expressões do Compose; build debug não sofre disso.
       - name: Build ComposeApp framework for device (release)
         run: |
           chmod +x gradlew
-          ./gradlew --max-workers=3 :composeApp:linkReleaseFrameworkIosArm64
+          ./gradlew --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx12g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            :composeApp:linkReleaseFrameworkIosArm64
 
       - name: Generate device Xcode project
         run: |
