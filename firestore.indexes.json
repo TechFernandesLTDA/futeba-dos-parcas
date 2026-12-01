@@ -261,20 +261,6 @@
         {
           "fieldPath": "status",
           "order": "ASCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "confirmations",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "user_id",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "status",
-          "order": "ASCENDING"
         },
         {
           "fieldPath": "created_at",
@@ -328,20 +314,6 @@
         },
         {
           "fieldPath": "last_calculated_at",
-          "order": "DESCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "season_participation",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "season_id",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "points",
           "order": "DESCENDING"
         }
       ]
@@ -582,24 +554,6 @@
         },
         {
           "fieldPath": "name",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "fields",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "location_id",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "is_active",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "type",
           "order": "ASCENDING"
         }
       ]
@@ -2263,24 +2217,6 @@
         {
           "fieldPath": "user_id",
           "order": "ASCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "season_participation",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "season_id",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "group_id",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "points",
-          "order": "DESCENDING"
         }
       ]
     },

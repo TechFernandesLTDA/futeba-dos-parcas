@@ -41,7 +41,7 @@ beforeAll(async () => {
   await seedDoc(testEnv, `games/${GAME_ID_CONFIRMED}`, {
     owner_id: UID_PLAYER_B,
     status: "FINISHED",
-    visibility: "PUBLIC",
+    visibility: "PUBLIC_OPEN",
     date_time: recentDate,
   });
   await seedDoc(testEnv, `confirmations/${GAME_ID_CONFIRMED}_${UID_PLAYER_A}`, {
@@ -53,7 +53,7 @@ beforeAll(async () => {
   await seedDoc(testEnv, `games/${GAME_ID_NOT_CONFIRMED}`, {
     owner_id: UID_PLAYER_B,
     status: "FINISHED",
-    visibility: "PUBLIC",
+    visibility: "PUBLIC_OPEN",
     date_time: recentDate,
   });
 
