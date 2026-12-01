@@ -33,6 +33,9 @@ import {
   releaseNotificationEvent,
 } from "../notifications/dedup";
 import {promoteWaitlistOnVacancy} from "../notifications/game-notifications";
+import {toMillis} from "../utils/timestamp";
+
+export {toMillis};
 
 const ACTIVE_GAME_STATUSES = ["SCHEDULED", "CONFIRMED"];
 const CANCELLABLE_CONFIRMATION_STATUSES = new Set([
@@ -77,28 +80,6 @@ export interface DepartureCleanupOptions {
 function isOpenToPublic(game: Record<string, unknown>): boolean {
   return game.visibility === "PUBLIC_OPEN" ||
     (game.is_public === true && !game.visibility);
-}
-
-/**
- * Converte Timestamp, Date, número ou texto em milissegundos.
- *
- * @param {unknown} value valor de data do Firestore
- * @return {number | null} milissegundos, ou null se não houver data
- */
-export function toMillis(value: unknown): number | null {
-  if (value === null || value === undefined) return null;
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value.getTime();
-  }
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value === "string") {
-    const parsed = Date.parse(value);
-    return Number.isNaN(parsed) ? null : parsed;
-  }
-  const maybe = value as {toMillis?: () => number; toDate?: () => Date};
-  if (typeof maybe.toMillis === "function") return maybe.toMillis();
-  if (typeof maybe.toDate === "function") return maybe.toDate().getTime();
-  return null;
 }
 
 /**

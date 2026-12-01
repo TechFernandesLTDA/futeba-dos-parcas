@@ -8,7 +8,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Schedule
@@ -26,8 +25,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.ui.components.CachedProfileImage
-import com.futebadosparcas.ui.components.EmptyState
-import com.futebadosparcas.ui.components.EmptyStateType
+import com.futebadosparcas.ui.components.modern.EmptyState
+import com.futebadosparcas.ui.components.modern.ErrorState
 import com.futebadosparcas.ui.components.lists.ShimmerBox
 import com.futebadosparcas.ui.theme.systemBarsPadding
 import com.futebadosparcas.R
@@ -210,11 +209,9 @@ private fun InvitePlayersContent(
     when (state) {
         is SearchUsersState.Idle -> {
             EmptyState(
-                type = EmptyStateType.NoData(
-                    title = stringResource(R.string.invite_players_empty_title),
-                    description = stringResource(R.string.invite_players_empty_description),
-                    icon = Icons.Default.PersonSearch
-                )
+                icon = Icons.Default.PersonSearch,
+                title = stringResource(R.string.invite_players_empty_title),
+                message = stringResource(R.string.invite_players_empty_description)
             )
         }
         is SearchUsersState.Loading -> {
@@ -222,15 +219,13 @@ private fun InvitePlayersContent(
         }
         is SearchUsersState.Empty -> {
             EmptyState(
-                type = EmptyStateType.NoResults(
-                    title = stringResource(R.string.invite_players_no_results_title),
-                    description = stringResource(R.string.invite_players_no_results_description),
-                    icon = Icons.Default.SearchOff,
-                    actionLabel = if (searchQuery.isNotEmpty()) {
-                        stringResource(R.string.action_clear_search)
-                    } else null,
-                    onAction = if (searchQuery.isNotEmpty()) onClearSearch else null
-                )
+                icon = Icons.Default.SearchOff,
+                title = stringResource(R.string.invite_players_no_results_title),
+                message = stringResource(R.string.invite_players_no_results_description),
+                actionText = if (searchQuery.isNotEmpty()) {
+                    stringResource(R.string.action_clear_search)
+                } else null,
+                onAction = if (searchQuery.isNotEmpty()) onClearSearch else null
             )
         }
         is SearchUsersState.Success -> {
@@ -242,14 +237,10 @@ private fun InvitePlayersContent(
             )
         }
         is SearchUsersState.Error -> {
-            EmptyState(
-                type = EmptyStateType.Error(
-                    title = stringResource(R.string.invite_players_error_title),
-                    description = state.message,
-                    icon = Icons.Default.Error,
-                    actionLabel = stringResource(R.string.invite_players_try_again),
-                    onRetry = onRetrySearch
-                )
+            ErrorState(
+                message = state.message,
+                onRetry = onRetrySearch,
+                actionText = stringResource(R.string.invite_players_try_again)
             )
         }
     }

@@ -49,6 +49,7 @@ import {
   LEVEL_TABLE,
 } from "../constants";
 import {ERROR_MSGS} from "../error-messages";
+import {chunkArray} from "../utils/array";
 
 const getDb = () => admin.firestore();
 
@@ -320,32 +321,6 @@ function resolveGenderKey(raw: unknown): string {
 }
 
 /**
- * Divide uma lista em chunks de tamanho fixo.
- *
- * @param {Array<T>} items Itens a dividir.
- * @param {number} size Tamanho de cada chunk.
- * @return {Array<Array<T>>} Lista de chunks.
- */
-function chunkArray<T>(items: T[], size: number): T[][] {
-  let source = items;
-  if (items.length > CHUNK_ARRAY_MAX_INPUT) {
-    logger.warn(
-      "[CHUNK_ARRAY] Entrada excede o limite, truncando",
-      {
-        inputLength: items.length,
-        max: CHUNK_ARRAY_MAX_INPUT,
-      }
-    );
-    source = items.slice(0, CHUNK_ARRAY_MAX_INPUT);
-  }
-  const chunks: T[][] = [];
-  for (let index = 0; index < source.length; index += size) {
-    chunks.push(source.slice(index, index + size));
-  }
-  return chunks;
-}
-
-/**
  * Remove campos undefined antes de persistir objetos no Firestore.
  *
  * @param {unknown} value Valor a limpar.
@@ -554,7 +529,18 @@ async function writeLeaguePlayersDirectoryCache(
   const nowMs = Date.now();
   const cachedAt = Timestamp.fromMillis(nowMs);
   const expiresAt = Timestamp.fromMillis(nowMs + CACHE_TTL_MS);
-  const chunks = chunkArray(players, LEAGUE_PLAYERS_CACHE_CHUNK_SIZE);
+  let boundedPlayers = players;
+  if (players.length > CHUNK_ARRAY_MAX_INPUT) {
+    logger.warn(
+      "[CHUNK_ARRAY] Entrada excede o limite, truncando",
+      {
+        inputLength: players.length,
+        max: CHUNK_ARRAY_MAX_INPUT,
+      }
+    );
+    boundedPlayers = players.slice(0, CHUNK_ARRAY_MAX_INPUT);
+  }
+  const chunks = chunkArray(boundedPlayers, LEAGUE_PLAYERS_CACHE_CHUNK_SIZE);
   const cacheRef = db.collection(CACHE_COLLECTION).doc(cacheKey);
   const batch = db.batch();
 

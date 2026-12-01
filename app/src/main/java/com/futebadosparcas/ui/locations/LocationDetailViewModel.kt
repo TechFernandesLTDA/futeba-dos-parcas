@@ -40,8 +40,11 @@ import com.futebadosparcas.util.toKmpCashboxFilter
 import com.futebadosparcas.util.toKmpCashboxEntry
 import com.futebadosparcas.util.toKmpNotificationType
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 
@@ -60,6 +63,9 @@ class LocationDetailViewModel(
 
     private val _uiState = MutableStateFlow<LocationDetailUiState>(LocationDetailUiState.Success(AndroidLocation(), emptyList()))
     val uiState: StateFlow<LocationDetailUiState> = _uiState
+
+    private val _cepError = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val cepError: SharedFlow<String> = _cepError.asSharedFlow()
 
     private val _fieldOwners = MutableStateFlow<List<KmpUser>>(emptyList())
     val fieldOwners: StateFlow<List<KmpUser>> = _fieldOwners
@@ -339,12 +345,14 @@ class LocationDetailViewModel(
                         reviews = currentSuccess?.reviews ?: emptyList()
                     )
                 },
-                onFailure = {
-                    _uiState.value = LocationDetailUiState.Error("CEP não encontrado: ${it.message}")
-                    kotlinx.coroutines.delay(100)
-                    if (currentSuccess != null) {
-                        _uiState.value = currentSuccess
+                onFailure = { error ->
+                    val detail = error.message?.takeIf { it.isNotBlank() }
+                    val message = if (detail != null) {
+                        "CEP não encontrado: $detail"
+                    } else {
+                        getApplication<android.app.Application>().getString(R.string.create_game_cep_not_found)
                     }
+                    _cepError.emit(message)
                 }
             )
         }

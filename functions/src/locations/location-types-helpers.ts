@@ -785,16 +785,4 @@ export function pushBoundedLocationId(list: string[], id: string): void {
   if (list.length < BILLING_AUTOMATION_ID_LIST_CAP) list.push(id);
 }
 
-/**
- * Divide uma lista em chunks para controlar paralelismo de leituras.
- * @param {Array<T>} items Lista original.
- * @param {number} size Tamanho maximo por chunk.
- * @return {Array<Array<T>>} Chunks.
- */
-export function chunkArray<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let index = 0; index < items.length; index += size) {
-    chunks.push(items.slice(index, index + size));
-  }
-  return chunks;
-}
+export {chunkArray} from "../utils/array";

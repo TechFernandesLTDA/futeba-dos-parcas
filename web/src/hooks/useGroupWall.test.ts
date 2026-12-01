@@ -83,6 +83,7 @@ import {
   createWallPostDocument,
   reconcileWallMediaUpload,
   useCreateWallPost,
+  useGroupWall,
 } from './useGroupWall';
 
 describe('createWallPostDocument', () => {
@@ -782,5 +783,61 @@ describe('useCreateWallPost', () => {
 
     expect(result.current.restoredMediaDraft?.fingerprint).toBe(secondFingerprint);
     expect(mockOutboxRemove).toHaveBeenCalledWith('user-1', 'group-1');
+  });
+});
+
+describe('useGroupWall retry', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseAuth.mockReturnValue({
+      currentUser: { uid: 'user-1', displayName: 'Jordi', photoURL: null },
+      user: { name: 'Jordi', photoUrl: null },
+    });
+    mockUseToast.mockReturnValue({
+      showError: vi.fn(),
+      showSuccess: vi.fn(),
+    });
+  });
+
+  it('re-inscreve o listener do mural ao chamar retry após erro', async () => {
+    const unsubscribeFirst = vi.fn();
+    let callIndex = 0;
+
+    mockOnSnapshot.mockImplementation((_ref, next: (snap: unknown) => void, onError?: (err: unknown) => void) => {
+      callIndex += 1;
+      if (callIndex === 1) {
+        onError?.(new Error('Erro no mural'));
+        return unsubscribeFirst;
+      }
+      next({
+        size: 1,
+        docs: [
+          {
+            id: 'post-1',
+            metadata: { hasPendingWrites: false },
+            data: () => ({
+              group_id: 'group-1',
+              author_id: 'user-1',
+              author_name: 'Jordi',
+              author_photo_url: null,
+              text: 'Bora pelada!',
+              deleted_at: null,
+            }),
+          },
+        ],
+      });
+      return vi.fn();
+    });
+
+    const { result } = renderHook(() => useGroupWall('group-1'));
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+
+    act(() => {
+      result.current.retry();
+    });
+
+    await waitFor(() => expect(result.current.posts).toHaveLength(1));
+    expect(unsubscribeFirst).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toBeNull();
   });
 });

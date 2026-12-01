@@ -2,6 +2,9 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import ptBR from './locales/pt-BR.json';
+import { createLogger } from '../utils/logger';
+
+const logger = createLogger('i18n');
 
 const localeLoaders: Record<string, () => Promise<{ default: Record<string, unknown> }>> = {
   en: () => import('./locales/en.json'),
@@ -68,7 +71,7 @@ i18n
     saveMissing: import.meta.env.DEV,
     missingKeyHandler: import.meta.env.DEV
       ? (_lngs: readonly string[], _ns: string, key: string) => {
-          console.error(`[i18n] chave ausente: "${key}"`);
+          logger.error(`chave ausente: "${key}"`);
         }
       : undefined,
   })

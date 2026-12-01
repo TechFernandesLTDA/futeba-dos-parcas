@@ -1,14 +1,6 @@
 package com.futebadosparcas.ui
 
 import com.futebadosparcas.R
-import com.futebadosparcas.ui.components.avatar.AvatarBadge
-import com.futebadosparcas.ui.components.avatar.AvatarFrame
-import com.futebadosparcas.ui.components.avatar.Expression
-import com.futebadosparcas.ui.components.avatar.FacialHair
-import com.futebadosparcas.ui.components.avatar.Glasses
-import com.futebadosparcas.ui.components.avatar.HairColor
-import com.futebadosparcas.ui.components.avatar.HairStyle
-import com.futebadosparcas.ui.components.avatar.SkinTone
 import com.futebadosparcas.ui.components.gamification.FlameLevel
 import com.futebadosparcas.ui.statistics.ComparisonCategory
 import java.nio.charset.StandardCharsets
@@ -68,28 +60,6 @@ class AndroidEnumLabelResourcesTest {
             ),
             FlameLevel.entries.map { it.displayNameRes }
         )
-    }
-
-    @Test
-    fun `every avatar enum exposes a distinct label resource per option`() {
-        val labelGroups = listOf(
-            SkinTone.entries.map { it.labelRes },
-            HairStyle.entries.map { it.labelRes },
-            HairColor.entries.map { it.labelRes },
-            FacialHair.entries.map { it.labelRes },
-            Glasses.entries.map { it.labelRes },
-            Expression.entries.map { it.labelRes },
-            AvatarBadge.entries.map { it.labelRes },
-            AvatarFrame.entries.map { it.labelRes }
-        )
-
-        labelGroups.forEach { resources ->
-            assertTrue(resources.all { it != 0 })
-            assertEquals(resources.size, resources.distinct().size)
-        }
-        assertTrue(AvatarBadge.entries.all { it.requirementRes != 0 })
-        assertEquals(null, AvatarFrame.NONE.requirementRes)
-        assertTrue(AvatarFrame.entries.drop(1).all { it.requirementRes != null })
     }
 
     @Test

@@ -33,7 +33,7 @@ vi.mock('../utils/logger', () => ({
   createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
 }));
 
-import { useDirectChat } from './useDirectMessages';
+import { useDirectChat, useDirectChats } from './useDirectMessages';
 
 interface MessageOptions {
   deleted?: boolean;
@@ -117,5 +117,89 @@ describe('useDirectChat realtime pagination', () => {
     expect(mockStartAfter).toHaveBeenNthCalledWith(2, olderDocs[olderDocs.length - 1]);
     expect(result.current.messages).toHaveLength(101);
     expect(result.current.hasMore).toBe(false);
+  });
+
+  it('re-inscreve listeners de useDirectChat ao chamar retry sem recarregar a página', async () => {
+    const unsubscribeChat = vi.fn();
+    const unsubscribeMessages = vi.fn();
+    let callIndex = 0;
+
+    mockOnSnapshot.mockImplementation((_ref, next: (snap: unknown) => void, onError?: (err: unknown) => void) => {
+      callIndex += 1;
+      if (callIndex === 1) {
+        next(chatSnapshot());
+        return unsubscribeChat;
+      }
+      if (callIndex === 2) {
+        onError?.(new Error('Falha temporária'));
+        return unsubscribeMessages;
+      }
+      if (callIndex === 3) {
+        next(chatSnapshot());
+        return vi.fn();
+      }
+      next({ docs: [messageDoc('live-1')], size: 1 });
+      return vi.fn();
+    });
+
+    const { result } = renderHook(() => useDirectChat('chat-1'));
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+
+    act(() => {
+      result.current.retry();
+    });
+
+    await waitFor(() => expect(result.current.error).toBeNull());
+    expect(unsubscribeChat).toHaveBeenCalledTimes(1);
+    expect(unsubscribeMessages).toHaveBeenCalledTimes(1);
+    expect(result.current.messages).toHaveLength(1);
+  });
+});
+
+describe('useDirectChats retry', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('re-inscreve listener de chats ao chamar retry após erro', async () => {
+    const unsubscribeFirst = vi.fn();
+    let callIndex = 0;
+
+    mockOnSnapshot.mockImplementation((_ref, next: (snap: unknown) => void, onError?: (err: unknown) => void) => {
+      callIndex += 1;
+      if (callIndex === 1) {
+        onError?.(new Error('Erro de rede'));
+        return unsubscribeFirst;
+      }
+      next({
+        docs: [
+          {
+            id: 'chat-1',
+            data: () => ({
+              participants: ['user-1', 'user-2'],
+              participant_names: { 'user-2': 'Parça' },
+              participant_photos: {},
+              created_by: 'user-1',
+              last_message: 'Bora jogar?',
+              last_sender_id: 'user-2',
+              unread_count: { 'user-1': 1 },
+            }),
+          },
+        ],
+      });
+      return vi.fn();
+    });
+
+    const { result } = renderHook(() => useDirectChats());
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.loading).toBe(false);
+
+    act(() => {
+      result.current.retry();
+    });
+
+    await waitFor(() => expect(result.current.chats).toHaveLength(1));
+    expect(unsubscribeFirst).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toBeNull();
   });
 });

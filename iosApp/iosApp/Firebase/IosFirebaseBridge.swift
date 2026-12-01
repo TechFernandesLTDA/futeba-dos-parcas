@@ -65,6 +65,47 @@ import FirebaseFirestore
         }
     }
 
+#if DEBUG
+    /// Diagnostico (#4431): forca refresh do ID token no FirebaseAuth e registra o
+    /// `NSError` completo (domain, code, userInfo e `NSUnderlyingErrorKey`) para
+    /// distinguir falhas locais do Auth (ex.: code 17999 / `FIRAuthInternalErrorDomain`)
+    /// sem afetar builds Release ou o modo smoke-test sem `GoogleService-Info.plist`.
+    @objc public func debugProbeIdTokenRefresh(
+        completion: ((Bool, String?) -> Void)? = nil
+    ) {
+        guard FirebaseApp.app() != nil else {
+            print("DEBUG [IosFirebaseBridge] FirebaseApp nao configurado (smoke-test mode); probe ignorado.")
+            completion?(false, "FirebaseApp not configured")
+            return
+        }
+
+        guard let user = auth.currentUser else {
+            print("DEBUG [IosFirebaseBridge] auth.currentUser == nil; sem sessao ativa para refresh de ID token.")
+            completion?(false, "No authenticated user")
+            return
+        }
+
+        user.getIDTokenForcingRefresh(true) { token, error in
+            if let error = error {
+                let ns = error as NSError
+                let underlyingError = ns.userInfo[NSUnderlyingErrorKey] as? NSError
+                let underlyingDescription = underlyingError.map {
+                    "domain=\($0.domain) code=\($0.code) userInfo=\($0.userInfo)"
+                } ?? String(describing: ns.userInfo[NSUnderlyingErrorKey])
+                print(
+                    "DEBUG [IosFirebaseBridge] getIDTokenForcingRefresh(true) falhou: " +
+                    "domain=\(ns.domain) code=\(ns.code) " +
+                    "userInfo=\(ns.userInfo) underlying=\(underlyingDescription)"
+                )
+                completion?(false, "\(ns.domain) (\(ns.code)): \(ns.localizedDescription)")
+            } else {
+                print("DEBUG [IosFirebaseBridge] getIDTokenForcingRefresh(true) ok (tokenPresent=\(token != nil)).")
+                completion?(true, nil)
+            }
+        }
+    }
+#endif
+
     // MARK: - Firestore
 
     @objc public func getDocument(

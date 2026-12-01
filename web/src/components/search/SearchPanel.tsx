@@ -261,7 +261,10 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
   }, [showError, t]);
 
   useEffect(() => {
-    if (!searchQuery.trim()) { setResults([]); return; }
+    if (!searchQuery.trim()) {
+      setResults((prev) => (prev.length === 0 ? prev : []));
+      return;
+    }
     const t = setTimeout(() => doSearch(searchQuery, tabValue), 300);
     return () => clearTimeout(t);
   }, [searchQuery, tabValue, doSearch]);

@@ -1,7 +1,23 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-01T02:54:28.214Z",
+  "generatedAt": "2026-12-01T10:18:28.660Z",
   "notes": [
+    {
+      "version": "1.11.3",
+      "buildNumber": 34,
+      "releaseDate": "2026-12-01",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Melhorias internas de qualidade no módulo compartilhado e diagnóstico aprimorado para exclusão de conta no iOS.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": [
+        4431
+      ]
+    },
     {
       "version": "1.11.2",
       "buildNumber": 33,

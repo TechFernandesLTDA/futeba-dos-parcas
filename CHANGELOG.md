@@ -37,6 +37,20 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.46.2][android-1.46.2] - 2026-12-01
+
+#### Mudado
+- Migrados `EmptyState` e `ErrorState` legados para `ui/components/modern/` em `GroupWallScreen`, `GroupsScreen`, `InvitePlayersScreen`, `StatisticsScreen`, `WeeklyRankingScreen` e `WhatsNewScreen`.
+- Migrado `FutebaApplication` para `ThemeHelper.setThemeMode` e zerados warnings de compilação Kotlin (`GroupsScreen`, `HomeScreen`, `ProfileScreen`, `StatisticsViewModel`, `LocationErrorHandler`, `WeeklyRecapScreen`).
+
+#### Removido
+- Removido código morto `AvatarCustomizer.kt` sem chamadores ativos (#4090) e ajustado `AndroidEnumLabelResourcesTest`.
+
+#### Corrigido
+- Substituído hack `delay(100)` em `LocationDetailViewModel.searchCep` por `cepError: SharedFlow<String>` coletado em `LocationDetailScreen`.
+
+_Issues: #4090_
+
 ### [1.46.1][android-1.46.1] - 2026-11-30
 
 #### Mudado
@@ -543,6 +557,23 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.64.3][web-1.64.3] - 2026-12-01
+
+#### Adicionado
+- Novas suítes unitárias para `useGroupFinishedGameCounts`, `useIsGroupMember` e `usePositionReinforcements`.
+
+#### Mudado
+- Migrados `ErrorBoundary` e `ErrorScreen` para `<PageContainer>` (e `GroupDetailScreen` para `maxWidth="detail"`), e logs de `firebase.ts`, `firebaseFunctions.ts`, `firebaseStorage.ts`, `i18n` e `analytics` para `createLogger`.
+
+#### Corrigido
+- Substituído `window.location.reload()` por callback `retry()` em `useDirectChats`, `useDirectChat` e `useGroupWall` (`DirectMessagesScreen`, `ConversationScreen`, `GroupWallTab`).
+- Corrigido loop infinito de re-renderização em `SearchPanel` quando `searchQuery` está vazio e destravadas as suítes `SearchPanel.test.tsx` e `CommandPalette.test.tsx` (#2330).
+
+#### Segurança
+- Atualizado `cross-spawn` para `7.1.2` via `overrides` em `web/package.json` corrigindo alerta crítico do Dependabot (#766).
+
+_Issues: #2330_
 
 ### [1.64.2][web-1.64.2] - 2026-11-30
 
@@ -2518,6 +2549,16 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.11.3][ios-1.11.3] - 2026-12-01
+
+#### Adicionado
+- Adicionado helper `#if DEBUG` `debugProbeIdTokenRefresh` em `IosFirebaseBridge.swift` para capturar `NSUnderlyingErrorKey` do FirebaseAuth (#4431).
+
+#### Mudado
+- Eliminados os 7 alertas Detekt `UseRequire`/`UseCheckOrError`, 11 avisos de expressão `Unit` não utilizada e 10 casts redundantes em `:shared`.
+
+_Issues: #4431_
+
 ### [1.11.2][ios-1.11.2] - 2026-11-30
 
 #### Mudado
@@ -2657,6 +2698,17 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.19.2][functions-1.19.2] - 2026-12-01
+
+#### Adicionado
+- Novas suítes Jest para `group-cascade`, `location-auto-ratings`, `invites-migration`, `notifications/callable`, `generate-video-thumbnails` e `utils` (`150/150` suítes passando).
+
+#### Mudado
+- Consolidados helpers duplicados em `functions/src/utils/array.ts` (`chunkArray`) e `functions/src/utils/timestamp.ts` (`toMillis`), removendo réplicas em 9 módulos.
+
+#### Segurança
+- Atualizados `cross-spawn` para `7.1.2` e `glob` para `14.0.7` em `functions/package.json` corrigindo alertas do Dependabot (#764, #765), deixando `npm audit` com zero vulnerabilidades.
 
 ### [1.19.1][functions-1.19.1] - 2026-11-30
 
@@ -3616,6 +3668,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.46.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.2.md
 [android-1.46.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.1.md
 [android-1.46.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.0.md
 [android-1.45.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.45.0.md
@@ -3655,6 +3708,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.64.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.3.md
 [web-1.64.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.2.md
 [web-1.64.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.1.md
 [web-1.64.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.0.md
@@ -3839,6 +3893,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.11.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.3.md
 [ios-1.11.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.2.md
 [ios-1.11.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.0.md
 [ios-1.10.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.10.1.md
@@ -3851,6 +3906,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.19.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.2.md
 [functions-1.19.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.1.md
 [functions-1.19.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.0.md
 [functions-1.18.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.18.0.md

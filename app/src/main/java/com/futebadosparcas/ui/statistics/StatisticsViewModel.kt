@@ -84,7 +84,7 @@ class StatisticsViewModel(
                 val allUserIds = (topScorers.map { it.id } + topGoalkeepers.map { it.id } + bestPlayers.map { it.id }).distinct()
 
                 val goalsHistoryDeferred = async {
-                    statisticsRepository.getGoalsHistory(myStats.id ?: "")
+                    statisticsRepository.getGoalsHistory(myStats.id)
                 }
                 val userMapDeferred = async {
                     userRepository.getUsersByIds(allUserIds)

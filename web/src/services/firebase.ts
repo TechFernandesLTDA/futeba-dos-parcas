@@ -18,6 +18,9 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-ch
 import { shouldUseFirebaseEmulators } from './firebaseEmulatorMode';
 import { emulatorPorts } from './firebaseEmulatorPorts';
 import { runWhenEngaged, shouldDeferThirdParty } from './deferredThirdParty';
+import { createLogger } from '../utils/logger';
+
+const logger = createLogger('Firebase');
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -40,7 +43,7 @@ let app: FirebaseApp;
 try {
   app = initializeApp(firebaseConfig);
 } catch (err) {
-  console.error('Firebase initialization failed:', err);
+  logger.error('Firebase initialization failed:', err);
   throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão.');
 }
 
@@ -69,11 +72,11 @@ if (typeof window !== 'undefined') {
           isTokenAutoRefreshEnabled: true,
         });
       } catch (err) {
-        console.warn('App Check initialization failed:', err);
+        logger.warn('App Check initialization failed:', err);
       }
     });
   } else if (import.meta.env.DEV && !shouldUseFirebaseEmulators) {
-    console.warn('App Check not configured');
+    logger.warn('App Check not configured');
   }
 }
 
@@ -107,7 +110,7 @@ if (shouldUseFirebaseEmulators) {
     connectFirestoreEmulator(db, host, emulatorPorts.firestore);
   } catch (err) {
     // Reconexão silenciosa: HMR pode re-importar o módulo
-    console.warn('[firebase] emulator wiring skipped:', err);
+    logger.warn('Emulator wiring skipped:', err);
   }
 }
 

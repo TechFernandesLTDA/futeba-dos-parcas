@@ -68,7 +68,7 @@ object LocationErrorHandler {
                     "ERROR_INVALID_CREDENTIAL" -> "invalid_credential"
                     "ERROR_USER_DISABLED" -> "user_disabled"
                     "ERROR_USER_TOKEN_EXPIRED" -> "token_expired"
-                    else -> throwable.errorCode ?: "unknown"
+                    else -> throwable.errorCode
                 }
                 LocationError.Auth(reason)
             }

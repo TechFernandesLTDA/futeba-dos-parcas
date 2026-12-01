@@ -904,8 +904,8 @@ private fun AchievementsSlide(data: WeeklyRecapData) {
                     text = stringResource(
                         R.string.weekly_recap_personal_best_format,
                         best.category,
-                        best.value.toString(),
-                        best.previousBest.toString()
+                        best.value,
+                        best.previousBest
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = RecapOverlayTextHigh

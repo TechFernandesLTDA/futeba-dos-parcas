@@ -107,6 +107,11 @@ export function useDirectChats() {
   const [chats, setChats] = useState<DirectChat[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const retry = useCallback(() => {
+    setRetryCount((current) => current + 1);
+  }, []);
 
   useEffect(() => {
     if (!currentUser?.uid) {
@@ -138,9 +143,9 @@ export function useDirectChats() {
     );
 
     return () => unsubscribe();
-  }, [currentUser?.uid]);
+  }, [currentUser?.uid, retryCount]);
 
-  return { chats, loading, error, currentUserId: currentUser?.uid };
+  return { chats, loading, error, retry, currentUserId: currentUser?.uid };
 }
 
 export function useDirectChat(chatId?: string) {
@@ -151,10 +156,15 @@ export function useDirectChat(chatId?: string) {
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const oldestDocRef = useRef<QueryDocumentSnapshot<DocumentData> | null>(null);
   const historyLoadedRef = useRef(false);
 
   const peer = useMemo(() => chat ? getDirectChatPeer(chat, currentUser?.uid) : null, [chat, currentUser?.uid]);
+
+  const retry = useCallback(() => {
+    setRetryCount((current) => current + 1);
+  }, []);
 
   useEffect(() => {
     if (!chatId || !currentUser?.uid) {
@@ -220,7 +230,7 @@ export function useDirectChat(chatId?: string) {
       unsubscribeChat();
       unsubscribeMessages();
     };
-  }, [chatId, currentUser?.uid]);
+  }, [chatId, currentUser?.uid, retryCount]);
 
   useEffect(() => {
     if (!chatId || !currentUser?.uid || !chat) return;
@@ -287,6 +297,7 @@ export function useDirectChat(chatId?: string) {
     hasMore,
     loadingMore,
     loadMore,
+    retry,
     sendMessage,
     deleteMessage,
     currentUserId: currentUser?.uid,

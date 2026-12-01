@@ -120,6 +120,7 @@ export const ConversationScreen: React.FC = () => {
     hasMore,
     loadingMore,
     loadMore,
+    retry,
     sendMessage,
     deleteMessage,
     currentUserId,
@@ -179,7 +180,7 @@ export const ConversationScreen: React.FC = () => {
           <Alert
             severity="error"
             action={
-              <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={() => window.location.reload()}>
+              <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={retry}>
                 {t('common.retry')}
               </Button>
             }

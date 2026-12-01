@@ -872,7 +872,7 @@ private fun StatisticsCard(statistics: Statistics?) {
                         StatItem(label = stringResource(R.string.profile_stats_cards), value = statistics.totalCards.toString())
                         StatItem(
                             label = stringResource(R.string.profile_stats_avg_goals),
-                            value = String.format(LocalConfiguration.current.locales[0], "%.1f", statistics.avgGoalsPerGame ?: 0.0)
+                            value = String.format(LocalConfiguration.current.locales[0], "%.1f", statistics.avgGoalsPerGame)
                         )
                     }
                 }

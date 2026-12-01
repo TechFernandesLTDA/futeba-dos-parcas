@@ -3,6 +3,7 @@ import {
   GameValidationScoreResult,
   calculateGameValidationScore,
 } from "./score";
+import {toMillis} from "../utils/timestamp";
 
 type FirestoreData = Record<string, unknown>;
 
@@ -16,38 +17,6 @@ export interface BuildGameValidationFromFirestoreInput {
 
 const DEFAULT_GAME_DURATION_MINUTES = 90;
 const FINISH_TOO_EARLY_RATIO = 0.5;
-
-/**
- * Converte datas Firestore/JS/ISO para milissegundos.
- *
- * @param {unknown} value Valor de data bruto.
- * @return {number | null} Timestamp em ms, se valido.
- */
-function toMillis(value: unknown): number | null {
-  if (value instanceof Date) return value.getTime();
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string") {
-    const parsed = new Date(value).getTime();
-    return Number.isNaN(parsed) ? null : parsed;
-  }
-  if (
-    typeof value === "object" &&
-    value !== null &&
-    "toMillis" in value &&
-    typeof (value as {toMillis?: unknown}).toMillis === "function"
-  ) {
-    return (value as {toMillis: () => number}).toMillis();
-  }
-  if (
-    typeof value === "object" &&
-    value !== null &&
-    "toDate" in value &&
-    typeof (value as {toDate?: unknown}).toDate === "function"
-  ) {
-    return (value as {toDate: () => Date}).toDate().getTime();
-  }
-  return null;
-}
 
 /**
  * Resolve duracao agendada do jogo em minutos.

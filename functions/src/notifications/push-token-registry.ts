@@ -7,6 +7,7 @@ import {HttpsError} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {db} from "../_db";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
+import {chunkArray} from "../utils/array";
 
 const TOKENS_COLLECTION = "push_tokens";
 const DEVICES_COLLECTION = "push_token_devices";
@@ -364,7 +365,7 @@ export async function getRegisteredPushTokens(
   // serial para um único round-trip paralelo. Cada chunk é uma query
   // independente e a agregação no Map é order-independent.
   const snapshots = await Promise.all(
-    chunked(uniqueUserIds, 10).map((chunk) =>
+    chunkArray(uniqueUserIds, 10).map((chunk) =>
       db().collection(TOKENS_COLLECTION)
         .where("userId", "in", chunk).get()
     )
@@ -392,7 +393,7 @@ export async function resolveRegisteredPushTokenOwners(
   const result = new Map<string, PushTokenOwner>();
   const uniqueTokens = [...new Set(tokens.filter(Boolean))];
   const firestore = db();
-  for (const tokenChunk of chunked(uniqueTokens, 100)) {
+  for (const tokenChunk of chunkArray(uniqueTokens, 100)) {
     const references = tokenChunk.map((token) =>
       firestore.collection(TOKENS_COLLECTION).doc(hashPushToken(token))
     );
@@ -542,20 +543,6 @@ export async function cleanupExpiredPushTokenRecords(): Promise<number> {
     }
   }
   return deleted;
-}
-
-/**
- * Divides values into bounded chunks.
- * @param {Array<T>} values Values.
- * @param {number} size Chunk size.
- * @return {Array<Array<T>>} Chunks.
- */
-function chunked<T>(values: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let index = 0; index < values.length; index += size) {
-    chunks.push(values.slice(index, index + size));
-  }
-  return chunks;
 }
 
 export const registerPushToken = secureCallable<RegisterPushTokenData, {

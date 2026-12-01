@@ -39,8 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.futebadosparcas.domain.model.PlayerRankingItem
-import com.futebadosparcas.ui.components.EmptyState
-import com.futebadosparcas.ui.components.EmptyStateType
+import com.futebadosparcas.ui.components.modern.EmptyState
+import com.futebadosparcas.ui.components.modern.ErrorState
 import com.futebadosparcas.ui.components.ShimmerBox
 import com.futebadosparcas.ui.components.CachedProfileImage
 import com.futebadosparcas.ui.theme.GamificationColors
@@ -115,21 +115,16 @@ private fun StatisticsContent(
             }
             is StatisticsUiState.Empty -> {
                 EmptyState(
-                    type = EmptyStateType.NoData(
-                        title = stringResource(R.string.statistics_empty_title),
-                        description = stringResource(R.string.statistics_empty_description),
-                        icon = Icons.Default.BarChart
-                    )
+                    icon = Icons.Default.BarChart,
+                    title = stringResource(R.string.statistics_empty_title),
+                    message = stringResource(R.string.statistics_empty_description)
                 )
             }
             is StatisticsUiState.Error -> {
-                EmptyState(
-                    type = EmptyStateType.Error(
-                        title = stringResource(R.string.error),
-                        description = uiState.message,
-                        actionLabel = stringResource(R.string.retry),
-                        onRetry = onRefresh
-                    )
+                ErrorState(
+                    message = uiState.message,
+                    onRetry = onRefresh,
+                    actionText = stringResource(R.string.retry)
                 )
             }
         }

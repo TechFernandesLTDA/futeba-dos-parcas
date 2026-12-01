@@ -7,6 +7,7 @@ import {db} from "../_db";
 import {isRecord} from "../validation/guards";
 import {checkRateLimit} from "../middleware/rate-limiter";
 import {VERIFICATION_GRACE_END_MS} from "../auth/verification-grace";
+import {toMillis} from "../utils/timestamp";
 
 type JoinPosition = "GOALKEEPER" | "FIELD";
 
@@ -168,35 +169,6 @@ export function resolveConfirmationPayment(
 
   const cents = Math.round(amount * 100);
   return {amount: cents / 100, cents};
-}
-
-/**
- * Converte datas Firestore/JS/ISO para milissegundos.
- *
- * @param {unknown} value valor de data
- * @return {number | null} timestamp em ms, se válido
- */
-function toMillis(value: unknown): number | null {
-  if (value instanceof Date) {
-    const ms = value.getTime();
-    return Number.isFinite(ms) ? ms : null;
-  }
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : null;
-  }
-  if (typeof value === "string") {
-    const parsed = new Date(value).getTime();
-    return Number.isNaN(parsed) ? null : parsed;
-  }
-  if (isRecord(value) && typeof value.toMillis === "function") {
-    const ms = (value.toMillis as () => number)();
-    return typeof ms === "number" && Number.isFinite(ms) ? ms : null;
-  }
-  if (isRecord(value) && typeof value.toDate === "function") {
-    const ms = (value.toDate as () => Date)().getTime();
-    return Number.isFinite(ms) ? ms : null;
-  }
-  return null;
 }
 
 /**

@@ -5,6 +5,7 @@ import { ThemeProvider, createTheme } from '@mui/material';
 import { MemoryRouter } from 'react-router-dom';
 
 const mockNavigate = vi.fn();
+const mockShowError = vi.fn();
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -45,7 +46,7 @@ vi.mock('../../utils/dateFormatters', () => ({
 }));
 
 vi.mock('../../contexts', () => ({
-  useToast: () => ({ showError: vi.fn() }),
+  useToast: () => ({ showError: mockShowError }),
 }));
 
 vi.mock('../common/GameCard', () => ({
@@ -65,18 +66,18 @@ function renderWithTheme(ui: React.ReactElement) {
   );
 }
 
-// QUARENTENA #2330: este arquivo trava o job de Unit Tests (hang de render).
-// Pré-existente no master, não é regressão. Skip temporário até o fix do hang.
-// NÃO remover sem fechar #2330.
+// Causa raiz do hang #2330 corrigida: useToast() retornava novo showError a cada
+// render, invalidando doSearch e disparando setResults([]) em loop infinito.
 describe('getPrefixSearchUpperBound', () => {
   it('usa o sentinel do Firestore para prefix search', () => {
     expect(getPrefixSearchUpperBound('Arena')).toBe('Arena\uf8ff');
   });
 });
 
-describe.skip('SearchPanel', () => {
+describe('SearchPanel', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.clearAllMocks();
   });
 
   it('renderiza input de busca', () => {
@@ -86,10 +87,11 @@ describe.skip('SearchPanel', () => {
 
   it('mostra ações rápidas quando sem busca', () => {
     renderWithTheme(<SearchPanel />);
-    expect(screen.getByText('Criar jogo')).toBeInTheDocument();
-    expect(screen.getByText('Criar grupo')).toBeInTheDocument();
-    expect(screen.getByText('Ir para perfil')).toBeInTheDocument();
-    expect(screen.getByText('Ver ranking')).toBeInTheDocument();
+    expect(screen.getByText('Criar Jogo')).toBeInTheDocument();
+    expect(screen.getByText('Criar Grupo')).toBeInTheDocument();
+    expect(screen.getByText('Configurações')).toBeInTheDocument();
+    expect(screen.getByText('Perfil')).toBeInTheDocument();
+    expect(screen.getByText('Notificações')).toBeInTheDocument();
   });
 
   it('navega ao clicar em ação rápida', async () => {
@@ -97,7 +99,7 @@ describe.skip('SearchPanel', () => {
     const onClose = vi.fn();
     renderWithTheme(<SearchPanel onClose={onClose} />);
 
-    await user.click(screen.getByText('Criar jogo'));
+    await user.click(screen.getByText('Criar Jogo'));
 
     expect(mockNavigate).toHaveBeenCalledWith('/game/create');
   });
@@ -107,7 +109,7 @@ describe.skip('SearchPanel', () => {
     const onClose = vi.fn();
     renderWithTheme(<SearchPanel onClose={onClose} />);
 
-    await user.click(screen.getByText('Criar jogo'));
+    await user.click(screen.getByText('Criar Jogo'));
 
     expect(onClose).toHaveBeenCalled();
   });

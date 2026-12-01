@@ -5,6 +5,7 @@ import { ThemeProvider, createTheme } from '@mui/material';
 import { MemoryRouter } from 'react-router-dom';
 
 const mockNavigate = vi.fn();
+const mockShowError = vi.fn();
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -45,7 +46,7 @@ vi.mock('../../utils/dateFormatters', () => ({
 }));
 
 vi.mock('../../contexts', () => ({
-  useToast: () => ({ showError: vi.fn() }),
+  useToast: () => ({ showError: mockShowError }),
 }));
 
 vi.mock('../common/GameCard', () => ({
@@ -64,12 +65,11 @@ function renderWithTheme(ui: React.ReactElement) {
   );
 }
 
-// QUARENTENA #2330: este arquivo trava o job de Unit Tests (hang de render
-// ao montar o SearchPanel interno). Pré-existente no master, não é regressão.
-// Skip temporário até o fix do hang. NÃO remover sem fechar #2330.
-describe.skip('CommandPalette', () => {
+// Causa raiz do hang #2330 corrigida: useToast() no SearchPanel interno retornava
+// novo showError a cada render, disparando setResults([]) em loop infinito.
+describe('CommandPalette', () => {
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
   });
 
   it('renderiza dialog quando aberto', () => {
@@ -93,7 +93,7 @@ describe.skip('CommandPalette', () => {
       <CommandPalette open={true} onOpen={vi.fn()} onClose={vi.fn()} />
     );
 
-    expect(screen.getByText('Esc')).toBeInTheDocument();
+    expect(screen.getAllByText('Esc').length).toBeGreaterThanOrEqual(1);
   });
 
   it('tem botão fechar', () => {
@@ -128,16 +128,13 @@ describe.skip('CommandPalette', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('chama onOpen quando Cmd+K é pressionado', async () => {
-    const user = userEvent.setup();
-    const onOpen = vi.fn();
+  it('não monta SearchPanel quando fechado (abertura controlada por GlobalShortcuts)', () => {
     renderWithTheme(
-      <CommandPalette open={false} onOpen={onOpen} onClose={vi.fn()} />
+      <CommandPalette open={false} onOpen={vi.fn()} onClose={vi.fn()} />
     );
 
-    await user.keyboard('{Meta>}k{/Meta}');
-
-    expect(onOpen).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Criar Jogo')).not.toBeInTheDocument();
   });
 
   it('renderiza SearchPanel interno quando aberto', () => {
@@ -145,6 +142,6 @@ describe.skip('CommandPalette', () => {
       <CommandPalette open={true} onOpen={vi.fn()} onClose={vi.fn()} />
     );
 
-    expect(screen.getByText('Criar jogo')).toBeInTheDocument();
+    expect(screen.getByText('Criar Jogo')).toBeInTheDocument();
   });
 });

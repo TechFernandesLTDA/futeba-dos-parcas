@@ -10,6 +10,7 @@ import com.futebadosparcas.ui.theme.CoilConfig
 import com.futebadosparcas.util.BuildConfigHelper
 import com.futebadosparcas.util.PreferencesManager
 import com.futebadosparcas.util.ThemeHelper
+import com.futebadosparcas.util.ThemeMode
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import kotlinx.coroutines.CoroutineScope
@@ -87,8 +88,12 @@ class FutebaApplication : Application(), Configuration.Provider {
 
         // Aplicar preferência de tema salva (padrão: claro)
         val preferencesManager: PreferencesManager by inject()
-        val theme = preferencesManager.getThemePreference()
-        ThemeHelper.applyTheme(theme)
+        val themeMode = when (preferencesManager.getThemePreference()) {
+            "light" -> ThemeMode.LIGHT
+            "dark" -> ThemeMode.DARK
+            else -> ThemeMode.SYSTEM
+        }
+        ThemeHelper(this).setThemeMode(themeMode)
 
         // PERF: WorkManager é inicializado sob demanda (initializer removido no
         // manifesto); o primeiro getInstance monta banco e schedulers. Fazer isso
