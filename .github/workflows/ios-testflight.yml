@@ -152,8 +152,32 @@ jobs:
           sed -e 's#iosSimulatorArm64/debugFramework#iosArm64/releaseFramework#g' \
               -e 's#DEVELOPMENT_TEAM: ""#DEVELOPMENT_TEAM: "'"${IOS_TEAM_ID}"'"#' \
               project.yml > project.device.yml
+          # Assinatura de distribuicao explicita SO no target do app: passar
+          # CODE_SIGN_IDENTITY na linha de comando conflita com os targets dos
+          # Pods (signing automatico), e sem isso o Xcode assina o archive como
+          # "iOS App Development" e pede um perfil de desenvolvimento — a conta
+          # nao tem devices. Ver #4716.
+          sed -i '' -e '/KMP_BUILD_TYPE: release/a\
+          CODE_SIGN_STYLE: Manual\
+          CODE_SIGN_IDENTITY: "Apple Distribution"\
+          PROVISIONING_PROFILE_SPECIFIER: "Futeba App Store"' project.device.yml
           xcodegen generate --spec project.device.yml
           pod install
+
+      - name: Install distribution profile
+        if: inputs.mode == 'upload'
+        run: |
+          set -euo pipefail
+          if [ -z "${IOS_PROFILE_BASE64:-}" ]; then
+            echo "::error::IOS_PROFILE_BASE64 ausente: sem o perfil App Store o archive nao assina"
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$IOS_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/futeba.mobileprovision"
+          UUID=$(security cms -D -i "$RUNNER_TEMP/futeba.mobileprovision" | /usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin)
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/futeba.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          rm -f "$RUNNER_TEMP/futeba.mobileprovision"
 
       - name: Archive
         run: |
@@ -187,7 +211,8 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>${IOS_TEAM_ID}</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>com.futebadosparcas</key><string>Futeba App Store</string></dict>
             <key>uploadSymbols</key><true/>
           </dict></plist>
           PLIST
