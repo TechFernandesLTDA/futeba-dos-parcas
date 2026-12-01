@@ -1445,12 +1445,7 @@ service cloud.firestore {
       match /chat/{messageId} {
         // Leitura: quem ja pode ler o jogo (mesmo gate de visibility do pai).
         // Reuses get() do pai para validar GROUP_ONLY + membership.
-        allow read: if isVerifiedOrGrace() && (
-          isAdmin() ||
-          canManageGameById(gameId) ||
-          (get(/databases/$(database)/documents/games/$(gameId)).data.get('visibility', null) in ['PUBLIC_OPEN', 'PUBLIC_CLOSED']) ||
-          isGroupMember(get(/databases/$(database)/documents/games/$(gameId)).data.get('group_id', null))
-        );
+        allow read: if isVerifiedOrGrace() && canViewGameById(gameId);
 
         // Create: só confirmados, gestores do jogo, ou admin do grupo dono.
         // Valida sender_id == userId(), texto 1..500, created_at == request.time
@@ -1513,11 +1508,7 @@ service cloud.firestore {
       // ============================================
       match /comments/{commentId} {
         // Leitura: mesmo gate do chat/jogo.
-        allow read: if isVerifiedOrGrace() && (
-          isAdmin() ||
-          (get(/databases/$(database)/documents/games/$(gameId)).data.get('visibility', null) in ['PUBLIC_OPEN', 'PUBLIC_CLOSED']) ||
-          isGroupMember(get(/databases/$(database)/documents/games/$(gameId)).data.get('group_id', null))
-        );
+        allow read: if isVerifiedOrGrace() && canViewGameById(gameId);
 
         // Create: confirmados, dono do jogo, admin do grupo dono ou admin global.
         allow create: if isAuthenticated() &&

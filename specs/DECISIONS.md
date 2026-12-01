@@ -2589,13 +2589,13 @@ Demais itens do mesmo checklist do #4398:
 - Chaves da SA `firebase-adminsdk-fbsvc`: `iam.serviceAccountKeys.list` é negado para a própria SA, então
   contagem e rotação exigem o console. Fica registrado como passo do dono do projeto.
 
-## 2026-11-30: Hardening de regras (merged accounts, whitelist de chat/comments, storage `temp_fields`) e remoção de 5 índices redundantes
+## 2026-11-30: Hardening de regras (merged accounts, whitelist de chat/comments, storage `temp_fields`) e remoção de índices redundantes
 
 Contexto: fechamento dos itens de auditoria e specs `bugfix-2026-07-12-public-searchable-merged-accounts` e `improvement-2026-07-12-web-first-steps-checklist-limit`.
 
 Decisão:
 - `completeAccountMerge` passa a gravar `is_searchable: false` junto com `account_status: "merged"`, e `nearby-players` + `firestore.rules` (`users/{userId}` leitura pública) bloqueiam perfis com `account_status == "merged"`.
-- `games/{gameId}/chat` e `games/{gameId}/comments` migram de blacklist (`visibility != 'GROUP_ONLY'`) para whitelist (`visibility in ['PUBLIC_OPEN', 'PUBLIC_CLOSED']`), alinhados ao doc pai `games`.
+- `games/{gameId}/chat` e `games/{gameId}/comments` migram de blacklist (`visibility != 'GROUP_ONLY'`) para `canViewGameById(gameId)` (whitelist `PUBLIC_OPEN`/`PUBLIC_CLOSED` + guard de `group_id` não-nulo + gestores/participantes).
 - `isValidLevel` sobe o teto de `10` para `20` (alinhado com `shared/xp-constants.json`), `error_logs.stack` exige `is string`, `users/{userId}/blocked` usa `isOwner(userId)` e `storage.rules` restringe leitura de `/temp_fields/{userId}/{fileName}` a `isOwner(userId) || isAdmin()`.
-- Removidos 4 índices compostos estritamente cobertos por prefixo em `firestore.indexes.json` (177 -> 173), preservando `games (group_id ASC, date ASC)` exigido pelo contrato financeiro mensal.
+- Removidos 2 índices compostos redundantes em `firestore.indexes.json` (`177 -> 175`), preservando `games (group_id ASC, date ASC)` (contrato financeiro mensal) e os 2 índices `season_participation` sem `user_id` (`useLeague`, `FirebaseGamificationDataSource`, `LeagueService`).
 - `FirstStepsChecklist` recebe `maxVisible?: number` opcional preservando compatibilidade quando omitido.
