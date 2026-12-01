@@ -448,14 +448,20 @@ internal class FirebaseUsersDataSource(
             throw e
         } catch (e: FirebaseFunctionsException) {
             // "NOT_FOUND" -> "not-found": mesmo formato do código no protocolo das callables.
+            val code = e.code.name.lowercase().replace('_', '-')
+            if (code == CallableException.UNKNOWN) {
+                PlatformLogger.e(
+                    TAG,
+                    "deleteAccount callable retornou UNKNOWN: message=${e.message}, " +
+                        "details=${e.details}, cause=${e.cause?.let { "${it::class.simpleName}: ${it.message}" }}",
+                    e
+                )
+            }
             Result.failure(
-                CallableException(
-                    code = e.code.name.lowercase().replace('_', '-'),
+                CallableException.fromFunctionsError(
+                    code = code,
                     message = e.message,
-                    cause = e,
-                    // #4440: details.reason/groups distinguem os dois failed-precondition.
-                    reason = CallableException.reasonFromDetails(e.details),
-                    groups = CallableException.groupsFromDetails(e.details),
+                    exception = e,
                     details = e.details
                 )
             )

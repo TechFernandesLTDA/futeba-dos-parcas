@@ -48,6 +48,7 @@ class OndaGParityTest {
     fun appRoutes_buildersGenerateExpectedRoutes() {
         assertEquals("game/game_123", AppRoutes.gameDetail("game_123"))
         assertEquals("group/group_456", AppRoutes.groupDetail("group_456"))
+        assertEquals("join_invite/PARCA10", AppRoutes.joinByInvite("PARCA10"))
         assertEquals("create_game", AppRoutes.CREATE_GAME)
         assertEquals("mvp_voting/{gameId}", AppRoutes.MVP_VOTING)
     }
@@ -68,7 +69,7 @@ class OndaGParityTest {
             AppRoutes.resolveDeepLink("https://futebadosparcas.com.br/group/grp77")
         )
         assertEquals(
-            "invite_players/CODE2026",
+            "join_invite/CODE2026",
             AppRoutes.resolveDeepLink("https://futebadosparcas.com.br/invite/CODE2026")
         )
 
@@ -78,7 +79,7 @@ class OndaGParityTest {
             AppRoutes.resolveDeepLink("futeba://game/jogo42")
         )
         assertEquals(
-            "invite_players/PARCA10",
+            "join_invite/PARCA10",
             AppRoutes.resolveDeepLink("futeba://invite/PARCA10")
         )
         assertEquals(
