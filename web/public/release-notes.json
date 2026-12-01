@@ -1,7 +1,28 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-01T02:54:28.212Z",
+  "generatedAt": "2026-12-01T10:18:28.658Z",
   "notes": [
+    {
+      "version": "1.64.3",
+      "buildNumber": null,
+      "releaseDate": "2026-12-01",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Tentar novamente nas mensagens e no mural passa a reconectar sem recarregar a página inteira.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "Telas de erro padronizadas com o mesmo alinhamento e espaçamento do restante do aplicativo."
+      ],
+      "fixed": [
+        "Botões de tentar novamente nas mensagens diretas, conversas e mural de grupo reconectam os dados em tempo real sem perder o estado da navegação.",
+        "Corrigido loop de atualização na busca rápida quando a consulta estava vazia."
+      ],
+      "issueRefs": [
+        2330
+      ]
+    },
     {
       "version": "1.64.2",
       "buildNumber": null,

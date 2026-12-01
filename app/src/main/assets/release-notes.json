@@ -1,7 +1,26 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-01T02:54:28.206Z",
+  "generatedAt": "2026-12-01T10:18:28.654Z",
   "notes": [
+    {
+      "version": "1.46.2",
+      "buildNumber": 99,
+      "releaseDate": "2026-12-01",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Telas vazias e de erro unificadas no padrão visual moderno e busca de endereço por CEP mais suave.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "Falha na consulta de CEP exibe o aviso diretamente na tela sem piscar o carregamento completo do local.",
+        "Estados vazios e de erro de grupos, mural, convites, estatísticas, ranking semanal e novidades atualizados para o padrão moderno."
+      ],
+      "fixed": [],
+      "issueRefs": [
+        4090
+      ]
+    },
     {
       "version": "1.46.1",
       "buildNumber": 98,
