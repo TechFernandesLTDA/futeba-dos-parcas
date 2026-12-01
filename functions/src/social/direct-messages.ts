@@ -7,6 +7,7 @@ import {FUNCTION_REGION} from "../constants";
 import {db} from "../_db";
 import {isRecord} from "../validation/guards";
 import {checkRateLimit} from "../middleware/rate-limiter";
+import {chunkArray} from "../utils/array";
 
 interface CreateDirectChatRequest {
   targetUid: string;
@@ -69,21 +70,6 @@ function isSafeDocumentId(value: unknown, maxLength = 128): value is string {
   return isNonEmptyString(value) &&
     value.trim().length <= maxLength &&
     !value.includes("/");
-}
-
-/**
- * Divide IDs em lotes compatíveis com whereIn do Firestore.
- *
- * @param {string[]} values IDs a consultar.
- * @param {number} size Tamanho máximo por lote.
- * @return {Array<string[]>} Lotes preservando a ordem de entrada.
- */
-function chunkStrings(values: string[], size: number): string[][] {
-  const chunks: string[][] = [];
-  for (let index = 0; index < values.length; index += size) {
-    chunks.push(values.slice(index, index + size));
-  }
-  return chunks;
 }
 
 /**
@@ -273,7 +259,7 @@ async function shareConfirmedGame(uidA: string, uidB: string): Promise<boolean> 
         .filter(isNonEmptyString)
     ));
 
-    for (const gameIdChunk of chunkStrings(aGameIds, FIRESTORE_WHERE_IN_MAX)) {
+    for (const gameIdChunk of chunkArray(aGameIds, FIRESTORE_WHERE_IN_MAX)) {
       const bConfirmations = await db()
         .collection("confirmations")
         .where("user_id", "==", uidB)

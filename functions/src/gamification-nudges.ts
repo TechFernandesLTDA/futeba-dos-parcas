@@ -20,6 +20,7 @@ import {
 } from "./notifications/dedup";
 import {LEVELS} from "./xp/pipeline";
 import {db} from "./_db";
+import {chunkArray} from "./utils/array";
 
 type AlmostBadgeHint = {
   badgeName: string;
@@ -212,14 +213,6 @@ function getAlmostBadgeHint(
   return null;
 }
 
-function chunk<T>(values: readonly T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let index = 0; index < values.length; index += size) {
-    chunks.push(values.slice(index, index + size));
-  }
-  return chunks;
-}
-
 async function sendGamificationNotificationOnce(
   userId: string,
   payload: Parameters<typeof sendAndSaveNotification>[1],
@@ -325,7 +318,7 @@ async function findUpcomingOpenGameForUser(
     new Date(Date.now() + STREAK_KEEP_WINDOW_MS)
   );
 
-  for (const groupBatch of chunk(groupIds, GAME_QUERY_BATCH_SIZE)) {
+  for (const groupBatch of chunkArray(groupIds, GAME_QUERY_BATCH_SIZE)) {
     const batchResults = await Promise.all(
       groupBatch.map(async (groupId) => {
         const gamesSnap = await db()

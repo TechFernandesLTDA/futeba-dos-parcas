@@ -19,6 +19,9 @@ import {
   getNextDate,
   recurrenceStopReason,
 } from "./recurrence-limits";
+import {chunkArray} from "../utils/array";
+
+export {chunkArray};
 
 const ACTIVE_MEMBER_STATUS = "ACTIVE";
 const MAX_CONFIRMATION_WRITES_PER_BATCH = 450;
@@ -86,23 +89,6 @@ export function toActiveRecurringMemberInvite(
     memberId,
     userName: profileName(memberData) || "",
   };
-}
-
-/**
- * Divide listas em blocos para respeitar o limite de writes do Firestore.
- *
- * @template T
- * @param {Array<T>} items - Itens a dividir.
- * @param {number} size - Tamanho de cada bloco.
- * @return {Array<Array<T>>} Lista em blocos.
- */
-export function chunkArray<T>(items: T[], size: number): T[][] {
-  if (size <= 0) return [items];
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
 }
 
 /**
