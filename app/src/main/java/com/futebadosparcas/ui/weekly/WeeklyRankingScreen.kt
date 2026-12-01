@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,9 +18,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.R
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.CachedProfileImage
-import com.futebadosparcas.ui.components.EmptyState
-import com.futebadosparcas.ui.components.EmptyStateType
-import com.futebadosparcas.ui.components.states.ErrorState
+import com.futebadosparcas.ui.components.modern.EmptyState
+import com.futebadosparcas.ui.components.modern.ErrorState
 import com.futebadosparcas.ui.components.states.LoadingState
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -51,10 +51,9 @@ fun WeeklyRankingScreen(
                 onRetry = { viewModel.load() }
             )
             is WeeklyRankingUiState.Empty -> EmptyState(
-                type = EmptyStateType.NoData(
-                    title = stringResource(R.string.weekly_ranking_empty),
-                    description = stringResource(R.string.weekly_ranking_empty_desc)
-                )
+                icon = Icons.Default.Leaderboard,
+                title = stringResource(R.string.weekly_ranking_empty),
+                message = stringResource(R.string.weekly_ranking_empty_desc)
             )
             is WeeklyRankingUiState.Success -> {
                 Column(modifier = Modifier.padding(padding)) {

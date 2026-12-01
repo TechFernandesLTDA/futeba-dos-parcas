@@ -433,14 +433,14 @@ private fun HomeSuccessContent(
         }
 
         // Checklist de Primeiros Passos (Fase 1 — exibido antes do streak)
-        if (checklistVisible && checklistSteps != null) {
+        if (checklistVisible) {
             item(key = "first_steps_checklist") {
                 com.futebadosparcas.ui.home.components.FirstStepsChecklist(
                     steps = checklistSteps,
                     visible = true,
                     onDismiss = {
                         checklistDismissed = true
-                        onboardingViewModel?.onChecklistDismissed(
+                        onboardingViewModel.onChecklistDismissed(
                             userId = viewModel.getCurrentUserId() ?: "",
                             stepsDone = checklistSteps.values.count { it },
                             stepsTotal = checklistSteps.size

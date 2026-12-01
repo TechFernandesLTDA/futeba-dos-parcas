@@ -39,8 +39,8 @@ import com.futebadosparcas.data.model.UserGroup
 import com.futebadosparcas.ui.adaptive.ExpandedListDetailPane
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.CachedProfileImage
-import com.futebadosparcas.ui.components.EmptyState
-import com.futebadosparcas.ui.components.EmptyStateType
+import com.futebadosparcas.ui.components.modern.EmptyState
+import com.futebadosparcas.ui.components.modern.ErrorState
 import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.MotionDuration
 import com.futebadosparcas.ui.theme.MotionEasing
@@ -144,12 +144,10 @@ fun GroupsScreen(
                 }
 
                 is GroupsUiState.Error -> {
-                    EmptyState(
-                        type = EmptyStateType.Error(
-                            title = stringResource(R.string.error),
-                            description = state.message,
-                            onRetry = { viewModel.refreshGroups() }
-                        )
+                    ErrorState(
+                        message = state.message,
+                        onRetry = { viewModel.refreshGroups() },
+                        actionText = stringResource(R.string.action_try_again)
                     )
                 }
             }
@@ -508,7 +506,6 @@ private fun RoleBadge(
                     MaterialTheme.colorScheme.primaryContainer
                 com.futebadosparcas.data.model.GroupMemberRole.ADMIN ->
                     MaterialTheme.colorScheme.secondaryContainer
-                else -> MaterialTheme.colorScheme.surfaceVariant
             }
         ) {
             Row(
@@ -520,7 +517,6 @@ private fun RoleBadge(
                     imageVector = when (role) {
                         com.futebadosparcas.data.model.GroupMemberRole.OWNER -> Icons.Default.Star
                         com.futebadosparcas.data.model.GroupMemberRole.ADMIN -> Icons.Default.Shield
-                        else -> Icons.Default.Person
                     },
                     contentDescription = role.displayName,
                     modifier = Modifier.size(12.dp),
@@ -529,7 +525,6 @@ private fun RoleBadge(
                             MaterialTheme.colorScheme.onPrimaryContainer
                         com.futebadosparcas.data.model.GroupMemberRole.ADMIN ->
                             MaterialTheme.colorScheme.onSecondaryContainer
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
                 Text(
@@ -541,7 +536,6 @@ private fun RoleBadge(
                             MaterialTheme.colorScheme.onPrimaryContainer
                         com.futebadosparcas.data.model.GroupMemberRole.ADMIN ->
                             MaterialTheme.colorScheme.onSecondaryContainer
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
             }
@@ -557,13 +551,11 @@ private fun EmptyGroupsState(
     onCreateGroup: () -> Unit
 ) {
     EmptyState(
-        type = EmptyStateType.NoData(
-            title = stringResource(R.string.fragment_groups_text_2),
-            description = stringResource(R.string.fragment_groups_text_3),
-            icon = Icons.Default.Groups,
-            actionLabel = stringResource(R.string.fragment_groups_text_4),
-            onAction = onCreateGroup
-        )
+        icon = Icons.Default.Groups,
+        title = stringResource(R.string.fragment_groups_text_2),
+        message = stringResource(R.string.fragment_groups_text_3),
+        actionText = stringResource(R.string.fragment_groups_text_4),
+        onAction = onCreateGroup
     )
 }
 
@@ -576,11 +568,11 @@ private fun EmptySearchGroupsState(
     onClearSearch: () -> Unit
 ) {
     EmptyState(
-        type = EmptyStateType.NoResults(
-            description = stringResource(R.string.fragment_groups_text_5),
-            actionLabel = stringResource(R.string.groups_clear_search),
-            onAction = onClearSearch
-        )
+        icon = Icons.Default.SearchOff,
+        title = stringResource(R.string.empty_state_no_results_title),
+        message = stringResource(R.string.fragment_groups_text_5),
+        actionText = stringResource(R.string.groups_clear_search),
+        onAction = onClearSearch
     )
 }
 

@@ -39,7 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.R
 import com.futebadosparcas.domain.model.ReleaseNote
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
-import com.futebadosparcas.ui.components.states.ErrorState
+import com.futebadosparcas.ui.components.modern.ErrorState
 import com.futebadosparcas.ui.components.states.LoadingItemType
 import com.futebadosparcas.ui.components.states.LoadingState
 

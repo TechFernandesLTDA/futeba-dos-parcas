@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,8 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.R
 import com.futebadosparcas.data.model.GroupWallPost
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
-import com.futebadosparcas.ui.components.EmptyState
-import com.futebadosparcas.ui.components.EmptyStateType
+import com.futebadosparcas.ui.components.modern.EmptyState
+import com.futebadosparcas.ui.components.modern.ErrorState
 import com.futebadosparcas.ui.components.states.LoadingItemType
 import com.futebadosparcas.ui.components.states.LoadingState
 import kotlinx.coroutines.launch
@@ -145,20 +146,15 @@ fun GroupWallScreen(
                     }
                     is GroupWallUiState.Empty -> {
                         EmptyState(
-                            type = EmptyStateType.NoData(
-                                title = stringResource(R.string.group_wall_empty_title),
-                                description = stringResource(R.string.group_wall_empty_desc)
-                            )
+                            icon = Icons.Default.Inbox,
+                            title = stringResource(R.string.group_wall_empty_title),
+                            message = stringResource(R.string.group_wall_empty_desc)
                         )
                     }
                     is GroupWallUiState.Error -> {
-                        EmptyState(
-                            type = EmptyStateType.Error(
-                                title = stringResource(R.string.error),
-                                description = state.message,
-                                actionLabel = stringResource(R.string.retry),
-                                onRetry = { viewModel.observePosts(groupId) }
-                            )
+                        ErrorState(
+                            message = state.message,
+                            onRetry = { viewModel.observePosts(groupId) }
                         )
                     }
                     is GroupWallUiState.Success -> {

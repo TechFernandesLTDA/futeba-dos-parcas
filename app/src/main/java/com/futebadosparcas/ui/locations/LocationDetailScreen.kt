@@ -171,6 +171,12 @@ fun LocationDetailScreen(
         }
     }
 
+    LaunchedEffect(viewModel) {
+        viewModel.cepError.collect { errorMsg ->
+            Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
+        }
+    }
+
     Scaffold(
         topBar = {
             // CMD-16: TopBar padronizada usando AppTopBar
