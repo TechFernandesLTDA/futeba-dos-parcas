@@ -59,7 +59,7 @@ internal class FirebaseGroupsDataSource(
         }
 
         doc.toUserGroupOrNull()
-            ?: throw IllegalStateException("Erro ao converter grupo")
+            ?: error("Erro ao converter grupo")
     }
 
 
@@ -125,7 +125,7 @@ internal class FirebaseGroupsDataSource(
         }
 
         doc.toGroupOrNull()
-            ?: throw IllegalStateException("Erro ao converter grupo")
+            ?: error("Erro ao converter grupo")
     }
 
     fun getGroupMembersFlow(groupId: String): Flow<Result<List<GroupMember>>> {

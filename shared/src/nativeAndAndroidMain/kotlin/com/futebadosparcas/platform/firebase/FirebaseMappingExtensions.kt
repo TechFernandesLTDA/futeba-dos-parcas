@@ -48,8 +48,8 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserOrNull(): Use
         defenderRatingSet = tryGet<Boolean>("defender_rating_set") ?: tryGet<Boolean>("defenderRatingSet") ?: false,
         gkRatingSet = tryGet<Boolean>("gk_rating_set") ?: tryGet<Boolean>("gkRatingSet") ?: false,
         preferredPosition = tryGet<String>("preferred_position") ?: tryGet<String>("preferredPosition"),
-        preferredFieldTypes = ((getStringList("preferred_field_types") ?: getStringList("preferredFieldTypes")))?.mapNotNull { item ->
-            (item as? String)?.let { name -> try { FieldType.valueOf(name) } catch (e: Exception) { null } }
+        preferredFieldTypes = (getStringList("preferred_field_types") ?: getStringList("preferredFieldTypes"))?.mapNotNull { name ->
+            try { FieldType.valueOf(name) } catch (e: Exception) { null }
         } ?: emptyList(),
         favoriteTeam = tryGet<String>("favorite_team") ?: tryGet<String>("favoriteTeam"),
         birthDate = safeLong("birth_date") ?: safeLong("birthDate"),
@@ -62,7 +62,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserOrNull(): Use
         experienceYears = safeInt("experience_years") ?: safeInt("experienceYears"),
         level = safeInt("level") ?: 1,
         experiencePoints = safeLong("experience_points") ?: safeLong("experiencePoints") ?: 0L,
-        milestonesAchieved = ((getStringList("milestones_achieved") ?: getStringList("milestonesAchieved")))?.mapNotNull { it as? String } ?: emptyList(),
+        milestonesAchieved = getStringList("milestones_achieved") ?: getStringList("milestonesAchieved") ?: emptyList(),
         autoStrikerRating = tryGet<Double>("auto_striker_rating") ?: 0.0, autoMidRating = tryGet<Double>("auto_mid_rating") ?: 0.0,
         autoDefenderRating = tryGet<Double>("auto_defender_rating") ?: 0.0, autoGkRating = tryGet<Double>("auto_gk_rating") ?: 0.0,
         autoRatingSamples = safeInt("auto_rating_samples") ?: 0
@@ -107,8 +107,9 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameOrNull(): Gam
         xpProcessing = tryGet<Boolean>("xp_processing") ?: tryGet<Boolean>("xpProcessing") ?: false,
         xpRewardStatus = tryGet<String>("xp_reward_status") ?: tryGet<String>("xpRewardStatus"),
         xpRewardHeldAt = safeLong("xp_reward_held_at") ?: safeLong("xpRewardHeldAt"),
-        xpRewardHoldReasons = ((getStringList("xp_reward_hold_reasons")
-            ?: getStringList("xpRewardHoldReasons")))?.mapNotNull { it as? String } ?: emptyList(),
+        xpRewardHoldReasons = getStringList("xp_reward_hold_reasons")
+            ?: getStringList("xpRewardHoldReasons")
+            ?: emptyList(),
         xpRewardReviewDecision = tryGet<String>("xp_reward_review_decision") ?: tryGet<String>("xpRewardReviewDecision"),
         xpRewardReviewedAt = safeLong("xp_reward_reviewed_at") ?: safeLong("xpRewardReviewedAt"),
         xpRewardReviewedBy = tryGet<String>("xp_reward_reviewed_by") ?: tryGet<String>("xpRewardReviewedBy"),
@@ -120,8 +121,9 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameOrNull(): Gam
         validationVersion = safeInt("validation_version") ?: safeInt("validationVersion"),
         validationUpdatedAt = safeLong("validation_updated_at") ?: safeLong("validationUpdatedAt"),
         validationMode = tryGet<String>("validation_mode") ?: tryGet<String>("validationMode"),
-        validationReasons = ((getStringList("validation_reasons")
-            ?: getStringList("validationReasons")))?.mapNotNull { it as? String } ?: emptyList(),
+        validationReasons = getStringList("validation_reasons")
+            ?: getStringList("validationReasons")
+            ?: emptyList(),
         mvpId = tryGet<String>("mvp_id") ?: tryGet<String>("mvpId"),
         bestGkId = tryGet<String>("best_gk_id") ?: tryGet<String>("bestGkId"),
         worstPlayerId = tryGet<String>("worst_player_id") ?: tryGet<String>("worstPlayerId"),

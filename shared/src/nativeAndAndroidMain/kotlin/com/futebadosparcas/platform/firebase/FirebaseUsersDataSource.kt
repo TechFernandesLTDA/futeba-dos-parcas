@@ -85,8 +85,8 @@ internal class FirebaseUsersDataSource(
         userName: String,
         reason: String
     ): Result<Unit> = suspendRunCatching {
-        if (userId.isBlank() || targetUserId.isBlank() || userId == targetUserId) {
-            throw IllegalArgumentException("IDs inválidos para bloqueio")
+        require(userId.isNotBlank() && targetUserId.isNotBlank() && userId != targetUserId) {
+            "IDs inválidos para bloqueio"
         }
         // Caminho canônico autorizado em firestore.rules: users/{userId}/blocked/{targetUserId}
         firestore.collection(COLLECTION_USERS)
@@ -113,13 +113,14 @@ internal class FirebaseUsersDataSource(
                         "created_at" to FieldValue.serverTimestamp
                     )
                 )
+        }.onFailure { e ->
+            PlatformLogger.w(TAG, "blockUserOnServer: falha no espelho blocked_users (ignorada): ${e.message}")
         }
-        Unit
     }
 
     suspend fun unblockUserOnServer(userId: String, targetUserId: String): Result<Unit> = suspendRunCatching {
-        if (userId.isBlank() || targetUserId.isBlank()) {
-            throw IllegalArgumentException("IDs inválidos para desbloqueio")
+        require(userId.isNotBlank() && targetUserId.isNotBlank()) {
+            "IDs inválidos para desbloqueio"
         }
         firestore.collection(COLLECTION_USERS)
             .document(userId)
@@ -132,8 +133,9 @@ internal class FirebaseUsersDataSource(
                 .collection("blocked_users")
                 .document(targetUserId)
                 .delete()
+        }.onFailure { e ->
+            PlatformLogger.w(TAG, "unblockUserOnServer: falha no espelho blocked_users (ignorada): ${e.message}")
         }
-        Unit
     }
 
     suspend fun submitPlayerReport(
@@ -210,9 +212,9 @@ internal class FirebaseUsersDataSource(
     ): Result<Unit> = suspendRunCatching {
         // O autor é sempre o usuário logado: nunca vem de parâmetro.
         val reporterId = auth.currentUser?.uid
-            ?: throw IllegalStateException("Usuário não autenticado")
-        if (targetId.isBlank() || targetId.contains('/') || targetId == reporterId) {
-            throw IllegalArgumentException("Alvo inválido para denúncia")
+            ?: error("Usuário não autenticado")
+        require(targetId.isNotBlank() && !targetId.contains('/') && targetId != reporterId) {
+            "Alvo inválido para denúncia"
         }
         val payload = mutableMapOf<String, Any>(
             "reporter_id" to reporterId,
@@ -266,7 +268,6 @@ internal class FirebaseUsersDataSource(
      */
     suspend fun createActivity(activity: Activity): Result<Unit> = suspendRunCatching {
         firestore.collection("activities").add(activityToMap(activity))
-        Unit
     }
 
     /**
@@ -435,7 +436,6 @@ internal class FirebaseUsersDataSource(
         val functions = Firebase.functions(FUNCTIONS_REGION)
         functions.httpsCallable("updateUserPii")
             .invoke(updates)
-        Unit
     }
 
     suspend fun deleteAccount(): Result<Unit> {
@@ -498,7 +498,6 @@ internal class FirebaseUsersDataSource(
         Firebase.functions(FUNCTIONS_REGION)
             .httpsCallable("registerPushToken")
             .invoke(registration.toPayload())
-        Unit
     }
 
     suspend fun unregisterPushToken(deviceId: String, sequence: Long, token: String? = null): Result<Unit> = suspendRunCatching {
@@ -511,7 +510,6 @@ internal class FirebaseUsersDataSource(
         Firebase.functions(FUNCTIONS_REGION)
             .httpsCallable("unregisterPushToken")
             .invoke(payload)
-        Unit
     }
 
     suspend fun submitMvpVoteViaCallable(vote: MVPVote): Result<Unit> = suspendRunCatching {
@@ -528,28 +526,24 @@ internal class FirebaseUsersDataSource(
                     "category" to vote.category.name
                 )
             )
-        Unit
     }
 
     suspend fun concludeMvpVotingViaCallable(gameId: String): Result<Unit> = suspendRunCatching {
         val functions = Firebase.functions(FUNCTIONS_REGION)
         functions.httpsCallable("concludeMvpVoting")
             .invoke(mapOf("gameId" to gameId))
-        Unit
     }
 
     suspend fun startGameLifecycleViaCallable(gameId: String): Result<Unit> = suspendRunCatching {
         val functions = Firebase.functions(FUNCTIONS_REGION)
         functions.httpsCallable("startGameLifecycle")
             .invoke(mapOf("gameId" to gameId))
-        Unit
     }
 
     suspend fun finishGameLifecycleViaCallable(gameId: String): Result<Unit> = suspendRunCatching {
         val functions = Firebase.functions(FUNCTIONS_REGION)
         functions.httpsCallable("finishGameLifecycle")
             .invoke(mapOf("gameId" to gameId))
-        Unit
     }
 
     suspend fun searchUsers(query: String, limit: Int): Result<List<User>> = suspendRunCatching {
@@ -803,9 +797,7 @@ internal class FirebaseUsersDataSource(
 
     suspend fun sendPasswordResetEmail(email: String): Result<Unit> = suspendRunCatching {
         val trimmed = email.trim()
-        if (trimmed.isBlank()) {
-            throw IllegalArgumentException("Informe um e-mail válido")
-        }
+        require(trimmed.isNotBlank()) { "Informe um e-mail válido" }
         auth.sendPasswordResetEmail(trimmed)
     }
 

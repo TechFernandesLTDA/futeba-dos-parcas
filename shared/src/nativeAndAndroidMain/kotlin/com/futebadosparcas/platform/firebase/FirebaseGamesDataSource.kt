@@ -943,7 +943,6 @@ internal class FirebaseGamesDataSource(
                     "eventId" to eventId,
                 )
             )
-        Unit
     }
 
 }

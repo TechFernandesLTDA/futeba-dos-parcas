@@ -38,7 +38,7 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
 
             // Proprietário
             ownerId = tryGet<String>("owner_id") ?: tryGet<String>("ownerId") ?: "",
-            managers = (getStringList("managers"))?.mapNotNull { it as? String } ?: emptyList(),
+            managers = getStringList("managers") ?: emptyList(),
             isVerified = tryGet<Boolean>("is_verified") ?: tryGet<Boolean>("isVerified") ?: false,
             isActive = tryGet<Boolean>("is_active") ?: tryGet<Boolean>("isActive") ?: true,
 
@@ -81,7 +81,7 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
             photoUrl = tryGet<String>("photo_url") ?: tryGet<String>("photoUrl"),
 
             // Infraestrutura
-            amenities = (getStringList("amenities"))?.mapNotNull { it as? String } ?: emptyList(),
+            amenities = getStringList("amenities") ?: emptyList(),
 
             // Contato
             phone = tryGet<String>("phone"),
@@ -101,10 +101,12 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
             // Dados denormalizados de Fields
             fieldCount = tryGet<Long>("field_count")?.toInt() ?: tryGet<Long>("fieldCount")?.toInt() ?: 0,
             activeFieldCount = tryGet<Long>("active_field_count")?.toInt() ?: tryGet<Long>("activeFieldCount")?.toInt() ?: 0,
-            activeFieldTypes = (getStringList("active_field_types") ?: getStringList("activeFieldTypes"))
-                ?.mapNotNull { it as? String } ?: emptyList(),
-            activeFieldAmenities = (getStringList("active_field_amenities") ?: getStringList("activeFieldAmenities"))
-                ?.mapNotNull { it as? String } ?: emptyList(),
+            activeFieldTypes = getStringList("active_field_types")
+                ?: getStringList("activeFieldTypes")
+                ?: emptyList(),
+            activeFieldAmenities = getStringList("active_field_amenities")
+                ?: getStringList("activeFieldAmenities")
+                ?: emptyList(),
             primaryFieldType = tryGet<String>("primary_field_type") ?: tryGet<String>("primaryFieldType"),
             hasActiveFields = tryGet<Boolean>("has_active_fields") ?: tryGet<Boolean>("hasActiveFields") ?: false,
             minHourlyPriceCents = tryGet<Long>("min_hourly_price_cents") ?: tryGet<Long>("minHourlyPriceCents"),
@@ -148,8 +150,8 @@ internal fun DocumentSnapshot.toFieldOrNull(): Field? {
             photoUrl = tryGet<String>("photo_url") ?: tryGet<String>("photoUrl"),
             isActive = tryGet<Boolean>("is_active") ?: tryGet<Boolean>("isActive") ?: true,
             hourlyPrice = tryGet<Double>("hourly_price") ?: tryGet<Double>("hourlyPrice") ?: tryGet<Double>("price_per_hour") ?: tryGet<Double>("pricePerHour") ?: 0.0,
-            photos = (getStringList("photos"))?.mapNotNull { it as? String } ?: emptyList(),
-            managers = (getStringList("managers"))?.mapNotNull { it as? String } ?: emptyList(),
+            photos = getStringList("photos") ?: emptyList(),
+            managers = getStringList("managers") ?: emptyList(),
             surface = tryGet<String>("surface"),
             isCovered = tryGet<Boolean>("is_covered") ?: tryGet<Boolean>("isCovered") ?: false,
             dimensions = tryGet<String>("dimensions")
