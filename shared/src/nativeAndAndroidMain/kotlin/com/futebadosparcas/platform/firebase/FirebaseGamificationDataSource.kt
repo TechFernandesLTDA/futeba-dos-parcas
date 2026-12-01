@@ -1,10 +1,16 @@
 package com.futebadosparcas.platform.firebase
 
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.auth
-import dev.gitlive.firebase.firestore.*
+import dev.gitlive.firebase.firestore.Direction
+import dev.gitlive.firebase.firestore.FieldPath
+import dev.gitlive.firebase.firestore.FieldValue
+import dev.gitlive.firebase.firestore.FirebaseFirestore
+import dev.gitlive.firebase.firestore.Timestamp
+import dev.gitlive.firebase.firestore.firestore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -20,6 +26,10 @@ internal class FirebaseGamificationDataSource(
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val auth: FirebaseAuth = Firebase.auth
 ) {
+    companion object {
+        private const val TAG = "FirebaseGamificationDS"
+    }
+
     // ========== XP LOGS ==========
 
     suspend fun getUserXpLogs(userId: String, limit: Int): Result<List<XpLog>> {
@@ -133,7 +143,7 @@ internal class FirebaseGamificationDataSource(
                 Triple(doc.id, value, games)
             })
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar ranking $category: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar ranking $category", e)
             Result.failure(e)
         }
     }
@@ -148,7 +158,7 @@ internal class FirebaseGamificationDataSource(
                 Triple(userId, doc.tryGet<Long>(deltaField) ?: 0L, doc.tryGet<Long>("games_added")?.toInt() ?: 0)
             }.filter { (_, _, g) -> g >= minGames })
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar ranking deltas: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar ranking deltas", e)
             Result.failure(e)
         }
     }
@@ -163,7 +173,7 @@ internal class FirebaseGamificationDataSource(
             }
             Result.success(map)
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar estatísticas em batch: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar estatísticas em batch", e)
             Result.failure(e)
         }
     }
@@ -173,7 +183,7 @@ internal class FirebaseGamificationDataSource(
             Result.success(firestore.collection(COLLECTION_STATISTICS).orderBy(orderByField, Direction.DESCENDING).limit(limit).get()
                 .documents.mapNotNull { it.toRankingStatisticsOrNull() })
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar ranking de estatísticas: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar ranking de estatísticas", e)
             Result.failure(e)
         }
     }
@@ -292,7 +302,10 @@ internal class FirebaseGamificationDataSource(
             .map { it.documents.mapNotNull { d -> d.toSeasonParticipationOrNull(genderKey) } }
             // #4595 item 4: sem Crashlytics no KMP, o erro ao menos aparece no
             // log em vez de virar lista vazia silenciosamente.
-            .catch { e -> println("FirebaseDataSource: erro ao observar season_participation: ${e.message}"); emit(emptyList()) }
+            .catch { e ->
+                PlatformLogger.e(TAG, "Erro ao observar season_participation", e)
+                emit(emptyList())
+            }
     }
 
     suspend fun getSeasonParticipation(seasonId: String, userId: String): Result<SeasonParticipation?> {

@@ -1,10 +1,10 @@
 # SPEC XP — jogo com menos de 6 confirmados não gera XP mas UI diz que gerou (#4629 item 8)
 
-> **Status:** `IN_PROGRESS`
+> **Status:** `IMPLEMENTED`
 > **Severidade:** `HIGH` (dinheiro/XP errado em produção)
 > **Autor:** opencode
 > **Data:** 2026-11-25
-> **PR:** (a abrir)
+> **PR:** #4658 (mergeado)
 > **Issue:** #4629 (item 8)
 
 ---

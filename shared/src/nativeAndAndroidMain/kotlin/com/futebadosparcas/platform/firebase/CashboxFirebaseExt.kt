@@ -1,6 +1,7 @@
 package com.futebadosparcas.platform.firebase
 
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.Timestamp
 
@@ -45,7 +46,7 @@ internal fun DocumentSnapshot.toCashboxEntryOrNull(): CashboxEntry? {
             voidedBy = tryGet<String>("voided_by")
         )
     } catch (e: Exception) {
-        println("CashboxFirebaseExt: Erro ao converter documento $id: ${e.message}")
+        PlatformLogger.e("CashboxFirebaseExt", "Erro ao converter documento de caixa", e)
         null
     }
 }
@@ -92,7 +93,7 @@ internal fun DocumentSnapshot.toCashboxSummaryOrNull(): CashboxSummary? {
             entryCount = tryGet<Long>("entry_count")?.toInt() ?: 0
         )
     } catch (e: Exception) {
-        println("CashboxFirebaseExt: Erro ao converter summary: ${e.message}")
+        PlatformLogger.e("CashboxFirebaseExt", "Erro ao converter summary do caixa", e)
         null
     }
 }

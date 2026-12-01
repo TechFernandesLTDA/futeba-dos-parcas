@@ -58,6 +58,26 @@ function coordsChanged(
 }
 
 /**
+ * Verifica se coordenadas geográficas são números finitos dentro dos limites válidos.
+ *
+ * @param {unknown} lat - Latitude
+ * @param {unknown} lng - Longitude
+ * @return {boolean} true se ambas forem finitas e válidas
+ */
+function hasValidCoordinates(lat: unknown, lng: unknown): boolean {
+  return (
+    typeof lat === "number" &&
+    typeof lng === "number" &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
+}
+
+/**
  * Detecta se approx fields já estão calculados corretamente.
  * Evita writes recursivos (trigger -> write -> trigger -> ...).
  *
@@ -67,14 +87,11 @@ function coordsChanged(
 function approxAlreadyCorrect(
   data: admin.firestore.DocumentData
 ): boolean {
-  if (
-    typeof data.location_lat !== "number" ||
-    typeof data.location_lng !== "number"
-  ) {
-    return true; // sem coords reais, nada a fazer
+  if (!hasValidCoordinates(data.location_lat, data.location_lng)) {
+    return true; // sem coords válidas, nada a fazer (previne loop em NaN)
   }
-  const expectedLat = roundCoord(data.location_lat);
-  const expectedLng = roundCoord(data.location_lng);
+  const expectedLat = roundCoord(data.location_lat as number);
+  const expectedLng = roundCoord(data.location_lng as number);
   return (
     data.location_lat_approx === expectedLat &&
     data.location_lng_approx === expectedLng
@@ -107,16 +124,13 @@ export const onGameWrittenDenormalizeLocation =
         return;
       }
 
-      // Sem coords reais — skip
-      if (
-        typeof after.location_lat !== "number" ||
-        typeof after.location_lng !== "number"
-      ) {
+      // Sem coords válidas — skip (previne loop infinito em NaN/out-of-bounds)
+      if (!hasValidCoordinates(after.location_lat, after.location_lng)) {
         return;
       }
 
-      const latApprox = roundCoord(after.location_lat);
-      const lngApprox = roundCoord(after.location_lng);
+      const latApprox = roundCoord(after.location_lat as number);
+      const lngApprox = roundCoord(after.location_lng as number);
 
       // Já correto (proteção extra contra loop)
       if (
@@ -206,16 +220,13 @@ export const denormalizeGameLocations = onCall(
         for (const doc of page.docs) {
           const data = doc.data();
 
-          if (
-            typeof data.location_lat !== "number" ||
-          typeof data.location_lng !== "number"
-          ) {
+          if (!hasValidCoordinates(data.location_lat, data.location_lng)) {
             skipped++;
             continue;
           }
 
-          const latApprox = roundCoord(data.location_lat);
-          const lngApprox = roundCoord(data.location_lng);
+          const latApprox = roundCoord(data.location_lat as number);
+          const lngApprox = roundCoord(data.location_lng as number);
 
           if (
             data.location_lat_approx === latApprox &&
@@ -244,7 +255,7 @@ export const denormalizeGameLocations = onCall(
             for (const doc of page.docs) {
               errors.push({
                 gameId: doc.id,
-                error: (err as Error).message,
+                error: err instanceof Error ? err.message : String(err),
               });
             }
           }

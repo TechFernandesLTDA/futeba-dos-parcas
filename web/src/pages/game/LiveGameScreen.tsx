@@ -269,7 +269,7 @@ export const LiveGameScreen: React.FC = () => {
       const stored = localStorage.getItem('live_sound_enabled');
       return stored !== 'false';
     } catch (error) {
-      console.warn('Failed to read sound setting from localStorage:', error);
+      logger.warn('Failed to read sound setting from localStorage:', error);
       return true;
     }
   });
@@ -515,7 +515,7 @@ export const LiveGameScreen: React.FC = () => {
       try {
         localStorage.setItem('live_sound_enabled', String(next));
       } catch (error) {
-        console.warn('Failed to save sound setting to localStorage:', error);
+        logger.warn('Failed to save sound setting to localStorage:', error);
       }
       return next;
     });

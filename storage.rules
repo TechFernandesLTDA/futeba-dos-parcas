@@ -572,8 +572,8 @@ service firebase.storage {
       // Máximo 5MB, apenas imagem
       allow write: if isOwner(userId) && isImage() && isUnderSize(5);
 
-      // Qualquer usuário autenticado pode ler (para preview durante criação)
-      allow read: if isAuthenticated();
+      // Apenas o dono ou admin pode ler fotos temporárias
+      allow read: if isOwner(userId) || isAdmin();
 
       // Apenas o dono pode deletar suas fotos temporárias
       allow delete: if isOwner(userId);

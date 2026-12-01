@@ -1,6 +1,6 @@
 # IMPROVEMENT (Web/UX): Limitar total visível do FirstStepsChecklist
 
-> **Status:** `TRIAGED`
+> **Status:** `IMPLEMENTED`
 > **Tipo:** UX improvement / follow-up
 > **Plataforma:** Web (`web/`)
 > **Autor:** SDD research

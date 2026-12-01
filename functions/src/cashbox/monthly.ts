@@ -2397,7 +2397,7 @@ function requireStoredCents(value: unknown, field: string): number {
  * @return {number | null} Número ou null.
  */
 function nullableNumber(value: unknown): number | null {
-  return typeof value === "number" ? value : null;
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /**

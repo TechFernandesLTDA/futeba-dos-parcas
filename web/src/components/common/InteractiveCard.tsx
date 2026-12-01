@@ -2,6 +2,9 @@ import React, { useCallback } from 'react';
 import { Card, CardActionArea, CardProps, SxProps, Theme } from '@mui/material';
 import { useHapticFeedback } from '../../hooks/useHapticFeedback';
 import { motionDuration, motionEasing } from '../../theme/motion';
+import { createLogger } from '../../utils/logger';
+
+const logger = createLogger('InteractiveCard');
 
 // Hover apenas para dispositivos com ponteiro real (mouse), nao touch
 const HOVER_SX: SxProps<Theme> = {
@@ -47,7 +50,7 @@ export const InteractiveCard = React.memo(
     }, [onClick, trigger]);
 
     if (process.env.NODE_ENV === 'development' && onClick && !actionAreaLabel) {
-      console.warn('InteractiveCard: onClick provided without actionAreaLabel for accessibility');
+      logger.warn('InteractiveCard: onClick provided without actionAreaLabel for accessibility');
     }
 
     if (!onClick) {

@@ -794,9 +794,9 @@ if (currentQuery.isEmpty()) {
 
 ### Documentação Relacionada
 
-- [KOTLIN_MULTIPLATFORM_PLAN.md](./KOTLIN_MULTIPLATFORM_PLAN.md) - Roadmap KMP
+- [KOTLIN_MULTIPLATFORM_PLAN.md](./archive/KOTLIN_MULTIPLATFORM_PLAN.md) - Roadmap KMP
 - [CLAUDE.md](../CLAUDE.md) - Guia do projeto
-- [Firestore Rules](../functions/firestore.rules) - Regras de segurança
+- [Firestore Rules](../firestore.rules) - Regras de segurança
 
 ---
 

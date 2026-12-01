@@ -6,7 +6,6 @@ import com.futebadosparcas.domain.usecase.SuspendUseCase
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import com.futebadosparcas.data.util.toObjectTolerant
@@ -63,9 +62,8 @@ class GetUserProfileUseCase constructor(
             fetchStatistics(params.userId)
         }
 
-        val results = awaitAll(userDeferred, statisticsDeferred)
-        val user = results[0] as User
-        val statistics = results[1] as Statistics?
+        val user = userDeferred.await()
+        val statistics = statisticsDeferred.await()
 
         AppLogger.d(TAG) {
             "Perfil completo do usuário carregado: userId=${params.userId}"

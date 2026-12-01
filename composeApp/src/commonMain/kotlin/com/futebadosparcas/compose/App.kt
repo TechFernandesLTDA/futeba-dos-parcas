@@ -12,23 +12,33 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -69,8 +79,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
@@ -161,7 +174,6 @@ import com.futebadosparcas.compose.resources.route_register_unavailable_env
 import com.futebadosparcas.compose.resources.route_post_game_share_title
 import com.futebadosparcas.compose.resources.route_team_formation_title
 import com.futebadosparcas.compose.resources.route_teams_load_error
-import com.futebadosparcas.compose.resources.route_teams_loaded_readonly
 import com.futebadosparcas.compose.resources.route_unavailable_back
 import com.futebadosparcas.compose.resources.route_unavailable_retry
 import com.futebadosparcas.compose.resources.feature_hub_actions
@@ -224,8 +236,10 @@ import com.futebadosparcas.ui.core.GamesScreen
 import com.futebadosparcas.ui.core.InvitePlayersScreen
 import com.futebadosparcas.ui.core.InviteViewModel
 import com.futebadosparcas.ui.core.BadgesRouteScreen
-import com.futebadosparcas.ui.core.PlayerStatsRouteScreen
 import com.futebadosparcas.ui.core.CashboxRouteScreen
+import com.futebadosparcas.ui.core.OwnerStats
+import com.futebadosparcas.ui.core.OwnerStatsScreen
+import com.futebadosparcas.ui.core.ProfileSetupData
 import com.futebadosparcas.ui.core.LoginScreen
 import com.futebadosparcas.ui.core.LoginState
 import com.futebadosparcas.ui.core.LoginViewModel
@@ -568,8 +582,11 @@ fun AppNavigation(
 
         // Perfil setup (pós-registro / primeiro acesso)
         composable(AppRoutes.PROFILE_SETUP) {
-            ProfileSetupScreen(
-                onContinue = { navController.leaveProfileSetup() },
+            val dataSource = koinInjectOrNull<FirebaseDataSource>()
+            ProfileSetupRoute(
+                dataSource = dataSource,
+                currentUserId = authRepository?.getCurrentUserId() ?: dataSource?.getCurrentUserId(),
+                onComplete = { navController.leaveProfileSetup() },
                 onSkip = { navController.leaveProfileSetup() }
             )
         }
@@ -633,7 +650,9 @@ fun AppNavigation(
                     navController.navigate(AppRoutes.postGameReport(game.id))
                 },
                 onOpenOwnerStats = { game ->
-                    navController.navigate(AppRoutes.ownerStats(game.ownerId))
+                    if (game.ownerId.isNotBlank()) {
+                        navController.navigate(AppRoutes.ownerStats(game.ownerId))
+                    }
                 },
                 onOpenTeamFormation = { game ->
                     navController.navigate(AppRoutes.teamFormation(game.id))
@@ -674,11 +693,14 @@ fun AppNavigation(
         composable(AppRoutes.OWNER_STATS) { entry ->
             val ownerId = entry.arguments?.read { getStringOrNull("ownerId") }
             val statsDataSource = koinInjectOrNull<FirebaseDataSource>()
-            val currentUserId = authRepository?.getCurrentUserId() ?: statsDataSource?.getCurrentUserId()
-            PlayerStatsRouteScreen(
-                userId = ownerId,
-                isCurrentUser = !ownerId.isNullOrBlank() && ownerId == currentUserId,
-                onNavigateBack = { navController.popBackStack() }
+            OwnerStatsRoute(
+                ownerId = ownerId,
+                dataSource = statsDataSource,
+                onNavigateBack = { navController.popBackStack() },
+                onGameClick = { gameId ->
+                    selectedGameId = gameId
+                    navController.navigate(AppRoutes.gameDetail(gameId))
+                }
             )
         }
 
@@ -728,6 +750,30 @@ fun AppNavigation(
                     )
                 }
             }
+        }
+
+        composable(AppRoutes.JOIN_BY_INVITE) { entry ->
+            val inviteCode = entry.arguments?.read { getStringOrNull("inviteCode") }
+            val dataSource = koinInjectOrNull<FirebaseDataSource>()
+            val currentUserId = authRepository?.getCurrentUserId() ?: dataSource?.getCurrentUserId()
+            JoinByInviteRoute(
+                inviteCode = inviteCode,
+                dataSource = dataSource,
+                currentUserId = currentUserId,
+                onJoinedGroup = { groupId ->
+                    selectedGroupId = groupId
+                    navController.navigate(AppRoutes.groupDetail(groupId)) {
+                        popUpTo(AppRoutes.JOIN_BY_INVITE) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToLogin = {
+                    navController.navigate(AppRoutes.LOGIN) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateBack = { navController.popBackStack() }
+            )
         }
 
         // Jogadores bloqueados e denúncia com efeito no servidor (#4423 — G1)
@@ -821,75 +867,105 @@ fun AppNavigation(
         composable(AppRoutes.GROUPS) {
             val dataSource = koinInjectOrNull<FirebaseDataSource>()
             val currentUserId = authRepository?.getCurrentUserId() ?: dataSource?.getCurrentUserId()
-            var userGroups by remember { mutableStateOf(emptyList<UserGroup>()) }
+            var retryKey by remember { mutableIntStateOf(0) }
+            var groupsState by remember(currentUserId, dataSource, retryKey) {
+                mutableStateOf<RealtimeRouteState<List<UserGroup>>>(RealtimeRouteState.Loading)
+            }
 
-            LaunchedEffect(currentUserId, dataSource) {
-                if (!currentUserId.isNullOrBlank() && dataSource != null) {
-                    dataSource.getUserGroupsFlow(currentUserId).collect { result ->
-                        userGroups = result.getOrDefault(emptyList())
-                        if (selectedGroupId.isNullOrBlank()) {
-                            selectedGroupId = userGroups.firstOrNull()?.groupId
+            LaunchedEffect(currentUserId, dataSource, retryKey) {
+                if (dataSource == null || currentUserId.isNullOrBlank()) {
+                    groupsState = RealtimeRouteState.Error("Entre na sua conta para visualizar seus grupos.")
+                    return@LaunchedEffect
+                }
+                dataSource.getUserGroupsFlow(currentUserId).collect { result ->
+                    result.fold(
+                        onSuccess = { groups ->
+                            groupsState = RealtimeRouteState.Success(groups)
+                            if (selectedGroupId.isNullOrBlank()) {
+                                selectedGroupId = groups.firstOrNull()?.groupId
+                            }
+                        },
+                        onFailure = {
+                            groupsState = RealtimeRouteState.Error("Não foi possível carregar seus grupos.")
                         }
-                    }
+                    )
                 }
             }
 
-            val groupActions = userGroups.map { group ->
-                FeatureHubAction(
-                    label = group.groupName.ifBlank { "Grupo" },
-                    description = "Abrir painel do grupo (${group.role})",
-                    icon = Icons.Filled.Group,
-                    onClick = {
-                        selectedGroupId = group.groupId
-                        navController.navigate(AppRoutes.groupDetail(group.groupId))
+            when (val current = groupsState) {
+                RealtimeRouteState.Loading -> RouteLoadingScreen(
+                    title = stringResource(Res.string.groups_hub_title),
+                    onNavigateBack = { navController.popBackStack() }
+                )
+                is RealtimeRouteState.Error -> UnavailableRouteScreen(
+                    title = stringResource(Res.string.groups_hub_title),
+                    message = current.message,
+                    onRetry = { retryKey += 1 },
+                    onNavigateBack = { navController.popBackStack() }
+                )
+                is RealtimeRouteState.Success -> {
+                    val userGroups = current.data
+                    val groupActions = userGroups.map { group ->
+                        FeatureHubAction(
+                            label = group.groupName.ifBlank { "Grupo" },
+                            description = "Abrir painel do grupo (${group.role})",
+                            icon = Icons.Filled.Group,
+                            onClick = {
+                                selectedGroupId = group.groupId
+                                navController.navigate(AppRoutes.groupDetail(group.groupId))
+                            }
+                        )
                     }
-                )
-            }
 
-            val defaultGroupTargetId = selectedGroupId?.takeIf { it.isNotBlank() }
-                ?: userGroups.firstOrNull()?.groupId
-                ?: "meu_grupo"
+                    val defaultGroupTargetId = selectedGroupId?.takeIf { id ->
+                        id.isNotBlank() && userGroups.any { it.groupId == id }
+                    } ?: userGroups.firstOrNull()?.groupId
 
-            FeatureHubScreen(
-                title = stringResource(Res.string.groups_hub_title),
-                body = stringResource(Res.string.groups_hub_body),
-                onNavigateBack = { navController.popBackStack() },
-                actions = groupActions + listOf(
-                    FeatureHubAction(
-                        label = stringResource(Res.string.group_detail_title),
-                        description = stringResource(Res.string.group_detail_body),
-                        icon = Icons.Filled.Group,
-                        onClick = {
-                            selectedGroupId = defaultGroupTargetId
-                            navController.navigate(AppRoutes.groupDetail(defaultGroupTargetId))
-                        }
-                    ),
-                    FeatureHubAction(
-                        label = "Criar Jogo",
-                        description = "Agendar nova partida para o grupo",
-                        icon = Icons.Filled.Add,
-                        onClick = { navController.navigate(AppRoutes.CREATE_GAME) }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.groups_hub_action_games),
-                        description = stringResource(Res.string.groups_hub_action_games_body),
-                        icon = Icons.Filled.SportsSoccer,
-                        onClick = { navController.navigateToTopLevel(AppRoutes.GAMES) }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.groups_hub_action_blocked),
-                        description = stringResource(Res.string.groups_hub_action_blocked_body),
-                        icon = Icons.Filled.Block,
-                        onClick = { navController.navigate(AppRoutes.BLOCKED_PLAYERS) }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.groups_hub_action_whats_new),
-                        description = stringResource(Res.string.groups_hub_action_whats_new_body),
-                        icon = Icons.Filled.NewReleases,
-                        onClick = { navController.navigate(AppRoutes.WHATS_NEW) }
+                    val groupDetailShortcut = defaultGroupTargetId?.let { targetId ->
+                        FeatureHubAction(
+                            label = stringResource(Res.string.group_detail_title),
+                            description = stringResource(Res.string.group_detail_body),
+                            icon = Icons.Filled.Group,
+                            onClick = {
+                                selectedGroupId = targetId
+                                navController.navigate(AppRoutes.groupDetail(targetId))
+                            }
+                        )
+                    }
+
+                    FeatureHubScreen(
+                        title = stringResource(Res.string.groups_hub_title),
+                        body = stringResource(Res.string.groups_hub_body),
+                        onNavigateBack = { navController.popBackStack() },
+                        actions = groupActions + listOfNotNull(groupDetailShortcut) + listOf(
+                            FeatureHubAction(
+                                label = "Criar Jogo",
+                                description = "Agendar nova partida para o grupo",
+                                icon = Icons.Filled.Add,
+                                onClick = { navController.navigate(AppRoutes.CREATE_GAME) }
+                            ),
+                            FeatureHubAction(
+                                label = stringResource(Res.string.groups_hub_action_games),
+                                description = stringResource(Res.string.groups_hub_action_games_body),
+                                icon = Icons.Filled.SportsSoccer,
+                                onClick = { navController.navigateToTopLevel(AppRoutes.GAMES) }
+                            ),
+                            FeatureHubAction(
+                                label = stringResource(Res.string.groups_hub_action_blocked),
+                                description = stringResource(Res.string.groups_hub_action_blocked_body),
+                                icon = Icons.Filled.Block,
+                                onClick = { navController.navigate(AppRoutes.BLOCKED_PLAYERS) }
+                            ),
+                            FeatureHubAction(
+                                label = stringResource(Res.string.groups_hub_action_whats_new),
+                                description = stringResource(Res.string.groups_hub_action_whats_new_body),
+                                icon = Icons.Filled.NewReleases,
+                                onClick = { navController.navigate(AppRoutes.WHATS_NEW) }
+                            )
+                        )
                     )
-                )
-            )
+                }
+            }
         }
 
         // Group detail (B12 — recebe selectedGroupId / routeGroupId, NUNCA selectedGameId)
@@ -995,6 +1071,8 @@ fun AppNavigation(
         composable(AppRoutes.PROFILE) {
             var showLogoutDialog by remember { mutableStateOf(false) }
             var showExportUnavailableDialog by remember { mutableStateOf(false) }
+            var showStatsUnavailableDialog by remember { mutableStateOf(false) }
+            val profileDataSource = koinInjectOrNull<FirebaseDataSource>()
             val logoutScope = rememberCoroutineScope()
             val exportVm = koinViewModelOrNull<ExportMyDataViewModel>()
             val exportState by (exportVm?.uiState ?: remember { MutableStateFlow<ExportMyDataUiState>(ExportMyDataUiState.Idle) })
@@ -1019,6 +1097,18 @@ fun AppNavigation(
                     text = { Text(stringResource(Res.string.export_my_data_unavailable_env)) },
                     confirmButton = {
                         TextButton(onClick = { showExportUnavailableDialog = false }) {
+                            Text(stringResource(Res.string.ok))
+                        }
+                    }
+                )
+            }
+            if (showStatsUnavailableDialog) {
+                AlertDialog(
+                    onDismissRequest = { showStatsUnavailableDialog = false },
+                    title = { Text(stringResource(Res.string.route_owner_stats_title)) },
+                    text = { Text(stringResource(Res.string.route_owner_stats_missing)) },
+                    confirmButton = {
+                        TextButton(onClick = { showStatsUnavailableDialog = false }) {
                             Text(stringResource(Res.string.ok))
                         }
                     }
@@ -1071,8 +1161,12 @@ fun AppNavigation(
                         description = stringResource(Res.string.profile_hub_action_stats_body),
                         icon = Icons.Filled.QueryStats,
                         onClick = {
-                            authRepository?.getCurrentUserId()?.let { ownerId ->
+                            val ownerId = authRepository?.getCurrentUserId()
+                                ?: profileDataSource?.getCurrentUserId()
+                            if (!ownerId.isNullOrBlank()) {
                                 navController.navigate(AppRoutes.ownerStats(ownerId))
+                            } else {
+                                showStatsUnavailableDialog = true
                             }
                         }
                     ),
@@ -1583,6 +1677,288 @@ private fun buildPostGameReport(
 }
 
 @Composable
+private fun ProfileSetupRoute(
+    dataSource: FirebaseDataSource?,
+    currentUserId: String?,
+    onComplete: () -> Unit,
+    onSkip: () -> Unit
+) {
+    var initialData by remember { mutableStateOf<ProfileSetupData?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val saveScope = rememberCoroutineScope()
+
+    LaunchedEffect(dataSource, currentUserId) {
+        if (dataSource == null || currentUserId.isNullOrBlank()) return@LaunchedEffect
+        val user = dataSource.getCurrentUser().getOrNull()
+            ?: dataSource.getUserById(currentUserId).getOrNull()
+        if (user != null) {
+            initialData = ProfileSetupData(
+                name = user.name,
+                nickname = user.nickname,
+                preferredPosition = user.preferredPosition,
+                preferredFieldTypes = user.preferredFieldTypes.map { it.name }
+            )
+        }
+    }
+
+    ProfileSetupScreen(
+        onContinue = { data ->
+            if (isSaving) return@ProfileSetupScreen
+            val uid = currentUserId ?: dataSource?.getCurrentUserId()
+            if (dataSource == null || uid.isNullOrBlank()) {
+                errorMessage = "Não foi possível salvar o perfil: usuário não autenticado."
+                return@ProfileSetupScreen
+            }
+            val updates = buildMap<String, Any> {
+                data.name.trim().takeIf { it.isNotEmpty() }?.let { put("name", it) }
+                data.nickname?.trim()?.takeIf { it.isNotEmpty() }?.let { put("nickname", it) }
+                data.preferredPosition?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                    put("preferred_position", it)
+                }
+                put("preferred_field_types", data.preferredFieldTypes)
+            }
+            isSaving = true
+            errorMessage = null
+            saveScope.launch {
+                val result = dataSource.updateUser(uid, updates)
+                isSaving = false
+                if (result.isSuccess) {
+                    onComplete()
+                } else {
+                    errorMessage = result.exceptionOrNull()?.message
+                        ?: "Não foi possível salvar seu perfil. Tente novamente."
+                }
+            }
+        },
+        onSkip = onSkip,
+        initialData = initialData,
+        isSaving = isSaving,
+        errorMessage = errorMessage
+    )
+}
+
+@Composable
+private fun OwnerStatsRoute(
+    ownerId: String?,
+    dataSource: FirebaseDataSource?,
+    onNavigateBack: () -> Unit,
+    onGameClick: (String) -> Unit
+) {
+    var retryKey by remember { mutableIntStateOf(0) }
+    var state by remember(ownerId, dataSource, retryKey) {
+        mutableStateOf<RealtimeRouteState<OwnerStats>>(RealtimeRouteState.Loading)
+    }
+
+    LaunchedEffect(ownerId, dataSource, retryKey) {
+        if (ownerId.isNullOrBlank()) {
+            state = RealtimeRouteState.Error(getString(Res.string.route_owner_stats_missing))
+            return@LaunchedEffect
+        }
+        if (dataSource == null) {
+            state = RealtimeRouteState.Error(getString(Res.string.route_owner_stats_unavailable))
+            return@LaunchedEffect
+        }
+        val groupsResult = dataSource.getUserGroups(ownerId)
+        val groupGames = groupsResult.getOrNull().orEmpty().flatMap { group ->
+            dataSource.getGamesByGroup(group.groupId, 50).getOrNull().orEmpty()
+        }
+        val confirmedResult = dataSource.getConfirmedGamesForUser(ownerId)
+        val publicResult = dataSource.getPublicGames(50)
+
+        if (groupsResult.isFailure && confirmedResult.isFailure && publicResult.isFailure) {
+            state = RealtimeRouteState.Error(getString(Res.string.route_owner_stats_unavailable))
+            return@LaunchedEffect
+        }
+
+        val ownerGames = (groupGames + confirmedResult.getOrNull().orEmpty() + publicResult.getOrNull().orEmpty())
+            .distinctBy { it.id }
+            .filter { it.ownerId == ownerId }
+
+        state = RealtimeRouteState.Success(buildOwnerStats(ownerGames))
+    }
+
+    when (val current = state) {
+        RealtimeRouteState.Loading -> OwnerStatsScreen(
+            stats = OwnerStats(),
+            isLoading = true,
+            onNavigateBack = onNavigateBack,
+            onGameClick = {}
+        )
+        is RealtimeRouteState.Error -> UnavailableRouteScreen(
+            title = stringResource(Res.string.route_owner_stats_title),
+            message = current.message,
+            onRetry = { retryKey += 1 },
+            onNavigateBack = onNavigateBack
+        )
+        is RealtimeRouteState.Success -> {
+            if (current.data.totalGamesOrganized == 0) {
+                UnavailableRouteScreen(
+                    title = stringResource(Res.string.route_owner_stats_title),
+                    message = "Nenhum jogo organizado encontrado para este organizador.",
+                    onRetry = { retryKey += 1 },
+                    onNavigateBack = onNavigateBack
+                )
+            } else {
+                OwnerStatsScreen(
+                    stats = current.data,
+                    isLoading = false,
+                    onNavigateBack = onNavigateBack,
+                    onGameClick = onGameClick
+                )
+            }
+        }
+    }
+}
+
+private fun buildOwnerStats(games: List<Game>): OwnerStats {
+    if (games.isEmpty()) return OwnerStats()
+    val activeGames = games.filter { !it.isCancelled() && !it.isSoftDeleted }
+        .ifEmpty { games }
+    val sortedDesc = activeGames.sortedByDescending { "${it.date} ${it.time}" }
+    val sortedAsc = activeGames.sortedBy { "${it.date} ${it.time}" }
+    val gamesWithCapacity = activeGames.filter { it.maxPlayers > 0 }
+    val attendanceRates = gamesWithCapacity.map {
+        (it.playersCount.toDouble() / it.maxPlayers.toDouble()).coerceIn(0.0, 1.0)
+    }
+    val bestGame = gamesWithCapacity.maxByOrNull { it.playersCount.toDouble() / it.maxPlayers }
+        ?: activeGames.maxByOrNull { it.playersCount }
+    val worstGame = if (activeGames.size > 1) {
+        gamesWithCapacity.minByOrNull { it.playersCount.toDouble() / it.maxPlayers }
+            ?: activeGames.minByOrNull { it.playersCount }
+    } else {
+        null
+    }
+    return OwnerStats(
+        totalGamesOrganized = activeGames.size,
+        totalPlayersHosted = activeGames.sumOf { it.playersCount },
+        averageAttendance = if (attendanceRates.isNotEmpty()) attendanceRates.average() else 0.0,
+        totalRevenue = activeGames.sumOf { it.resolveExpectedPayment() * it.playersCount },
+        bestAttendedGame = bestGame,
+        worstAttendedGame = worstGame,
+        attendanceRateTrend = sortedAsc.takeLast(10).map { game ->
+            if (game.maxPlayers > 0) {
+                (game.playersCount.toFloat() / game.maxPlayers.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+        },
+        recentGames = sortedDesc
+    )
+}
+
+private sealed interface JoinInviteState {
+    data object Loading : JoinInviteState
+    data object RequiresLogin : JoinInviteState
+    data class Error(val message: String) : JoinInviteState
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun JoinByInviteRoute(
+    inviteCode: String?,
+    dataSource: FirebaseDataSource?,
+    currentUserId: String?,
+    onJoinedGroup: (String) -> Unit,
+    onNavigateToLogin: () -> Unit,
+    onNavigateBack: () -> Unit
+) {
+    var retryKey by remember { mutableIntStateOf(0) }
+    var state by remember(inviteCode, dataSource, currentUserId, retryKey) {
+        mutableStateOf<JoinInviteState>(JoinInviteState.Loading)
+    }
+
+    LaunchedEffect(inviteCode, dataSource, currentUserId, retryKey) {
+        val code = inviteCode?.trim().orEmpty()
+        if (code.isEmpty()) {
+            state = JoinInviteState.Error("Código de convite inválido.")
+            return@LaunchedEffect
+        }
+        if (dataSource == null) {
+            state = JoinInviteState.Error(getString(Res.string.route_invite_players_unavailable))
+            return@LaunchedEffect
+        }
+        if (currentUserId.isNullOrBlank()) {
+            state = JoinInviteState.RequiresLogin
+            return@LaunchedEffect
+        }
+        val user = dataSource.getCurrentUser().getOrNull()
+        val userName = user?.name?.ifBlank { "Jogador" } ?: "Jogador"
+        val result = dataSource.joinGroupByInviteCode(
+            inviteCode = code,
+            userId = currentUserId,
+            userName = userName,
+            userPhoto = user?.photoUrl
+        )
+        result.fold(
+            onSuccess = { groupId -> onJoinedGroup(groupId) },
+            onFailure = { err ->
+                state = JoinInviteState.Error(
+                    err.message?.takeIf { it.isNotBlank() }
+                        ?: "Não foi possível entrar no grupo com este convite."
+                )
+            }
+        )
+    }
+
+    when (val current = state) {
+        JoinInviteState.Loading -> RouteLoadingScreen(
+            title = "Convite de grupo",
+            onNavigateBack = onNavigateBack
+        )
+        JoinInviteState.RequiresLogin -> Scaffold(
+            topBar = {
+                AdaptiveTopBar(
+                    title = "Convite de grupo",
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.cd_back)
+                            )
+                        }
+                    }
+                )
+            }
+        ) { paddingValues ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Faça login para entrar no grupo pelo convite.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = onNavigateToLogin) {
+                        Text("Entrar")
+                    }
+                    OutlinedButton(onClick = onNavigateBack) {
+                        Text(stringResource(Res.string.route_unavailable_back))
+                    }
+                }
+            }
+        }
+        is JoinInviteState.Error -> UnavailableRouteScreen(
+            title = "Convite de grupo",
+            message = current.message,
+            onRetry = { retryKey += 1 },
+            onNavigateBack = onNavigateBack
+        )
+    }
+}
+
+@Composable
 private fun TeamFormationRoute(
     gameId: String?,
     dataSource: FirebaseDataSource?,
@@ -1592,6 +1968,10 @@ private fun TeamFormationRoute(
     var state by remember(gameId, dataSource, retryKey) {
         mutableStateOf<RealtimeRouteState<List<Team>>>(RealtimeRouteState.Loading)
     }
+    var playerNames by remember(gameId, dataSource, retryKey) {
+        mutableStateOf<Map<String, String>>(emptyMap())
+    }
+
     LaunchedEffect(gameId, dataSource, retryKey) {
         if (gameId.isNullOrBlank()) {
             state = RealtimeRouteState.Error(getString(Res.string.route_missing_game_id))
@@ -1601,9 +1981,32 @@ private fun TeamFormationRoute(
             state = RealtimeRouteState.Error(getString(Res.string.route_game_unavailable_env))
             return@LaunchedEffect
         }
+        launch {
+            dataSource.getGameConfirmationsFlow(gameId).collect { confResult ->
+                val confirmations = confResult.getOrNull().orEmpty()
+                if (confirmations.isNotEmpty()) {
+                    playerNames = playerNames + confirmations.associate {
+                        it.userId to it.getDisplayName()
+                    }
+                }
+            }
+        }
         dataSource.getGameTeamsFlow(gameId).collect { result ->
             state = if (result.isSuccess) {
-                RealtimeRouteState.Success(result.getOrThrow())
+                val teams = result.getOrThrow()
+                val missingIds = teams
+                    .flatMap { it.playerIds }
+                    .distinct()
+                    .filter { it.isNotBlank() && it !in playerNames }
+                if (missingIds.isNotEmpty()) {
+                    val users = dataSource.getUsersByIds(missingIds).getOrNull().orEmpty()
+                    if (users.isNotEmpty()) {
+                        playerNames = playerNames + users.associate {
+                            it.id to it.getDisplayName().ifBlank { it.name }
+                        }
+                    }
+                }
+                RealtimeRouteState.Success(teams)
             } else {
                 RealtimeRouteState.Error(getString(Res.string.route_teams_load_error))
             }
@@ -1621,12 +2024,178 @@ private fun TeamFormationRoute(
             onRetry = { retryKey += 1 },
             onNavigateBack = onNavigateBack
         )
-        is RealtimeRouteState.Success -> UnavailableRouteScreen(
-            title = stringResource(Res.string.route_team_formation_title),
-            message = stringResource(Res.string.route_teams_loaded_readonly, current.data.size),
+        is RealtimeRouteState.Success -> TeamFormationScreen(
+            teams = current.data,
+            playerNames = playerNames,
             onRetry = { retryKey += 1 },
             onNavigateBack = onNavigateBack
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun TeamFormationScreen(
+    teams: List<Team>,
+    playerNames: Map<String, String>,
+    onRetry: () -> Unit,
+    onNavigateBack: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            AdaptiveTopBar(
+                title = stringResource(Res.string.route_team_formation_title),
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(Res.string.cd_back)
+                        )
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        if (teams.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Group,
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Nenhum time foi formado para este jogo ainda.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(onClick = onRetry) {
+                        Text(stringResource(Res.string.route_unavailable_retry))
+                    }
+                    OutlinedButton(onClick = onNavigateBack) {
+                        Text(stringResource(Res.string.route_unavailable_back))
+                    }
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .widthIn(max = 920.dp),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(teams, key = { it.id.ifBlank { it.name } }) { team ->
+                    val teamColor = parseTeamColorOrNull(team.color) ?: MaterialTheme.colorScheme.primary
+                    Card(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                            .background(teamColor)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = team.name.ifBlank { "Time" },
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        if (team.color.isNotBlank()) {
+                                            Text(
+                                                text = "Cor: ${team.color}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(
+                                    text = "${team.playerIds.size} jogador(es)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            HorizontalDivider()
+
+                            if (team.playerIds.isEmpty()) {
+                                Text(
+                                    text = "Nenhum jogador escalado neste time.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                team.playerIds.forEachIndexed { index, playerId ->
+                                    val displayName = playerNames[playerId]
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: playerId
+                                    Text(
+                                        text = "${index + 1}. $displayName",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun parseTeamColorOrNull(rawColor: String): Color? {
+    val trimmed = rawColor.trim()
+    if (trimmed.isEmpty()) return null
+    if (trimmed.startsWith("#")) {
+        val hex = trimmed.removePrefix("#")
+        val value = hex.toLongOrNull(16) ?: return null
+        return when (hex.length) {
+            6 -> Color(0xFF000000L or value)
+            8 -> Color(value)
+            else -> null
+        }
+    }
+    return when (trimmed.lowercase()) {
+        "azul", "blue" -> Color(0xFF1CB0F6)
+        "vermelho", "red" -> Color(0xFFFF4B4B)
+        "verde", "green" -> Color(0xFF58CC02)
+        "amarelo", "yellow" -> Color(0xFFFFD600)
+        "laranja", "orange" -> Color(0xFFFF9600)
+        "roxo", "purple" -> Color(0xFFCE82FF)
+        "preto", "black" -> Color(0xFF1F2937)
+        "branco", "white" -> Color(0xFFE5E7EB)
+        else -> null
     }
 }
 
@@ -2399,19 +2968,30 @@ private fun MvpVotingRoute(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        confirmedPlayers.forEach { player ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = selectedMvpPlayerId == player.userId,
-                                    onClick = { selectedMvpPlayerId = player.userId }
-                                )
-                                Text(
-                                    text = player.getDisplayName(),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
+                        Column(modifier = Modifier.selectableGroup()) {
+                            confirmedPlayers.forEach { player ->
+                                val isSelected = selectedMvpPlayerId == player.userId
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .selectable(
+                                            selected = isSelected,
+                                            onClick = { selectedMvpPlayerId = player.userId },
+                                            role = Role.RadioButton
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = isSelected,
+                                        onClick = null
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = player.getDisplayName(),
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
                             }
                         }
 
@@ -2422,19 +3002,30 @@ private fun MvpVotingRoute(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        confirmedPlayers.forEach { player ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = selectedWorstPlayerId == player.userId,
-                                    onClick = { selectedWorstPlayerId = player.userId }
-                                )
-                                Text(
-                                    text = player.getDisplayName(),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
+                        Column(modifier = Modifier.selectableGroup()) {
+                            confirmedPlayers.forEach { player ->
+                                val isSelected = selectedWorstPlayerId == player.userId
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .selectable(
+                                            selected = isSelected,
+                                            onClick = { selectedWorstPlayerId = player.userId },
+                                            role = Role.RadioButton
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(
+                                        selected = isSelected,
+                                        onClick = null
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = player.getDisplayName(),
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
                             }
                         }
 

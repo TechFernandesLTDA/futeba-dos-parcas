@@ -490,8 +490,14 @@ export const migratePiiToUsersPrivate = onCall(
       if (operationLease) {
         try {
           await failOperationLease(admin.firestore(), operationLease, error);
-        } catch {
-          // O erro original tem prioridade.
+        } catch (leaseError) {
+          logger.warn("[PII_MIGRATION] Falha ao registrar erro no lease", {
+            uid: request.auth?.uid,
+            error:
+              leaseError instanceof Error ?
+                leaseError.message :
+                String(leaseError),
+          });
         }
       }
 
@@ -786,8 +792,14 @@ export const removePiiFromUsers = onCall(
       if (operationLease) {
         try {
           await failOperationLease(admin.firestore(), operationLease, error);
-        } catch {
-          // O erro original tem prioridade.
+        } catch (leaseError) {
+          logger.warn("[PII_MIGRATION] Falha ao registrar erro no lease", {
+            uid: request.auth?.uid,
+            error:
+              leaseError instanceof Error ?
+                leaseError.message :
+                String(leaseError),
+          });
         }
       }
 

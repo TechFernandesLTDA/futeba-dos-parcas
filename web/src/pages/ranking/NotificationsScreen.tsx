@@ -1,5 +1,4 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { useGamificationColors } from '../../hooks/useGamificationColors';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import {
   Box,
@@ -97,48 +96,49 @@ function getGroupInviteId(notification: { referenceId?: string; referenceType?: 
   return match?.[1] ?? null;
 }
 
-function getTypeIcon(type: string, gColors: ReturnType<typeof useGamificationColors>): React.ReactNode {
+function getTypeIcon(type: string, iconColor: string): React.ReactNode {
+  const iconSx = { color: iconColor };
   switch (type) {
     case 'GAME_INVITE':
-      return <SoccerIcon color="primary" />;
+      return <SoccerIcon sx={iconSx} />;
     case 'GAME_SUMMON':
-      return <SoccerIcon color="warning" />;
+      return <SoccerIcon sx={iconSx} />;
     case 'GAME_CONFIRMED':
-      return <CheckIcon color="success" />;
+      return <CheckIcon sx={iconSx} />;
     case 'GAME_REMINDER':
-      return <NotificationIcon color="info" />;
+      return <NotificationIcon sx={iconSx} />;
     case 'GAME_CANCELLED':
-      return <CancelIcon color="error" />;
+      return <CancelIcon sx={iconSx} />;
     case 'GAME_UPDATED':
-      return <UpdateIcon color="info" />;
+      return <UpdateIcon sx={iconSx} />;
     case 'GAME_VACANCY':
-      return <PersonAddIcon color="primary" />;
+      return <PersonAddIcon sx={iconSx} />;
     case 'GROUP_INVITE':
-      return <GroupsIcon color="secondary" />;
+      return <GroupsIcon sx={iconSx} />;
     case 'GROUP_INVITE_ACCEPTED':
-      return <GroupsIcon color="success" />;
+      return <GroupsIcon sx={iconSx} />;
     case 'GROUP_INVITE_DECLINED':
-      return <GroupsIcon color="error" />;
+      return <GroupsIcon sx={iconSx} />;
     case 'MEMBER_JOINED':
-      return <PersonAddIcon color="success" />;
+      return <PersonAddIcon sx={iconSx} />;
     case 'MEMBER_LEFT':
-      return <PersonRemoveIcon color="warning" />;
+      return <PersonRemoveIcon sx={iconSx} />;
     case 'ACHIEVEMENT':
-      return <TrophyIcon sx={{ color: gColors.gold }} />;
+      return <TrophyIcon sx={iconSx} />;
     case 'BADGE_UNLOCKED':
-      return <BadgeIcon sx={{ color: gColors.silver }} />;
+      return <BadgeIcon sx={iconSx} />;
     case 'LEVEL_UP':
-      return <TrendingIcon sx={{ color: gColors.level }} />;
+      return <TrendingIcon sx={iconSx} />;
     case 'MVP_RECEIVED':
-      return <TrophyIcon sx={{ color: gColors.mvp }} />;
+      return <TrophyIcon sx={iconSx} />;
     case 'MVP_VOTE':
-      return <VoteIcon sx={{ color: gColors.mvp }} />;
+      return <VoteIcon sx={iconSx} />;
     case 'STREAK_BROKEN':
-      return <StreakIcon sx={{ color: gColors.streak }} />;
+      return <StreakIcon sx={iconSx} />;
     case 'SYSTEM':
-      return <NotificationIcon color="info" />;
+      return <NotificationIcon sx={iconSx} />;
     default:
-      return <NotificationIcon />;
+      return <NotificationIcon sx={iconSx} />;
   }
 }
 
@@ -160,7 +160,6 @@ export const NotificationsScreen: React.FC = () => {
   useDocumentTitle(t('page.title.notifications'));
   const goBack = useNavigateBack();
   const theme = useTheme();
-  const gColors = useGamificationColors();
   const { user } = useAuth();
   const { showSuccess, showError, showWithAction } = useToast();
 
@@ -418,8 +417,8 @@ export const NotificationsScreen: React.FC = () => {
                           <CardContent sx={{ pb: 1, '&:last-child': { pb: 1 } }}>
                             <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
                               {/* #2213: avatar decorativo (ícone do tipo) — título/corpo adjacentes já descrevem. */}
-                              <Avatar aria-hidden="true" sx={{ bgcolor: 'primary.main' }}>
-                                {getTypeIcon(notification.type, gColors)}
+                              <Avatar aria-hidden="true" sx={{ bgcolor: 'primary.main', color: theme.palette.primary.contrastText }}>
+                                {getTypeIcon(notification.type, theme.palette.primary.contrastText)}
                               </Avatar>
                               <Box sx={{ flex: 1, minWidth: 0 }}>
                                 <Typography variant="subtitle2" fontWeight={600}>

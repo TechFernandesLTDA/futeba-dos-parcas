@@ -315,6 +315,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
       progress: Math.max(0, Math.min(progress, 1)),
       currentLabel: getDivisionLabel(currentDiv, t),
       nextLabel: getDivisionLabel(nextDiv, t),
+      nextDivision: nextDiv,
       nextThreshold: nextMin,
       currentRating,
     };
@@ -736,23 +737,27 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
       </Box>
 
       {!embedded && isMdUp && showSticky && currentUserPlayer && currentUserPosition && (
-        <Box
+        <ButtonBase
+          onClick={scrollToMe}
+          aria-label={t('a11y.goToMyPosition')}
           sx={{
             position: 'fixed',
             top: headerHeight,
             left: 0,
             right: 0,
+            width: '100%',
             zIndex: 11,
             bgcolor: theme.palette.background.paper,
             borderBottom: `2px solid ${theme.palette.primary.main}`,
             px: 2,
             py: 0.5,
+            minHeight: 44,
             display: 'flex',
             alignItems: 'center',
             gap: 1,
             boxShadow: 2,
+            textAlign: 'left',
           }}
-          onClick={scrollToMe}
         >
           <Chip label={`${currentUserPosition}º`} size="small" color="primary" sx={{ fontWeight: 700 }} />
           <Typography variant="caption" fontWeight={600} noWrap sx={{ flex: 1 }}>
@@ -771,7 +776,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
           <Typography variant="body2" fontWeight={700}>
             {currentUserPlayer.experiencePoints ?? 0} XP
           </Typography>
-        </Box>
+        </ButtonBase>
       )}
 
       <PullToRefresh onRefresh={handleRefresh}>
@@ -880,7 +885,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
 
             {divisionProgress && (
               <Card sx={{ mb: 2, border: `1px solid ${alpha(getDivisionColor(
-                LEAGUE_DIVISIONS[LEAGUE_DIVISIONS.indexOf(currentUserPlayer!.division) + 1],
+                divisionProgress.nextDivision,
                 theme,
               ) ?? theme.palette.divider, 0.3)}` }}>
                 <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
@@ -902,7 +907,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
                       '& .MuiLinearProgress-bar': {
                         borderRadius: 4,
                         bgcolor: getDivisionColor(
-                          LEAGUE_DIVISIONS[LEAGUE_DIVISIONS.indexOf(currentUserPlayer!.division) + 1],
+                          divisionProgress.nextDivision,
                           theme,
                         ) ?? theme.palette.primary.main,
                       },
@@ -1028,8 +1033,8 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
                                   </Button>
                                   <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center', flexWrap: 'wrap' }}>
                                     <TeamBadge teamId={player.favoriteTeam} size={14} />
-                                    <Chip label={getDivisionLabel(player.division, t)} size="small" sx={{ height: 16, fontSize: '0.65rem' }} />
-                                    {player.isCurrentUser && <Chip label={t('common.you')} size="small" color="primary" sx={{ height: 16, fontSize: '0.65rem' }} />}
+                                    <Chip label={getDivisionLabel(player.division, t)} size="small" sx={{ height: 20, fontSize: '0.75rem' }} />
+                                    {player.isCurrentUser && <Chip label={t('common.you')} size="small" color="primary" sx={{ height: 20, fontSize: '0.75rem' }} />}
                                   </Box>
                                 </Box>
                               </Box>
@@ -1052,30 +1057,34 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
                               <TableCell align="right">
                                 {canInviteFromLeague(player) && (
                                   <Tooltip title={t('league.invitePlayer')} arrow>
-                                    <IconButton
-                                      size="small"
-                                      aria-label={t('league.invitePlayerAria', { name: player.userName })}
-                                      onClick={() => handleOpenInvite(player)}
-                                      disabled={inviteSending}
-                                    >
-                                      <PersonAddIcon fontSize="small" />
-                                    </IconButton>
+                                    <span>
+                                      <IconButton
+                                        size="small"
+                                        aria-label={t('league.invitePlayerAria', { name: player.userName })}
+                                        onClick={() => handleOpenInvite(player)}
+                                        disabled={inviteSending}
+                                      >
+                                        <PersonAddIcon fontSize="small" />
+                                      </IconButton>
+                                    </span>
                                   </Tooltip>
                                 )}
                                 {canMessageFromLeague(player) && (
                                   <Tooltip title={t('league.messagePlayer')} arrow>
-                                    <IconButton
-                                      size="small"
-                                      aria-label={t('league.messagePlayerAria', { name: player.userName })}
-                                      onClick={() => handleMessagePlayer(player)}
-                                      disabled={creatingChat || messageTargetId === player.userId}
-                                    >
-                                      {messageTargetId === player.userId ? (
-                                        <CircularProgress size={18} />
-                                      ) : (
-                                        <MessageIcon fontSize="small" />
-                                      )}
-                                    </IconButton>
+                                    <span>
+                                      <IconButton
+                                        size="small"
+                                        aria-label={t('league.messagePlayerAria', { name: player.userName })}
+                                        onClick={() => handleMessagePlayer(player)}
+                                        disabled={creatingChat || messageTargetId === player.userId}
+                                      >
+                                        {messageTargetId === player.userId ? (
+                                          <CircularProgress size={18} />
+                                        ) : (
+                                          <MessageIcon fontSize="small" />
+                                        )}
+                                      </IconButton>
+                                    </span>
                                   </Tooltip>
                                 )}
                               </TableCell>
@@ -1480,7 +1489,7 @@ const LeaguePlayerItem = React.memo(function LeaguePlayerItem({
               </Button>
               <TeamBadge teamId={player.favoriteTeam} size={16} />
               {player.isCurrentUser && (
-                <Chip label={t('common.you')} size="small" color="primary" sx={{ height: 18, fontSize: '0.68rem' }} />
+                <Chip label={t('common.you')} size="small" color="primary" sx={{ height: 20, fontSize: '0.75rem' }} />
               )}
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, mt: 0.25 }}>
@@ -1494,7 +1503,7 @@ const LeaguePlayerItem = React.memo(function LeaguePlayerItem({
                   color: 'text.primary',
                   borderColor: divisionConfig.color,
                   fontWeight: 600,
-                  fontSize: '0.68rem',
+                  fontSize: '0.75rem',
                   height: 20,
                   '& .MuiChip-label': {
                     overflow: 'hidden',
@@ -1548,29 +1557,33 @@ const LeaguePlayerItem = React.memo(function LeaguePlayerItem({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, flexShrink: 0 }}>
             {canInvite && (
               <Tooltip title={t('league.invitePlayer')} arrow>
-                <IconButton
-                  onClick={handleInvite}
-                  aria-label={t('league.invitePlayerAria', { name: player.userName })}
-                  disabled={inviteDisabled}
-                  size="small"
-                  sx={{ width: 40, height: 40 }}
-                >
-                  <PersonAddIcon fontSize="small" />
-                </IconButton>
+                <span>
+                  <IconButton
+                    onClick={handleInvite}
+                    aria-label={t('league.invitePlayerAria', { name: player.userName })}
+                    disabled={inviteDisabled}
+                    size="small"
+                    sx={{ width: 40, height: 40 }}
+                  >
+                    <PersonAddIcon fontSize="small" />
+                  </IconButton>
+                </span>
               </Tooltip>
             )}
 
             {canMessage && (
               <Tooltip title={t('league.messagePlayer')} arrow>
-                <IconButton
-                  onClick={handleMessage}
-                  aria-label={t('league.messagePlayerAria', { name: player.userName })}
-                  disabled={messageDisabled}
-                  size="small"
-                  sx={{ width: 40, height: 40 }}
-                >
-                  {messageLoading ? <CircularProgress size={18} /> : <MessageIcon fontSize="small" />}
-                </IconButton>
+                <span>
+                  <IconButton
+                    onClick={handleMessage}
+                    aria-label={t('league.messagePlayerAria', { name: player.userName })}
+                    disabled={messageDisabled}
+                    size="small"
+                    sx={{ width: 40, height: 40 }}
+                  >
+                    {messageLoading ? <CircularProgress size={18} /> : <MessageIcon fontSize="small" />}
+                  </IconButton>
+                </span>
               </Tooltip>
             )}
 
@@ -1630,7 +1643,7 @@ const MobileStatPill = React.memo(function MobileStatPill({ value }: { value: st
         borderRadius: 1,
         bgcolor: alpha(theme.palette.text.primary, 0.06),
         color: 'text.secondary',
-        fontSize: '0.7rem',
+        fontSize: '0.75rem',
         fontWeight: 700,
         lineHeight: 1.35,
         whiteSpace: 'nowrap',
@@ -1655,7 +1668,7 @@ const StatBox = React.memo(function StatBox({ label, value, color }: { label: st
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
-          fontSize: '0.68rem',
+          fontSize: '0.75rem',
         }}
       >
         {label}

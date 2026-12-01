@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.futebadosparcas.R
+import com.futebadosparcas.ui.components.states.LoadingState as ShimmerLoadingState
 
 /**
  * Paging 3 - Extension Functions
@@ -88,27 +89,23 @@ fun <T : Any> LoadingState(
         }
     },
     loadingContent: @Composable () -> Unit = {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator()
-        }
+        ShimmerLoadingState()
     },
     content: @Composable () -> Unit
 ) {
-    when {
-        pagingItems.loadState.refresh is LoadState.Loading -> {
+    when (val refreshState = pagingItems.loadState.refresh) {
+        is LoadState.Loading -> {
             loadingContent()
         }
-        pagingItems.loadState.refresh is LoadState.Error -> {
-            errorContent(pagingItems.loadState.refresh as LoadState.Error)
-        }
-        pagingItems.itemCount == 0 -> {
-            emptyContent()
+        is LoadState.Error -> {
+            errorContent(refreshState)
         }
         else -> {
-            content()
+            if (pagingItems.itemCount == 0) {
+                emptyContent()
+            } else {
+                content()
+            }
         }
     }
 }

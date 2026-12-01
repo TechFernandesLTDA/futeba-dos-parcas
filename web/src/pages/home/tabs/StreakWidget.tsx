@@ -10,7 +10,7 @@ import {
 } from '@mui/material';
 import { LocalFireDepartment } from '@mui/icons-material';
 import { iconSizes } from '../../../theme/iconSizes';
-import { useGamificationColors } from '../../../hooks/useGamificationColors';
+import { useGamificationColors, useGamificationTextColors } from '../../../hooks/useGamificationColors';
 import { XP_VALUES } from '../../../types/gamification';
 
 interface StreakWidgetProps {
@@ -31,6 +31,7 @@ export function StreakWidget({ streak, bestStreak = 0, mb = 3 }: StreakWidgetPro
   const { t } = useTranslation();
   const theme = useTheme();
   const gColors = useGamificationColors();
+  const gTextColors = useGamificationTextColors();
   const streakBonus = computeStreakBonus(streak);
 
   if (streak > 0) {
@@ -44,13 +45,13 @@ export function StreakWidget({ streak, bestStreak = 0, mb = 3 }: StreakWidgetPro
         }}
       >
         <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
-          <LocalFireDepartment sx={{ fontSize: iconSizes.xl, color: gColors.streak }} />
+          <LocalFireDepartment sx={{ fontSize: iconSizes.xl, color: gTextColors.streak }} />
           <Box sx={{ flex: 1 }}>
             <Typography variant="subtitle2" fontWeight="bold">
               {t('profile.streakGamesInARow', { count: streak })}
             </Typography>
             {streak >= bestStreak ? (
-              <Typography variant="caption" sx={{ color: gColors.gold, fontWeight: 600 }}>
+              <Typography variant="caption" sx={{ color: gTextColors.gold, fontWeight: 600 }}>
                 {t('profile.streakBestRecord', { record: bestStreak })}
               </Typography>
             ) : (
@@ -63,7 +64,7 @@ export function StreakWidget({ streak, bestStreak = 0, mb = 3 }: StreakWidgetPro
             <Chip
               label={`+${streakBonus} XP`}
               size="small"
-              sx={{ bgcolor: alpha(gColors.streak, 0.15), color: gColors.streak, fontWeight: 600 }}
+              sx={{ bgcolor: alpha(gColors.streak, 0.15), color: gTextColors.streak, fontWeight: 600 }}
             />
           )}
         </CardContent>

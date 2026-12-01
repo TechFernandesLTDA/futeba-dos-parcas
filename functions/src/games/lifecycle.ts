@@ -1,4 +1,4 @@
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import {
   HttpsError,
   onCall,
@@ -268,10 +268,10 @@ export const startGameLifecycle = onCall<GameLifecycleRequest>(
     consumeAppCheckToken: true,
   },
   async (request) => {
-    requireProfileComplete(request);
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
+    requireProfileComplete(request);
 
     const uid = request.auth.uid;
     await enforceLifecycleRateLimit(uid, "game_lifecycle_start");
@@ -402,10 +402,10 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
     consumeAppCheckToken: true,
   },
   async (request) => {
-    requireProfileComplete(request);
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
+    requireProfileComplete(request);
 
     const uid = request.auth.uid;
     await enforceLifecycleRateLimit(uid, "game_lifecycle_finish");

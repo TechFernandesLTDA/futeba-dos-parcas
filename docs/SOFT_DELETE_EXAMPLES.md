@@ -23,7 +23,7 @@ interface GameRepository {
     suspend fun recoverGame(gameId: String): Result<Unit>
 }
 
-class GameRepositoryImpl @Inject constructor(
+class GameRepositoryImpl(
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth,
     private val functions: FirebaseFunctions
@@ -149,8 +149,8 @@ data class Game(
 ## 3. ViewModel (GameDetailViewModel.kt)
 
 ```kotlin
-@HiltViewModel
-class GameDetailViewModel @Inject constructor(
+// ViewModel (registrado no módulo Koin via viewModelOf(::GameDetailViewModel))
+class GameDetailViewModel(
     private val gameRepository: GameRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -193,7 +193,7 @@ sealed class GameDetailUiState {
 ```kotlin
 @Composable
 fun GameDetailScreen(
-    viewModel: GameDetailViewModel = hiltViewModel(),
+    viewModel: GameDetailViewModel = koinViewModel(),
     onNavigateBack: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -295,7 +295,7 @@ fun GameDetailScreen(
 ```kotlin
 @Composable
 fun DeletedGamesScreen(
-    viewModel: AdminViewModel = hiltViewModel(),
+    viewModel: AdminViewModel = koinViewModel(),
     onNavigateBack: () -> Unit
 ) {
     val deletedGames by viewModel.deletedGames.collectAsStateWithLifecycle(emptyList())

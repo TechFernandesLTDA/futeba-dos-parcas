@@ -16,14 +16,14 @@ interface AutoRatings {
   sampleSize: number;
 }
 
-interface AutoRatingsWritePayload {
+type AutoRatingsWritePayload = {
   auto_striker_rating: number;
   auto_mid_rating: number;
   auto_defender_rating: number;
   auto_gk_rating: number;
   auto_rating_samples: number;
   auto_rating_updated_at: FirebaseFirestore.FieldValue;
-}
+};
 
 interface AutoRatingsWriteResult {
   mode: "user" | "fallback";
@@ -47,7 +47,7 @@ function num(
   snakeKey: string
 ): number {
   const value = data[camelKey] ?? data[snakeKey] ?? 0;
-  return typeof value === "number" ? value : 0;
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
 /**
@@ -123,10 +123,7 @@ async function persistAutoRatings(
     .doc(userId);
 
   try {
-    await userRef.update(
-      payload as unknown as
-        FirebaseFirestore.UpdateData<FirebaseFirestore.DocumentData>
-    );
+    await userRef.update(payload);
     return {
       mode: "user",
       path: `users/${userId}`,

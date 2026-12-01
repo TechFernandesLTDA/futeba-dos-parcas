@@ -47,7 +47,7 @@ beforeAll(async () => {
     owner_id: UID_PLAYER_B,
     co_organizers: [UID_COORGANIZER],
     status: "SCHEDULED",
-    visibility: "PUBLIC",
+    visibility: "PUBLIC_OPEN",
     dateTime: recentDate,
   });
   await seedDoc(testEnv, `confirmations/${GAME_ID_CONFIRMED}_${UID_PLAYER_A}`, {
@@ -59,14 +59,14 @@ beforeAll(async () => {
   await seedDoc(testEnv, `games/${GAME_ID_NOT_CONFIRMED}`, {
     owner_id: UID_PLAYER_B,
     status: "SCHEDULED",
-    visibility: "PUBLIC",
+    visibility: "PUBLIC_OPEN",
     dateTime: recentDate,
   });
 
   await seedDoc(testEnv, `games/${GAME_ID_ARCHIVED}`, {
     owner_id: UID_PLAYER_B,
     status: "FINISHED",
-    visibility: "PUBLIC",
+    visibility: "PUBLIC_OPEN",
     dateTime: archivedDate,
   });
   await seedDoc(testEnv, `confirmations/${GAME_ID_ARCHIVED}_${UID_PLAYER_A}`, {
@@ -385,7 +385,7 @@ describe("games/{gameId}/chat — data do jogo (bugfix-2026-11-23)", () => {
       await seedDoc(testEnv, `games/${id}`, {
         owner_id: UID_PLAYER_B,
         status: "SCHEDULED",
-        visibility: "PUBLIC",
+        visibility: "PUBLIC_OPEN",
         ...data,
       });
       await seedDoc(testEnv, `confirmations/${id}_${UID_PLAYER_A}`, {

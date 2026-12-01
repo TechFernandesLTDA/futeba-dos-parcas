@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.futebadosparcas.platform.logging.PlatformLogger
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
 import kotlin.coroutines.resume
@@ -69,7 +70,7 @@ class AndroidImagePicker(private val context: Context) : ImagePicker {
             // Por ora, stub que retorna null
             continuation.resume(null)
         } catch (e: Exception) {
-            e.printStackTrace()
+            PlatformLogger.e("AndroidImagePicker", "Erro ao capturar imagem", e)
             continuation.resume(null)
         }
     }

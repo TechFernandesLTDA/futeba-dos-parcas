@@ -1,4 +1,5 @@
 import UIKit
+import ComposeApp
 import FirebaseCore
 import FirebaseMessaging
 import FirebaseAppCheck
@@ -83,8 +84,46 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        // Handle notification tap
+        if let url = deepLinkUrl(from: response.notification.request.content.userInfo) {
+            DispatchQueue.main.async {
+                MainViewControllerKt.handleIncomingDeepLink(url: url)
+            }
+        }
         completionHandler()
+    }
+
+    private func deepLinkUrl(from userInfo: [AnyHashable: Any]) -> String? {
+        for key in ["deepLink", "deep_link", "url", "link"] {
+            if let direct = userInfo[key] as? String {
+                let trimmed = direct.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { return trimmed }
+            }
+        }
+        if let gameId = (userInfo["gameId"] as? String) ?? (userInfo["game_id"] as? String),
+           !gameId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "futeba://game/\(gameId.trimmingCharacters(in: .whitespacesAndNewlines))"
+        }
+        if let groupId = (userInfo["groupId"] as? String) ?? (userInfo["group_id"] as? String),
+           !groupId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "futeba://group/\(groupId.trimmingCharacters(in: .whitespacesAndNewlines))"
+        }
+        if let inviteCode = (userInfo["inviteCode"] as? String) ?? (userInfo["invite_code"] as? String),
+           !inviteCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "futeba://invite/\(inviteCode.trimmingCharacters(in: .whitespacesAndNewlines))"
+        }
+        if let refType = (userInfo["referenceType"] as? String) ?? (userInfo["reference_type"] as? String),
+           let refId = (userInfo["referenceId"] as? String) ?? (userInfo["reference_id"] as? String) {
+            let trimmedId = refId.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedId.isEmpty {
+                switch refType.lowercased() {
+                case "game": return "futeba://game/\(trimmedId)"
+                case "group": return "futeba://group/\(trimmedId)"
+                case "invite": return "futeba://invite/\(trimmedId)"
+                default: break
+                }
+            }
+        }
+        return nil
     }
 
     // MARK: - MessagingDelegate

@@ -137,9 +137,9 @@ fun TeamPickerDialog(
                                 else
                                     MaterialTheme.colorScheme.onSurface
                             )
-                            if (team.category != null) {
+                            team.category?.let { category ->
                                 Text(
-                                    text = team.category!!,
+                                    text = category,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

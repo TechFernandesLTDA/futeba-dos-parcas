@@ -39,6 +39,9 @@ import { useTranslation } from 'react-i18next';
 import { AppLogo } from '../../components/common/AppLogo';
 import { sxPresets } from '../../theme/sxPresets';
 import { pageSpacing } from '../../theme/pageTokens';
+import { createLogger } from '../../utils/logger';
+
+const logger = createLogger('RegisterScreen');
 
 export function RegisterScreen() {
   const { t } = useTranslation();
@@ -74,7 +77,7 @@ export function RegisterScreen() {
       try {
         sessionStorage.setItem('inviteCode', queryInvite);
       } catch (error) {
-        console.warn('Failed to persist invite code from URL:', error);
+        logger.warn('Failed to persist invite code from URL:', error);
       }
       return;
     }
@@ -83,7 +86,7 @@ export function RegisterScreen() {
       const storedInviteCode = sessionStorage.getItem('inviteCode');
       if (storedInviteCode) setInviteCode(storedInviteCode);
     } catch (error) {
-      console.warn('Failed to read invite code from sessionStorage:', error);
+      logger.warn('Failed to read invite code from sessionStorage:', error);
     }
   }, [searchParams]);
 
@@ -157,7 +160,7 @@ export function RegisterScreen() {
       try {
         sessionStorage.removeItem('inviteCode');
       } catch (error) {
-        console.warn('Failed to remove invite code from sessionStorage:', error);
+        logger.warn('Failed to remove invite code from sessionStorage:', error);
       }
       await signUp(normalizedEmail, password, name.trim(), normalizedInviteCode);
       navigate(resolveRedirect(), { replace: true });

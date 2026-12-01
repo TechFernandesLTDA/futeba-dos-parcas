@@ -12,7 +12,7 @@
  * inteiro — pragmatismo sobre completude.
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import {HttpsError} from "firebase-functions/v2/https";
 import type {Game} from "../models";
 
@@ -24,7 +24,31 @@ import type {Game} from "../models";
 export function isRecord(
   value: unknown
 ): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Valida e normaliza um ID seguro de documento Firestore.
+ * Rejeita não-strings, IDs vazios ou > 128 chars, e caracteres `/`, `\`, `.`, `..`.
+ *
+ * @param {unknown} value valor cru recebido do cliente
+ * @param {string} field nome do campo para mensagem de erro
+ * @return {string} ID trimado e validado
+ */
+export function requireSafeDocId(value: unknown, field: string): string {
+  if (typeof value !== "string") {
+    throw new HttpsError("invalid-argument", `${field} inválido.`);
+  }
+  const trimmed = value.trim();
+  if (
+    trimmed.length < 1 ||
+    trimmed.length > 128 ||
+    /[/\\.]/.test(trimmed) ||
+    trimmed.includes("..")
+  ) {
+    throw new HttpsError("invalid-argument", `${field} inválido.`);
+  }
+  return trimmed;
 }
 
 /**

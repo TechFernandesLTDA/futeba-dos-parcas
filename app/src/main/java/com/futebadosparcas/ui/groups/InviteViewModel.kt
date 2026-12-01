@@ -28,6 +28,10 @@ class InviteViewModel(
 
     // Job tracking para cancelar buscas anteriores
     private var searchJob: Job? = null
+    private var observeInvitesJob: Job? = null
+    private var loadInvitesJob: Job? = null
+    private var loadGroupInvitesJob: Job? = null
+    private var loadGroupMembersJob: Job? = null
 
     private val _pendingInvitesState = MutableStateFlow<PendingInvitesState>(PendingInvitesState.Loading)
     val pendingInvitesState: StateFlow<PendingInvitesState> = _pendingInvitesState
@@ -54,7 +58,8 @@ class InviteViewModel(
     }
 
     private fun observePendingInvites() {
-        inviteRepository.getMyPendingInvitesFlow()
+        observeInvitesJob?.cancel()
+        observeInvitesJob = inviteRepository.getMyPendingInvitesFlow()
             .onEach { kmpInvites ->
                 val invites = kmpInvites
                 _pendingCount.value = invites.size
@@ -73,7 +78,8 @@ class InviteViewModel(
     }
 
     fun loadPendingInvites() {
-        viewModelScope.launch {
+        loadInvitesJob?.cancel()
+        loadInvitesJob = viewModelScope.launch {
             _pendingInvitesState.value = PendingInvitesState.Loading
 
             val result = inviteRepository.getMyPendingInvites()
@@ -222,7 +228,8 @@ class InviteViewModel(
      * Carrega convites pendentes de um grupo específico
      */
     fun loadGroupPendingInvites(groupId: String) {
-        viewModelScope.launch {
+        loadGroupInvitesJob?.cancel()
+        loadGroupInvitesJob = viewModelScope.launch {
             _groupPendingInvitesState.value = GroupPendingInvitesState.Loading
 
             val result = inviteRepository.getGroupPendingInvites(groupId)
@@ -245,7 +252,8 @@ class InviteViewModel(
      * Carrega membros de um grupo específico
      */
     fun loadGroupMembers(groupId: String) {
-        viewModelScope.launch {
+        loadGroupMembersJob?.cancel()
+        loadGroupMembersJob = viewModelScope.launch {
             _groupMembersState.value = GroupMembersState.Loading
             
             val result = groupRepository.getGroupMembers(groupId)
@@ -271,6 +279,10 @@ class InviteViewModel(
     override fun onCleared() {
         super.onCleared()
         searchJob?.cancel()
+        observeInvitesJob?.cancel()
+        loadInvitesJob?.cancel()
+        loadGroupInvitesJob?.cancel()
+        loadGroupMembersJob?.cancel()
     }
 }
 

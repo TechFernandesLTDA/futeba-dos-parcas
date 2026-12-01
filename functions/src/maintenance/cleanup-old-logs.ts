@@ -58,7 +58,6 @@ export const cleanupOldXpLogs =
     region: "southamerica-east1",
     memory: "512MiB",
     timeoutSeconds: 540, // 9 minutos
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     const startTime = Date.now();
     logger.info(
@@ -196,7 +195,6 @@ export const cleanupOldActivities =
     region: "southamerica-east1",
     memory: "512MiB",
     timeoutSeconds: 540,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     const startTime = Date.now();
     logger.info(
@@ -317,7 +315,6 @@ export const cleanupOldNotifications =
     region: "southamerica-east1",
     memory: "512MiB",
     timeoutSeconds: 540,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     const startTime = Date.now();
     logger.info(

@@ -31,7 +31,7 @@ import kotlin.time.Duration.Companion.minutes
  * memoryCache.remove("user_123")
  * ```
  */
-class MemoryCache constructor() {
+class MemoryCache {
 
     companion object {
         /** Fração da memória disponível usada para cache (1/5 = 20%) */

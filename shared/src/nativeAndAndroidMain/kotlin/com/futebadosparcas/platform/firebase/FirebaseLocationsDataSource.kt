@@ -1,10 +1,15 @@
 package com.futebadosparcas.platform.firebase
 
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.auth
-import dev.gitlive.firebase.firestore.*
+import dev.gitlive.firebase.firestore.Direction
+import dev.gitlive.firebase.firestore.FieldPath
+import dev.gitlive.firebase.firestore.FieldValue
+import dev.gitlive.firebase.firestore.FirebaseFirestore
+import dev.gitlive.firebase.firestore.firestore
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.datetime.Clock
@@ -28,6 +33,10 @@ internal class FirebaseLocationsDataSource(
     private val firestore: FirebaseFirestore = Firebase.firestore,
     private val auth: FirebaseAuth = Firebase.auth
 ) {
+    companion object {
+        private const val TAG = "FirebaseLocationsDS"
+    }
+
 // ========== LOCATIONS ==========
 
     suspend fun getAllLocations(): Result<List<Location>> {
@@ -140,13 +149,13 @@ internal class FirebaseLocationsDataSource(
             if (parts.size < 4) return null
             val timestamp = parts[3].toLongOrNull() ?: 0L
             if (timestamp > 0 && Clock.System.now().toEpochMilliseconds() - timestamp > 15 * 60 * 1000) {
-                println("FirebaseDataSource: Cursor expirado")
+                PlatformLogger.w(TAG, "Cursor expirado")
                 return null
             }
             CursorInfo(documentPath = parts[0], sortField = LocationSortField.fromString(parts[1]),
                 lastValue = parts[2].takeIf { it.isNotEmpty() }, timestamp = timestamp)
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao decodificar cursor: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao decodificar cursor", e)
             null
         }
     }
@@ -272,7 +281,7 @@ internal class FirebaseLocationsDataSource(
             } else emptyList()
             Result.success((locations + additional).take(20))
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar locais: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar locais", e)
             Result.failure(e)
         }
     }
@@ -389,26 +398,46 @@ internal class FirebaseLocationsDataSource(
     suspend fun deduplicateLocations(): Result<Int> {
         return try {
             val allLocationsResult = getAllLocations()
-            if (allLocationsResult.isFailure) return Result.failure(allLocationsResult.exceptionOrNull() ?: Exception("Erro ao buscar locais"))
-            val allLocations = allLocationsResult.getOrNull() ?: emptyList()
-            fun String.normalizeStr(): String = this.lowercase().replace(Regex("[^a-z0-9]"), "")
-            var deletedCount = 0
-            val grouped = allLocations.groupBy { it.name.normalizeStr() }
-            for ((_, duplicates) in grouped) {
-                if (duplicates.size > 1) {
-                    val best = duplicates.sortedWith(compareByDescending<Location> { !it.cep.isNullOrBlank() }
-                        .thenByDescending { !it.phone.isNullOrBlank() }.thenByDescending { it.id }).first()
-                    duplicates.filter { it.id != best.id }.forEach { loc ->
-                        try {
-                            firestore.collection("locations").document(loc.id).delete()
-                            firestore.collection("fields").where { "location_id" equalTo loc.id }.get().documents.forEach { it.reference.delete() }
-                            deletedCount++
-                        } catch (e: Exception) { println("FirebaseDataSource: Erro ao deletar duplicata ${loc.name}: ${e.message}") }
-                    }
-                }
+            if (allLocationsResult.isFailure) {
+                return Result.failure(allLocationsResult.exceptionOrNull() ?: Exception("Erro ao buscar locais"))
             }
+            val allLocations = allLocationsResult.getOrNull().orEmpty()
+            val deletedCount = allLocations
+                .groupBy { it.name.normalizeLocationKey() }
+                .values
+                .sumOf { duplicates -> deleteDuplicateLocationGroup(duplicates) }
             Result.success(deletedCount)
-        } catch (e: Exception) { Result.failure(e) }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun String.normalizeLocationKey(): String =
+        lowercase().replace(Regex("[^a-z0-9]"), "")
+
+    private suspend fun deleteDuplicateLocationGroup(duplicates: List<Location>): Int {
+        if (duplicates.size <= 1) return 0
+        val best = duplicates.sortedWith(
+            compareByDescending<Location> { !it.cep.isNullOrBlank() }
+                .thenByDescending { !it.phone.isNullOrBlank() }
+                .thenByDescending { it.id }
+        ).first()
+        return duplicates.count { loc -> loc.id != best.id && deleteDuplicateLocation(loc) }
+    }
+
+    private suspend fun deleteDuplicateLocation(location: Location): Boolean {
+        return try {
+            firestore.collection("locations").document(location.id).delete()
+            firestore.collection("fields")
+                .where { "location_id" equalTo location.id }
+                .get()
+                .documents
+                .forEach { it.reference.delete() }
+            true
+        } catch (e: Exception) {
+            PlatformLogger.e(TAG, "Erro ao deletar duplicata id=${location.id}", e)
+            false
+        }
     }
 
     // ========== FIELDS ==========
@@ -520,7 +549,7 @@ internal class FirebaseLocationsDataSource(
             docRef.set(data)
             Result.success(Unit)
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao registrar log de auditoria: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao registrar log de auditoria", e)
             Result.failure(e)
         }
     }
@@ -531,7 +560,7 @@ internal class FirebaseLocationsDataSource(
                 .orderBy("timestamp", Direction.DESCENDING).limit(limit).get()
             Result.success(snapshot.documents.mapNotNull { it.toLocationAuditLogOrNull() })
         } catch (e: Exception) {
-            println("FirebaseDataSource: Erro ao buscar logs de auditoria: ${e.message}")
+            PlatformLogger.e(TAG, "Erro ao buscar logs de auditoria", e)
             Result.failure(e)
         }
     }

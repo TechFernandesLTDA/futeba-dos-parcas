@@ -57,7 +57,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
             x={center}
             y={center + 5}
             textAnchor="middle"
-            fontSize="11"
+            fontSize="12"
             fill={theme.palette.text.disabled}
           >
             {resolvedNoDataLabel}
@@ -111,7 +111,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
           x={center}
           y={center + 10}
           textAnchor="middle"
-          fontSize="10"
+          fontSize="12"
           fill={theme.palette.text.secondary}
         >
           {resolvedTotalLabel}

@@ -203,7 +203,10 @@ describe('useOnboarding', () => {
       const { result } = renderHook(() => useOnboarding(), { wrapper: createTestWrapper() });
       await waitFor(() => expect(result.current.loading).toBe(false));
       expect(result.current.state.carouselSkipped).toBe(false);
-      expect(mockLoggerWarn).not.toHaveBeenCalled(); // localStorage usa console.warn direto
+      expect(mockLoggerWarn).toHaveBeenCalledWith(
+        'Failed to read onboarding state from localStorage:',
+        expect.any(DOMException),
+      );
     });
 
     it('carrega estado novo quando o uid muda (novo carregamento por usuário)', async () => {

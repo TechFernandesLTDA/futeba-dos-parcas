@@ -42,6 +42,7 @@ import {
   completeOperationLease,
   failOperationLease,
 } from "../middleware/operation-lock";
+import {isRecord, requireSafeDocId} from "../validation/guards";
 
 
 // ==========================================
@@ -114,14 +115,18 @@ export const setUserRole = secureCallable<SetUserRoleRequest>(
     // ==========================================
     // 3. INPUT VALIDATION
     // ==========================================
-    const {uid, role} = request.data;
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const {uid: rawUid, role} = request.data;
 
-    if (!uid || typeof uid !== "string") {
+    if (!rawUid || typeof rawUid !== "string") {
       throw new HttpsError(
         "invalid-argument",
         "uid must be a non-empty string"
       );
     }
+    const uid = requireSafeDocId(rawUid, "uid");
 
     if (!role || !(VALID_ROLES as readonly string[]).includes(role)) {
       throw new HttpsError(
@@ -767,8 +772,14 @@ export const migrateAllUsersToCustomClaims = secureCallable(
       // Atualizar lock com status de erro
       try {
         await failOperationLease(database, operationLease, error);
-      } catch {
-        // ignore lock update failure
+      } catch (leaseError) {
+        logger.warn("[MIGRATION] Failed to release operation lease", {
+          callerUid: request.auth?.uid,
+          error:
+            leaseError instanceof Error ?
+              leaseError.message :
+              String(leaseError),
+        });
       }
 
       logger.error(

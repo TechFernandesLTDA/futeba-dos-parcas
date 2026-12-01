@@ -32,7 +32,7 @@ class LiveGameRepository constructor(
      */
     suspend fun startLiveGame(gameId: String, team1Id: String, team2Id: String): Result<com.futebadosparcas.data.model.LiveGameScore> {
         return try {
-            val currentUserId = auth.currentUser?.uid ?: throw IllegalStateException("User not authenticated")
+            val currentUserId = auth.currentUser?.uid ?: error("User not authenticated")
             val docRef = scoresCollection.document(gameId)
 
             val score = com.futebadosparcas.data.model.LiveGameScore(

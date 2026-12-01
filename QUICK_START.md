@@ -1,7 +1,7 @@
 # ⚡ Quick Start - Futeba dos Parças
 
 > **Guia rápido para desenvolvedores e LLMs**
-> **Última Atualização:** 2026-06-08 | **Versão:** 1.31.0
+> **Última Atualização:** 2026-11-30 | **Versões:** Web 1.64.2 · Android 1.46.1 (build 98) · iOS 1.11.2 (build 33) · Functions 1.19.1 (ver [`versions.json`](versions.json))
 
 ---
 
@@ -13,7 +13,7 @@
 git clone https://github.com/TechFernandesLTDA/futeba-dos-parcas.git
 cd futeba-dos-parcas
 
-# Android Studio Ladybug (2024.2.1+) + JDK 17 + Android SDK 35
+# Android Studio atual + JDK 21 + Android SDK 37 (compileSdk 37 / targetSdk 36)
 ```
 
 ### 2. Firebase Setup

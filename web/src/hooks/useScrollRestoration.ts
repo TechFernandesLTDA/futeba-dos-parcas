@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { createLogger } from '../utils/logger';
+
+const logger = createLogger('useScrollRestoration');
 
 const STORAGE_KEY = 'scroll-positions';
 const SAVE_DELAY_MS = 150;
@@ -10,7 +13,7 @@ function getScrollPositions(): Record<string, number> {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch (error) {
-    console.warn('Failed to read scroll positions from sessionStorage:', error);
+    logger.warn('Failed to read scroll positions from sessionStorage:', error);
     return {};
   }
 }
@@ -21,7 +24,7 @@ function saveScrollPosition(key: string, top: number) {
     positions[key] = top;
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
   } catch (error) {
-    console.warn('Failed to save scroll position to sessionStorage:', error);
+    logger.warn('Failed to save scroll position to sessionStorage:', error);
   }
 }
 

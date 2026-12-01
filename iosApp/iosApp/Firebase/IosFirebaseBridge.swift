@@ -5,8 +5,8 @@ import FirebaseFirestore
 
 @objc public class IosFirebaseBridge: NSObject {
 
-    private let auth = Auth.auth()
-    private let db = Firestore.firestore()
+    private lazy var auth = Auth.auth()
+    private lazy var db = Firestore.firestore()
 
     // MARK: - Authentication
 

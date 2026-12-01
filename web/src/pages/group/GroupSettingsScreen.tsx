@@ -205,7 +205,7 @@ export const GroupSettingsScreen: React.FC = () => {
   };
 
   const handleTransferOwnership = async () => {
-    if (!groupId || !selectedMember || !uid) return;
+    if (!groupId || !selectedMember || !uid || !group) return;
     if (!isActiveMember(selectedMember)) {
       showError('Selecione um membro ativo para transferir a propriedade.');
       return;
@@ -220,7 +220,7 @@ export const GroupSettingsScreen: React.FC = () => {
       batch.update(doc(db, 'groups', groupId, 'members', uid), { role: 'ADMIN' as GroupRole });
       batch.update(doc(db, 'users', uid, 'groups', groupId), { role: 'ADMIN' });
       batch.update(doc(db, 'groups', groupId, 'members', selectedMember.userId), { role: 'OWNER' as GroupRole });
-      batch.update(doc(db, 'users', selectedMember.userId, 'groups', groupId), { role: 'OWNER', group_name: group!.name });
+      batch.update(doc(db, 'users', selectedMember.userId, 'groups', groupId), { role: 'OWNER', group_name: group.name });
       await batch.commit();
       showSuccess(t('group.settings.ownershipTransferred', { name: selectedMember.userName }));
       setTransferDialogOpen(false);
@@ -230,6 +230,15 @@ export const GroupSettingsScreen: React.FC = () => {
       showError(t('feedback.groups.transferOwnershipError'));
     } finally {
       setTransferLoading(false);
+    }
+  };
+
+  const handlePendingRequestAction = async (userId: string, action: (id: string) => Promise<void>) => {
+    setPendingActioningId(userId);
+    try {
+      await action(userId);
+    } finally {
+      setPendingActioningId(null);
     }
   };
 
@@ -349,11 +358,7 @@ export const GroupSettingsScreen: React.FC = () => {
                                 color="primary"
                                 size="small"
                                 disabled={acting}
-                                onClick={async () => {
-                                  setPendingActioningId(req.userId);
-                                  await approve(req.userId);
-                                  setPendingActioningId(null);
-                                }}
+                                onClick={() => handlePendingRequestAction(req.userId, approve)}
                                 aria-label={t('group.settings.approveRequest', { name: req.userName })}
                               >
                                 {acting ? <CircularProgress size={20} /> : <CheckIcon />}
@@ -362,11 +367,7 @@ export const GroupSettingsScreen: React.FC = () => {
                                 color="error"
                                 size="small"
                                 disabled={acting}
-                                onClick={async () => {
-                                  setPendingActioningId(req.userId);
-                                  await reject(req.userId);
-                                  setPendingActioningId(null);
-                                }}
+                                onClick={() => handlePendingRequestAction(req.userId, reject)}
                                 aria-label={t('group.settings.rejectRequest', { name: req.userName })}
                               >
                                 <CloseIcon />

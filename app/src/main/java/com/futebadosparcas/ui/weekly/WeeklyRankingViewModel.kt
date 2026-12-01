@@ -3,6 +3,7 @@ package com.futebadosparcas.ui.weekly
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,12 +38,15 @@ class WeeklyRankingViewModel(
     private val _uiState = MutableStateFlow<WeeklyRankingUiState>(WeeklyRankingUiState.Loading)
     val uiState: StateFlow<WeeklyRankingUiState> = _uiState.asStateFlow()
 
+    private var loadJob: Job? = null
+
     init {
         load()
     }
 
     fun load() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = WeeklyRankingUiState.Loading
             try {
                 val weekKey = getWeekKey()
@@ -89,5 +93,10 @@ class WeeklyRankingViewModel(
         val year = now.get(Calendar.YEAR)
         val week = now.get(Calendar.WEEK_OF_YEAR)
         return "$year-${String.format("%02d", week)}"
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        loadJob?.cancel()
     }
 }

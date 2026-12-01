@@ -188,6 +188,10 @@
   "admin": {
     "noUserRegisteredDesc": "There are no users in the system yet.",
     "userManagement": {
+      "a11y": {
+        "selectAll": "Select all users",
+        "selectUser": "Select user {{name}}"
+      },
       "noName": "No name",
       "dateNotInformed": "Not provided",
       "errors": {
@@ -3424,7 +3428,13 @@
     "gameRemindersDesc": "Receive reminders before games",
     "gamification": {
       "animationsSpeed": "Animation Speed",
-      "saveSuccess": "Gamification settings saved!"
+      "badgeNotifications": "Badge alerts",
+      "levelUpNotifications": "Level up alerts",
+      "saveSuccess": "Gamification settings saved!",
+      "showBadges": "Show badges",
+      "showLevel": "Show level",
+      "showStreak": "Show streak",
+      "xpNotifications": "XP notifications"
     },
     "gamificationDesc": "XP, Levels, Badges",
     "gamificationTitle": "Gamification",
@@ -4113,5 +4123,11 @@
     "errorMessage": "Could not load the game.",
     "retry": "Try again",
     "privacyNote": "For privacy, the player list is only shown inside the app."
+  },
+  "notFound": {
+    "title": "404 — Page not found",
+    "description": "The address you tried to access does not exist.",
+    "codeLabel": "Code:",
+    "backToHome": "Back to home"
   }
 }

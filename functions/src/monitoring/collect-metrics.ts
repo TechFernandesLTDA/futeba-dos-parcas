@@ -1,4 +1,4 @@
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as functions from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue, Timestamp} from "firebase-admin/firestore";
@@ -46,7 +46,6 @@ export const collectHourlyMetrics =
     region: "southamerica-east1",
     memory: "512MiB",
     timeoutSeconds: 300,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     logger.info(
       "[METRICS] Starting hourly metrics"
@@ -300,7 +299,6 @@ export const collectDailyMetrics =
     region: "southamerica-east1",
     memory: "512MiB",
     timeoutSeconds: 300,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     logger.info(
       "[METRICS] Starting daily metrics"
@@ -448,7 +446,6 @@ export const cleanupOldMetrics =
     region: "southamerica-east1",
     memory: "512MiB",
     timeoutSeconds: 540,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     const startTime = Date.now();
     logger.info(

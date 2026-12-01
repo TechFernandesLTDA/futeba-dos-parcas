@@ -4,6 +4,7 @@ import {logger} from "firebase-functions/v2";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
 import {db} from "../_db";
 import {ERROR_MSGS} from "../error-messages";
+import {isRecord, requireSafeDocId} from "../validation/guards";
 import {buildLocationCommercialRequestSnapshot} from "./location-aggregates";
 import {
   AcceptLocationManagerInviteRequest,
@@ -25,7 +26,6 @@ import {
   RemoveLocationManagerRequest,
   RequestLocationCommercialReviewRequest,
   requireEnum,
-  requireNonEmptyString,
   ReviewLocationCommercialRequest,
   SetLocationPublicationStatusRequest,
   writeLocationCommercialEvent,
@@ -42,12 +42,13 @@ export async function deleteLocationSubcollection(
   locationId: string,
   subcollection: string
 ): Promise<number> {
+  const safeLocationId = requireSafeDocId(locationId, "locationId");
   let deletedCount = 0;
 
   while (true) {
     const snap = await db()
       .collection("locations")
-      .doc(locationId)
+      .doc(safeLocationId)
       .collection(subcollection)
       .limit(DELETE_BATCH_SIZE)
       .get();
@@ -81,10 +82,10 @@ export const deleteLocation = secureCallable<DeleteLocationRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
-    const {locationId} = request.data;
-    if (!locationId || typeof locationId !== "string") {
-      throw new HttpsError("invalid-argument", "locationId must be a non-empty string");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
     }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
 
     const locRef = db().collection("locations").doc(locationId);
     const locDoc = await locRef.get();
@@ -135,7 +136,10 @@ secureCallable<SetLocationPublicationStatusRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
     const publicationStatus = requireEnum(
       request.data.publicationStatus,
       PUBLICATION_STATUSES,
@@ -216,8 +220,11 @@ secureCallable<RequestLocationCommercialReviewRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
 
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
     const requestType = requireEnum(
       request.data.requestType,
       COMMERCIAL_REQUEST_TYPES,
@@ -361,9 +368,12 @@ secureCallable<ReviewLocationCommercialRequest>(
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
     assertAdmin(request);
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
 
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
-    const requestId = requireNonEmptyString(request.data.requestId, "requestId");
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
+    const requestId = requireSafeDocId(request.data.requestId, "requestId");
     const decision = requireEnum(
       request.data.decision,
       ["NEEDS_CHANGES", "APPROVED", "REJECTED"] as const,
@@ -499,8 +509,11 @@ export const assignLocationOwner = secureCallable<AssignLocationOwnerRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
-    const newOwnerId = requireNonEmptyString(request.data.newOwnerId, "newOwnerId");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
+    const newOwnerId = requireSafeDocId(request.data.newOwnerId, "newOwnerId");
     const reason = optionalTrimmed(request.data.reason, 500);
     const {locRef, locData} = await getExistingLocation(locationId);
     const newOwnerDoc = await db().collection("users").doc(newOwnerId).get();
@@ -552,8 +565,14 @@ secureCallable<InviteLocationManagerRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
-    const managerUid = optionalTrimmed(request.data.managerUid, 128);
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
+    const rawManagerUid = optionalTrimmed(request.data.managerUid, 128);
+    const managerUid = rawManagerUid !== null ?
+      requireSafeDocId(rawManagerUid, "managerUid") :
+      null;
     const managerEmail = optionalEmail(request.data.managerEmail);
     if (!managerUid && !managerEmail) {
       throw new HttpsError(
@@ -619,8 +638,11 @@ secureCallable<AcceptLocationManagerInviteRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
-    const inviteId = requireNonEmptyString(request.data.inviteId, "inviteId");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
+    const inviteId = requireSafeDocId(request.data.inviteId, "inviteId");
     const {locRef, locData} = await getExistingLocation(locationId);
     const inviteRef = locRef.collection("manager_invites").doc(inviteId);
     const inviteDoc = await inviteRef.get();
@@ -689,8 +711,11 @@ secureCallable<RemoveLocationManagerRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
-    const managerUid = requireNonEmptyString(request.data.managerUid, "managerUid");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
+    const managerUid = requireSafeDocId(request.data.managerUid, "managerUid");
     const reason = optionalTrimmed(request.data.reason, 500);
     const {locRef, locData} = await getExistingLocation(locationId);
     assertAdminOrLocationOwner(request, locData);

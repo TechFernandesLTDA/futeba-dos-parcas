@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { doc, updateDoc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { loadLanguageResources } from '../i18n';
+import { createLogger } from '../utils/logger';
+
+const logger = createLogger('LanguageContext');
 
 export type SupportedLanguage = 'pt-BR' | 'en' | 'es';
 
@@ -21,7 +24,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     try {
       return (localStorage.getItem(STORAGE_KEY) as SupportedLanguage) || 'pt-BR';
     } catch (error) {
-      console.warn('Failed to read language from localStorage:', error);
+      logger.warn('Failed to read language from localStorage:', error);
       return 'pt-BR';
     }
   });
@@ -33,7 +36,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(STORAGE_KEY, lang);
     } catch (error) {
-      console.warn('Failed to save language to localStorage:', error);
+      logger.warn('Failed to save language to localStorage:', error);
     }
   }, [i18n]);
 

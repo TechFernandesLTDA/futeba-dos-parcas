@@ -365,7 +365,8 @@ async function loadPublicProfiles(
       data.deleted_at != null ||
       data.deletedAt != null ||
       data.status === "DELETED" ||
-      data.is_active === false
+      data.is_active === false ||
+      data.account_status === "merged"
     ) {
       return null;
     }

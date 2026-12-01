@@ -108,7 +108,7 @@ class NearbyPlayersRepository(
     }.onFailure { AppLogger.e(TAG, "Erro ao buscar jogadores próximos", it) }
 
     private fun currentUid(): String =
-        auth.currentUser?.uid ?: throw IllegalStateException("Usuário não autenticado")
+        auth.currentUser?.uid ?: error("Usuário não autenticado")
 
     private fun mapNearbyPlayer(raw: Any?): NearbyPlayer? {
         val data = raw as? Map<*, *> ?: return null

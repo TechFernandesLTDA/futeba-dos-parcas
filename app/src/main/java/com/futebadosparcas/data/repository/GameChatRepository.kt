@@ -65,8 +65,7 @@ class GameChatRepository constructor(
      */
     suspend fun sendMessage(gameId: String, text: String): Result<Unit> {
         return try {
-            val currentUser = auth.currentUser
-                ?: throw IllegalStateException("Usuário não autenticado")
+            val currentUser = auth.currentUser ?: error("Usuário não autenticado")
             val cleanText = text.trim()
             require(cleanText.isNotEmpty() && cleanText.length <= MAX_TEXT_LENGTH) {
                 "Texto deve ter entre 1 e $MAX_TEXT_LENGTH caracteres"
@@ -97,8 +96,7 @@ class GameChatRepository constructor(
      */
     suspend fun deleteMessage(gameId: String, messageId: String): Result<Unit> {
         return try {
-            val currentUser = auth.currentUser
-                ?: throw IllegalStateException("Usuário não autenticado")
+            val currentUser = auth.currentUser ?: error("Usuário não autenticado")
 
             val updates = mapOf(
                 "deleted_by" to currentUser.uid,

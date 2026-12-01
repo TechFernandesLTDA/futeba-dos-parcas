@@ -15,7 +15,7 @@
  * "Cloud Functions com erros": o problema está no app, não na function.
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import {
   onNewFatalIssuePublished,
   onRegressionAlertPublished,

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ButtonBase,
   Checkbox,
   Chip,
   IconButton,
@@ -90,11 +91,9 @@ export const ManageLocationTable: React.FC<TableProps> = ({
                 key={location.id}
                 hover
                 selected={selected}
-                onClick={() => onOpen(location)}
-                sx={{ cursor: 'pointer' }}
               >
                 {showSelection && (
-                  <TableCell padding="checkbox" onClick={(event) => event.stopPropagation()}>
+                  <TableCell padding="checkbox">
                     <Checkbox
                       checked={selected}
                       onChange={() => onToggle(location.id)}
@@ -103,10 +102,22 @@ export const ManageLocationTable: React.FC<TableProps> = ({
                   </TableCell>
                 )}
                 <TableCell sx={{ maxWidth: 280 }}>
-                  <Typography variant="body2" fontWeight={600} noWrap title={location.name}>{location.name}</Typography>
-                  <Typography variant="caption" color="text.secondary" noWrap component="div">
-                    {[location.street || location.address].filter(Boolean).join(' ')}
-                  </Typography>
+                  <ButtonBase
+                    onClick={() => onOpen(location)}
+                    aria-label={t('locations.manageFilters.openLocationNamed', { name: location.name })}
+                    sx={{
+                      display: 'block',
+                      textAlign: 'left',
+                      width: '100%',
+                      borderRadius: 1,
+                      py: 0.5,
+                    }}
+                  >
+                    <Typography variant="body2" fontWeight={600} noWrap title={location.name}>{location.name}</Typography>
+                    <Typography variant="caption" color="text.secondary" noWrap component="div">
+                      {[location.street || location.address].filter(Boolean).join(' ')}
+                    </Typography>
+                  </ButtonBase>
                 </TableCell>
                 <TableCell sx={{ whiteSpace: 'nowrap' }}>
                   {[location.city, location.state].filter(Boolean).join(' - ') || '—'}

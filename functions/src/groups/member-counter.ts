@@ -5,7 +5,7 @@
  * transação do contador, um marcador determinístico pelo CloudEvent id. Assim,
  * retries não reaplicam o delta e eventos concorrentes serializam pelo group doc.
  */
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import {onDocumentWritten} from "firebase-functions/v2/firestore";
 import {FieldPath, FieldValue} from "firebase-admin/firestore";
 import {db} from "../_db";

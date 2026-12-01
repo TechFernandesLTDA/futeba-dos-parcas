@@ -40,7 +40,7 @@ fun SearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Buscar...",
+    placeholder: String = stringResource(R.string.search_default_placeholder),
     onSearch: ((String) -> Unit)? = null
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current

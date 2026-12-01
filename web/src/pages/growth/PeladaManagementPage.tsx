@@ -4,13 +4,14 @@ import {
   Container,
   Typography,
   Stack,
-  Grid,
   Card,
   CardContent,
   Chip,
   Button,
   alpha,
 } from '@mui/material';
+import Grid from '@mui/material/Unstable_Grid2';
+import { getPrimaryOnTint } from '../../theme';
 import AccountBalanceWallet from '@mui/icons-material/AccountBalanceWallet';
 import ReceiptLong from '@mui/icons-material/ReceiptLong';
 import TrendingUp from '@mui/icons-material/TrendingUp';
@@ -88,7 +89,7 @@ export function PeladaManagementPage() {
       <Box sx={{ pt: { xs: 4, md: 8 }, pb: { xs: 6, md: 10 }, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.03) }}>
         <Container maxWidth="lg">
           <Grid container spacing={5} alignItems="center">
-            <Grid item xs={12} md={7}>
+            <Grid xs={12} md={7}>
               <Stack spacing={2.5}>
                 <Box>
                   <Chip
@@ -96,7 +97,7 @@ export function PeladaManagementPage() {
                     size="small"
                     sx={{
                       bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
-                      color: 'primary.main',
+                      color: (theme) => getPrimaryOnTint(theme),
                       fontWeight: 800,
                       letterSpacing: 0.5,
                       mb: 1.5,
@@ -145,7 +146,7 @@ export function PeladaManagementPage() {
                 </Stack>
               </Stack>
             </Grid>
-            <Grid item xs={12} md={5}>
+            <Grid xs={12} md={5}>
               <Card
                 sx={{
                   borderRadius: 4,
@@ -195,7 +196,7 @@ export function PeladaManagementPage() {
               Com um processo claro de caixa e registro no Futeba dos Parças, os membros acompanham o saldo e os pagamentos do mês.
             </Typography>
             <Grid container spacing={3} sx={{ mt: 2 }}>
-              <Grid item xs={12} md={4}>
+              <Grid xs={12} md={4}>
                 <Card sx={{ height: '100%', borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <ReceiptLong sx={{ color: 'primary.main', fontSize: 36, mb: 1.5 }} />
@@ -208,7 +209,7 @@ export function PeladaManagementPage() {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} md={4}>
+              <Grid xs={12} md={4}>
                 <Card sx={{ height: '100%', borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <CreditCard sx={{ color: 'primary.main', fontSize: 36, mb: 1.5 }} />
@@ -221,7 +222,7 @@ export function PeladaManagementPage() {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} md={4}>
+              <Grid xs={12} md={4}>
                 <Card sx={{ height: '100%', borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <TrendingUp sx={{ color: 'primary.main', fontSize: 36, mb: 1.5 }} />
@@ -243,7 +244,7 @@ export function PeladaManagementPage() {
               Descubra Mais Conteúdos
             </Typography>
             <Grid container spacing={3} sx={{ mt: 1 }}>
-              <Grid item xs={12} sm={6}>
+              <Grid xs={12} sm={6}>
                 <Card sx={{ borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <Typography variant="h6" fontWeight={800} gutterBottom>
@@ -264,7 +265,7 @@ export function PeladaManagementPage() {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} sm={6}>
+              <Grid xs={12} sm={6}>
                 <Card sx={{ borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <Typography variant="h6" fontWeight={800} gutterBottom>

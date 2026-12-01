@@ -158,6 +158,12 @@ class LocationsMapViewModel(
         private const val TAG = "LocationsMapVM"
         internal const val PAGE_SIZE = 50
     }
+
+    override fun onCleared() {
+        super.onCleared()
+        loadJob?.cancel()
+        loadMoreJob?.cancel()
+    }
 }
 
 sealed class LocationsMapUiState {

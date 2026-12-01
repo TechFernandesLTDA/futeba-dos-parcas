@@ -87,7 +87,6 @@ private fun firebaseModule(): Module = module {
         )
     }
     viewModel {
-        val dataSource = get<FirebaseDataSource>()
         InviteViewModel(
             userRepository = get(),
             inviteRepository = get(),

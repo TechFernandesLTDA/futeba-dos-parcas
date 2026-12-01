@@ -97,6 +97,12 @@ export const sendTestNotification = secureCallable(
     // Sanitizar inputs contra XSS
     const safeTitle = sanitizeText(title);
     const safeBody = sanitizeText(body);
+    if (!safeTitle || !safeBody) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Título e corpo não podem ser vazios"
+      );
+    }
 
     const success = await sendNotificationToUser(
       userId,
@@ -163,7 +169,7 @@ export const createFakeGameNotifications = secureCallable(
 
     // Validação: count entre 1 e 5
     const count =
-      typeof rawCount === "number" ?
+      typeof rawCount === "number" && Number.isFinite(rawCount) ?
         Math.max(
           1,
           Math.min(5, Math.round(rawCount))

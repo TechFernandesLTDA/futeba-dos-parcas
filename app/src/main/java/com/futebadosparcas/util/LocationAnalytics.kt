@@ -28,7 +28,7 @@ import com.google.firebase.Firebase
  * locationAnalytics.trackLocationDetailOpened(locationId = "abc123", source = "map")
  * ```
  */
-class LocationAnalytics constructor() {
+class LocationAnalytics {
 
     private val analytics: FirebaseAnalytics = Firebase.analytics
 

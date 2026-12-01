@@ -1,6 +1,6 @@
 # GitHub Status
 
-Last verified: 2026-07-16
+Last verified: 2026-11-30
 
 Operational status for `TechFernandesLTDA/futeba-dos-parcas`.
 
@@ -41,10 +41,10 @@ Operational status for `TechFernandesLTDA/futeba-dos-parcas`.
 
 | Platform | Version | GitHub tag |
 |----------|---------|------------|
-| Web | `1.54.21` | `web-v1.54.21` |
-| Functions | `1.10.2` | `functions-v1.10.2` |
-| Android | `1.38.1` | `android-v1.38.1` |
-| iOS | `1.6.3` | `ios-v1.6.3` (pre-store) |
+| Web | `1.64.2` | `web-v1.64.2` |
+| Functions | `1.19.1` | `functions-v1.19.1` |
+| Android | `1.46.1` | `android-v1.46.1` (build `98`) |
+| iOS | `1.11.2` | `ios-v1.11.2` (build `33`, TestFlight / App Store) |
 
 `versions.json` is the source of truth for platform versions. `release-notes/`
 is the source of truth for changelog and release-note generation.

@@ -282,17 +282,17 @@ fun GroupWallScreen(
         }
     }
 
-    if (editingPost != null) {
+    editingPost?.let { post ->
         AlertDialog(
             onDismissRequest = { editingPost = null },
             title = { Text(stringResource(R.string.group_wall_edit_post)) },
             text = {
                 WallPostComposer(
                     sending = actionState is GroupWallActionState.Editing,
-                    initialText = editingPost!!.text,
+                    initialText = post.text,
                     mediaEnabled = false,
                     onSubmit = { text, _ ->
-                        viewModel.editPost(groupId, editingPost!!.id, text)
+                        viewModel.editPost(groupId, post.id, text)
                         editingPost = null
                     },
                     onImageError = { message ->
@@ -311,7 +311,7 @@ fun GroupWallScreen(
         )
     }
 
-    if (deletingPost != null) {
+    deletingPost?.let { post ->
         AlertDialog(
             onDismissRequest = { deletingPost = null },
             title = { Text(stringResource(R.string.group_wall_delete_confirm)) },
@@ -319,7 +319,7 @@ fun GroupWallScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.deletePost(groupId, deletingPost!!)
+                        viewModel.deletePost(groupId, post)
                         deletingPost = null
                     }
                 ) {

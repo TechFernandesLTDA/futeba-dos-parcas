@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/portable-search.sh"
 
@@ -58,7 +58,7 @@ while IFS=: read -r file line content; do
       break
     fi
   done
-  $SKIP && continue
+  if $SKIP; then continue; fi
 
   if echo "$content" | grep -qE '^\s*//' || echo "$content" | grep -qE '^\s*#'; then
     warn "$file:$line — Possível secret em comentário: $(echo "$content" | head -c 80)"

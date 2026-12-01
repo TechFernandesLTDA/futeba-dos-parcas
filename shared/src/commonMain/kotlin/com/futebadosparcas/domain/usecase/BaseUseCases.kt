@@ -1,5 +1,6 @@
 package com.futebadosparcas.domain.usecase
 
+import com.futebadosparcas.domain.util.suspendRunCatching
 import com.futebadosparcas.platform.logging.PlatformLogger
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -32,11 +33,8 @@ abstract class SharedSuspendUseCase<in P, out R>(
      * Executa o use case com parametros.
      */
     suspend operator fun invoke(params: P): Result<R> = withContext(dispatcher) {
-        try {
-            Result.success(execute(params))
-        } catch (e: Exception) {
+        suspendRunCatching { execute(params) }.onFailure { e ->
             PlatformLogger.e("UseCase", "Erro ao executar ${this@SharedSuspendUseCase::class.simpleName}: ${e.message}", e)
-            Result.failure(e)
         }
     }
 
@@ -58,11 +56,8 @@ abstract class SharedSuspendNoParamsUseCase<out R>(
      * Executa o use case sem parametros.
      */
     suspend operator fun invoke(): Result<R> = withContext(dispatcher) {
-        try {
-            Result.success(execute())
-        } catch (e: Exception) {
+        suspendRunCatching { execute() }.onFailure { e ->
             PlatformLogger.e("UseCase", "Erro ao executar ${this@SharedSuspendNoParamsUseCase::class.simpleName}: ${e.message}", e)
-            Result.failure(e)
         }
     }
 
@@ -137,12 +132,8 @@ abstract class SharedCompletableUseCase<in P>(
      * Executa o use case com parametros.
      */
     suspend operator fun invoke(params: P): Result<Unit> = withContext(dispatcher) {
-        try {
-            execute(params)
-            Result.success(Unit)
-        } catch (e: Exception) {
+        suspendRunCatching { execute(params) }.onFailure { e ->
             PlatformLogger.e("UseCase", "Erro ao executar ${this@SharedCompletableUseCase::class.simpleName}: ${e.message}", e)
-            Result.failure(e)
         }
     }
 

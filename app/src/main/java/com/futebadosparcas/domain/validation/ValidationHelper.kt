@@ -75,11 +75,6 @@ object ValidationHelper {
         "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
     )
 
-    /** Pattern para validação de telefone brasileiro */
-    @Suppress("unused") private val PHONE_PATTERN: Pattern = Pattern.compile(
-        "^\\+?55?\\s?\\(?\\d{2}\\)?\\s?9?\\d{4}[-.\\s]?\\d{4}$"
-    )
-
     /** Pattern para nomes (letras Unicode, números, espaços, hífen, underscore, apóstrofo) */
     private val NAME_PATTERN: Pattern = Pattern.compile(
         "^[\\p{L}\\p{N}\\s\\-_']+$"

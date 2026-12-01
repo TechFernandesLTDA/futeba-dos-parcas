@@ -121,25 +121,25 @@ fun AdaptiveNavigationScaffold(
 fun appDestinations() = listOf(
     NavDestination(
         route = "home",
-        label = "Início",
+        label = stringResource(R.string.adaptive_nav_home),
         icon = Icons.Default.Home,
         contentDescription = stringResource(R.string.cd_home_screen)
     ),
     NavDestination(
         route = "games",
-        label = "Jogos",
+        label = stringResource(R.string.adaptive_nav_games),
         icon = Icons.Default.SportsFootball,
         contentDescription = stringResource(R.string.cd_games_list)
     ),
     NavDestination(
         route = "league",
-        label = "Liga",
+        label = stringResource(R.string.adaptive_nav_league),
         icon = Icons.Default.EmojiEvents,
         contentDescription = stringResource(R.string.cd_rankings)
     ),
     NavDestination(
         route = "profile",
-        label = "Perfil",
+        label = stringResource(R.string.adaptive_nav_profile),
         icon = Icons.Default.Person,
         contentDescription = stringResource(R.string.cd_user_profile)
     )

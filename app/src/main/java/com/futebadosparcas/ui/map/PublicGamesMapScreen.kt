@@ -28,8 +28,9 @@ import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import com.futebadosparcas.ui.components.states.LoadingItemType
+import com.futebadosparcas.ui.components.states.LoadingState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -125,16 +126,20 @@ fun PublicGamesMapScreen(
             )
         },
         sheetContent = {
-            when (uiState) {
+            when (val state = uiState) {
                 is PublicGamesMapUiState.Loading -> {
-                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingState(
+                        shimmerCount = 2,
+                        itemType = LoadingItemType.GAME_CARD,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                    )
                 }
                 is PublicGamesMapUiState.Error -> {
                     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = (uiState as PublicGamesMapUiState.Error).message,
+                            text = state.message,
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(Modifier.height(8.dp))
@@ -159,17 +164,15 @@ fun PublicGamesMapScreen(
         modifier = modifier
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            when (uiState) {
+            when (val state = uiState) {
                 is PublicGamesMapUiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                    LoadingState(itemType = LoadingItemType.GAME_CARD)
                 }
                 is PublicGamesMapUiState.Error -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = (uiState as PublicGamesMapUiState.Error).message,
+                                text = state.message,
                                 color = MaterialTheme.colorScheme.error
                             )
                             Spacer(Modifier.height(8.dp))

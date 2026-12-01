@@ -253,7 +253,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                       px: 1,
                     }}
                     onClick={() => {
-                      toast.action!.onClick();
+                      toast.action?.onClick();
                       dismissToast(toast.id);
                     }}
                   >

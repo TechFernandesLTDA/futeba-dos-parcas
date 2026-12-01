@@ -521,8 +521,8 @@ export function ProfileTab() {
         <Box sx={{ mt: 2 }}>
           <Card
             sx={{
-              background: `linear-gradient(135deg, ${gColors.streak}20, ${gColors.streak}10)`,
-              border: `1px solid ${gColors.streak}40`,
+              background: `linear-gradient(135deg, ${alpha(gColors.streak, 0.12)}, ${alpha(gColors.streak, 0.06)})`,
+              border: `1px solid ${alpha(gColors.streak, 0.25)}`,
             }}
           >
             <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 2 }}>

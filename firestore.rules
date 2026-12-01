@@ -547,9 +547,9 @@ service cloud.firestore {
       return rating == null || (rating >= 0.0 && rating <= 100.0);
     }
 
-    // Valida level no range 0 - 10
+    // Valida level no range 0 - 20
     function isValidLevel(level) {
-      return level == null || (level >= 0 && level <= 10);
+      return level == null || (level >= 0 && level <= 20);
     }
 
     // Valida valor positivo (> 0)
@@ -843,6 +843,7 @@ service cloud.firestore {
         isAuthenticated() &&
         (resource.data.is_searchable == true || resource.data.isSearchable == true) &&
         (!('deleted_at' in resource.data) || resource.data.deleted_at == null) &&
+        (!('account_status' in resource.data) || resource.data.account_status != 'merged') &&
         (!('email' in resource.data) || resource.data.email == null || resource.data.email == '') &&
         (!('fcm_token' in resource.data) || resource.data.fcm_token == null) &&
         (!('birth_date' in resource.data) || resource.data.birth_date == null) &&
@@ -1065,9 +1066,9 @@ service cloud.firestore {
       // O bloqueio de donos de jogo tem outra semantica e nao e reutilizado.
       // ============================================
       match /blocked/{targetUserId} {
-        allow read: if isAuthenticated() && (userId == userId() || isAdmin());
+        allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
         allow create, update: if isAuthenticated() &&
-          userId == userId() &&
+          isOwner(userId) &&
           targetUserId != userId() &&
           request.resource.data.keys().hasOnly([
             'target_user_id',
@@ -1075,7 +1076,7 @@ service cloud.firestore {
           ]) &&
           request.resource.data.target_user_id == targetUserId &&
           request.resource.data.created_at == request.time;
-        allow delete: if isAuthenticated() && (userId == userId() || isAdmin());
+        allow delete: if isAuthenticated() && (isOwner(userId) || isAdmin());
       }
     }
 
@@ -1447,7 +1448,7 @@ service cloud.firestore {
         allow read: if isVerifiedOrGrace() && (
           isAdmin() ||
           canManageGameById(gameId) ||
-          (get(/databases/$(database)/documents/games/$(gameId)).data.get('visibility', null) != 'GROUP_ONLY') ||
+          (get(/databases/$(database)/documents/games/$(gameId)).data.get('visibility', null) in ['PUBLIC_OPEN', 'PUBLIC_CLOSED']) ||
           isGroupMember(get(/databases/$(database)/documents/games/$(gameId)).data.get('group_id', null))
         );
 
@@ -1514,7 +1515,7 @@ service cloud.firestore {
         // Leitura: mesmo gate do chat/jogo.
         allow read: if isVerifiedOrGrace() && (
           isAdmin() ||
-          (get(/databases/$(database)/documents/games/$(gameId)).data.get('visibility', null) != 'GROUP_ONLY') ||
+          (get(/databases/$(database)/documents/games/$(gameId)).data.get('visibility', null) in ['PUBLIC_OPEN', 'PUBLIC_CLOSED']) ||
           isGroupMember(get(/databases/$(database)/documents/games/$(gameId)).data.get('group_id', null))
         );
 
@@ -4400,7 +4401,7 @@ service cloud.firestore {
         && request.resource.data.message.size() <= 1000
         && request.resource.data.createdAt == request.time
         // Limita tamanho do stack trace a 10KB (~10240 chars)
-        && (!('stack' in request.resource.data) || request.resource.data.stack.size() <= 10240);
+        && (!('stack' in request.resource.data) || (request.resource.data.stack is string && request.resource.data.stack.size() <= 10240));
 
       allow read, update, delete: if isAdmin();
     }

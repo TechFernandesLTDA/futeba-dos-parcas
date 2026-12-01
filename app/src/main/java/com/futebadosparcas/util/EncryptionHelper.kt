@@ -31,7 +31,7 @@ import javax.crypto.spec.GCMParameterSpec
  * val decrypted = encryptionHelper.decrypt(encrypted)
  * ```
  */
-class EncryptionHelper constructor() {
+class EncryptionHelper {
 
     private val keyStore: KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply {
         load(null)

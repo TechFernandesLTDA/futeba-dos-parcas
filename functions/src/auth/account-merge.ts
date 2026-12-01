@@ -1289,6 +1289,7 @@ export const completeAccountMerge = onCall(
         }, {merge: true});
         tx.set(sourceUserRef, {
           account_status: "merged",
+          is_searchable: false,
           updated_at: verifiedAt,
         }, {merge: true});
       });

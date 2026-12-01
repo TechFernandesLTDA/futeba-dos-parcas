@@ -59,6 +59,7 @@ beforeEach(() => {
         filters.push([field, op, value]);
         return query;
       }),
+      limit: jest.fn(() => query),
       doc: jest.fn((id: string) => ({
         id,
         path: `${collectionName}/${id}`,

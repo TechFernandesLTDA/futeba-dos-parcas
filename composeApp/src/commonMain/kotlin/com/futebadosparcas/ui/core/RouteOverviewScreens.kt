@@ -119,11 +119,12 @@ fun RankingRouteScreen(
 ) {
     var reportTarget by remember { mutableStateOf<PlayerRankingItem?>(null) }
     val repository: RankingRepository? = koinInjectOrNull<RankingRepository>()
-    var state by remember(repository) {
+    var retryKey by remember { mutableStateOf(0) }
+    var state by remember(repository, retryKey) {
         mutableStateOf<RouteLoadState<List<PlayerRankingItem>>>(RouteLoadState.Loading)
     }
 
-    LaunchedEffect(repository) {
+    LaunchedEffect(repository, retryKey) {
         state = if (repository == null) {
             RouteLoadState.Error("Ranking indisponível neste ambiente.")
         } else {
@@ -140,7 +141,8 @@ fun RankingRouteScreen(
     ) { paddingValues ->
         OverviewBody(
             paddingValues = paddingValues,
-            state = state
+            state = state,
+            onRetry = { retryKey += 1 }
         ) { ranking ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().widthIn(max = 880.dp),
@@ -154,46 +156,63 @@ fun RankingRouteScreen(
                         body = "Top 10 jogadores por gols no histórico."
                     )
                 }
-                items(ranking, key = { it.userId }) { item ->
-                    OverviewCard {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                if (ranking.isEmpty()) {
+                    item {
+                        OverviewCard {
                             Text(
-                                text = "#${item.rank}",
+                                text = "Nenhum jogador no ranking ainda",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.nickname ?: item.playerName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = "${item.gamesPlayed} jogos",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
                             Text(
-                                text = item.value.toString(),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                text = "Participe de partidas para registrar gols e aparecer entre os artilheiros.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            if (onSubmitReport != null && item.userId != currentUserId) {
-                                val playerName = item.nickname ?: item.playerName
-                                IconButton(onClick = { reportTarget = item }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Flag,
-                                        contentDescription = stringResource(
-                                            Res.string.report_action_player_cd,
-                                            playerName
-                                        )
+                        }
+                    }
+                } else {
+                    items(ranking, key = { it.userId }) { item ->
+                        OverviewCard {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "#${item.rank}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = item.nickname ?: item.playerName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
                                     )
+                                    Text(
+                                        text = "${item.gamesPlayed} jogos",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Text(
+                                    text = item.value.toString(),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (onSubmitReport != null && item.userId != currentUserId) {
+                                    val playerName = item.nickname ?: item.playerName
+                                    IconButton(onClick = { reportTarget = item }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Flag,
+                                            contentDescription = stringResource(
+                                                Res.string.report_action_player_cd,
+                                                playerName
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -513,11 +532,12 @@ private fun BadgeRow(
 @Composable
 fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
     val repository: LocationRepository? = koinInjectOrNull<LocationRepository>()
-    var state by remember(repository) {
+    var retryKey by remember { mutableStateOf(0) }
+    var state by remember(repository, retryKey) {
         mutableStateOf<RouteLoadState<List<Location>>>(RouteLoadState.Loading)
     }
 
-    LaunchedEffect(repository) {
+    LaunchedEffect(repository, retryKey) {
         state = if (repository == null) {
             RouteLoadState.Error("Locais indisponíveis neste ambiente.")
         } else {
@@ -534,7 +554,8 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
     ) { paddingValues ->
         OverviewBody(
             paddingValues = paddingValues,
-            state = state
+            state = state,
+            onRetry = { retryKey += 1 }
         ) { locations ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().widthIn(max = 880.dp),
@@ -548,31 +569,48 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
                         body = "Locais ativos cadastrados para partidas e reservas."
                     )
                 }
-                items(locations, key = { it.id }) { location ->
-                    OverviewCard {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Place,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                if (locations.isEmpty()) {
+                    item {
+                        OverviewCard {
+                            Text(
+                                text = "Nenhum local cadastrado",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = location.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                            Text(
+                                text = "Os locais disponíveis para partidas aparecerão aqui assim que forem cadastrados.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    items(locations, key = { it.id }) { location ->
+                        OverviewCard {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Place,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
-                                Text(
-                                    text = location.getFullAddress(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Spacer(modifier = Modifier.width(16.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = location.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = location.getFullAddress(),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -588,11 +626,12 @@ fun CashboxRouteScreen(
     onNavigateBack: () -> Unit
 ) {
     val repository: CashboxRepository? = koinInjectOrNull<CashboxRepository>()
-    var state by remember(repository, groupId) {
+    var retryKey by remember { mutableStateOf(0) }
+    var state by remember(repository, groupId, retryKey) {
         mutableStateOf<RouteLoadState<Pair<CashboxSummary, List<CashboxEntry>>>>(RouteLoadState.Loading)
     }
 
-    LaunchedEffect(repository, groupId) {
+    LaunchedEffect(repository, groupId, retryKey) {
         state = when {
             groupId.isNullOrBlank() -> RouteLoadState.Error("Selecione um grupo antes de abrir o caixa.")
             repository == null -> RouteLoadState.Error("Caixa indisponível neste ambiente.")
@@ -615,7 +654,8 @@ fun CashboxRouteScreen(
     ) { paddingValues ->
         OverviewBody(
             paddingValues = paddingValues,
-            state = state
+            state = state,
+            onRetry = { retryKey += 1 }
         ) { (summary, history) ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().widthIn(max = 880.dp),
@@ -639,34 +679,51 @@ fun CashboxRouteScreen(
                         }
                     }
                 }
-                items(history, key = { it.id }) { entry ->
-                    OverviewCard {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                if (history.isEmpty()) {
+                    item {
+                        OverviewCard {
+                            Text(
+                                text = "Nenhuma movimentação registrada",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "As receitas e despesas lançadas no caixa deste grupo aparecerão aqui.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    items(history, key = { it.id }) { entry ->
+                        OverviewCard {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = entry.getCategoryDisplayName(),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = entry.description.ifBlank { "Sem descrição" },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                                 Text(
-                                    text = entry.getCategoryDisplayName(),
+                                    text = formatCurrency(entry.getSignedAmount()),
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = entry.description.ifBlank { "Sem descrição" },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (entry.isIncome()) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.error
+                                    }
                                 )
                             }
-                            Text(
-                                text = formatCurrency(entry.getSignedAmount()),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (entry.isIncome()) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.error
-                                }
-                            )
                         }
                     }
                 }

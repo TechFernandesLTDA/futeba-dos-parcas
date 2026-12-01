@@ -55,6 +55,51 @@ function mapMessage(docSnap: QueryDocumentSnapshot<DocumentData>): GameChatMessa
   };
 }
 
+interface ChatSenderUser {
+  uid: string;
+  displayName?: string | null;
+  photoURL?: string | null;
+}
+
+interface ChatProfileUser {
+  name?: string | null;
+  photoUrl?: string | null;
+}
+
+export async function sendGameMessage(
+  gameId: string | undefined,
+  currentUser: ChatSenderUser | null | undefined,
+  user: ChatProfileUser | null | undefined,
+  text: string,
+): Promise<void> {
+  if (!gameId || !currentUser?.uid) throw new Error('Jogo não encontrado.');
+  const cleanText = text.trim();
+  if (cleanText.length < 1 || cleanText.length > MAX_TEXT_LENGTH) {
+    throw new Error(`A mensagem deve ter entre 1 e ${MAX_TEXT_LENGTH} caracteres.`);
+  }
+  await addDoc(collection(db, 'games', gameId, 'chat'), {
+    sender_id: currentUser.uid,
+    sender_name: user?.name || currentUser.displayName || 'Jogador',
+    sender_photo_url: user?.photoUrl ?? currentUser.photoURL ?? null,
+    text: cleanText,
+    created_at: serverTimestamp(),
+    deleted_by: null,
+    deleted_at: null,
+  });
+}
+
+export async function deleteGameMessage(
+  gameId: string | undefined,
+  currentUser: Pick<ChatSenderUser, 'uid'> | null | undefined,
+  messageId: string,
+): Promise<void> {
+  if (!gameId || !currentUser?.uid) throw new Error('Jogo não encontrado.');
+  await updateDoc(doc(db, 'games', gameId, 'chat', messageId), {
+    deleted_by: currentUser.uid,
+    deleted_at: serverTimestamp(),
+  });
+}
+
 export function useGameChat(gameId?: string) {
   const { currentUser, user } = useAuth();
   const [messages, setMessages] = useState<GameChatMessage[]>([]);
@@ -132,31 +177,14 @@ export function useGameChat(gameId?: string) {
 
   const sendMessage = useCallback(
     async (text: string) => {
-      if (!gameId || !currentUser?.uid) throw new Error('Jogo não encontrado.');
-      const cleanText = text.trim();
-      if (cleanText.length < 1 || cleanText.length > MAX_TEXT_LENGTH) {
-        throw new Error(`A mensagem deve ter entre 1 e ${MAX_TEXT_LENGTH} caracteres.`);
-      }
-      await addDoc(collection(db, 'games', gameId, 'chat'), {
-        sender_id: currentUser.uid,
-        sender_name: user?.name || currentUser.displayName || 'Jogador',
-        sender_photo_url: user?.photoUrl ?? currentUser.photoURL ?? null,
-        text: cleanText,
-        created_at: serverTimestamp(),
-        deleted_by: null,
-        deleted_at: null,
-      });
+      await sendGameMessage(gameId, currentUser, user, text);
     },
     [gameId, currentUser, user],
   );
 
   const deleteMessage = useCallback(
     async (messageId: string) => {
-      if (!gameId || !currentUser?.uid) throw new Error('Jogo não encontrado.');
-      await updateDoc(doc(db, 'games', gameId, 'chat', messageId), {
-        deleted_by: currentUser.uid,
-        deleted_at: serverTimestamp(),
-      });
+      await deleteGameMessage(gameId, currentUser, messageId);
     },
     [gameId, currentUser],
   );
@@ -175,7 +203,7 @@ export function useGameChat(gameId?: string) {
 }
 
 export function useSendGameMessage(gameId?: string) {
-  const { sendMessage } = useGameChat(gameId);
+  const { currentUser, user } = useAuth();
   const { showError, showSuccess } = useToast();
   const [sending, setSending] = useState(false);
 
@@ -183,7 +211,7 @@ export function useSendGameMessage(gameId?: string) {
     async (text: string) => {
       setSending(true);
       try {
-        await sendMessage(text);
+        await sendGameMessage(gameId, currentUser, user, text);
         showSuccess('Mensagem enviada.');
       } catch (err) {
         showError(err instanceof Error && !('code' in err) ? err.message : getFirestoreErrorMessage(err));
@@ -192,14 +220,14 @@ export function useSendGameMessage(gameId?: string) {
         setSending(false);
       }
     },
-    [sendMessage, showError, showSuccess],
+    [gameId, currentUser, user, showError, showSuccess],
   );
 
   return { send, sending };
 }
 
 export function useDeleteGameMessage(gameId?: string) {
-  const { deleteMessage } = useGameChat(gameId);
+  const { currentUser } = useAuth();
   const { showError } = useToast();
   const [deleting, setDeleting] = useState(false);
 
@@ -207,7 +235,7 @@ export function useDeleteGameMessage(gameId?: string) {
     async (messageId: string) => {
       setDeleting(true);
       try {
-        await deleteMessage(messageId);
+        await deleteGameMessage(gameId, currentUser, messageId);
       } catch (err) {
         showError(err instanceof Error && !('code' in err) ? err.message : getFirestoreErrorMessage(err));
         throw err;
@@ -215,7 +243,7 @@ export function useDeleteGameMessage(gameId?: string) {
         setDeleting(false);
       }
     },
-    [deleteMessage, showError],
+    [gameId, currentUser, showError],
   );
 
   return { remove, deleting };

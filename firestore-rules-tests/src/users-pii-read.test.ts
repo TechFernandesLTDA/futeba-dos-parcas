@@ -59,7 +59,7 @@ async function resetState() {
     "users/u-soft-deleted-snake": { ...CLEAN, deleted_at: new Date() },
     // HOJE PERMITE: soft-delete só com alias camelCase não é reconhecido pelo guard
     "users/u-soft-deleted-camel": { ...CLEAN, deletedAt: new Date() },
-    // HOJE PERMITE: conta mesclada (account_status == 'merged') continua legível
+    // Conta mesclada (account_status == 'merged') é bloqueada na leitura pública
     "users/u-merged": { ...CLEAN, account_status: "merged" },
     "users/u-camel-searchable-email": { ...CLEAN, is_searchable: undefined, isSearchable: true, email: "x@test.com" },
     "users/u-string-searchable": { ...CLEAN, is_searchable: "true" },
@@ -173,11 +173,9 @@ describe("users PII — get de terceiros: casos de borda do guard", () => {
     await assertSucceeds(asUser(testEnv, VIEWER).doc("users/u-soft-deleted-camel").get());
   });
 
-  // HOJE PERMITE (ver DIAGNOSTICO): o guard não considera account_status.
-  // Conta mesclada (account_status == 'merged') segue legível por terceiros,
-  // enquanto a rule de update já trata 'merged' como estado bloqueado.
-  it("HOJE PERMITE (ver DIAGNOSTICO): lê perfil de conta mesclada (account_status=merged)", async () => {
-    await assertSucceeds(asUser(testEnv, VIEWER).doc("users/u-merged").get());
+  // Conta mesclada (account_status == 'merged') não deve ser legível por terceiros.
+  it("NÃO lê perfil de conta mesclada (account_status=merged)", async () => {
+    await assertFails(asUser(testEnv, VIEWER).doc("users/u-merged").get());
   });
 
   it("aceita isSearchable=true (camelCase) mas NÃO lê se o doc expõe email", async () => {

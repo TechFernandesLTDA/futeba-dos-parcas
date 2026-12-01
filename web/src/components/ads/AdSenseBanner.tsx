@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { getAdsConfig, hasAdsConsent, isAdsAllowedPath, useAdsFree } from '../../config/ads';
@@ -17,7 +17,7 @@ export function AdSenseBanner() {
   const { t } = useTranslation();
   const { pathname, search } = useLocation();
   const adsFree = useAdsFree();
-  const config = getAdsConfig();
+  const config = useMemo(() => getAdsConfig(), []);
   const allowed = !!config && !adsFree && isAdsAllowedPath(pathname, search) && hasAdsConsent();
   const [ready, setReady] = useState(false);
   const pushed = useRef(false);
@@ -25,15 +25,17 @@ export function AdSenseBanner() {
   useEffect(() => {
     if (!allowed || !config) return;
     let cancelled = false;
-    loadAdSense(config).then((ok) => {
-      if (!cancelled) setReady(ok);
-    });
+    loadAdSense(config)
+      .then((ok) => {
+        if (!cancelled) setReady(ok);
+      })
+      .catch(() => {
+        if (!cancelled) setReady(false);
+      });
     return () => {
       cancelled = true;
     };
-    // config deriva só de env estático; `allowed` cobre rota/consentimento.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allowed]);
+  }, [allowed, config]);
 
   useEffect(() => {
     if (!allowed) {

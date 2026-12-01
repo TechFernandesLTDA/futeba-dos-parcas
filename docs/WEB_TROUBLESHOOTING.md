@@ -1,6 +1,9 @@
-# Web Troubleshooting - Futeba dos Parças
+# Web Troubleshooting - Futeba dos Parças — ⚠️ DESCONTINUADO
 
-Guia de solução de problemas comuns durante desenvolvimento e deploy da versão web (WasmJs).
+> **Aviso de Descontinuação:** O target `wasmJs` foi **removido** do projeto. O aplicativo Web ativo em produção é construído com **React 18 + TypeScript + Vite 8 + Material UI 5** no diretório [`web/`](../web/).
+> Consulte [`CLAUDE.md`](../CLAUDE.md), [`AGENTS.md`](../AGENTS.md) e [`CONTRIBUTING.md`](../CONTRIBUTING.md#web-app) para diagnóstico, build e deploy do app Web atual. Este guia permanece apenas como referência histórica do antigo target Kotlin/Wasm.
+
+Guia histórico de solução de problemas durante desenvolvimento e deploy da antiga versão web (WasmJs).
 
 ---
 

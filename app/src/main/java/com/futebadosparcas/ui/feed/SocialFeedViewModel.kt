@@ -11,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
 sealed class SocialFeedUiState {
@@ -61,8 +62,15 @@ class SocialFeedViewModel(
         _uiState.value = SocialFeedUiState.Loading
 
         observeJob = viewModelScope.launch {
-            repository.observeFirstPage().collect { result ->
-                result.onSuccess { page ->
+            repository.observeFirstPage()
+                .catch { error ->
+                    realtimeTracker.recordError()
+                    _uiState.value = SocialFeedUiState.Error(
+                        error.message ?: "Erro ao carregar feed"
+                    )
+                }
+                .collect { result ->
+                    result.onSuccess { page ->
                     realtimeTracker.recordApply()
                     val previousScope = cursor?.scopeKey
                     val nextScope = page.cursor?.scopeKey
@@ -163,4 +171,10 @@ class SocialFeedViewModel(
         .sortedByDescending { it.post.createdAt?.time ?: 0L }
 
     private fun SocialFeedPost.key(): String = "${post.groupId}_${post.id}"
+
+    override fun onCleared() {
+        super.onCleared()
+        observeJob?.cancel()
+        loadMoreJob?.cancel()
+    }
 }

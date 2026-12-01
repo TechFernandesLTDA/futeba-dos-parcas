@@ -157,7 +157,7 @@ fastlane beta                              # Deploy to Firebase App Distribution
 - **Node 22** required (see `mise.toml` / `.nvmrc`) — run `mise install` before working in `web/` or `functions/`
 - **Dependabot**: monthly schedule, limit 2 PRs, label `dependencies`. Auto-bumps closed — deps handled in batch via `npm audit fix`
 - **Firebase Hosting URL**: `https://futebadosparcas.com.br` (SPA, all routes → `/index.html`)
-- **Runners self-hosted (macOS + OCI Linux)**: `mac-futeba-1`, `mac-futeba-poller-1`, `mac-futeba-poller-2` e `oci-prod01-futeba`. Topologia em `docs/CI_RUNNERS.md`
+- **Runners self-hosted (macOS + OCI Linux + PC WSL2)**: `mac-futeba-1`, `mac-futeba-poller-1`, `mac-futeba-poller-2`, `oci-prod01-futeba`, `pc-futeba-1`, `pc-futeba-2`, `pc-futeba-3` e `pc-futeba-poller-1`. Topologia em `docs/CI_RUNNERS.md`
 - **Workflow shell injection**: NUNCA `echo '${{ secrets.X }}'` direto — use env vars + `printf '%s' "$VAR"`. Skill `futeba-gh-secrets` documents the pattern
 
 ---
@@ -182,7 +182,7 @@ fastlane beta                              # Deploy to Firebase App Distribution
 
 ### Tech Stack
 
-- **Kotlin 2.4.21** with **Jetpack Compose** (Android) and **Compose Multiplatform 1.10.3** (`:composeApp` / iOS)
+- **Kotlin 2.4.21** with **Jetpack Compose** (Android) and **Compose Multiplatform 1.12.1** (`:composeApp` / iOS)
 - **MVVM + Clean Architecture**
 - **Koin 4.1.1** for DI (Hilt is not used)
 - **Firebase** (Firestore, Auth, Storage, Cloud Functions v2, FCM, **App Check**)
@@ -198,7 +198,7 @@ fastlane beta                              # Deploy to Firebase App Distribution
 - **Kotlin**: 2.4.21
 - **AGP**: 9.4.1
 - **Compose BOM**: 2025.09.01
-- **Compose Multiplatform**: 1.10.3
+- **Compose Multiplatform**: 1.12.1
 - **KSP**: 2.3.12 (KSP2; Room 2.8.5)
 - **Material 3**: Latest (adaptive navigation, pull-to-refresh)
 
@@ -536,7 +536,7 @@ Ou use a skill `/futeba-status` para snapshot completo (CI, runners, RAM, hostin
 - **Notify Build Status** (`ios-build.yml`): falha quando os testes KMP falham (e, com o Mac ligado, quando o framework ou o app iOS falham) — é falha real, não ignorar
 - **Sem CodeQL**: exige GitHub Advanced Security (pago) em repo privado. SAST = Semgrep (falha em ERROR), segredos = gitleaks CLI, Kotlin = Detekt. Sem upload de SARIF (artifact). Ver `docs/CI_RUNNERS.md`
 - **Build iOS App**: `skipping` em PRs que não tocam `:shared` / `:composeApp` / `iosApp` — esperado
-- **Runners self-hosted**: `mac-futeba-1`, `mac-futeba-poller-1`, `mac-futeba-poller-2` (macOS) e `oci-prod01-futeba` (Linux OCI) — ver `docs/CI_RUNNERS.md`
+- **Runners self-hosted**: `mac-futeba-1`, `mac-futeba-poller-1`, `mac-futeba-poller-2` (macOS), `oci-prod01-futeba` (Linux OCI), `pc-futeba-1`, `pc-futeba-2`, `pc-futeba-3` e `pc-futeba-poller-1` (PC Windows WSL2) — ver `docs/CI_RUNNERS.md`
 
 ### CI/CD Workflows (`.github/workflows/`)
 

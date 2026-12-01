@@ -147,7 +147,7 @@ fun DraggablePlayerCard(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "GK",
+                                text = stringResource(R.string.players_rating_gk),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onTertiary

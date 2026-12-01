@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -uo pipefail
+set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/portable-search.sh"
 
@@ -131,9 +131,9 @@ SECRETS_PATTERN="private_key|-----BEGIN[[:space:]]+(RSA[[:space:]]+)?PRIVATE[[:s
 echo -e "  ${CYAN}→${NC} Verificando secrets em arquivos versionados"
 while IFS=: read -r file line content; do
   [ -z "$file" ] && continue
-  echo "$file" | grep -qE 'scripts/(audit-patterns|check-secrets)\.sh$' && continue
-  echo "$file" | grep -qE '\.(md|txt|yml|yaml)$' && continue
-  echo "$file" | grep -qE '(\.env\.example|\.env\.template)' && continue
+  if echo "$file" | grep -qE 'scripts/(audit-patterns|check-secrets)\.sh$'; then continue; fi
+  if echo "$file" | grep -qE '\.(md|txt|yml|yaml)$'; then continue; fi
+  if echo "$file" | grep -qE '(\.env\.example|\.env\.template)'; then continue; fi
   report "CRITICAL" "$file" "$line" "Possível secret/chave exposta no código" "SEC-001"
   done < <(cd "$ROOT_DIR" && portable_search "$SECRETS_PATTERN" . 2>/dev/null || true)
 

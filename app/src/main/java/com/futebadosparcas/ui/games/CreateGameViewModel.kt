@@ -218,6 +218,8 @@ class CreateGameViewModel(
     val calendarIntent: StateFlow<Intent?> = _calendarIntent
 
     private var autoSaveJob: Job? = null
+    private var loadGameJob: Job? = null
+    private var loadTemplatesJob: Job? = null
 
     init {
         loadOwnerName()
@@ -470,15 +472,17 @@ class CreateGameViewModel(
      */
     private fun hydrateRecurrenceEndConfig(game: Game) {
         _loadedRecurrenceIndex = game.recurrenceIndex
+        val recurrenceCount = game.recurrenceCount
+        val recurrenceEndDate = game.recurrenceEndDate
         when {
-            game.recurrenceCount != null -> {
+            recurrenceCount != null -> {
                 _recurrenceEndMode.value = RECURRENCE_END_MODE_COUNT
-                _recurrenceCount.value = game.recurrenceCount!!.coerceIn(MIN_RECURRENCE_COUNT, MAX_RECURRENCE_COUNT)
+                _recurrenceCount.value = recurrenceCount.coerceIn(MIN_RECURRENCE_COUNT, MAX_RECURRENCE_COUNT)
                 _recurrenceEndDate.value = null
             }
-            game.recurrenceEndDate != null -> {
+            recurrenceEndDate != null -> {
                 _recurrenceEndMode.value = RECURRENCE_END_MODE_UNTIL
-                _recurrenceEndDate.value = game.recurrenceEndDate
+                _recurrenceEndDate.value = recurrenceEndDate
             }
             else -> {
                 _recurrenceEndMode.value = RECURRENCE_END_MODE_FOREVER
@@ -810,7 +814,8 @@ class CreateGameViewModel(
     fun loadGame(gameId: String) {
         if (_currentGameId == gameId) return
 
-        viewModelScope.launch {
+        loadGameJob?.cancel()
+        loadGameJob = viewModelScope.launch {
             _uiState.value = CreateGameUiState.Loading
 
             val result = gameRepository.getGameDetails(gameId)
@@ -1247,7 +1252,8 @@ class CreateGameViewModel(
     }
 
     fun loadTemplates() {
-        viewModelScope.launch {
+        loadTemplatesJob?.cancel()
+        loadTemplatesJob = viewModelScope.launch {
             val userId = authRepository.getCurrentUserId() ?: return@launch
             gameTemplateRepository.getUserTemplates(userId)
                 .onSuccess { kmpList ->
@@ -1311,6 +1317,8 @@ class CreateGameViewModel(
     override fun onCleared() {
         super.onCleared()
         autoSaveJob?.cancel()
+        loadGameJob?.cancel()
+        loadTemplatesJob?.cancel()
     }
 }
 

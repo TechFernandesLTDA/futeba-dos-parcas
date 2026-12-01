@@ -32,6 +32,12 @@ import { pageSpacing } from '../../theme/pageTokens';
 import { useTranslation } from 'react-i18next';
 import { useHideMobileTopBar } from '../../hooks/useMobileTopBarVisibility';
 
+function hasValidGameCoords(
+  game: Game | null,
+): game is Game & { locationLat: number; locationLng: number } {
+  return game !== null && typeof game.locationLat === 'number' && typeof game.locationLng === 'number';
+}
+
 function getPublicGamesMapCenter(
   games: Game[],
   userPosition?: { latitude: number; longitude: number } | null,
@@ -43,24 +49,22 @@ function getPublicGamesMapCenter(
     };
   }
 
-  const markers = games.filter(
-    (game) => typeof game.locationLat === 'number' && typeof game.locationLng === 'number',
-  );
+  const markers = games.filter(hasValidGameCoords);
   if (markers.length === 0) return { lat: -23.55, lng: -46.63 };
-  if (markers.length === 1) return { lat: markers[0].locationLat!, lng: markers[0].locationLng! };
+  if (markers.length === 1) return { lat: markers[0].locationLat, lng: markers[0].locationLng };
 
   const bounds = markers.reduce(
     (acc, game) => ({
-      minLat: Math.min(acc.minLat, game.locationLat!),
-      maxLat: Math.max(acc.maxLat, game.locationLat!),
-      minLng: Math.min(acc.minLng, game.locationLng!),
-      maxLng: Math.max(acc.maxLng, game.locationLng!),
+      minLat: Math.min(acc.minLat, game.locationLat),
+      maxLat: Math.max(acc.maxLat, game.locationLat),
+      minLng: Math.min(acc.minLng, game.locationLng),
+      maxLng: Math.max(acc.maxLng, game.locationLng),
     }),
     {
-      minLat: markers[0].locationLat!,
-      maxLat: markers[0].locationLat!,
-      minLng: markers[0].locationLng!,
-      maxLng: markers[0].locationLng!,
+      minLat: markers[0].locationLat,
+      maxLat: markers[0].locationLat,
+      minLng: markers[0].locationLng,
+      maxLng: markers[0].locationLng,
     },
   );
 
@@ -115,17 +119,17 @@ function PublicGamesMapView({
       zoom={12}
     >
       {games
-        .filter(g => g.locationLat && g.locationLng)
+        .filter(hasValidGameCoords)
         .map(game => (
           <MarkerF
             key={game.id}
-            position={{ lat: game.locationLat!, lng: game.locationLng! }}
+            position={{ lat: game.locationLat, lng: game.locationLng }}
             onClick={() => setSelectedGame(game)}
           />
         ))}
-      {selectedGame && selectedGame.locationLat && (
+      {hasValidGameCoords(selectedGame) && (
         <InfoWindowF
-          position={{ lat: selectedGame.locationLat, lng: selectedGame.locationLng! }}
+          position={{ lat: selectedGame.locationLat, lng: selectedGame.locationLng }}
           onCloseClick={() => setSelectedGame(null)}
         >
           <Box
@@ -134,7 +138,12 @@ function PublicGamesMapView({
             tabIndex={0}
             aria-label={t('a11y.openGameDetails')}
             onClick={() => onGameClick(selectedGame)}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onGameClick(selectedGame)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onGameClick(selectedGame);
+              }
+            }}
           >
             <Typography variant="subtitle2" fontWeight={600}>{selectedGame.locationName}</Typography>
             <Typography variant="caption" color="text.secondary">

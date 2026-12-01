@@ -1,6 +1,5 @@
 package com.futebadosparcas.util
 
-import android.util.Log
 import androidx.compose.ui.graphics.Color
 import com.futebadosparcas.BuildConfig
 import kotlin.math.pow
@@ -37,7 +36,7 @@ object ContrastHelper {
         val rl = getContrastRatio(light, backgroundColor)
         val best = maxOf(rd, rl)
         if (BuildConfig.DEBUG && best < 4.5f) {
-            Log.w(TAG, "Nenhum candidato atinge AA sobre $backgroundColor (melhor=$best)")
+            AppLogger.w(TAG) { "Nenhum candidato atinge AA sobre $backgroundColor (melhor=$best)" }
         }
         return if (rd >= rl) dark else light
     }

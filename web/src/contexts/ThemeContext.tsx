@@ -1,6 +1,9 @@
 import { createContext, useContext, useState, useEffect, useMemo, useCallback, ReactNode } from 'react';
 import { ThemeProvider as MuiThemeProvider, CssBaseline } from '@mui/material';
 import { futebaTheme, futebaDarkTheme, futebaDarkOledTheme } from '../theme';
+import { createLogger } from '../utils/logger';
+
+const logger = createLogger('ThemeContext');
 
 export type ThemeMode = 'light' | 'dark' | 'oled' | 'system';
 // Novas instalações começam no tema claro. Preferências já salvas continuam
@@ -27,7 +30,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try {
       return parseThemeMode(localStorage.getItem('themeMode'));
     } catch (error) {
-      console.warn('Failed to read themeMode from localStorage:', error);
+      logger.warn('Failed to read themeMode from localStorage:', error);
       return DEFAULT_THEME_MODE;
     }
   });
@@ -43,7 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       // Modo 'system' explicitamente salvo: respeita prefers-color-scheme.
       return window.matchMedia('(prefers-color-scheme: dark)').matches;
     } catch (error) {
-      console.warn('Failed to read themeMode from localStorage:', error);
+      logger.warn('Failed to read themeMode from localStorage:', error);
     }
     return false;
   });
@@ -69,7 +72,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem('themeMode', mode);
     } catch (error) {
-      console.warn('Failed to save themeMode to localStorage:', error);
+      logger.warn('Failed to save themeMode to localStorage:', error);
     }
   }, [mode]);
 

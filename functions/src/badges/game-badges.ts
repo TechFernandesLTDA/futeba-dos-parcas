@@ -438,7 +438,10 @@ function getRecencyMs(raw: unknown): number {
       const date = (raw as {toDate: () => Date}).toDate();
       const parsed = date.getTime();
       return Number.isFinite(parsed) ? parsed : 0;
-    } catch {
+    } catch (err) {
+      logger.warn("[GAME_BADGES] Falha ao converter timestamp em getRecencyMs", {
+        error: err instanceof Error ? err.message : String(err),
+      });
       return 0;
     }
   }

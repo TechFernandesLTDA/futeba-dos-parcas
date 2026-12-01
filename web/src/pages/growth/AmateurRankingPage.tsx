@@ -4,13 +4,14 @@ import {
   Container,
   Typography,
   Stack,
-  Grid,
   Card,
   CardContent,
   Chip,
   Button,
   alpha,
 } from '@mui/material';
+import Grid from '@mui/material/Unstable_Grid2';
+import { getPrimaryOnTint } from '../../theme';
 import EmojiEvents from '@mui/icons-material/EmojiEvents';
 import MilitaryTech from '@mui/icons-material/MilitaryTech';
 import Timeline from '@mui/icons-material/Timeline';
@@ -93,7 +94,7 @@ export function AmateurRankingPage() {
       <Box sx={{ pt: { xs: 4, md: 8 }, pb: { xs: 6, md: 10 }, bgcolor: (theme) => alpha(theme.palette.primary.main, 0.03) }}>
         <Container maxWidth="lg">
           <Grid container spacing={5} alignItems="center">
-            <Grid item xs={12} md={7}>
+            <Grid xs={12} md={7}>
               <Stack spacing={2.5}>
                 <Box>
                   <Chip
@@ -101,7 +102,7 @@ export function AmateurRankingPage() {
                     size="small"
                     sx={{
                       bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
-                      color: 'primary.main',
+                      color: (theme) => getPrimaryOnTint(theme),
                       fontWeight: 800,
                       letterSpacing: 0.5,
                       mb: 1.5,
@@ -151,7 +152,7 @@ export function AmateurRankingPage() {
                 </Stack>
               </Stack>
             </Grid>
-            <Grid item xs={12} md={5}>
+            <Grid xs={12} md={5}>
               <Card
                 sx={{
                   borderRadius: 4,
@@ -201,7 +202,7 @@ export function AmateurRankingPage() {
               para o ranking da temporada e para a artilharia, o grupo ganha um motivo a mais para aparecer.
             </Typography>
             <Grid container spacing={3} sx={{ mt: 2 }}>
-              <Grid item xs={12} md={4}>
+              <Grid xs={12} md={4}>
                 <Card sx={{ height: '100%', borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <Timeline sx={{ color: 'primary.main', fontSize: 36, mb: 1.5 }} />
@@ -214,7 +215,7 @@ export function AmateurRankingPage() {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} md={4}>
+              <Grid xs={12} md={4}>
                 <Card sx={{ height: '100%', borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <EmojiEvents sx={{ color: 'primary.main', fontSize: 36, mb: 1.5 }} />
@@ -227,7 +228,7 @@ export function AmateurRankingPage() {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} md={4}>
+              <Grid xs={12} md={4}>
                 <Card sx={{ height: '100%', borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <MilitaryTech sx={{ color: 'primary.main', fontSize: 36, mb: 1.5 }} />
@@ -249,7 +250,7 @@ export function AmateurRankingPage() {
               Continue Aprendendo
             </Typography>
             <Grid container spacing={3} sx={{ mt: 1 }}>
-              <Grid item xs={12} sm={6}>
+              <Grid xs={12} sm={6}>
                 <Card sx={{ borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <Typography variant="h6" fontWeight={800} gutterBottom>
@@ -270,7 +271,7 @@ export function AmateurRankingPage() {
                   </CardContent>
                 </Card>
               </Grid>
-              <Grid item xs={12} sm={6}>
+              <Grid xs={12} sm={6}>
                 <Card sx={{ borderRadius: 3, border: 1, borderColor: 'divider', p: 1 }}>
                   <CardContent>
                     <Typography variant="h6" fontWeight={800} gutterBottom>

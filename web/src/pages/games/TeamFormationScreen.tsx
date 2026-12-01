@@ -502,14 +502,17 @@ export const TeamFormationScreen: React.FC = () => {
                       '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.08) },
                       '&:active': { cursor: 'grabbing' },
                     }}
-                    onClick={() => movePlayer(player, 'A')}
                   >
                     <DragIcon fontSize="small" sx={{ color: 'text.secondary', cursor: 'grab' }} />
                     <PlayerAvatar name={player.name} photoUrl={player.photoUrl} size={32} level={player.level} />
                     <Typography variant="body2" sx={{ flex: 1 }}>
                       {player.name}
                     </Typography>
-                    <IconButton color="primary" aria-label={`Mover ${player.name} para Time B`}>
+                    <IconButton
+                      color="primary"
+                      aria-label={`Mover ${player.name} para Time B`}
+                      onClick={() => movePlayer(player, 'A')}
+                    >
                       <ArrowForward fontSize="small" />
                     </IconButton>
                   </Box>
@@ -570,9 +573,12 @@ export const TeamFormationScreen: React.FC = () => {
                       '&:hover': { bgcolor: alpha(theme.palette.secondary.main, 0.08) },
                       '&:active': { cursor: 'grabbing' },
                     }}
-                    onClick={() => movePlayer(player, 'B')}
                   >
-                    <IconButton color="secondary" aria-label={`Mover ${player.name} para Time A`}>
+                    <IconButton
+                      color="secondary"
+                      aria-label={`Mover ${player.name} para Time A`}
+                      onClick={() => movePlayer(player, 'B')}
+                    >
                       <ArrowBack fontSize="small" />
                     </IconButton>
                     <PlayerAvatar name={player.name} photoUrl={player.photoUrl} size={32} level={player.level} />

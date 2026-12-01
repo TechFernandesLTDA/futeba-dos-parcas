@@ -10,6 +10,7 @@ import {
 import {FUNCTION_REGION} from "../constants";
 import {rateLimitForRequest} from "./anti-abuse";
 import {getLevelForXp} from "../xp/pipeline";
+import {requireSafeDocId} from "../validation/guards";
 
 const db = () => admin.firestore();
 export const INVITE_CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -35,9 +36,10 @@ interface PendingAppInvite {
  * @return {string} Codigo em uppercase, apenas A-Z0-9.
  */
 function normalizeInviteCode(input: unknown): string {
-  return typeof input === "string" ?
-    input.trim().toUpperCase().replace(/[^A-Z0-9]/g, "") :
-    "";
+  if (typeof input !== "string") return "";
+  const trimmed = input.trim();
+  if (trimmed.length === 0 || trimmed.length > 64) return "";
+  return trimmed.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
 /**
@@ -46,15 +48,26 @@ function normalizeInviteCode(input: unknown): string {
  * @return {number|null} Epoch millis, se reconhecido.
  */
 function timestampLikeToMillis(value: unknown): number | null {
-  if (typeof value === "number") return value;
-  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+  if (value instanceof Date) {
+    const ms = value.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
   if (value && typeof value === "object" && "toMillis" in value) {
     const toMillis = (value as {toMillis?: () => number}).toMillis;
-    if (typeof toMillis === "function") return toMillis.call(value);
+    if (typeof toMillis === "function") {
+      const ms = toMillis.call(value);
+      return typeof ms === "number" && Number.isFinite(ms) ? ms : null;
+    }
   }
   if (value && typeof value === "object" && "toDate" in value) {
     const toDate = (value as {toDate?: () => Date}).toDate;
-    if (typeof toDate === "function") return toDate.call(value).getTime();
+    if (typeof toDate === "function") {
+      const ms = toDate.call(value).getTime();
+      return Number.isFinite(ms) ? ms : null;
+    }
   }
   return null;
 }
@@ -134,11 +147,13 @@ async function findInviterByCode(code: string): Promise<{
   name: string;
   data: FirebaseFirestore.DocumentData;
 } | null> {
+  if (code.length < 6 || code.length > 10) return null;
   if (!/^[A-Z0-9]{6,10}$/.test(code)) return null;
+  const safeCode = requireSafeDocId(code, "inviteCode");
 
   const inviteCodeDoc = await db()
     .collection("invite_codes")
-    .doc(code)
+    .doc(safeCode)
     .get();
   if (inviteCodeDoc.exists && inviteCodeDoc.data()?.active === false) {
     return null;
@@ -328,7 +343,7 @@ export const onUserCreatedGenerateInviteCode = onDocumentCreated(
     const userId = event.params.userId;
     const data = event.data?.data();
     if (!data) {
-      logger.warn("onUserCreatedGenerateInviteCode: null data for", userId);
+      logger.warn("onUserCreatedGenerateInviteCode: null data", {userId});
       return;
     }
 

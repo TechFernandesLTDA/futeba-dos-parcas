@@ -22,6 +22,7 @@ import {
 } from '@mui/icons-material';
 import { useGameTemplates } from '../../hooks/useGameTemplates';
 import { iconSizes } from '../../theme/iconSizes';
+import { getPrimaryOnTint } from '../../theme';
 import { useTranslation } from 'react-i18next';
 
 export const QuickCreateCard: React.FC = () => {
@@ -84,9 +85,9 @@ export const QuickCreateCard: React.FC = () => {
             sx={{
               ml: 'auto',
               bgcolor: alpha(theme.palette.primary.main, 0.1),
-              color: theme.palette.primary.main,
+              color: getPrimaryOnTint(theme),
               fontWeight: 600,
-              fontSize: '0.7rem',
+              fontSize: '0.75rem',
               height: 20,
             }}
           />
@@ -154,7 +155,7 @@ export const QuickCreateCard: React.FC = () => {
                 onClick={() => navigateToCreate(tpl.id)}
                 sx={{
                   fontWeight: 600,
-                  fontSize: '0.7rem',
+                  fontSize: '0.75rem',
                   textTransform: 'none',
                   flexShrink: 0,
                 }}

@@ -53,6 +53,10 @@ export function useNotificationSettings(userId?: string) {
       if (!cancelledRef.current) setLoading(false);
       return;
     }
+    if (!cancelledRef.current) {
+      setError(null);
+      setLoading(true);
+    }
     try {
       const settingsRef = doc(db, 'notification_settings', userId);
       const docSnap = await getDoc(settingsRef);

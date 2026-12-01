@@ -287,12 +287,13 @@ private fun BadgeProgressHeader(
 /**
  * Tabs de filtro por categoria
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BadgeCategoryTabs(
     selectedCategory: BadgeCategory?,
     onCategorySelected: (BadgeCategory?) -> Unit
 ) {
-    ScrollableTabRow(
+    SecondaryScrollableTabRow(
         selectedTabIndex = when (selectedCategory) {
             null -> 0
             BadgeCategory.PERFORMANCE -> 1

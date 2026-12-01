@@ -20,7 +20,9 @@ import com.futebadosparcas.domain.model.GameConfirmation
 import com.futebadosparcas.ui.components.CachedProfileImage
 import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
+import com.futebadosparcas.ui.components.states.LoadingState
 import com.futebadosparcas.ui.components.team.TeamBadgeById
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.SimpleDateFormat
 import java.util.Locale
 import com.futebadosparcas.R
@@ -44,7 +46,7 @@ fun BlockedPlayersRoute(
         viewModel.load(gameId)
     }
 
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     val successState = uiState as? BlockedPlayersUiState.Success
@@ -76,14 +78,7 @@ fun BlockedPlayersRoute(
                     )
                 }
             ) { paddingValues ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                LoadingState(modifier = Modifier.padding(paddingValues))
             }
         }
         is BlockedPlayersUiState.Error -> {

@@ -43,7 +43,7 @@ import { LoadingState } from '../../components/common/GameCard';
 import { ErrorState } from '../../components/common/ErrorState';
 import { BADGE_DEFINITIONS, getDynamicBadgeDefinition, BadgeDefinition } from '../../types/gamification';
 import { rarityLabel } from '../../utils/rarityLabel';
-import { rarityColors, rarityColorsDark } from '../../theme';
+import { rarityColors, rarityColorsDark, getPrimaryOnTint } from '../../theme';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { PageContainer } from '../../components/common/PageContainer';
 import { ScreenHeader } from '../../components/common/ScreenHeader';
@@ -302,23 +302,30 @@ function BadgeDetailDialog({
   const theme = useTheme();
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
+  const badgeId = badge?.id;
 
   // #2724: motion de celebração ao desbloquear/abrir detalhe de badge conquistada.
   // Respeita prefers-reduced-motion. Hooks declarados antes de qualquer early return.
   useEffect(() => {
-    if (!badge || !isUnlocked || reduceMotion) return;
-    import('canvas-confetti').then(({ default: confetti }) => {
-      confetti({
-        particleCount: 80,
-        spread: 60,
-        origin: { y: 0.4 },
-        disableForReducedMotion: true,
+    if (!badgeId || !isUnlocked || reduceMotion) return;
+    let cancelled = false;
+    import('canvas-confetti')
+      .then(({ default: confetti }) => {
+        if (cancelled) return;
+        confetti({
+          particleCount: 80,
+          spread: 60,
+          origin: { y: 0.4 },
+          disableForReducedMotion: true,
+        });
+      })
+      .catch(() => {
+        // Confetti é opcional; erro ao carregar chunk não afeta a exibição
       });
-    });
-    // Keyamos por badge?.id (não o objeto inteiro) para disparar só ao trocar de badge,
-    // evitando re-disparo a cada re-render do pai que recria a referência do objeto.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [badge?.id, isUnlocked, reduceMotion]);
+    return () => {
+      cancelled = true;
+    };
+  }, [badgeId, isUnlocked, reduceMotion]);
 
   if (!badge) return null;
 
@@ -388,7 +395,7 @@ function BadgeDetailDialog({
 
         <Card sx={{ mb: 2, bgcolor: alpha(theme.palette.success.main, 0.08) }}>
           <CardContent>
-            <Typography variant="h6" color="success.main" fontWeight={700}>
+            <Typography variant="h6" sx={{ color: getPrimaryOnTint(theme) }} fontWeight={700}>
               +{badge.xpReward} XP
             </Typography>
             <Typography variant="caption" color="text.secondary">

@@ -50,6 +50,8 @@ class TeamFormationViewModel(
     private var loadJob: Job? = null
     private var draftJob: Job? = null
     private var timerJob: Job? = null
+    private var saveFormationJob: Job? = null
+    private var confirmTeamsJob: Job? = null
     private val enhancedBalancer = EnhancedTeamBalancer()
 
     private var gameId: String = ""
@@ -567,7 +569,8 @@ class TeamFormationViewModel(
             return
         }
 
-        viewModelScope.launch {
+        saveFormationJob?.cancel()
+        saveFormationJob = viewModelScope.launch {
             val currentUserId = authRepository.getCurrentUserId() ?: return@launch
 
             val formation = SavedTeamFormation(
@@ -663,7 +666,8 @@ class TeamFormationViewModel(
             return
         }
 
-        viewModelScope.launch {
+        confirmTeamsJob?.cancel()
+        confirmTeamsJob = viewModelScope.launch {
             val team1 = Team(
                 gameId = gameId,
                 name = "Time 1",
@@ -728,6 +732,8 @@ class TeamFormationViewModel(
         loadJob?.cancel()
         draftJob?.cancel()
         timerJob?.cancel()
+        saveFormationJob?.cancel()
+        confirmTeamsJob?.cancel()
     }
 
     /**

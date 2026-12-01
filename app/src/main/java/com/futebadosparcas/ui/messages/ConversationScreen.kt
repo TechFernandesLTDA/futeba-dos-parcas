@@ -14,9 +14,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -121,7 +121,7 @@ fun ConversationScreen(
                     if (state.sending) {
                         CircularProgressIndicator(strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Default.Send, contentDescription = stringResource(R.string.direct_messages_send))
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.direct_messages_send))
                     }
                 }
             }

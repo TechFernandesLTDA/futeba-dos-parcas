@@ -292,7 +292,12 @@ const PodiumSection = React.memo(function PodiumSection({
                 role="button"
                 aria-label={`Ver figurinha de ${player.userName}`}
                 tabIndex={0}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onAvatarClick(player.userId)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onAvatarClick(player.userId);
+                  }
+                }}
               >
                 <PlayerAvatar name={player.userName} photoUrl={player.userPhoto} size={isFirst ? 72 : 56} level={player.level} />
               </Box>
@@ -363,7 +368,12 @@ const RankingItem = React.memo(function RankingItem({
             role="button"
             aria-label={`Ver figurinha de ${player.userName}`}
             tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && onAvatarClick(player.userId)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onAvatarClick(player.userId);
+              }
+            }}
           >
             <PlayerAvatar
               name={player.userName}

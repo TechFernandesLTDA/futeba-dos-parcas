@@ -51,4 +51,61 @@ class CallableExceptionTest {
             assertTrue(CallableException.groupsFromDetails(it).isEmpty())
         }
     }
+
+    @Test
+    fun fromFunctionsError_unknownPreservesUnderlyingCauseDetailsAndMessage() {
+        val rootCause = IllegalStateException("App Check token missing")
+        val wrapper = RuntimeException(null, rootCause)
+
+        val result = CallableException.fromFunctionsError(
+            code = CallableException.UNKNOWN,
+            message = wrapper.message,
+            exception = wrapper,
+            details = null
+        )
+
+        assertEquals(CallableException.UNKNOWN, result.code)
+        assertEquals("App Check token missing", result.message)
+        assertEquals(rootCause, result.cause)
+        val details = result.details as Map<*, *>
+        assertEquals("IllegalStateException", details["causeType"])
+        assertEquals("App Check token missing", details["causeMessage"])
+    }
+
+    @Test
+    fun fromFunctionsError_unknownPreservesExplicitDetailsWhenPresent() {
+        val explicitDetails = mapOf("raw" to "native-error")
+        val rootCause = IllegalArgumentException("bad payload")
+        val wrapper = RuntimeException("UNKNOWN", rootCause)
+
+        val result = CallableException.fromFunctionsError(
+            code = CallableException.UNKNOWN,
+            message = wrapper.message,
+            exception = wrapper,
+            details = explicitDetails
+        )
+
+        assertEquals(explicitDetails, result.details)
+        assertEquals("UNKNOWN | bad payload", result.message)
+        assertEquals(rootCause, result.cause)
+    }
+
+    @Test
+    fun fromFunctionsError_knownCodePreservesOriginalExceptionAndReason() {
+        val wrapper = RuntimeException("login antigo")
+        val details = mapOf("reason" to CallableException.REASON_REQUIRES_RECENT_LOGIN)
+
+        val result = CallableException.fromFunctionsError(
+            code = CallableException.FAILED_PRECONDITION,
+            message = wrapper.message,
+            exception = wrapper,
+            details = details
+        )
+
+        assertEquals(CallableException.FAILED_PRECONDITION, result.code)
+        assertEquals("login antigo", result.message)
+        assertEquals(wrapper, result.cause)
+        assertEquals(CallableException.REASON_REQUIRES_RECENT_LOGIN, result.reason)
+        assertEquals(details, result.details)
+    }
 }

@@ -816,6 +816,7 @@ export const UserManagementScreen: React.FC = () => {
                         <Checkbox
                           checked={selectedUsers.size > 0 && selectedUsers.size === filteredUsers.filter(u => u.id !== currentUser?.id).length}
                           indeterminate={selectedUsers.size > 0 && selectedUsers.size < filteredUsers.filter(u => u.id !== currentUser?.id).length}
+                          inputProps={{ 'aria-label': t('admin.userManagement.a11y.selectAll') }}
                           sx={{ p: 1.25 }}
                           onChange={() => {
                             const eligible = filteredUsers.filter(u => u.id !== currentUser?.id);
@@ -863,6 +864,7 @@ export const UserManagementScreen: React.FC = () => {
                               checked={selectedUsers.has(u.id)}
                               onChange={() => toggleSelect(u.id)}
                               disabled={u.id === currentUser?.id}
+                              inputProps={{ 'aria-label': t('admin.userManagement.a11y.selectUser', { name: u.name }) }}
                               sx={{ p: 1.25 }}
                             />
                           </TableCell>
@@ -873,7 +875,7 @@ export const UserManagementScreen: React.FC = () => {
                                 <Typography variant="body2" fontWeight={600} sx={{ overflowWrap: 'anywhere' }}>
                                   {u.name}
                                 </Typography>
-                                {u.id === currentUser?.id && <Chip label={t('admin.userManagement.badges.you')} size="small" color="primary" variant="outlined" sx={{ mt: 0.25, height: 18, fontSize: '0.7rem' }} />}
+                                {u.id === currentUser?.id && <Chip label={t('admin.userManagement.badges.you')} size="small" color="primary" variant="outlined" sx={{ mt: 0.25, height: 18, fontSize: '0.75rem' }} />}
                               </Box>
                             </Box>
                           </TableCell>
@@ -990,6 +992,7 @@ export const UserManagementScreen: React.FC = () => {
                             checked={selectedUsers.has(u.id)}
                             onChange={() => toggleSelect(u.id)}
                             disabled={u.id === currentUser?.id}
+                            inputProps={{ 'aria-label': t('admin.userManagement.a11y.selectUser', { name: u.name }) }}
                             sx={{
                               alignSelf: 'flex-start',
                               justifySelf: 'center',

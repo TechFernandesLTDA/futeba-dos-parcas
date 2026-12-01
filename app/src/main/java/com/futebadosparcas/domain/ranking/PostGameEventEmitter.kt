@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * Usa replay maior para garantir que eventos nao sejam perdidos
  * quando multiplos jogos terminam em sequencia.
  */
-class PostGameEventEmitter constructor() {
+class PostGameEventEmitter {
 
     companion object {
         private const val TAG = "PostGameEventEmitter"

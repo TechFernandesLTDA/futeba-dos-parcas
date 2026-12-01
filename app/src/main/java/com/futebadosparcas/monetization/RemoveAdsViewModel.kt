@@ -9,9 +9,11 @@ import com.futebadosparcas.domain.monetization.AdsFreeEntitlement
 import com.futebadosparcas.domain.monetization.AdsState
 import com.futebadosparcas.domain.monetization.EntitlementDecision
 import com.futebadosparcas.domain.monetization.StoreAnswer
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -34,25 +36,31 @@ class RemoveAdsViewModel(
     private val _uiState = MutableStateFlow(RemoveAdsUiState(adsFree = state.adsFree))
     val uiState: StateFlow<RemoveAdsUiState> = _uiState.asStateFlow()
 
+    private var purchaseEventsJob: Job? = null
+
     init {
         viewModelScope.launch {
             val offer = billing.loadOffer()
             _uiState.update { it.copy(loading = false, price = offer?.price) }
         }
-        viewModelScope.launch {
-            billing.purchaseEvents.collect { event ->
-                _uiState.update {
-                    when (event) {
-                        PurchaseEvent.Completed ->
-                            it.copy(busy = false, adsFree = true, messageResId = R.string.remove_ads_msg_done)
-                        PurchaseEvent.Pending ->
-                            it.copy(busy = false, messageResId = R.string.remove_ads_msg_pending)
-                        PurchaseEvent.Cancelled -> it.copy(busy = false)
-                        is PurchaseEvent.Failed ->
-                            it.copy(busy = false, messageResId = R.string.remove_ads_msg_failed)
+        purchaseEventsJob = viewModelScope.launch {
+            billing.purchaseEvents
+                .catch {
+                    _uiState.update { it.copy(busy = false, messageResId = R.string.remove_ads_msg_failed) }
+                }
+                .collect { event ->
+                    _uiState.update {
+                        when (event) {
+                            PurchaseEvent.Completed ->
+                                it.copy(busy = false, adsFree = true, messageResId = R.string.remove_ads_msg_done)
+                            PurchaseEvent.Pending ->
+                                it.copy(busy = false, messageResId = R.string.remove_ads_msg_pending)
+                            PurchaseEvent.Cancelled -> it.copy(busy = false)
+                            is PurchaseEvent.Failed ->
+                                it.copy(busy = false, messageResId = R.string.remove_ads_msg_failed)
+                        }
                     }
                 }
-            }
         }
     }
 
@@ -88,4 +96,9 @@ class RemoveAdsViewModel(
     }
 
     fun messageShown() = _uiState.update { it.copy(messageResId = null) }
+
+    override fun onCleared() {
+        super.onCleared()
+        purchaseEventsJob?.cancel()
+    }
 }

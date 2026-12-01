@@ -24,7 +24,7 @@
  * @see specs/P2_40_SOFT_DELETE_PATTERN.md
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue, FieldPath, Timestamp} from "firebase-admin/firestore";
 

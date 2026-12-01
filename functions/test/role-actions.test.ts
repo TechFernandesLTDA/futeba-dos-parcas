@@ -683,7 +683,7 @@ describe("checkInToGame - sem role gate (ownership da confirmation)", () => {
         auth: null,
         data: {gameId: "g1", lat: -23.5, lng: -46.6},
       })
-    ).rejects.toThrow(/auth required/);
+    ).rejects.toThrow(/Login obrigat/);
   });
 
   test("rejeita coordenadas invalidas (lat fora de range)", async () => {

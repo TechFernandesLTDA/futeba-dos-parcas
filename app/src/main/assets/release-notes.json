@@ -1,7 +1,27 @@
 {
   "platform": "android",
-  "generatedAt": "2026-11-28T11:53:10.913Z",
+  "generatedAt": "2026-12-01T02:54:28.206Z",
   "notes": [
+    {
+      "version": "1.46.1",
+      "buildNumber": 98,
+      "releaseDate": "2026-11-30",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Mais estabilidade no chat, feed, mensagens diretas e carregamento visual em listas no Android.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "Telas e seções em carregamento agora exibem esqueletos visuais consistentes no lugar de indicadores genéricos.",
+        "Navegação, descrições de acessibilidade e mensagens de erro traduzidas e padronizadas em português."
+      ],
+      "fixed": [
+        "Corrigido vazamento de listeners em mensagens diretas e falhas potenciais em telas de mural, liga e placar ao vivo.",
+        "Alvos de toque de botões pequenos ajustados para facilitar o toque na tela."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.46.0",
       "buildNumber": 97,

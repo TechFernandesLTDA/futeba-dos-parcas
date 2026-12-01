@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -181,7 +182,7 @@ fun LocationSelectorScreen(
                                     imageVector = if (viewMode == LocationViewMode.LIST) {
                                         Icons.Default.Map
                                     } else {
-                                        Icons.Default.ViewList
+                                        Icons.AutoMirrored.Filled.ViewList
                                     },
                                     contentDescription = stringResource(R.string.location_selector_toggle_view)
                                 )
@@ -790,7 +791,7 @@ private fun LocationCard(
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        items(location.amenities.take(4)) { amenity ->
+                        items(location.amenities.take(4), key = { it }) { amenity ->
                             AmenityChip(amenity = amenity)
                         }
                         if (location.amenities.size > 4) {

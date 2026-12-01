@@ -54,8 +54,10 @@ jobs:
 
       - name: Resolve target run id
         id: target
+        env:
+          TARGET_RUN_ID: ${{ github.event.workflow_run.id || github.event.inputs.run_id }}
         run: |
-          run_id="${{ github.event.workflow_run.id || github.event.inputs.run_id }}"
+          run_id="$TARGET_RUN_ID"
           echo "run_id=${run_id}" >> "$GITHUB_OUTPUT"
           if [ -z "$run_id" ]; then
             echo "Nenhum run_id fornecido; coletando o run concluído mais recente."

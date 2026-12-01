@@ -112,4 +112,9 @@ class ConversationViewModel(
                 }
         }
     }
+
+    override fun onCleared() {
+        super.onCleared()
+        observationJob?.cancel()
+    }
 }

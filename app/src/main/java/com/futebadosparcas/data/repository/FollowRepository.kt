@@ -43,8 +43,7 @@ class FollowRepository(
 
     suspend fun toggleFollow(targetUserId: String, follow: Boolean): Result<Boolean> = runCatching {
         require(targetUserId.isNotBlank()) { "Jogador inválido" }
-        val currentUserId = auth.currentUser?.uid
-            ?: throw IllegalStateException("Usuário não autenticado")
+        val currentUserId = auth.currentUser?.uid ?: error("Usuário não autenticado")
         require(currentUserId != targetUserId) { "Você não pode seguir a si mesmo" }
 
         val result = functions

@@ -23,6 +23,8 @@ import platform.UIKit.UIImage
 import platform.UIKit.UIImageJPEGRepresentation
 import platform.UniformTypeIdentifiers.UTTypeImage
 import platform.darwin.NSObject
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 import kotlin.coroutines.resume
 
 /**
@@ -39,6 +41,9 @@ import kotlin.coroutines.resume
  */
 @OptIn(ExperimentalForeignApi::class)
 class IOSImagePicker(private val viewControllerProvider: () -> UIViewController) : ImagePicker {
+
+    private var activePickerDelegate: PHPickerViewControllerDelegateProtocol? = null
+    private var activeCameraDelegate: UIImagePickerControllerDelegateProtocol? = null
 
     @Throws(Exception::class)
     override suspend fun pickImage(
@@ -63,7 +68,12 @@ class IOSImagePicker(private val viewControllerProvider: () -> UIViewController)
                     @Suppress("UNCHECKED_CAST")
                     val results = didFinishPicking as List<PHPickerResult>
                     if (results.isEmpty()) {
-                        continuation.resume(emptyList())
+                        dispatch_async(dispatch_get_main_queue()) {
+                            activePickerDelegate = null
+                            if (continuation.isActive) {
+                                continuation.resume(emptyList())
+                            }
+                        }
                         return@dismissViewControllerAnimated
                     }
 
@@ -78,9 +88,9 @@ class IOSImagePicker(private val viewControllerProvider: () -> UIViewController)
                         val typeIdentifier = UTTypeImage.identifier
                         if (provider.hasItemConformingToTypeIdentifier(typeIdentifier)) {
                             provider.loadFileRepresentationForTypeIdentifier(typeIdentifier) { url, error ->
-                                if (url != null && error == null) {
-                                    // Copiar para tmpDir (URL original pode ser temporária e ser removida)
-                                    val tmpUrl = copiarParaTmp(url)
+                                // Copiar para tmpDir antes do callback retornar (a URL do sistema expira ao sair).
+                                val tmpUrl = if (url != null && error == null) copiarParaTmp(url) else null
+                                dispatch_async(dispatch_get_main_queue()) {
                                     if (tmpUrl != null) {
                                         pickedItems.add(
                                             ImagePickerResult(
@@ -90,25 +100,41 @@ class IOSImagePicker(private val viewControllerProvider: () -> UIViewController)
                                             )
                                         )
                                     }
+                                    pendingCount--
+                                    if (pendingCount == 0) {
+                                        activePickerDelegate = null
+                                        if (continuation.isActive) {
+                                            continuation.resume(pickedItems.toList())
+                                        }
+                                    }
                                 }
-                                pendingCount--
-                                if (pendingCount == 0) continuation.resume(pickedItems.toList())
                             }
                         } else {
-                            pendingCount--
-                            if (pendingCount == 0) continuation.resume(pickedItems.toList())
+                            dispatch_async(dispatch_get_main_queue()) {
+                                pendingCount--
+                                if (pendingCount == 0) {
+                                    activePickerDelegate = null
+                                    if (continuation.isActive) {
+                                        continuation.resume(pickedItems.toList())
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Manter referência ao delegate para evitar coleta prematura pelo GC do Kotlin/Native
+        // Reter delegate fortemente na instância para evitar coleta prematura pelo GC do Kotlin/Native
+        activePickerDelegate = delegate
         picker.delegate = delegate
         viewController.presentViewController(picker, animated = true) {}
 
         continuation.invokeOnCancellation {
-            picker.dismissViewControllerAnimated(false) {}
+            dispatch_async(dispatch_get_main_queue()) {
+                activePickerDelegate = null
+                picker.dismissViewControllerAnimated(false) {}
+            }
         }
     }
 
@@ -120,7 +146,9 @@ class IOSImagePicker(private val viewControllerProvider: () -> UIViewController)
                 UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
             )
         ) {
-            continuation.resume(null)
+            if (continuation.isActive) {
+                continuation.resume(null)
+            }
             return@suspendCancellableCoroutine
         }
 
@@ -138,35 +166,43 @@ class IOSImagePicker(private val viewControllerProvider: () -> UIViewController)
                 picker.dismissViewControllerAnimated(true) {
                     val image = (didFinishPickingMediaWithInfo[UIImagePickerControllerEditedImage]
                         ?: didFinishPickingMediaWithInfo[UIImagePickerControllerOriginalImage]) as? UIImage
-                    if (image != null) {
-                        val fileUrl = salvarImagemCapturada(image)
-                        continuation.resume(
-                            fileUrl?.let {
-                                ImagePickerResult(
-                                    uri = PlatformUri(it),
-                                    mimeType = "image/jpeg",
-                                    fileName = it.lastPathComponent
-                                )
-                            }
+                    val result = image?.let { salvarImagemCapturada(it) }?.let { fileUrl ->
+                        ImagePickerResult(
+                            uri = PlatformUri(fileUrl),
+                            mimeType = "image/jpeg",
+                            fileName = fileUrl.lastPathComponent
                         )
-                    } else {
-                        continuation.resume(null)
+                    }
+                    dispatch_async(dispatch_get_main_queue()) {
+                        activeCameraDelegate = null
+                        if (continuation.isActive) {
+                            continuation.resume(result)
+                        }
                     }
                 }
             }
 
             override fun imagePickerControllerDidCancel(picker: UIImagePickerController) {
                 picker.dismissViewControllerAnimated(true) {
-                    continuation.resume(null)
+                    dispatch_async(dispatch_get_main_queue()) {
+                        activeCameraDelegate = null
+                        if (continuation.isActive) {
+                            continuation.resume(null)
+                        }
+                    }
                 }
             }
         }
 
+        activeCameraDelegate = delegate
         picker.delegate = delegate
         viewController.presentViewController(picker, animated = true) {}
 
         continuation.invokeOnCancellation {
-            picker.dismissViewControllerAnimated(false) {}
+            dispatch_async(dispatch_get_main_queue()) {
+                activeCameraDelegate = null
+                picker.dismissViewControllerAnimated(false) {}
+            }
         }
     }
 

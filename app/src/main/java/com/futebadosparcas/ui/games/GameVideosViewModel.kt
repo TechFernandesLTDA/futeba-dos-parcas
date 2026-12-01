@@ -93,4 +93,9 @@ class GameVideosViewModel(
     }
 
     fun currentUserId(): String? = repository.currentUserId()
+
+    override fun onCleared() {
+        super.onCleared()
+        observeJob?.cancel()
+    }
 }

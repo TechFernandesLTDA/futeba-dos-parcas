@@ -3,6 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Box, Typography, CircularProgress } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
+import { createLogger } from '../utils/logger';
+
+const logger = createLogger('InviteRedirectScreen');
 
 export const InviteRedirectScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -16,7 +19,7 @@ export const InviteRedirectScreen: React.FC = () => {
     try {
       sessionStorage.setItem('inviteCode', code || '');
     } catch (error) {
-      console.warn('Failed to save invite code to sessionStorage:', error);
+      logger.warn('Failed to save invite code to sessionStorage:', error);
     }
 
     if (!firebaseUser) {

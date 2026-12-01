@@ -705,23 +705,26 @@ export const GameDetailScreen: React.FC = () => {
     if (theme.palette.mode === 'light' && contrast >= 7) {
       return { dark: text, light: paper };
     }
-    return { dark: '#000000', light: '#ffffff' };
-  }, [theme.palette.background.paper, theme.palette.mode, theme.palette.text.primary]);
+    return { dark: theme.palette.common.black, light: theme.palette.common.white };
+  }, [theme.palette.background.paper, theme.palette.common.black, theme.palette.common.white, theme.palette.mode, theme.palette.text.primary]);
 
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrGenerateError, setQrGenerateError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     if (qrCheckInUrl) {
       import('qrcode')
         .then(({ default: QRCode }) =>
           QRCode.toDataURL(qrCheckInUrl, { width: 280, margin: 2, color: qrColors })
         )
         .then((url: string) => {
+          if (cancelled) return;
           setQrDataUrl(url);
           setQrGenerateError(null);
         })
         .catch(() => {
+          if (cancelled) return;
           setQrGenerateError('Erro ao gerar QR code.');
           setQrDataUrl(null);
         });
@@ -729,6 +732,9 @@ export const GameDetailScreen: React.FC = () => {
       setQrDataUrl(null);
       setQrGenerateError(null);
     }
+    return () => {
+      cancelled = true;
+    };
   }, [qrCheckInUrl, qrColors]);
 
   const handleDownloadQr = () => {

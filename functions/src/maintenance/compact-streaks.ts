@@ -61,7 +61,7 @@
  * @see Gamification.kt#UserStreak
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {
@@ -103,7 +103,6 @@ export const maintainStreaksData = onSchedule(
     memory: "256MiB",
     retryCount: 1,
   },
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async (_event) => {
     logger.info(
       "[STREAK_MAINTENANCE] Iniciando " +

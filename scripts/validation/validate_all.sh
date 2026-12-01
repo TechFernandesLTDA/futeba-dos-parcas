@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 echo "================================================"
 echo "🔍 FUTEBA DOS PARÇAS - VALIDAÇÃO COMPLETA"
@@ -37,7 +38,7 @@ echo ""
 # 3. Procurar strings hardcoded
 echo -e "${BLUE}📝 3. Procurando strings hardcoded...${NC}"
 if command -v grep &> /dev/null; then
-    HARDCODED=$(find app/src/main/java -name "*.kt" 2>/dev/null | xargs grep -l "Text(\"" 2>/dev/null | wc -l || echo "0")
+    HARDCODED=$( (find app/src/main/java -name "*.kt" 2>/dev/null | xargs grep -l "Text(\"" 2>/dev/null || true) | wc -l | tr -d ' ')
     if [ "$HARDCODED" -eq 0 ]; then
         echo -e "${GREEN}✅ Sem strings hardcoded detectadas${NC}"
     else

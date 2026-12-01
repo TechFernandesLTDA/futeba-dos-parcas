@@ -403,9 +403,8 @@ sealed class FeatureUiState {
     data class Error(val message: String) : FeatureUiState()
 }
 
-// ViewModel
-@HiltViewModel
-class FeatureViewModel @Inject constructor(
+// ViewModel (registrado no módulo Koin via viewModelOf(::FeatureViewModel))
+class FeatureViewModel(
     private val repository: FeatureRepository
 ) : ViewModel() {
 
@@ -432,7 +431,7 @@ class FeatureViewModel @Inject constructor(
 
 ```kotlin
 @Composable
-fun FeatureScreen(viewModel: FeatureViewModel) {
+fun FeatureScreen(viewModel: FeatureViewModel = koinViewModel()) {
     // Estado do ViewModel (persistente)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

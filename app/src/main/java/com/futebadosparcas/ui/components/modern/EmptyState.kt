@@ -7,6 +7,7 @@ package com.futebadosparcas.ui.components.modern
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -386,7 +387,7 @@ fun EmptyXpLogsState(
     modifier: Modifier = Modifier
 ) {
     EmptyState(
-        icon = Icons.Default.TrendingUp,
+        icon = Icons.AutoMirrored.Filled.TrendingUp,
         title = stringResource(R.string.empty_state_no_xp_logs_title),
         message = stringResource(R.string.empty_state_no_xp_logs_desc),
         modifier = modifier

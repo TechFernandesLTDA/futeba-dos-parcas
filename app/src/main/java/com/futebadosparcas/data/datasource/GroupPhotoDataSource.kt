@@ -7,8 +7,11 @@ import android.net.Uri
 import androidx.core.graphics.scale
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.storage.StorageException
 import com.google.firebase.storage.StorageMetadata
+import com.google.firebase.storage.StorageReference
 import com.google.firebase.storage.storageMetadata
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -566,14 +569,30 @@ class GroupPhotoDataSource constructor(
             val thumbRef = storage.reference.child("$GROUPS_PATH/$groupId/$THUMBNAIL_NAME")
 
             // Deletar ambos (ignorar erro se não existir)
-            try { photoRef.delete().await() } catch (e: Exception) { /* ignore */ }
-            try { thumbRef.delete().await() } catch (e: Exception) { /* ignore */ }
+            deletePhotoRef(photoRef, "logo")
+            deletePhotoRef(thumbRef, "thumb")
 
             AppLogger.d(TAG) { "Group photo deleted for group: $groupId" }
             true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Error deleting group photo", e)
             false
+        }
+    }
+
+    private suspend fun deletePhotoRef(ref: StorageReference, label: String) {
+        try {
+            ref.delete().await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: StorageException) {
+            if (e.errorCode != StorageException.ERROR_OBJECT_NOT_FOUND) {
+                AppLogger.w(TAG) { "Failed to delete group $label photo: ${e.message}" }
+            }
+        } catch (e: Exception) {
+            AppLogger.w(TAG) { "Failed to delete group $label photo: ${e.message}" }
         }
     }
 

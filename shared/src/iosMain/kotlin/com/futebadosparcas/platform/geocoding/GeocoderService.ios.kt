@@ -8,6 +8,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import platform.CoreLocation.CLGeocoder
 import platform.CoreLocation.CLPlacemark
+import kotlin.coroutines.resume
 
 /**
  * Implementação iOS: usa `CLGeocoder` (CoreLocation).
@@ -40,14 +41,13 @@ actual class GeocoderService(
                     geocoder.geocodeAddressString(fullAddress) { placemarks, error ->
                         when {
                             error != null -> {
+                                val geocodeException = Exception(error.localizedDescription)
                                 PlatformLogger.e(
                                     TAG,
                                     "Erro no CLGeocoder",
-                                    error as? Throwable
+                                    geocodeException
                                 )
-                                cont.resume(
-                                    Result.failure(Exception(error.localizedDescription))
-                                ) { throw it }
+                                cont.resume(Result.failure(geocodeException))
                             }
                             !placemarks.isNullOrEmpty() -> {
                                 val placemark = placemarks.first() as CLPlacemark
@@ -56,17 +56,17 @@ actual class GeocoderService(
                                     val coordinate = location.coordinate.useContents {
                                         LatLngResult(latitude, longitude)
                                     }
-                                    cont.resume(Result.success(coordinate)) { throw it }
+                                    cont.resume(Result.success(coordinate))
                                 } else {
                                     cont.resume(
                                         Result.failure(Exception("Coordenadas nao encontradas"))
-                                    ) { throw it }
+                                    )
                                 }
                             }
                             else -> {
                                 cont.resume(
                                     Result.failure(Exception("Endereco nao localizado pelo CLGeocoder"))
-                                ) { throw it }
+                                )
                             }
                         }
                     }

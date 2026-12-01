@@ -303,7 +303,7 @@ export const EditProfileScreen: React.FC = () => {
       try {
         lastChanged = Number(localStorage.getItem(RATING_RATE_LIMIT_KEY) || 0);
       } catch (error) {
-        console.warn('Failed to read rating rate limit from localStorage:', error);
+        logger.warn('Failed to read rating rate limit from localStorage:', error);
       }
       if (Date.now() - lastChanged < RATING_RATE_LIMIT_MS) {
         releaseSaveLock();
@@ -313,7 +313,7 @@ export const EditProfileScreen: React.FC = () => {
       try {
         localStorage.setItem(RATING_RATE_LIMIT_KEY, String(Date.now()));
       } catch (error) {
-        console.warn('Failed to save rating rate limit to localStorage:', error);
+        logger.warn('Failed to save rating rate limit to localStorage:', error);
       }
     }
 

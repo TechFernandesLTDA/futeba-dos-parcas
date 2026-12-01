@@ -69,6 +69,7 @@ class LocationDetailViewModel(
     // Job tracking para evitar race conditions
     private var loadLocationJob: Job? = null
     private var loadDataJob: Job? = null
+    private var searchCepJob: Job? = null
 
     // Armazena a fonte de navegação para rastreamento
     private var navigationSource: String = LocationSources.LIST
@@ -314,7 +315,8 @@ class LocationDetailViewModel(
     }
 
     fun searchCep(cep: String) {
-        viewModelScope.launch {
+        searchCepJob?.cancel()
+        searchCepJob = viewModelScope.launch {
             val currentSuccess = uiState.value as? LocationDetailUiState.Success
 
             addressRepository.getAddressByCep(cep).fold(
@@ -583,6 +585,7 @@ class LocationDetailViewModel(
         super.onCleared()
         loadLocationJob?.cancel()
         loadDataJob?.cancel()
+        searchCepJob?.cancel()
     }
 }
 

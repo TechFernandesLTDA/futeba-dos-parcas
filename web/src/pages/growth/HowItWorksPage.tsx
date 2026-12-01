@@ -4,7 +4,6 @@ import {
   Container,
   Typography,
   Stack,
-  Grid,
   Card,
   CardContent,
   Chip,
@@ -13,6 +12,8 @@ import {
   alpha,
   Divider,
 } from '@mui/material';
+import Grid from '@mui/material/Unstable_Grid2';
+import { getPrimaryOnTint } from '../../theme';
 import AssignmentInd from '@mui/icons-material/AssignmentInd';
 import SportsSoccer from '@mui/icons-material/SportsSoccer';
 import Stadium from '@mui/icons-material/Stadium';
@@ -115,7 +116,7 @@ export function HowItWorksPage() {
               size="small"
               sx={{
                 bgcolor: alpha(theme.palette.primary.main, 0.1),
-                color: 'primary.main',
+                color: getPrimaryOnTint(theme),
                 fontWeight: 800,
                 letterSpacing: 0.5,
               }}
@@ -169,7 +170,7 @@ export function HowItWorksPage() {
         <Stack spacing={8}>
           <Grid container spacing={4}>
             {flows.map((flow, index) => (
-              <Grid item xs={12} md={4} key={index}>
+              <Grid xs={12} md={4} key={index}>
                 <Card
                   sx={{
                     height: '100%',
@@ -191,7 +192,7 @@ export function HowItWorksPage() {
                         fontSize: '0.75rem',
                         fontWeight: 800,
                         bgcolor: alpha(theme.palette.primary.main, 0.1),
-                        color: 'primary.main',
+                        color: getPrimaryOnTint(theme),
                         mb: 1.5,
                       }}
                     />
@@ -226,7 +227,7 @@ export function HowItWorksPage() {
             }}
           >
             <Grid container spacing={4} alignItems="center">
-              <Grid item xs={12} md={8}>
+              <Grid xs={12} md={8}>
                 <Stack spacing={1.5}>
                   <Typography variant="h5" fontWeight={900}>
                     Acesse de Qualquer Aparelho
@@ -237,7 +238,7 @@ export function HowItWorksPage() {
                   </Typography>
                 </Stack>
               </Grid>
-              <Grid item xs={12} md={4}>
+              <Grid xs={12} md={4}>
                 <Stack direction="row" spacing={2} justifyContent={{ xs: 'flex-start', md: 'center' }}>
                   <Box sx={{ textAlign: 'center', p: 2, borderRadius: 2, bgcolor: alpha(theme.palette.primary.main, 0.08) }}>
                     <Smartphone sx={{ fontSize: 36, color: 'primary.main' }} />

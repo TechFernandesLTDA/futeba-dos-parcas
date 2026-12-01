@@ -1,5 +1,5 @@
 import { PageContainer } from '../../components/common/PageContainer';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import {
@@ -76,36 +76,58 @@ export const GamificationSettingsScreen: React.FC = () => {
   useDocumentTitle(t('page.title.gamification'));
   const goBack = useNavigateBack();
   const { user } = useAuth();
+  const userId = user?.id;
   const { showSuccess, showError } = useToast();
+  const showErrorRef = useRef(showError);
+  showErrorRef.current = showError;
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const [prefs, setPrefs] = useState<GamificationPrefs>(DEFAULT_PREFS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cancelledRef = useRef(false);
 
   const loadPrefs = useCallback(async () => {
-    if (!user) return;
+    if (!userId) {
+      if (!cancelledRef.current) setLoading(false);
+      return;
+    }
+    if (!cancelledRef.current) {
+      setError(null);
+      setLoading(true);
+    }
     try {
-      const prefsRef = doc(db, 'users', user.id, 'preferences', GAMIFICATION_PREFS_DOC);
+      const prefsRef = doc(db, 'users', userId, 'preferences', GAMIFICATION_PREFS_DOC);
       const docSnap = await getDoc(prefsRef);
-      if (docSnap.exists()) {
+      if (docSnap.exists() && !cancelledRef.current) {
         const data = snakeToCamel<Partial<GamificationPrefs>>(docSnap.data() as Record<string, unknown>);
         setPrefs({ ...DEFAULT_PREFS, ...data });
       }
-    } catch (error) {
-      logger.error('Erro ao carregar preferências de gamificação:', error);
-      setError(t('feedback.gamification.loadError'));
-      showError(t('feedback.gamification.loadError'));
+    } catch (err) {
+      logger.error('Erro ao carregar preferências de gamificação:', err);
+      if (!cancelledRef.current) {
+        const msg = tRef.current('feedback.gamification.loadError');
+        setError(msg);
+        showErrorRef.current(msg);
+      }
     } finally {
-      setLoading(false);
+      if (!cancelledRef.current) setLoading(false);
     }
-  }, [user, showError, t]);
+  }, [userId]);
 
   useEffect(() => {
-    if (user) {
+    cancelledRef.current = false;
+    if (userId) {
       loadPrefs();
+    } else {
+      setLoading(false);
     }
-  }, [user, loadPrefs]);
+    return () => {
+      cancelledRef.current = true;
+    };
+  }, [userId, loadPrefs]);
 
   const handleSave = async () => {
     if (!user) return;
@@ -142,7 +164,7 @@ export const GamificationSettingsScreen: React.FC = () => {
       {error ? (
         <ErrorState
           message={error}
-          onRetry={() => { setError(null); loadPrefs(); }}
+          onRetry={loadPrefs}
         />
       ) : loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
@@ -167,6 +189,7 @@ export const GamificationSettingsScreen: React.FC = () => {
                   <Switch
                     checked={prefs.xpNotifications}
                     onChange={(e) => setPrefs((p) => ({ ...p, xpNotifications: e.target.checked }))}
+                    inputProps={{ 'aria-label': t('settings.gamification.xpNotifications') }}
                   />
                 </ListItem>
                 <Divider />
@@ -181,6 +204,7 @@ export const GamificationSettingsScreen: React.FC = () => {
                   <Switch
                     checked={prefs.levelUpNotifications}
                     onChange={(e) => setPrefs((p) => ({ ...p, levelUpNotifications: e.target.checked }))}
+                    inputProps={{ 'aria-label': t('settings.gamification.levelUpNotifications') }}
                   />
                 </ListItem>
                 <Divider />
@@ -195,6 +219,7 @@ export const GamificationSettingsScreen: React.FC = () => {
                   <Switch
                     checked={prefs.badgeNotifications}
                     onChange={(e) => setPrefs((p) => ({ ...p, badgeNotifications: e.target.checked }))}
+                    inputProps={{ 'aria-label': t('settings.gamification.badgeNotifications') }}
                   />
                 </ListItem>
               </List>
@@ -218,6 +243,7 @@ export const GamificationSettingsScreen: React.FC = () => {
                   <Switch
                     checked={prefs.showLevel}
                     onChange={(e) => setPrefs((p) => ({ ...p, showLevel: e.target.checked }))}
+                    inputProps={{ 'aria-label': t('settings.gamification.showLevel') }}
                   />
                 </ListItem>
                 <Divider />
@@ -232,6 +258,7 @@ export const GamificationSettingsScreen: React.FC = () => {
                   <Switch
                     checked={prefs.showStreak}
                     onChange={(e) => setPrefs((p) => ({ ...p, showStreak: e.target.checked }))}
+                    inputProps={{ 'aria-label': t('settings.gamification.showStreak') }}
                   />
                 </ListItem>
                 <Divider />
@@ -246,6 +273,7 @@ export const GamificationSettingsScreen: React.FC = () => {
                   <Switch
                     checked={prefs.showBadges}
                     onChange={(e) => setPrefs((p) => ({ ...p, showBadges: e.target.checked }))}
+                    inputProps={{ 'aria-label': t('settings.gamification.showBadges') }}
                   />
                 </ListItem>
               </List>

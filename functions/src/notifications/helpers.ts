@@ -4,7 +4,7 @@
  * envio de notificações push.
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue, FieldPath} from "firebase-admin/firestore";
 import {
@@ -312,8 +312,7 @@ async function removeInvalidToken(
       `Removendo token invalido do usuario ${userId}`
     );
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const update: Record<string, any> = {};
+    const update: Record<string, FieldValue> = {};
 
     // Limpar campos legados se correspondem
     if (data?.fcm_token === invalidToken) {
@@ -560,9 +559,16 @@ async function getUnreadCount(
       .count()
       .get();
     // O campo .data().count existe na API Admin
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (snap.data() as any).count ?? 1;
-  } catch {
+    const count = snap.data().count;
+    return typeof count === "number" ? count : 1;
+  } catch (err) {
+    logger.warn(
+      "[NOTIF] Falha ao consultar contagem de notificações não lidas",
+      {
+        userId,
+        error: err instanceof Error ? err.message : String(err),
+      }
+    );
     // Fallback seguro: 1 (indica ao menos uma notif)
     return 1;
   }
@@ -994,22 +1000,19 @@ export async function saveNotificationToFirestore(
 function stripPiiFields(
   payload: NotificationPayload
 ): NotificationPayload {
-  const piiKeys = [
-    "email",
-    "phone",
-    "phoneNumber",
-    "telefone",
-    "cpf",
-    "address",
-    "endereco",
-  ] as const;
-  const cleaned = {...payload} as Record<string, unknown>;
-  for (const key of piiKeys) {
-    if (cleaned[key] !== undefined) {
-      delete cleaned[key];
-    }
-  }
-  return cleaned as unknown as NotificationPayload;
+  return {
+    userId: payload.userId,
+    title: payload.title,
+    body: payload.body,
+    type: payload.type,
+    ...(payload.gameId !== undefined ? {gameId: payload.gameId} : {}),
+    ...(payload.groupId !== undefined ? {groupId: payload.groupId} : {}),
+    ...(payload.senderId !== undefined ? {senderId: payload.senderId} : {}),
+    ...(payload.senderName !== undefined ?
+      {senderName: payload.senderName} :
+      {}),
+    ...(payload.action !== undefined ? {action: payload.action} : {}),
+  };
 }
 
 /**

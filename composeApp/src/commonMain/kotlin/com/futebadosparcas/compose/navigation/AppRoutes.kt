@@ -53,6 +53,9 @@ object AppRoutes {
     /** Convidar jogadores para um grupo (requer groupId). */
     const val INVITE_PLAYERS = "invite_players/{groupId}"
 
+    /** Entrar em um grupo via código de convite (deep link `/invite/{code}`). */
+    const val JOIN_BY_INVITE = "join_invite/{inviteCode}"
+
     /** Jogadores bloqueados de um grupo/jogo. */
     const val BLOCKED_PLAYERS = "blocked_players"
 
@@ -104,6 +107,9 @@ object AppRoutes {
     fun invitePlayers(groupId: String): String =
         "invite_players/${requireRouteId(groupId, "groupId")}"
 
+    fun joinByInvite(inviteCode: String): String =
+        "join_invite/${requireRouteId(inviteCode, "inviteCode")}"
+
     fun postGameReport(gameId: String): String =
         "post_game_report/${requireRouteId(gameId, "gameId")}"
 
@@ -128,7 +134,7 @@ object AppRoutes {
                 is DeepLinkRoute.GameDetail -> gameDetail(parsed.gameId)
                 is DeepLinkRoute.GameInvite -> gameDetail(parsed.gameId)
                 is DeepLinkRoute.LiveGame -> gameDetail(parsed.gameId)
-                is DeepLinkRoute.InviteByCode -> invitePlayers(parsed.inviteCode)
+                is DeepLinkRoute.InviteByCode -> joinByInvite(parsed.inviteCode)
                 is DeepLinkRoute.GroupInvite -> groupDetail(parsed.groupId)
                 is DeepLinkRoute.GroupDetail -> groupDetail(parsed.groupId)
                 is DeepLinkRoute.GroupRanking -> RANKING

@@ -55,5 +55,64 @@ class CallableException(
                 CallableGroup(id = id, name = (map["name"] as? String).orEmpty())
             }
         }
+
+        /**
+         * Constrói [CallableException] a partir de um erro de callable do SDK.
+         *
+         * Quando o código é [UNKNOWN] (ex.: falha nativa no iOS/Android sem `details`
+         * estruturados — #4431), preserva a causa raiz, detalhes diagnósticos e a cadeia
+         * de mensagens sem alterar [reason]/[groups] nem a classificação de erros conhecidos.
+         */
+        fun fromFunctionsError(
+            code: String,
+            message: String?,
+            exception: Throwable,
+            details: Any?
+        ): CallableException {
+            val isUnknown = code == UNKNOWN
+            val causeChain = if (isUnknown) {
+                generateSequence(exception.cause) { it.cause }.take(4).toList()
+            } else {
+                emptyList()
+            }
+            val resolvedMessage = if (isUnknown) {
+                buildList {
+                    message?.trim()?.takeIf { it.isNotEmpty() }?.let(::add)
+                    causeChain.forEach { cause ->
+                        cause.message?.trim()?.takeIf { it.isNotEmpty() }?.let(::add)
+                    }
+                }.distinct().joinToString(" | ").ifBlank {
+                    details?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: exception::class.simpleName
+                }
+            } else {
+                message
+            }
+            val resolvedCause = if (isUnknown) {
+                exception.cause ?: exception
+            } else {
+                exception
+            }
+            val resolvedDetails: Any? = details ?: if (isUnknown) {
+                buildMap<String, Any> {
+                    exception::class.simpleName?.let { put("exceptionType", it) }
+                    message?.trim()?.takeIf { it.isNotEmpty() }?.let { put("message", it) }
+                    exception.cause?.let { root ->
+                        put("causeType", root::class.simpleName ?: "Throwable")
+                        root.message?.trim()?.takeIf { it.isNotEmpty() }?.let { put("causeMessage", it) }
+                    }
+                }.takeIf { it.isNotEmpty() }
+            } else {
+                null
+            }
+            return CallableException(
+                code = code,
+                message = resolvedMessage,
+                cause = resolvedCause,
+                reason = reasonFromDetails(details),
+                groups = groupsFromDetails(details),
+                details = resolvedDetails
+            )
+        }
     }
 }

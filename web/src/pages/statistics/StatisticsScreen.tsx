@@ -3,7 +3,7 @@ import { PageContainer } from '../../components/common/PageContainer';
 import { useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useGamificationColors } from '../../hooks/useGamificationColors';
+import { useGamificationColors, useGamificationTextColors } from '../../hooks/useGamificationColors';
 import {
   Box,
   Typography,
@@ -48,6 +48,8 @@ export const StatisticsScreen: React.FC = () => {
   const navigate = useNavigate();
   const theme = useTheme();
   const gColors = useGamificationColors();
+  const gTextColors = useGamificationTextColors();
+  const warningOnTint = theme.palette.mode === 'dark' ? 'warning.main' : 'warning.dark';
   const { user } = useAuth();
   const { showError } = useToast();
   const navigateBack = useNavigateBack();
@@ -453,7 +455,7 @@ export const StatisticsScreen: React.FC = () => {
                     <Grid container spacing={2}>
                       <Grid xs={12} sm={6} md={4}>
                         <Box sx={{ textAlign: 'center', p: 2, bgcolor: alpha(gColors.gold, 0.1), borderRadius: 2 }}>
-                          <TrophyIcon sx={{ fontSize: 40, color: gColors.gold }} />
+                          <TrophyIcon sx={{ fontSize: 40, color: gTextColors.gold }} />
                           <Typography variant="h4" fontWeight={700}>
                             {stats.mvpCount}
                           </Typography>
@@ -464,7 +466,7 @@ export const StatisticsScreen: React.FC = () => {
                       </Grid>
                       <Grid xs={12} sm={6} md={4}>
                         <Box sx={{ textAlign: 'center', p: 2, bgcolor: alpha(gColors.level, 0.1), borderRadius: 2 }}>
-                          <MedalIcon sx={{ fontSize: 40, color: gColors.level }} />
+                          <MedalIcon sx={{ fontSize: 40, color: gTextColors.level }} />
                           <Typography variant="h4" fontWeight={700}>
                             {stats.bestGkCount || 0}
                           </Typography>
@@ -492,8 +494,8 @@ export const StatisticsScreen: React.FC = () => {
                             bgcolor: alpha(theme.palette.warning.main, 0.08),
                           }}
                         >
-                          <CardIcon sx={{ fontSize: 32, color: 'warning.main', mb: 1 }} />
-                          <Typography variant="h4" fontWeight={700} color="warning.main">
+                          <CardIcon sx={{ fontSize: 32, color: warningOnTint, mb: 1 }} />
+                          <Typography variant="h4" fontWeight={700} color={warningOnTint}>
                             {stats.yellowCards}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">

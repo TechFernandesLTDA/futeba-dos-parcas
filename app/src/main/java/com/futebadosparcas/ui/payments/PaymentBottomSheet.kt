@@ -271,7 +271,7 @@ private fun PixGeneratedContent(
 
 private fun copyToClipboard(context: Context, text: String, message: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clip = ClipData.newPlainText("Pix Code", text)
+    val clip = ClipData.newPlainText(context.getString(R.string.payment_pix_code), text)
     clipboard.setPrimaryClip(clip)
     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }

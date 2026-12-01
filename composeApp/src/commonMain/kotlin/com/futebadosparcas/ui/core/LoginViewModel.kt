@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.repository.AuthRepository
+import com.futebadosparcas.platform.logging.PlatformLogger
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,7 +87,7 @@ class LoginViewModel(
                 onFailure = { error ->
                     // Diagnóstico: o código do HttpsError/AuthError aparece no log
                     // do app (Console/Crashlytics) sem vazar para o usuário.
-                    println("LoginViewModel: falha no sign-in: ${error::class.simpleName}: ${error.message}")
+                    PlatformLogger.e("LoginViewModel", "Falha no sign-in: ${error::class.simpleName}", error)
                     _loginState.value = LoginState.Error(
                         friendlyAuthError(error.message, "Erro ao fazer login")
                     )

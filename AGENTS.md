@@ -11,7 +11,7 @@
 - **Branch protection**: PR + 4 CI gates required; human/CODEOWNERS review is advisory (0 approvals required); no force-push or deletions.
 - **Dependabot**: monthly schedule, limit 2 PRs, label `dependencies`. Auto-bump PRs get closed — deps handled in batch via `npm audit fix`.
 - **Node 22** required (see `.nvmrc`). Use `nvm use` before working in `web/` or `functions/`.
-- **Current versions** (`versions.json` is source of truth): Web `1.64.1`, Android `1.46.0` (build `97`), iOS `1.11.1` (build `32`), Functions `1.19.0`.
+- **Current versions** (`versions.json` is source of truth): Web `1.64.2`, Android `1.46.1` (build `98`), iOS `1.11.2` (build `33`), Functions `1.19.1`.
 - **XP constants** (`shared/xp-constants.json` is source of truth): Participation `+10`, Goal `+25`, Assist `+20`, Save `+15`, Clean Sheet `+15`, Win `+30`, Draw `+10`, MVP `+50`, Bola Murcha `-10`, max per game `500`.
 - **Firebase Hosting URL**: `https://futebadosparcas.com.br` (SPA, all routes → `/index.html`).
 - **Release discipline is mandatory**: any user-visible deploy must keep platform versioning, About/Sobre metadata, release notes, `CHANGELOG.md`, GitHub tag/release, and relevant README/docs in sync.
@@ -139,7 +139,7 @@ gh api repos/TechFernandesLTDA/futeba-dos-parcas/branches --jq '.[].name'
 - **Firestore `whereIn`**: Limited to 10 items. Batch in chunks.
 - **`ListItemSecondaryAction`**: Deprecated in MUI v5. Use `secondaryAction` prop on `ListItem`.
 - **`Divider`**: Deprecated. Use `HorizontalDivider` (Compose) or `<Divider />` (MUI — still valid).
-- **Lazy imports in `App.tsx`**: All 55+ screens use `React.lazy(() => import(...).then(m => ({ default: m.X })))`.
+- **Lazy imports in `App.tsx`**: All 83 lazy screens (across 93+ routes) use `React.lazy(() => import(...).then(m => ({ default: m.X })))`.
 - **Commit conventions**: Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`). Enforced by `commitlint.config.js`.
 
 ---
@@ -156,12 +156,12 @@ gh api repos/TechFernandesLTDA/futeba-dos-parcas/branches --jq '.[].name'
 | Android navigation | `app/src/main/java/com/futebadosparcas/ui/navigation/AppNavGraph.kt` |
 | iOS CMP entry | `composeApp/src/commonMain/kotlin/com/futebadosparcas/compose/App.kt` |
 | Web entry | `web/src/main.tsx` |
-| Web routes | `web/src/App.tsx` (55+ lazy routes) |
+| Web routes | `web/src/App.tsx` (83 lazy screens / 93 routes) |
 | Web theme | `web/src/theme/index.ts` |
 | Web hooks | `web/src/hooks/` |
 | Web types | `web/src/types/` (game, user, group, gamification, location) |
 | Web services | `web/src/services/firebase.ts` |
 | Spec templates | `specs/_TEMPLATE_FEATURE_MOBILE.md`, `_TEMPLATE_BUGFIX_MOBILE.md` |
 | Decision log | `specs/DECISIONS.md` |
-| CI workflows | `.github/workflows/` (23 workflows) |
+| CI workflows | `.github/workflows/` (32 workflows) |
 | Cloud Functions | `functions/src/index.ts` (main entry) |

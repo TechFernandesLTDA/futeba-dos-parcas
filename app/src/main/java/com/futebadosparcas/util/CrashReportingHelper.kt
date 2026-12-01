@@ -28,7 +28,7 @@ import com.google.firebase.crashlytics.FirebaseCrashlytics
  * }
  * ```
  */
-class CrashReportingHelper constructor() {
+class CrashReportingHelper {
 
     private val crashlytics: FirebaseCrashlytics = FirebaseCrashlytics.getInstance()
 

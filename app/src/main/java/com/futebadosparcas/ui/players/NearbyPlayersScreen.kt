@@ -19,8 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material3.AssistChip
@@ -390,7 +390,7 @@ private fun NearbyPlayerCard(
                 if (creatingChat) {
                     CircularProgressIndicator(modifier = Modifier.height(18.dp), strokeWidth = 2.dp)
                 } else {
-                    Icon(Icons.Default.Message, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Filled.Message, contentDescription = null)
                 }
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                 Text(stringResource(R.string.direct_messages_message))
@@ -421,6 +421,6 @@ private fun hasLocationPermission(context: Context): Boolean =
 private suspend fun currentLocation(context: Context): CurrentLocation {
     val client = LocationServices.getFusedLocationProviderClient(context)
     val location = client.lastLocation.await()
-        ?: throw IllegalStateException("Localização indisponível")
+        ?: error("Localização indisponível")
     return CurrentLocation(location.latitude, location.longitude)
 }

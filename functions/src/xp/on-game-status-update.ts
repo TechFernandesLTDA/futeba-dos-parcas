@@ -89,14 +89,15 @@ export async function handleGameStatusUpdate(
           name: string
         ) => FirebaseFirestore.CollectionReference;
       };
-    const waitlistPromise =
+    const waitlistDocsPromise: Promise<
+      FirebaseFirestore.QueryDocumentSnapshot[]
+    > =
       typeof gameDocRef.collection === "function" ?
         gameDocRef.collection("waitlist")
           .limit(500)
-          .get() :
-        Promise.resolve({
-          docs: [],
-        } as unknown as FirebaseFirestore.QuerySnapshot);
+          .get()
+          .then((snap) => snap?.docs ?? []) :
+        Promise.resolve([]);
 
     const [
       confirmationsSnap,
@@ -106,7 +107,7 @@ export async function handleGameStatusUpdate(
       seasonSnap,
       gameSnap,
       gameEventsSnap,
-      waitlistSnap,
+      waitlistDocs,
     ] = await Promise.all([
       db().collection("confirmations")
         .where("game_id", "==", gameId)
@@ -134,7 +135,7 @@ export async function handleGameStatusUpdate(
         .where("game_id", "==", gameId)
         .limit(500)
         .get(),
-      waitlistPromise,
+      waitlistDocsPromise,
     ]);
 
     const confirmations = confirmationsSnap.docs
@@ -176,7 +177,7 @@ export async function handleGameStatusUpdate(
       validConfirmations,
     );
     const waitlistEntriesByUser = buildWaitlistMap(
-      waitlistSnap?.docs ?? [],
+      waitlistDocs ?? [],
     );
 
     if (validConfirmations.length < MIN_PLAYERS) {

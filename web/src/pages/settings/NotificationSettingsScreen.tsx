@@ -27,7 +27,6 @@ import {
   VolumeOff as MuteIcon,
   Timer as TimerIcon,
 } from '@mui/icons-material';
-import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotificationSettings } from '../../hooks/useNotificationSettings';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -66,7 +65,6 @@ export const NotificationSettingsScreen: React.FC = () => {
   const goBack = useNavigateBack();
   const theme = useTheme();
   const { user } = useAuth();
-  const queryClient = useQueryClient();
 
   const {
     settings,
@@ -75,6 +73,7 @@ export const NotificationSettingsScreen: React.FC = () => {
     setPreference,
     setMuteUntil,
     clearMute,
+    refresh,
   } = useNotificationSettings(user?.id);
 
   const handlePushEnabled = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -132,14 +131,14 @@ export const NotificationSettingsScreen: React.FC = () => {
 
   return (
     <Box sx={{ pb: 4 }}>
-      <ScreenHeader title="Notificações" onBack={goBack} />
+      <ScreenHeader title={t('page.title.notifications')} onBack={goBack} />
 
       <PageContainer maxWidth="form">
         {error ? (
           <ErrorState
             message={error || t('settings.loadError')}
             error={error}
-            onRetry={() => queryClient.invalidateQueries()}
+            onRetry={refresh}
             retryLabel={t('common.retry')}
           />
         ) : loading ? (

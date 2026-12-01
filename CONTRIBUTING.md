@@ -77,7 +77,7 @@ Abra um PR no GitHub seguindo o [template](.github/pull_request_template.md) e r
 ### Pré-requisitos
 
 - JDK 21 (Gradle e emuladores Firebase)
-- Android Studio atual + Android SDK 36 (`minSdk 24`, `targetSdk 35`)
+- Android Studio atual + Android SDK 37 (`compileSdk 37`, `minSdk 24`, `targetSdk 36`)
 - Git
 - Firebase CLI (Functions e emuladores)
 - Node.js 22 (versão em `.nvmrc`; `nvm use`)
@@ -259,7 +259,7 @@ fix(auth): corrigir crash no login em Android 14
 docs(readme): atualizar instruções de instalação
 refactor(profile): simplificar cálculo de estatísticas
 test(games): adicionar testes unitários para GameViewModel
-chore(deps): atualizar Compose BOM para 2024.09.00
+chore(deps): atualizar Compose BOM para 2025.09.01
 perf(firestore): otimizar consultas do leaderboard
 ci(deploy): adicionar step de validação de segurança
 fix(functions): adicionar rate limiting nas callables

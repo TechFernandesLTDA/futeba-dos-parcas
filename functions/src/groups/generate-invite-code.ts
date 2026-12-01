@@ -17,6 +17,7 @@ import {FUNCTION_REGION} from "../constants";
 import {checkRateLimit} from "../middleware/rate-limiter";
 import {db} from "../_db";
 import {generateInviteCode} from "../auth/invite-code";
+import {isRecord, requireSafeDocId} from "../validation/guards";
 
 const GROUP_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_GROUP_INVITE_ATTEMPTS = 8;
@@ -34,12 +35,15 @@ export const generateGroupInviteCode = onCall(
         throw new HttpsError("unauthenticated", "Você precisa estar logado.");
       }
 
-      const input = request.data as {groupId?: unknown; groupName?: unknown};
-      const groupId =
-        typeof input.groupId === "string" ? input.groupId.trim() : "";
+      if (!isRecord(request.data)) {
+        throw new HttpsError("invalid-argument", "Payload inválido.");
+      }
+
+      const groupId = requireSafeDocId(request.data.groupId, "groupId");
+      const rawGroupName = request.data.groupName;
       const groupName =
-        typeof input.groupName === "string" ? input.groupName.trim() : "";
-      if (!groupId || groupName.length === 0) {
+        typeof rawGroupName === "string" ? rawGroupName.trim() : "";
+      if (groupName.length === 0) {
         throw new HttpsError("invalid-argument", "Dados do grupo inválidos.");
       }
 

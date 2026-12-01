@@ -6,7 +6,7 @@ import com.futebadosparcas.domain.model.GameStatus
 import com.futebadosparcas.domain.model.Team
 import com.futebadosparcas.ui.games.GameWithConfirmations
 
-class FakeGameRepository constructor() : GameRepository {
+class FakeGameRepository : GameRepository {
 
     private var games = mutableListOf<Game>()
     private var confirmations = mutableListOf<GameConfirmation>()

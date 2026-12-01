@@ -6,12 +6,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -80,85 +82,97 @@ fun PermissionOnboardingScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(48.dp))
-
-            // Título
-            Text(
-                text = stringResource(Res.string.permission_onboarding_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.semantics { heading() }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = stringResource(Res.string.permission_onboarding_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Card de Notificações
-            PermissionCard(
-                icon = Icons.Default.Notifications,
-                title = stringResource(Res.string.permission_notifications_title),
-                description = stringResource(Res.string.permission_notifications_description),
-                isGranted = notificationGranted,
-                onRequest = { requestSystemNotificationPermission { notificationGranted = it } }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Card de Localização
-            PermissionCard(
-                icon = Icons.Default.LocationOn,
-                title = stringResource(Res.string.permission_location_title),
-                description = stringResource(Res.string.permission_location_description),
-                isGranted = locationGranted,
-                onRequest = { requestSystemLocationPermission { locationGranted = it } }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // Botão Continuar
-            Button(
-                onClick = onComplete,
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp)
+                    .verticalScroll(scrollState)
+                    .heightIn(min = maxHeight)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = stringResource(Res.string.permission_onboarding_continue),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(modifier = Modifier.height(48.dp))
+
+                    // Título
+                    Text(
+                        text = stringResource(Res.string.permission_onboarding_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.semantics { heading() }
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = stringResource(Res.string.permission_onboarding_subtitle),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(32.dp))
+
+                    // Card de Notificações
+                    PermissionCard(
+                        icon = Icons.Default.Notifications,
+                        title = stringResource(Res.string.permission_notifications_title),
+                        description = stringResource(Res.string.permission_notifications_description),
+                        isGranted = notificationGranted,
+                        onRequest = { requestSystemNotificationPermission { notificationGranted = it } }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Card de Localização
+                    PermissionCard(
+                        icon = Icons.Default.LocationOn,
+                        title = stringResource(Res.string.permission_location_title),
+                        description = stringResource(Res.string.permission_location_description),
+                        isGranted = locationGranted,
+                        onRequest = { requestSystemLocationPermission { locationGranted = it } }
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Botão Continuar
+                    Button(
+                        onClick = onComplete,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.permission_onboarding_continue),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Texto informativo
+                    Text(
+                        text = stringResource(Res.string.permission_onboarding_skip_info),
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(32.dp))
+                }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Texto informativo
-            Text(
-                text = stringResource(Res.string.permission_onboarding_skip_info),
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }

@@ -143,7 +143,7 @@ class DirectMessagesRepository(
     fun currentUserId(): String? = auth.currentUser?.uid
 
     private fun currentUid(): String =
-        auth.currentUser?.uid ?: throw IllegalStateException("Usuário não autenticado")
+        auth.currentUser?.uid ?: error("Usuário não autenticado")
 
     @Suppress("UNCHECKED_CAST")
     private fun mapChat(document: com.google.firebase.firestore.DocumentSnapshot): DirectChat? {

@@ -69,7 +69,7 @@ O mapa completo está em [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md).
 | Git + acesso ao repositório | Clone, branches e PRs |
 | Node.js 22 | Web, Functions e scripts; versão definida em [`.nvmrc`](.nvmrc) |
 | JDK 21 | Build Android/Gradle e emuladores Firebase atuais |
-| Android Studio + SDK 36 | Desenvolvimento Android (`minSdk 24`, `targetSdk 35`) |
+| Android Studio + SDK 37 | Desenvolvimento Android (`compileSdk 37`, `minSdk 24`, `targetSdk 36`) |
 | Firebase CLI | Emuladores e deploy autorizado |
 | FFmpeg 8.1.2+ | Smoke local dos processadores de vídeo; produção usa artefato pinado |
 | Xcode | Desenvolvimento e validação do host iOS |

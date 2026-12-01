@@ -196,6 +196,7 @@ export const ThemeSettingsScreen: React.FC = () => {
               <Switch
                 checked={settings.pushEnabled}
                 onChange={handlePushEnabledChange}
+                inputProps={{ 'aria-label': t('settings.theme.pushNotifications') }}
               />
             </ListItem>
             <Divider />
@@ -210,6 +211,7 @@ export const ThemeSettingsScreen: React.FC = () => {
               <Switch
                 checked={emailNotifications}
                 onChange={handleEmailNotificationsChange}
+                inputProps={{ 'aria-label': t('settings.theme.emailNotifications') }}
               />
             </ListItem>
           </List>

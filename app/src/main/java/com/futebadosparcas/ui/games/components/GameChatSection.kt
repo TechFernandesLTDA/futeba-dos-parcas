@@ -20,10 +20,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import coil3.compose.AsyncImage
 import com.futebadosparcas.R
 import com.futebadosparcas.data.model.GameChatMessage
+import com.futebadosparcas.ui.components.lists.ShimmerBox
 import com.futebadosparcas.ui.games.GameChatActionState
 import com.futebadosparcas.ui.games.GameChatUiState
 import com.futebadosparcas.ui.games.GameChatViewModel
@@ -50,8 +52,8 @@ fun GameChatSection(
     modifier: Modifier = Modifier,
     viewModel: GameChatViewModel = koinViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val actionState by viewModel.actionState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val actionState by viewModel.actionState.collectAsStateWithLifecycle()
 
     LaunchedEffect(gameId) {
         viewModel.observeMessages(gameId)
@@ -97,13 +99,17 @@ fun GameChatSection(
 
             when (val state = uiState) {
                 is GameChatUiState.Loading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp),
-                        contentAlignment = Alignment.Center
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                        repeat(2) {
+                            ShimmerBox(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                            )
+                        }
                     }
                 }
                 is GameChatUiState.Empty -> {
@@ -284,23 +290,22 @@ private fun ChatBubble(
                         )
                     }
                     if (canDelete) {
+                        val deleteMessageDesc = stringResource(R.string.game_chat_delete_message)
                         IconButton(
                             onClick = onDelete,
                             enabled = !deleting,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .semantics { contentDescription = "Apagar mensagem" }
+                            modifier = Modifier.semantics { contentDescription = deleteMessageDesc }
                         ) {
                             if (deleting) {
                                 CircularProgressIndicator(
-                                    modifier = Modifier.size(12.dp),
+                                    modifier = Modifier.size(16.dp),
                                     strokeWidth = 1.dp
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Filled.DeleteOutline,
                                     contentDescription = null,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
@@ -335,6 +340,7 @@ private fun ChatComposer(
                 )
             },
             trailingIcon = {
+                val sendMessageDesc = stringResource(R.string.cd_send_message)
                 IconButton(
                     onClick = {
                         if (draft.isNotBlank()) {
@@ -344,7 +350,7 @@ private fun ChatComposer(
                     },
                     enabled = !sending && draft.isNotBlank(),
                     modifier = Modifier.semantics {
-                        contentDescription = "Enviar mensagem"
+                        contentDescription = sendMessageDesc
                     }
                 ) {
                     if (sending) {

@@ -51,18 +51,18 @@
 
 | Componente | Tecnologia | Versão | Propósito |
 |------------|------------|--------|----------|
-| **Linguagem** | Kotlin | 2.2.10 | Type-safe, null-safe language |
+| **Linguagem** | Kotlin | 2.4.21 | Type-safe, null-safe language |
 | **Min SDK** | Android | 24 (7.0) | Support older devices |
-| **Target SDK** | Android | 35 (15.0) | Latest OS features + security |
+| **Target SDK** | Android | 36 (16.0) | Latest OS features + security |
 | **compileSdk** | Android | 37 | Compile target |
-| **Compilação** | Gradle (AGP 9.0.1) | 8.7+ | Build system |
-| **JDK** | OpenJDK | 17+ | Gradle requirement |
+| **Compilação** | Gradle (AGP 9.4.1) | 9.8.0 | Build system |
+| **JDK** | OpenJDK / Temurin | 21 | Gradle requirement |
 
 ### 2. UI Layer (Android)
 
 | Componente | Tecnologia | Versão | Propósito |
 |------------|------------|--------|----------|
-| **Layouts Modernos** | Jetpack Compose | 2024.09.00 | Declarative UI (novos screens) |
+| **Layouts Modernos** | Jetpack Compose | BOM 2025.09.01 | Declarative UI (novos screens) |
 | **Layouts Legados** | XML + ConstraintLayout | AndroidX 1.x | Compatibilidade com código antigo |
 | **Design System** | Material Design 3 | Included in Compose | UI consistency |
 | **Navigation** | Jetpack Navigation | 2.x.x | Fragment-based routing |
@@ -91,8 +91,8 @@
 
 | Componente | Tecnologia | Versão | Propósito |
 |------------|------------|--------|----------|
-| **Local DB** | Room | 2.6.1+ | Offline-first SQLite |
-| **ORM** | Room DAO | 2.6.1+ | Object-relational mapping |
+| **Local DB** | Room | 2.8.5 | Offline-first SQLite |
+| **ORM** | Room DAO | 2.8.5 | Object-relational mapping |
 | **Cloud DB** | Firebase Firestore | Firebase BOM 33.7.0 | Real-time NoSQL sync |
 | **Auth** | Firebase Auth | Firebase BOM 33.7.0 | User authentication |
 | **Storage** | Firebase Storage | Firebase BOM 33.7.0 | Image/file uploads |
@@ -147,7 +147,7 @@
 
 | Componente | Tecnologia | Versão | Propósito |
 |------------|------------|--------|----------|
-| **Runtime** | Node.js Functions | 20 | Serverless functions |
+| **Runtime** | Node.js Functions | 22 | Serverless functions |
 | **Framework** | Firebase Functions | 7.x+ | Function wrappers |
 | **Triggers** | Firestore triggers | - | On document write |
 | **Scheduling** | Pub/Sub Schedule | - | Cron-like scheduling |
@@ -349,9 +349,9 @@ Quando NÃO usar:
 
 ```
 compileSdk: SDK 37
-Target: SDK 35 (Android 15)
+Target: SDK 36 (Android 16)
 Mínimo: SDK 24 (Android 7.0)
-JDK: 17+
+JDK: 21
 
 Por quê SDK 24 como mínimo?
   - Cobre 99%+ dos dispositivos em uso
@@ -364,8 +364,8 @@ Por quê SDK 24 como mínimo?
 
 **Core AndroidX:**
 ```
-androidx.compose:compose-bom:2024.09.00  (latest stable Compose)
-androidx.room:room-runtime:2.6.1+         (Kotlin code generation)
+androidx.compose:compose-bom:2025.09.01  (Compose BOM atual)
+androidx.room:room-runtime:2.8.5          (Kotlin code generation)
 androidx.lifecycle:lifecycle-runtime:2.x  (ViewModel, LiveData)
 io.insert-koin:koin-android:4.1.1        (multiplatform DI)
 ```
@@ -400,10 +400,10 @@ firebase-functions: ^7.x                  (Cloud Functions)
 
 | Componente | Min Version | Recomendado | Max Version | Status |
 |-----------|---|---|---|---|
-| Kotlin | 2.0.x | 2.2.10 | Latest | ✅ Active |
-| Gradle (AGP) | 8.0.x | 9.0.1 | Latest | ✅ Active |
-| JDK | 17 | 21 | Latest | ✅ Active |
-| Android SDK | 24 (min) | 36 (compile) / 35 (target) | Current | ✅ Current |
+| Kotlin | 2.0.x | 2.4.21 | Latest | ✅ Active |
+| Gradle / AGP | 9.0.x | Gradle 9.8.0 / AGP 9.4.1 | Latest | ✅ Active |
+| JDK | 21 | 21 | Latest | ✅ Active |
+| Android SDK | 24 (min) | 37 (compile) / 36 (target) | Current | ✅ Current |
 | Firebase | 33.0.x | 33.7.x | 34+ (beta) | ✅ Stable |
 | Node.js | 22 | 22 LTS | 22 | ✅ LTS Active |
 | PostgreSQL | 12 | 15+ | Latest | ⚠️ Arquivado |
@@ -470,9 +470,9 @@ futeba-dos-parcas/
 ├── docs/                           # Project documentation
 │   ├── README.md                   # Main entry point
 │   ├── SETUP_GUIDE.md              # Installation guide
-│   ├── ARCHITECTURE.md             # Overall architecture
-│   ├── API_REFERENCE.md            # REST API docs
-│   ├── DATABASE_SCHEMA.md          # Database structure
+│   ├── archive/ARCHITECTURE.md     # Overall architecture (arquivado)
+│   ├── archive/API_REFERENCE.md    # REST API docs (arquivado)
+│   ├── archive/DATABASE_SCHEMA.md  # Database structure (arquivado)
 │   ├── DEVELOPMENT_GUIDE.md        # Coding standards
 │   ├── BUSINESS_RULES.md           # Business logic
 │   └── TECH_STACK_AND_CONTEXT.md   # This file
@@ -582,23 +582,23 @@ UI renderiza "Confirmado! 11/12"
 - `app/MODULES.md:Badges Module` - UI da app
 
 **Game Lifecycle:**
-- `backend/CONTROLLERS.md:GameController` - REST endpoints
+- `archive/backend/CONTROLLERS.md:GameController` - REST endpoints (arquivado)
 - `docs/BUSINESS_RULES.md:Ciclo de Vida do Jogo` - Estados
 - `app/MODULES.md:Games Module` - UI do jogo
 
 **Real-time Sync:**
 - `app/data/repository/GameRepositoryImpl.kt` - Room + Firestore
 - `app/ARCHITECTURE.md:Data Flow` - Arquitetura
-- `docs/ARCHITECTURE.md` - Padrões
+- `docs/archive/ARCHITECTURE.md` - Padrões (arquivado)
 
 **Push Notifications:**
 - `app/service/FcmService.kt` - FCM receiver
 - `functions/src/index.ts:onBadgeUnlock` - Dispara notificação
-- `backend/SERVICES.md:NotificationService` - Backend notifications
+- `archive/backend/SERVICES.md:NotificationService` - Backend notifications (arquivado)
 
 **Authentication:**
 - `app/di/FirebaseModule.kt` - Firebase setup
-- `backend/CONTROLLERS.md:AuthController` - Auth endpoints
+- `archive/backend/CONTROLLERS.md:AuthController` - Auth endpoints (arquivado)
 - `app/data/repository/AuthRepositoryImpl.kt` - Auth logic
 
 ### Encontrar Documentação
@@ -607,7 +607,7 @@ UI renderiza "Confirmado! 11/12"
 📋 OVERVIEW
 ├─ docs/README.md                  # Start here
 ├─ docs/SETUP_GUIDE.md            # Installation
-└─ docs/ARCHITECTURE.md           # High-level design
+└─ docs/archive/ARCHITECTURE.md   # High-level design (arquivado)
 
 📱 ANDROID
 ├─ app/README.md                  # Android overview
@@ -615,12 +615,12 @@ UI renderiza "Confirmado! 11/12"
 ├─ app/MODULES.md                 # All features
 └─ Código em: app/src/main/java/
 
-🔙 BACKEND
-├─ backend/README.md              # Backend overview
-├─ backend/ARCHITECTURE.md        # MVC + Services
-├─ backend/SERVICES.md            # Business logic
-├─ backend/CONTROLLERS.md         # REST APIs
-└─ Código em: backend/src/
+🔙 BACKEND (ARQUIVADO — decisão #1356)
+├─ archive/backend/README.md              # Backend overview
+├─ archive/backend/ARCHITECTURE.md        # MVC + Services
+├─ archive/backend/SERVICES.md            # Business logic
+├─ archive/backend/CONTROLLERS.md         # REST APIs
+└─ Código em: archive/backend/src/
 
 ☁️ CLOUD FUNCTIONS
 ├─ functions/README.md            # Setup + deploy
@@ -629,8 +629,8 @@ UI renderiza "Confirmado! 11/12"
 
 📊 BUSINESS
 ├─ docs/BUSINESS_RULES.md         # XP, badges, rules
-├─ docs/DATABASE_SCHEMA.md        # Tables + relationships
-└─ docs/API_REFERENCE.md          # All 40+ endpoints
+├─ docs/archive/DATABASE_SCHEMA.md # Tables + relationships (arquivado)
+└─ docs/archive/API_REFERENCE.md  # All 40+ endpoints (arquivado)
 
 💻 DEVELOPMENT
 ├─ docs/DEVELOPMENT_GUIDE.md      # Standards + patterns
@@ -642,14 +642,14 @@ UI renderiza "Confirmado! 11/12"
 
 | Funcionalidade | Arquivos | Tipo |
 |---|---|---|
-| Criar jogo | backend/controllers/GameController, app/ui/games/CreateGameFragment | REST + UI |
+| Criar jogo | archive/backend/src/controllers/, app/ui/games/CreateGameScreen | REST (arquivado) + UI |
 | Confirmar presença | domain/usecase/ConfirmPresenceUseCase, app/ViewModel | Business |
-| Gerar times (AI) | backend/service/TeamBalancerService, domain/ai/ | Algorithm |
+| Gerar times (AI) | archive/backend/src/services/, domain/ai/ | Algorithm |
 | Calcular XP | functions/src/index.ts:calculateXP | Cloud |
 | Desbloquear badges | functions/src/index.ts:checkBadges | Cloud |
-| Rankings | backend/service/StatisticsService, domain/ranking/ | Business |
+| Rankings | archive/backend/src/services/, domain/ranking/ | Business |
 | Notificações | app/service/FcmService, functions/onBadgeUnlock | Cloud + Mobile |
-| Autenticação | app/di/FirebaseModule, backend/controller/AuthController | Auth |
+| Autenticação | app/di/FirebaseModule, archive/backend/src/controllers/ | Auth |
 | Mapa de locais | app/ui/locations/LocationsFragment, GoogleMap | UI |
 
 ---
@@ -729,7 +729,7 @@ UI renderiza "Confirmado! 11/12"
 
 # 2. Update build.gradle.kts
 android {
-    compileSdk = 36  # Novo SDK (quando disponível)
+    compileSdk = 37  # SDK atual
     defaultConfig {
         targetSdk = 36
         minSdk = 24
@@ -739,7 +739,7 @@ android {
 # 3. Update dependencies
 dependencies {
     // Compose BOM - verifica latest no Google
-    implementation platform('androidx.compose:compose-bom:2024.12.00')
+    implementation platform('androidx.compose:compose-bom:2025.09.01')
 
     // Firebase BOM - verifica latest no Firebase console
     implementation platform('com.google.firebase:firebase-bom:34.0.0')
@@ -785,14 +785,14 @@ firebase deploy --only functions
 
 ## Veja Também
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md) - Overall system design
+- [ARCHITECTURE.md](./archive/ARCHITECTURE.md) - Overall system design (arquivado)
 - [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md) - Coding standards
-- [API_REFERENCE.md](./API_REFERENCE.md) - REST API documentation
-- [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) - Database structure
+- [API_REFERENCE.md](./archive/API_REFERENCE.md) - REST API documentation (arquivado)
+- [DATABASE_SCHEMA.md](./archive/DATABASE_SCHEMA.md) - Database structure (arquivado)
 - [BUSINESS_RULES.md](./BUSINESS_RULES.md) - Business logic rules
 
 ---
 
-**Última atualização:** Junho 2026
-**Versão:** 2.1 (Atualizada: Koin 4.1.1, Kotlin 2.2.10, backend arquivado, compileSdk 36)
+**Última atualização:** Novembro 2026
+**Versão:** 2.2 (Atualizada: Koin 4.1.1, Kotlin 2.4.21, AGP 9.4.1, Gradle 9.8.0, Compose BOM 2025.09.01, Room 2.8.5, JDK 21, Node 22, compileSdk 37 / targetSdk 36, backend arquivado)
 **Mantido por:** Desenvolvimento Team

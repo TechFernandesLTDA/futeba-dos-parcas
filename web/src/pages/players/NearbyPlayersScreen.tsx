@@ -35,6 +35,7 @@ import { useNavigateBack } from '../../hooks/useNavigateBack';
 import { NearbyRadiusKm, NearbySocialFilter, useNearbyPlayers } from '../../hooks/useNearbyPlayers';
 import { useToast } from '../../contexts/ToastContext';
 import { useCreateDirectChat } from '../../hooks/useDirectMessages';
+import { getPrimaryOnTint } from '../../theme';
 
 const RADII: NearbyRadiusKm[] = [1, 5, 10, 25];
 const FILTERS: NearbySocialFilter[] = ['all', 'following'];
@@ -119,7 +120,7 @@ export const NearbyPlayersScreen: React.FC = () => {
                     borderRadius: 1,
                     display: 'grid',
                     placeItems: 'center',
-                    color: theme.palette.primary.main,
+                    color: getPrimaryOnTint(theme),
                     bgcolor: alpha(theme.palette.primary.main, 0.1),
                   }}
                 >

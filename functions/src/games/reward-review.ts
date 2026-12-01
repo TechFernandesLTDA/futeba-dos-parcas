@@ -1,10 +1,10 @@
 import {FieldValue} from "firebase-admin/firestore";
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import {
   HttpsError,
   onCall,
 } from "firebase-functions/v2/https";
-import {FUNCTION_REGION} from "../constants";
+import {FIRESTORE_BATCH_SAFE_LIMIT, FUNCTION_REGION} from "../constants";
 import {db} from "../_db";
 import {ERROR_MSGS} from "../error-messages";
 import {checkRateLimit, RATE_LIMITS} from "../middleware/rate-limiter";
@@ -153,6 +153,7 @@ export const reviewHeldGameRewards = onCall<
               db().collection("confirmations")
                 .where("game_id", "==", gameId)
                 .where("suspicious_overlap", "==", true)
+                .limit(FIRESTORE_BATCH_SAFE_LIMIT)
             ) :
             null;
 

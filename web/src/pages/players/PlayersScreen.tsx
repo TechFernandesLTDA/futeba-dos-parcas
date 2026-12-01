@@ -397,7 +397,12 @@ const PlayerMemberItem = React.memo(function PlayerMemberItem({
             role="button"
             aria-label={t('players.viewPlayerCardAria', { name: member.name })}
             tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && onAvatarClick(member.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onAvatarClick(member.id);
+              }
+            }}
           >
             <PlayerAvatar name={member.name} photoUrl={member.photoUrl} size={48} />
           </Box>
