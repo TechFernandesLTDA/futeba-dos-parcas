@@ -1,6 +1,6 @@
 # BUGFIX: Contas unificadas (merged) continuam pesquisáveis publicamente
 
-> **Status:** `TRIAGED`
+> **Status:** `IMPLEMENTED`
 > **Severidade:** `HIGH` (privacidade / identidade — perfil desativado exposto em busca)
 > **Autor:** SDD follow-up #3556
 > **Data:** 2026-07-12

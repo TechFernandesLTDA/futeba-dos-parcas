@@ -1,10 +1,12 @@
 const mockDoc = jest.fn();
 const mockGetAll = jest.fn();
+const mockCollection = jest.fn();
 
 jest.mock("../src/_db", () => ({
   db: jest.fn(() => ({
     doc: mockDoc,
     getAll: mockGetAll,
+    collection: mockCollection,
   })),
 }));
 
@@ -38,8 +40,9 @@ jest.mock("firebase-admin/firestore", () => ({
 }));
 
 import {Timestamp} from "firebase-admin/firestore";
+import {geohashForLocation} from "geofire-common";
 
-import {__testing} from "../src/social/nearby-players";
+import {__testing, discoverNearbyPlayers} from "../src/social/nearby-players";
 
 describe("nearby players batched reads", () => {
   beforeEach(() => {
@@ -221,5 +224,126 @@ describe("nearby players batched reads", () => {
     } as any);
 
     expect(candidate).toBeNull();
+  });
+
+  it("loadPublicProfiles exclui perfil com account_status merged mesmo com is_searchable true", async () => {
+    mockGetAll.mockResolvedValueOnce([
+      {
+        exists: true,
+        data: () => ({
+          is_searchable: true,
+          account_status: "merged",
+          name: "Conta Mesclada",
+        }),
+      },
+      {
+        exists: true,
+        data: () => ({
+          is_searchable: true,
+          name: "Conta Ativa",
+        }),
+      },
+    ]);
+
+    const profiles = await __testing.loadPublicProfiles(
+      ["merged-user", "active-user"],
+      new Set()
+    );
+
+    expect([...profiles.keys()]).toEqual(["active-user"]);
+    expect(profiles.get("merged-user")).toBeUndefined();
+  });
+
+  it("discoverNearbyPlayers exclui perfis com account_status merged da descoberta publica", async () => {
+    const now = Date.now();
+    const lat = -23.5505;
+    const lng = -46.6333;
+    const geohash = geohashForLocation([lat, lng]);
+
+    const docStore = new Map<string, {exists: boolean; data: () => Record<string, unknown>}>([
+      ["user_locations/caller-1", {
+        exists: true,
+        data: () => ({
+          user_id: "caller-1",
+          location_sharing_enabled: true,
+          location_updated_at: new Timestamp(now),
+          lat,
+          lng,
+          geohash,
+        }),
+      }],
+      ["users/merged-user", {
+        exists: true,
+        data: () => ({
+          is_searchable: true,
+          account_status: "merged",
+          name: "Conta Mesclada",
+        }),
+      }],
+      ["users/active-user", {
+        exists: true,
+        data: () => ({
+          is_searchable: true,
+          name: "Conta Ativa",
+        }),
+      }],
+    ]);
+
+    mockDoc.mockImplementation((path: string) => ({
+      path,
+      get: jest.fn(async () => docStore.get(path) ?? {exists: false, data: () => undefined}),
+    }));
+
+    mockGetAll.mockImplementation(async (...refs: Array<{path: string}>) =>
+      refs.map((ref) => docStore.get(ref.path) ?? {exists: false, data: () => undefined})
+    );
+
+    const locationDocs = [
+      {
+        id: "merged-user",
+        data: () => ({
+          user_id: "merged-user",
+          location_sharing_enabled: true,
+          lat,
+          lng,
+          geohash,
+          location_updated_at: new Timestamp(now),
+        }),
+      },
+      {
+        id: "active-user",
+        data: () => ({
+          user_id: "active-user",
+          location_sharing_enabled: true,
+          lat,
+          lng,
+          geohash,
+          location_updated_at: new Timestamp(now),
+        }),
+      },
+    ];
+
+    const queryChain = {
+      where: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      startAt: jest.fn().mockReturnThis(),
+      endAt: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      get: jest.fn().mockResolvedValue({docs: locationDocs}),
+    };
+    mockCollection.mockReturnValue(queryChain);
+
+    const result = await (discoverNearbyPlayers as unknown as (
+      request: {auth: {uid: string}; data: unknown}
+    ) => Promise<{players: Array<{id: string; displayName: string}>}>)({
+      auth: {uid: "caller-1"},
+      data: {lat, lng, radiusKm: 5},
+    });
+
+    expect(result.players).toHaveLength(1);
+    expect(result.players[0]).toMatchObject({
+      id: "active-user",
+      displayName: "Conta Ativa",
+    });
   });
 });

@@ -568,6 +568,7 @@ describe("leaderboard-cache batching", () => {
     {is_searchable: true, deleted_at: new Date()},
     {is_searchable: true, status: "DELETED"},
     {is_searchable: true, is_active: false},
+    {is_searchable: true, account_status: "merged"},
   ])("toPublicLeagueUser rejeita perfil privado ou removido %#", (data) => {
     expect(__testing.toPublicLeagueUser({name: "Oculto", ...data})).toBeNull();
   });

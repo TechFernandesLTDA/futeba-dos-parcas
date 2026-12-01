@@ -430,6 +430,10 @@ describe("completeAccountMerge transactional migration", () => {
       managers: ["manager"],
     });
     expect(state.has(`users/${sourceUid}/game_templates/template-1`)).toBe(false);
+    expect(state.get(`users/${sourceUid}`)).toMatchObject({
+      account_status: "merged",
+      is_searchable: false,
+    });
     expect(state.get(`users/${targetUid}/game_templates/template-1`))
       .toMatchObject({
         owner_id: targetUid,
@@ -718,6 +722,84 @@ describe("completeAccountMerge transactional migration", () => {
         code: "failed-precondition",
         message: expect.stringContaining("games (owner_id)"),
       });
+    },
+  );
+
+  it(
+    "marca sourceUser com is_searchable: false junto com account_status: merged",
+    async () => {
+      const initial: Record<string, Data> = {
+        [`account_merge_requests/${requestId}`]: {
+          sourceUid,
+          targetUid,
+          status: "ready",
+          proofExpiresAt: Timestamp.fromMillis(Date.now() + 60_000),
+        },
+        [`users/${sourceUid}`]: {
+          display_name: "Conta Antiga",
+          is_searchable: true,
+        },
+        [`users/${targetUid}`]: {
+          display_name: "Conta Canônica",
+          is_searchable: true,
+        },
+        [`users_private/${sourceUid}`]: {cpfHash, phoneHash: "old-source"},
+        [`users_private/${targetUid}`]: {cpfHash, phoneHash: canonicalPhoneHash},
+        [`cpf_index/${cpfHash}`]: {uid: sourceUid, createdAt: "x"},
+        [`phone_index/${canonicalPhoneHash}`]: {uid: targetUid, createdAt: "y"},
+      };
+
+      const {state, firestore} = createFakeFirestore(initial);
+      mockDb.mockReturnValue(firestore);
+      mockLoadIdentityIndexHashes.mockImplementation(async (
+        _db: unknown,
+        collectionName: string,
+        uid: string,
+      ) => {
+        if (collectionName === "cpf_index") return [cpfHash];
+        return uid === sourceUid ?
+          ["old-source"] :
+          [canonicalPhoneHash];
+      });
+      const sourceAuth = {
+        uid: sourceUid,
+        disabled: false,
+        email: "old@example.com",
+        providerData: [{providerId: "google.com"}],
+        customClaims: {},
+      };
+      const targetAuth = {
+        uid: targetUid,
+        disabled: false,
+        email: "main@example.com",
+        phoneNumber: phone,
+        providerData: [],
+        customClaims: {},
+      };
+      mockGetAuth.mockReturnValue({
+        getUser: jest.fn(async (uid: string) =>
+          uid === sourceUid ? sourceAuth : targetAuth),
+        updateUser: jest.fn(async () => undefined),
+        revokeRefreshTokens: jest.fn(async () => undefined),
+        setCustomUserClaims: jest.fn(async () => undefined),
+      });
+
+      const result = await (completeAccountMerge as unknown as (
+        request: Data,
+      ) => Promise<Data>)({
+        auth: {uid: targetUid, token: {}},
+        data: {requestId},
+      });
+
+      expect(result).toMatchObject({success: true, status: "completed"});
+      expect(state.get(`users/${sourceUid}`)).toMatchObject({
+        account_status: "merged",
+        is_searchable: false,
+      });
+      expect(state.get(`users/${targetUid}`)).toMatchObject({
+        is_searchable: true,
+      });
+      expect(state.get(`users/${targetUid}`)?.account_status).toBeUndefined();
     },
   );
 });
