@@ -4,7 +4,7 @@
  * grupo, membros entrando/saindo, e caixa.
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {randomUUID} from "crypto";

@@ -23,6 +23,7 @@ import {
   OperationLease,
 } from "../middleware/operation-lock";
 import {resolveLegacyIdentityHash} from "./identity-index";
+import {requireSafeDocId} from "../validation/guards";
 
 /**
  * CPF salt vem de Firebase Functions secrets.
@@ -209,6 +210,9 @@ export const verifyCpf = onCall(
       if (typeof cpfRaw !== "string") {
         throw new HttpsError("invalid-argument", "CPF deve ser string");
       }
+      if (cpfRaw.length > 32) {
+        throw new HttpsError("invalid-argument", "CPF inválido");
+      }
 
       if (!isValidCpf(cpfRaw)) {
         throw new HttpsError("invalid-argument", "CPF inválido");
@@ -344,10 +348,11 @@ export const setUserVerified = onCall(
         throw new HttpsError("unauthenticated", "Login obrigatório");
       }
 
-      const targetUid: unknown = data?.uid ?? auth.uid;
-      if (typeof targetUid !== "string" || targetUid.length === 0) {
+      const rawTargetUid: unknown = data?.uid ?? auth.uid;
+      if (typeof rawTargetUid !== "string" || rawTargetUid.length === 0) {
         throw new HttpsError("invalid-argument", "uid must be a non-empty string");
       }
+      const targetUid = requireSafeDocId(rawTargetUid, "uid");
       const isAdmin = auth.token?.role === "ADMIN";
       const isSelf = targetUid === auth.uid;
 
@@ -677,8 +682,14 @@ export const bulkSetVerifiedForExistingUsers = onCall(
       if (operationLease) {
         try {
           await failOperationLease(admin.firestore(), operationLease, error);
-        } catch {
-          // O erro original tem prioridade; falha de telemetria não o mascara.
+        } catch (leaseError) {
+          logger.warn("[BULK_VERIFY] Falha ao registrar erro no lease", {
+            uid: request.auth?.uid,
+            error:
+              leaseError instanceof Error ?
+                leaseError.message :
+                String(leaseError),
+          });
         }
       }
 

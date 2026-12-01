@@ -177,17 +177,24 @@ export function resolveConfirmationPayment(
  * @return {number | null} timestamp em ms, se válido
  */
 function toMillis(value: unknown): number | null {
-  if (value instanceof Date) return value.getTime();
-  if (typeof value === "number") return value;
+  if (value instanceof Date) {
+    const ms = value.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
   if (typeof value === "string") {
     const parsed = new Date(value).getTime();
     return Number.isNaN(parsed) ? null : parsed;
   }
   if (isRecord(value) && typeof value.toMillis === "function") {
-    return (value.toMillis as () => number)();
+    const ms = (value.toMillis as () => number)();
+    return typeof ms === "number" && Number.isFinite(ms) ? ms : null;
   }
   if (isRecord(value) && typeof value.toDate === "function") {
-    return (value.toDate as () => Date)().getTime();
+    const ms = (value.toDate as () => Date)().getTime();
+    return Number.isFinite(ms) ? ms : null;
   }
   return null;
 }

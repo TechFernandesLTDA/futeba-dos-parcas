@@ -259,9 +259,17 @@ function readNumber(
   return null;
 }
 
-function readBoolean(
-  source: Record<string, unknown>,
-  ...keys: string[]
+type ConfirmationWithLegacyFields = GameConfirmation & {
+  confirmed_at?: unknown;
+  checked_in_at?: unknown;
+  waitlist_promoted_at?: unknown;
+  last_minute_saver_eligible?: unknown;
+  was_waitlist_promoted?: unknown;
+};
+
+function readBoolean<T extends object>(
+  source: T,
+  ...keys: Array<keyof T>
 ): boolean {
   return keys.some((key) => source[key] === true);
 }
@@ -660,8 +668,8 @@ export function calculatePerGameBonusBreakdown(
   settings: GamificationSettings,
   recorderBonusEligible: boolean,
 ): PerGameBonusBreakdown {
-  const confirmationData =
-    context.confirmation as unknown as Record<string, unknown>;
+  const confirmationData: ConfirmationWithLegacyFields =
+    context.confirmation;
   const existingMonthlyStreak = Math.max(
     0,
     Math.trunc(

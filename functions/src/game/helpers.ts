@@ -6,7 +6,7 @@
  * de jogadores/estatísticas/streaks.
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue, FieldPath} from "firebase-admin/firestore";
 import {
@@ -278,21 +278,28 @@ export function toLiveScore(
 /**
  * Obtém a data do jogo a partir do
  * documento.
- * @param {Game} game Documento do jogo.
+ * @param {Pick<Game, "date" | "dateTime"> | Record<string, unknown>} game Documento do jogo.
  * @return {Date} Data do jogo.
  */
 export function getGameDate(
-  game?: Game
+  game?: Pick<Game, "date" | "dateTime"> | Record<string, unknown>
 ): Date {
   if (!game) return new Date();
+  const rawDateTime = game.dateTime as {toDate?: unknown} | undefined;
   if (
-    game.dateTime &&
-    typeof game.dateTime.toDate === "function"
+    rawDateTime &&
+    typeof rawDateTime === "object" &&
+    typeof rawDateTime.toDate === "function"
   ) {
-    return game.dateTime.toDate();
+    return (rawDateTime as {toDate: () => Date}).toDate();
   }
-  if (game.date) {
-    const parsed = new Date(game.date);
+  const rawDate = game.date;
+  if (
+    typeof rawDate === "string" ||
+    typeof rawDate === "number" ||
+    rawDate instanceof Date
+  ) {
+    const parsed = new Date(rawDate);
     if (!isNaN(parsed.getTime())) return parsed;
   }
   return new Date();

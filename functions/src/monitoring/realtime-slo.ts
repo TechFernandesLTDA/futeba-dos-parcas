@@ -490,6 +490,11 @@ export function aggregateRealtimeSlo(
   };
 }
 
+interface RawLogMetadata {
+  jsonPayload?: unknown;
+  textPayload?: string | null;
+}
+
 interface LoggingPayload {
   flow?: unknown;
   release?: unknown;
@@ -553,14 +558,17 @@ export async function fetchRealtimeLogSignals(
     pageSize: 10000,
   });
   return entries.flatMap((entry) => {
-    // Cloud Logging metadata has a wider runtime shape than its public type.
-    const metadata = entry.metadata as unknown as {
-      jsonPayload?: LoggingPayload;
-      textPayload?: string;
-    };
+    const metadata: RawLogMetadata = entry.metadata;
+    const rawJsonPayload = metadata.jsonPayload;
+    const jsonPayload: LoggingPayload =
+      rawJsonPayload &&
+      typeof rawJsonPayload === "object" &&
+      !Array.isArray(rawJsonPayload) ?
+        rawJsonPayload as LoggingPayload :
+        {};
     const signal = parseRealtimeLogSignal(
-      metadata.jsonPayload ?? {},
-      metadata.textPayload
+      jsonPayload,
+      metadata.textPayload ?? undefined
     );
     return signal ? [signal] : [];
   });
@@ -592,7 +600,11 @@ async function fetchRealtimeSamples(
         duration: raw.duration,
         release: raw.release,
       })];
-    } catch {
+    } catch (err) {
+      logger.warn("[REALTIME_SLO] Amostra inválida descartada", {
+        sampleId: sample.id,
+        error: err instanceof Error ? err.message : String(err),
+      });
       return [];
     }
   });

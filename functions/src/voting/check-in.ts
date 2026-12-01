@@ -30,6 +30,7 @@ import {
 import {
   calculatePresenceEvidence,
 } from "../game-validation/presence";
+import {requireSafeDocId} from "../validation/guards";
 
 const DEFAULT_RADIUS_METERS = 200;
 const MAX_RADIUS_METERS = 2000;
@@ -397,11 +398,10 @@ export const checkInToGame = onCall(
     consumeAppCheckToken: true,
   },
   async (request) => {
-    requireProfileComplete(request);
-
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
+    requireProfileComplete(request);
     const {auth, data} = request;
     const uid = auth.uid;
 
@@ -427,7 +427,7 @@ export const checkInToGame = onCall(
     }
 
     const requestData = (data ?? {}) as CheckInRequest;
-    const {gameId, accuracy} = requestData;
+    const {gameId: rawGameId, accuracy} = requestData;
     const lat = typeof requestData.lat === "number" ?
       requestData.lat :
       requestData.latitude;
@@ -437,15 +437,14 @@ export const checkInToGame = onCall(
     const qrToken = typeof requestData.qrToken === "string" ?
       requestData.qrToken :
       requestData.qr_token;
-    if (typeof gameId !== "string") {
-      throw new HttpsError(
-        "invalid-argument",
-        "gameId obrigatório",
-      );
-    }
+    const gameId = requireSafeDocId(rawGameId, "gameId");
 
     const hasQrToken = typeof qrToken === "string" && qrToken.length > 0;
-    const hasGps = typeof lat === "number" && typeof lng === "number";
+    const hasGps =
+      typeof lat === "number" &&
+      Number.isFinite(lat) &&
+      typeof lng === "number" &&
+      Number.isFinite(lng);
 
     // FIX #2478: GPS é SEMPRE obrigatório, inclusive com QR. O QR apenas
     // relaxa o raio (QR_RADIUS_METERS) — NÃO substitui a prova de localização.
@@ -459,25 +458,24 @@ export const checkInToGame = onCall(
         "Localização (lat/lng) obrigatória para check-in",
       );
     }
-    if (
-      hasGps &&
-      typeof accuracy === "number" &&
-      accuracy > MAX_GPS_ACCURACY_METERS
-    ) {
-      throw new HttpsError(
-        "failed-precondition",
-        `Precisao GPS insuficiente (${Math.round(accuracy)}m). ` +
-          `Maximo ${MAX_GPS_ACCURACY_METERS}m.`,
-      );
-    }
-    // FIX #584/M8: gameId sem max-length permitia cliente passar 10MB
-    // string causando doc path overflow. Cap em 128 chars (Firestore
-    // recomendação para document IDs).
-    if (gameId.length === 0 || gameId.length > 128) {
-      throw new HttpsError(
-        "invalid-argument",
-        "gameId deve ter entre 1 e 128 caracteres",
-      );
+    if (accuracy !== undefined && accuracy !== null) {
+      if (
+        typeof accuracy !== "number" ||
+        !Number.isFinite(accuracy) ||
+        accuracy < 0
+      ) {
+        throw new HttpsError(
+          "invalid-argument",
+          "Precisão GPS inválida",
+        );
+      }
+      if (accuracy > MAX_GPS_ACCURACY_METERS) {
+        throw new HttpsError(
+          "failed-precondition",
+          `Precisao GPS insuficiente (${Math.round(accuracy)}m). ` +
+            `Maximo ${MAX_GPS_ACCURACY_METERS}m.`,
+        );
+      }
     }
     if (hasGps) {
       if (lat! < -90 || lat! > 90 || lng! < -180 || lng! > 180) {
@@ -795,11 +793,10 @@ export const generateCheckinToken = onCall(
     consumeAppCheckToken: true,
   },
   async (request) => {
-    requireProfileComplete(request);
-
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
+    requireProfileComplete(request);
     const {auth, data} = request;
     const uid = auth.uid;
     const rateLimit = await checkRateLimit(uid, GENERATE_CHECKIN_TOKEN_RATE_LIMIT);
@@ -815,13 +812,8 @@ export const generateCheckinToken = onCall(
       );
     }
 
-    const {gameId} = (data ?? {}) as {gameId?: string};
-    if (typeof gameId !== "string" || gameId.length === 0 || gameId.length > 128) {
-      throw new HttpsError(
-        "invalid-argument",
-        "gameId obrigatório",
-      );
-    }
+    const {gameId: rawGameId} = (data ?? {}) as {gameId?: unknown};
+    const gameId = requireSafeDocId(rawGameId, "gameId");
 
     const gameRef = db().doc(`games/${gameId}`);
     const tokenResult = await db().runTransaction(async (tx) => {

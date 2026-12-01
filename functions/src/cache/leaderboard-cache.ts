@@ -26,7 +26,7 @@
  * @see specs/INFRASTRUCTURE_RECOMMENDATIONS.md
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldPath, Timestamp} from "firebase-admin/firestore";
 import {
@@ -40,6 +40,7 @@ import {checkRateLimit} from "../middleware/rate-limiter";
 import {
   sanitizeText,
 } from "../validation/index";
+import {isRecord} from "../validation/guards";
 import {
   FIRESTORE_BATCH_SAFE_LIMIT,
   FIRESTORE_WHERE_IN_LIMIT,
@@ -1438,6 +1439,10 @@ export const getLeaderboardCached =
         );
       }
 
+      if (!isRecord(request.data)) {
+        throw new HttpsError("invalid-argument", "Payload inválido.");
+      }
+
       const {seasonId, limit, forceRefresh} =
         request.data;
       const genderKey =
@@ -1456,6 +1461,12 @@ export const getLeaderboardCached =
       // Sanitizar e validar seasonId
       const safeSeasonId =
         sanitizeText(seasonId);
+      if (safeSeasonId.length === 0) {
+        throw new HttpsError(
+          "invalid-argument",
+          "seasonId é obrigatório"
+        );
+      }
       if (safeSeasonId.length > 100) {
         throw new HttpsError(
           "invalid-argument",
@@ -1470,8 +1481,12 @@ export const getLeaderboardCached =
         );
       }
 
+      const rawLimit =
+        typeof limit === "number" && Number.isFinite(limit) ?
+          Math.trunc(limit) :
+          DEFAULT_LEADERBOARD_LIMIT;
       const resultLimit = Math.min(
-        limit || DEFAULT_LEADERBOARD_LIMIT,
+        Math.max(1, rawLimit),
         ABSOLUTE_MAX_LIMIT
       );
       const db = getDb();
@@ -1561,7 +1576,7 @@ export const getLeaderboardCached =
       // segmentado = sub-objeto by_gender.{G} (rating/division
       // permanecem GLOBAIS, não são calculados por gênero).
       const num = (v: unknown): number =>
-        typeof v === "number" ? v : 0;
+        typeof v === "number" && Number.isFinite(v) ? v : 0;
       const readStats = (
         data: admin.firestore.DocumentData
       ): Record<string, number> => {

@@ -18,7 +18,7 @@
  * @see functions/src/utils/soft-delete-helper.ts
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as functions from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {
@@ -39,6 +39,24 @@ import {
   schedulerLockTtlForTimeout,
   schedulerHeartbeatIntervalForTtl,
 } from "../utils/scheduler-lock";
+import {isRecord, requireSafeDocId} from "../validation/guards";
+
+/**
+ * Valida docId nas callables de soft-delete mantendo HttpsError de `v2`.
+ * @param {unknown} value Valor recebido.
+ * @param {string} field Nome do campo.
+ * @return {string} ID validado.
+ */
+function requireSoftDeleteDocId(value: unknown, field: string): string {
+  try {
+    return requireSafeDocId(value, field);
+  } catch (err) {
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      err instanceof Error ? err.message : `${field} inválido.`
+    );
+  }
+}
 
 
 /** Dias de retenção antes de deletar */
@@ -71,7 +89,6 @@ export const softDeleteGame =
     consumeAppCheckToken: process.env.FUNCTIONS_EMULATOR !== "true",
   }, async (request) => {
     const userId = request.auth?.uid;
-    const {gameId, reason} = request.data;
 
     if (!userId) {
       throw new functions.https.HttpsError(
@@ -79,6 +96,15 @@ export const softDeleteGame =
         ERROR_MSGS.UNAUTHENTICATED
       );
     }
+
+    if (!isRecord(request.data)) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Payload inválido."
+      );
+    }
+
+    const {gameId: rawGameId, reason} = request.data;
 
     // Rate Limiting: 5 deleções/min por usuário
     // Admin bypass rate limit (não aplicável a admins)
@@ -97,12 +123,8 @@ export const softDeleteGame =
       }
     }
 
-    if (!gameId) {
-      throw new functions.https.HttpsError(
-        "invalid-argument",
-        "gameId é obrigatório"
-      );
-    }
+    const gameId = requireSoftDeleteDocId(rawGameId, "gameId");
+    const safeReason = typeof reason === "string" ? reason : "";
 
     try {
       const gameDoc = await db()
@@ -147,7 +169,7 @@ export const softDeleteGame =
 
       // Deleta o jogo e seus dados operacionais associados em cascata.
       const result = await softDeleteGameCascade(
-        gameId, userId, reason || ""
+        gameId, userId, safeReason
       );
 
       if (!result.success) {
@@ -167,7 +189,7 @@ export const softDeleteGame =
         target_id: gameId,
         performed_by: userId,
         performed_at: FieldValue.serverTimestamp(),
-        reason: reason || null,
+        reason: safeReason || null,
         previous_status: gameData?.status || null,
       });
 
@@ -226,7 +248,6 @@ export const softDeleteGroup =
     consumeAppCheckToken: process.env.FUNCTIONS_EMULATOR !== "true",
   }, async (request) => {
     const userId = request.auth?.uid;
-    const {groupId, reason} = request.data;
 
     if (!userId) {
       throw new functions.https.HttpsError(
@@ -234,6 +255,15 @@ export const softDeleteGroup =
         ERROR_MSGS.UNAUTHENTICATED
       );
     }
+
+    if (!isRecord(request.data)) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Payload inválido."
+      );
+    }
+
+    const {groupId: rawGroupId, reason} = request.data;
 
     // Rate Limiting: 3 deleções de grupo/min
     // Admin bypass rate limit (paridade com softDeleteGame)
@@ -252,12 +282,8 @@ export const softDeleteGroup =
       }
     }
 
-    if (!groupId) {
-      throw new functions.https.HttpsError(
-        "invalid-argument",
-        "groupId é obrigatório"
-      );
-    }
+    const groupId = requireSoftDeleteDocId(rawGroupId, "groupId");
+    const safeReason = typeof reason === "string" ? reason : "";
 
     try {
       // Verificar permissão (admin ou owner)
@@ -315,7 +341,7 @@ export const softDeleteGroup =
       // Executar soft-delete cascade
       const result =
         await softDeleteGroupCascade(
-          groupId, userId, reason || ""
+          groupId, userId, safeReason
         );
 
       if (!result.groupDeleted) {
@@ -336,7 +362,7 @@ export const softDeleteGroup =
         target_id: groupId,
         performed_by: userId,
         performed_at: FieldValue.serverTimestamp(),
-        reason: reason || null,
+        reason: safeReason || null,
         games_affected: result.gamesDeleted,
       });
 
@@ -391,7 +417,6 @@ export const restoreDeletedGame =
     consumeAppCheckToken: process.env.FUNCTIONS_EMULATOR !== "true",
   }, async (request) => {
     const userId = request.auth?.uid;
-    const {gameId} = request.data;
 
     if (!userId) {
       throw new functions.https.HttpsError(
@@ -399,6 +424,15 @@ export const restoreDeletedGame =
         ERROR_MSGS.UNAUTHENTICATED
       );
     }
+
+    if (!isRecord(request.data)) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Payload inválido."
+      );
+    }
+
+    const {gameId: rawGameId} = request.data;
 
     // Rate Limiting: 5 restaurações/min
     const rlRestoreGame = await checkRateLimit(
@@ -415,12 +449,7 @@ export const restoreDeletedGame =
       );
     }
 
-    if (!gameId) {
-      throw new functions.https.HttpsError(
-        "invalid-argument",
-        "gameId é obrigatório"
-      );
-    }
+    const gameId = requireSoftDeleteDocId(rawGameId, "gameId");
 
     try {
       const gameDoc = await db()
@@ -529,7 +558,6 @@ export const restoreDeletedGroup =
     consumeAppCheckToken: process.env.FUNCTIONS_EMULATOR !== "true",
   }, async (request) => {
     const userId = request.auth?.uid;
-    const {groupId} = request.data;
 
     if (!userId) {
       throw new functions.https.HttpsError(
@@ -537,6 +565,15 @@ export const restoreDeletedGroup =
         ERROR_MSGS.UNAUTHENTICATED
       );
     }
+
+    if (!isRecord(request.data)) {
+      throw new functions.https.HttpsError(
+        "invalid-argument",
+        "Payload inválido."
+      );
+    }
+
+    const {groupId: rawGroupId} = request.data;
 
     // Rate Limiting: 3 restaurações de grupo/min
     const rlRestoreGroup = await checkRateLimit(
@@ -553,12 +590,7 @@ export const restoreDeletedGroup =
       );
     }
 
-    if (!groupId) {
-      throw new functions.https.HttpsError(
-        "invalid-argument",
-        "groupId é obrigatório"
-      );
-    }
+    const groupId = requireSoftDeleteDocId(rawGroupId, "groupId");
 
     try {
       const groupDoc = await db()
@@ -676,7 +708,6 @@ export const cleanupAllSoftDeleted =
     // derivado do timeoutSeconds via schedulerLockTtlForTimeout()
     // (>= timeout × 2), permitindo takeover só em morte dura real.
     retryCount: 3,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     const lockId = "cleanup_all_soft_deleted";
     // Issue #3974 Defeito B: TTL derivado do timeoutSeconds (540s). O

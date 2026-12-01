@@ -345,11 +345,11 @@ export const submitPostGameReputation = onCall(
     consumeAppCheckToken: true,
   },
   async (request) => {
-    requireProfileComplete(request);
-
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
+
+    requireProfileComplete(request);
 
     const reviewerId = request.auth.uid;
     const data = (request.data ?? {}) as SubmitPostGameReputationRequest;
@@ -433,7 +433,7 @@ export const submitPostGameReputation = onCall(
           ERROR_MSGS.GAME_NOT_FINALIZED
         );
       }
-      const gameEndedAt = getGameDate(game as never);
+      const gameEndedAt = getGameDate(game);
       const reputationDeadlineMs =
         gameEndedAt.getTime() +
         POST_GAME_REPUTATION_WINDOW_MS;

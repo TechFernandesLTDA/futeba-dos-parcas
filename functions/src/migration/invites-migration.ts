@@ -20,6 +20,11 @@ import {logger} from "firebase-functions/v2";
 import {HttpsError} from "firebase-functions/v2/https";
 import {FieldValue, FieldPath, Timestamp} from "firebase-admin/firestore";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
+import {
+  acquireOperationLease,
+  completeOperationLease,
+  failOperationLease,
+} from "../middleware/operation-lock";
 import {ERROR_MSGS} from "../error-messages";
 import {db} from "../_db";
 
@@ -58,37 +63,14 @@ export const migrateGroupsInviteCodeToInvites =
       const startedAt = Date.now();
       const callerUid = request.auth.uid;
 
-      // Rate limit via system lock (1h)
-      const lockRef = db()
-        .collection("system_locks")
-        .doc(LOCK_DOC);
-      const lockDoc = await lockRef.get();
-      if (lockDoc.exists) {
-        const lastRun =
-          lockDoc.data()?.last_run_at?.toDate?.();
-        if (
-          lastRun &&
-          Date.now() - lastRun.getTime() < RATE_LIMIT_MS
-        ) {
-          const minutesRemaining = Math.ceil(
-            (RATE_LIMIT_MS -
-              (Date.now() - lastRun.getTime())) /
-              60000
-          );
-          // FIX #2196: callable deve lançar HttpsError, não Error genérico.
-          throw new HttpsError(
-            "resource-exhausted",
-            "Migration already ran recently. Try again " +
-              `in ${minutesRemaining} minutes.`
-          );
-        }
-      }
-
-      await lockRef.set({
-        last_run_at: FieldValue.serverTimestamp(),
-        started_by: callerUid,
-        status: "running",
-      });
+      // Rate limit e exclusividade via lease transacional (1h cooldown)
+      const database = db();
+      const operationLease = await acquireOperationLease(
+        database,
+        LOCK_DOC,
+        callerUid,
+        {cooldownMs: RATE_LIMIT_MS, leaseMs: 10 * 60 * 1000},
+      );
 
       logger.info(
         "[INVITES_MIGRATION] Starting migration by " +
@@ -227,15 +209,9 @@ export const migrateGroupsInviteCodeToInvites =
 
         result.durationMs = Date.now() - startedAt;
 
-        await lockRef.set(
-          {
-            last_run_at: FieldValue.serverTimestamp(),
-            completed_at: FieldValue.serverTimestamp(),
-            status: "completed",
-            result,
-          },
-          {merge: true}
-        );
+        await completeOperationLease(database, operationLease, {
+          result,
+        });
 
         logger.info(
           "[INVITES_MIGRATION] Done",
@@ -244,13 +220,20 @@ export const migrateGroupsInviteCodeToInvites =
 
         return result;
       } catch (e) {
-        await lockRef.set(
-          {
-            status: "failed",
-            error: (e as Error).message,
-          },
-          {merge: true}
-        );
+        const errorMessage = e instanceof Error ? e.message : String(e);
+        logger.error("[INVITES_MIGRATION] Migration failed", {
+          callerUid,
+          error: errorMessage,
+        });
+        try {
+          await failOperationLease(database, operationLease, e);
+        } catch (leaseErr) {
+          logger.warn("[INVITES_MIGRATION] Failed to mark lease failed", {
+            callerUid,
+            error:
+              leaseErr instanceof Error ? leaseErr.message : String(leaseErr),
+          });
+        }
         throw e;
       }
     }

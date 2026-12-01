@@ -5,6 +5,7 @@ import {logger} from "firebase-functions/v2";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
 import {db} from "../_db";
 import {ERROR_MSGS} from "../error-messages";
+import {isRecord, requireSafeDocId} from "../validation/guards";
 import {
   isContractExpired,
   isTrialAged,
@@ -35,7 +36,6 @@ import {
   RegisterLocationSubscriptionPaymentRequest,
   requireEnum,
   requireLocationReceiptStoragePath,
-  requireNonEmptyString,
   requirePeriodKey,
   ReviewLocationSubscriptionReceiptRequest,
   RunLocationBillingAutomationRequest,
@@ -663,6 +663,9 @@ secureCallable<RunLocationBillingAutomationRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
+    if (request.data != null && !isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
     const periodKey = request.data?.periodKey ?
       requirePeriodKey(request.data.periodKey) :
       null;
@@ -705,6 +708,9 @@ secureCallable<GetAdminLocationBillingSummaryRequest>(
   async (request) => {
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
+    }
+    if (request.data != null && !isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
     }
     const periodKey = request.data?.periodKey ?
       requirePeriodKey(request.data.periodKey) :
@@ -910,7 +916,10 @@ secureCallable<SetLocationSubscriptionRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
     const subscriptionStatus = requireEnum(
       request.data.subscriptionStatus,
       SUBSCRIPTION_STATUSES,
@@ -1084,6 +1093,8 @@ secureCallable<SetLocationSubscriptionRequest>(
   }
 );
 
+const MAX_SUBSCRIPTION_PAYMENT_CENTS = 100_000_000;
+
 export const registerLocationSubscriptionPayment =
 secureCallable<RegisterLocationSubscriptionPaymentRequest>(
   {
@@ -1102,16 +1113,46 @@ secureCallable<RegisterLocationSubscriptionPaymentRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
     const periodKey = requirePeriodKey(request.data.periodKey);
     const {amountCents} = request.data;
-    if (!Number.isInteger(amountCents) || amountCents <= 0) {
-      throw new HttpsError("invalid-argument", "amountCents must be > 0");
+    if (
+      typeof amountCents !== "number" ||
+      !Number.isSafeInteger(amountCents) ||
+      amountCents <= 0 ||
+      amountCents > MAX_SUBSCRIPTION_PAYMENT_CENTS
+    ) {
+      throw new HttpsError(
+        "invalid-argument",
+        `amountCents must be between 1 and ${MAX_SUBSCRIPTION_PAYMENT_CENTS}`
+      );
     }
     const paidAt = parseOptionalIsoDate(request.data.paidAtIso, "paidAtIso") ||
       new Date();
     const method = optionalTrimmed(request.data.method, 80);
-    const receiptUrl = optionalTrimmed(request.data.receiptUrl, 2048);
+    const rawReceiptUrl = optionalTrimmed(request.data.receiptUrl, 2048);
+    let receiptUrl: string | null = null;
+    if (rawReceiptUrl !== null) {
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(rawReceiptUrl);
+      } catch {
+        throw new HttpsError(
+          "invalid-argument",
+          "receiptUrl must be a valid https URL"
+        );
+      }
+      if (parsedUrl.protocol !== "https:") {
+        throw new HttpsError(
+          "invalid-argument",
+          "receiptUrl must use https protocol"
+        );
+      }
+      receiptUrl = parsedUrl.toString();
+    }
     const notes = optionalTrimmed(request.data.notes, 1000);
     const {locRef, locData} = await getExistingLocation(locationId);
     const paymentRef = locRef.collection("subscription_payments").doc();
@@ -1215,11 +1256,22 @@ secureCallable<SubmitLocationSubscriptionReceiptRequest>(
     if (!request.auth) {
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
     const periodKey = requirePeriodKey(request.data.periodKey);
     const {amountCents} = request.data;
-    if (!Number.isInteger(amountCents) || amountCents <= 0) {
-      throw new HttpsError("invalid-argument", "amountCents must be > 0");
+    if (
+      typeof amountCents !== "number" ||
+      !Number.isSafeInteger(amountCents) ||
+      amountCents <= 0 ||
+      amountCents > MAX_SUBSCRIPTION_PAYMENT_CENTS
+    ) {
+      throw new HttpsError(
+        "invalid-argument",
+        `amountCents must be between 1 and ${MAX_SUBSCRIPTION_PAYMENT_CENTS}`
+      );
     }
     const paidAt = parseOptionalIsoDate(request.data.paidAtIso, "paidAtIso") ||
       new Date();
@@ -1314,8 +1366,11 @@ secureCallable<ReviewLocationSubscriptionReceiptRequest>(
       throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
     }
     assertAdmin(request);
-    const locationId = requireNonEmptyString(request.data.locationId, "locationId");
-    const paymentId = requireNonEmptyString(request.data.paymentId, "paymentId");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const locationId = requireSafeDocId(request.data.locationId, "locationId");
+    const paymentId = requireSafeDocId(request.data.paymentId, "paymentId");
     const decision = requireEnum(
       request.data.decision,
       ["APPROVED", "REJECTED"] as const,

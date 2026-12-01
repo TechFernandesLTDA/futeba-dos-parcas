@@ -4,6 +4,7 @@ import {logger} from "firebase-functions/v2";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
 import {calculateAutoRatingsFromStats} from "../ratings/auto-ratings";
 import {db} from "../_db";
+import {isRecord, requireSafeDocId} from "../validation/guards";
 import {
   AutoRatingsForUser,
   CalculateAutoRatingsRequest,
@@ -33,10 +34,7 @@ async function updateAutoRatingsFromStats(
   await db()
     .collection("users")
     .doc(userId)
-    .update(
-      autoRatings as unknown as
-        FirebaseFirestore.UpdateData<FirebaseFirestore.DocumentData>
-    );
+    .update(autoRatings);
 
   const historyEntries = [
     {position: "STRIKER", rating: calculated.striker},
@@ -79,10 +77,10 @@ export const calculateAutoRatings = secureCallable<CalculateAutoRatingsRequest>(
     enableAuditLog: true,
   },
   async (request) => {
-    const {userId} = request.data;
-    if (!userId || typeof userId !== "string") {
-      throw new HttpsError("invalid-argument", "userId required");
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
     }
+    const userId = requireSafeDocId(request.data.userId, "userId");
 
     const userDoc = await db().collection("users").doc(userId).get();
     if (!userDoc.exists) {
@@ -166,7 +164,14 @@ export const recalculateAllAutoRatings = secureCallable<RecalculateAllAutoRating
     enableAuditLog: true,
   },
   async (request) => {
-    const batchSize = Math.max(1, Math.min(Number(request.data?.batchSize) || 50, 500));
+    if (request.data != null && !isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const parsedBatchSize = Number(request.data?.batchSize);
+    const finiteBatchSize = Number.isFinite(parsedBatchSize) ?
+      Math.trunc(parsedBatchSize) :
+      50;
+    const batchSize = Math.max(1, Math.min(finiteBatchSize || 50, 500));
 
     const statsSnap = await db()
       .collection("statistics")

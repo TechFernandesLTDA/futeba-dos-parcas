@@ -26,7 +26,7 @@
  * @see specs/P2_39_MVP_VOTING_RACE_CONDITION_FIX.md
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue} from "firebase-admin/firestore";
 import {
@@ -40,6 +40,7 @@ import {
 import {
   requireProfileComplete,
 } from "../middleware/require-profile-complete";
+import {isRecord} from "../validation/guards";
 import {
   MVP_VOTE_WINDOW_HOURS,
   XP_ACTIONS,
@@ -272,11 +273,11 @@ export const submitMvpVote =
       consumeAppCheckToken: true,
     },
     async (request) => {
-      requireProfileComplete(request);
-
       if (!request.auth) {
         throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
       }
+
+      requireProfileComplete(request);
       const voterId = request.auth.uid;
 
       // ======================================
@@ -306,6 +307,10 @@ export const submitMvpVote =
             remaining,
           }
         );
+      }
+
+      if (!isRecord(request.data)) {
+        throw new HttpsError("invalid-argument", "Payload inválido.");
       }
 
       const {
@@ -658,11 +663,11 @@ export const submitMvpVotes =
       consumeAppCheckToken: true,
     },
     async (request) => {
-      requireProfileComplete(request);
-
       if (!request.auth) {
         throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
       }
+
+      requireProfileComplete(request);
       const voterId = request.auth.uid;
 
       const {
@@ -689,6 +694,10 @@ export const submitMvpVotes =
             remaining,
           }
         );
+      }
+
+      if (!isRecord(request.data)) {
+        throw new HttpsError("invalid-argument", "Payload inválido.");
       }
 
       const {
@@ -1088,11 +1097,11 @@ export const concludeMvpVoting =
       consumeAppCheckToken: true,
     },
     async (request) => {
-      requireProfileComplete(request);
-
       if (!request.auth) {
         throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
       }
+
+      requireProfileComplete(request);
       const userId = request.auth.uid;
 
       // ======================================
@@ -1118,6 +1127,10 @@ export const concludeMvpVoting =
           ERROR_MSGS.RATE_LIMIT_RETRY(resetInSec),
           {retryAfter: resetInSec, limit: 5}
         );
+      }
+
+      if (!isRecord(request.data)) {
+        throw new HttpsError("invalid-argument", "Payload inválido.");
       }
 
       const {gameId} = request.data;

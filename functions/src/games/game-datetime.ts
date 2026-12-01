@@ -21,7 +21,7 @@ import * as admin from "firebase-admin";
 // emulador; lá o gatilho morria no meio da transação e travava o jogo.
 import {Timestamp} from "firebase-admin/firestore";
 import {onDocumentWritten} from "firebase-functions/v2/firestore";
-import * as logger from "firebase-functions/logger";
+import {logger} from "firebase-functions/v2";
 import {FUNCTION_REGION} from "../constants";
 
 export const DEFAULT_GAME_TIME_ZONE = "America/Sao_Paulo";

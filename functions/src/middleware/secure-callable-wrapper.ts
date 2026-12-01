@@ -23,7 +23,7 @@
  * ```
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import {
   onCall,
   HttpsError,
@@ -39,7 +39,6 @@ import {
 import {
   clientIp,
   rateLimitForRequest,
-  type RateLimitRequest,
 } from "../auth/anti-abuse";
 import {FUNCTION_REGION} from "../constants";
 
@@ -259,15 +258,10 @@ export function secureCallable<
         // get rate-limited, not just permission-denied.
         // ======================================
         if (config.rateLimit) {
-          const ip = clientIp(
-            request as unknown as RateLimitRequest,
-          ) ?? "unknown";
+          const ip = clientIp(request) ?? "unknown";
           const rl = userId ?
             await checkRateLimit(userId, config.rateLimit) :
-            await rateLimitForRequest(
-              request as unknown as RateLimitRequest,
-              config.rateLimit,
-            );
+            await rateLimitForRequest(request, config.rateLimit);
 
           if (!rl.allowed) {
             const resetSec = Math.ceil(

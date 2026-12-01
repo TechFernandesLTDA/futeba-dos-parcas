@@ -26,6 +26,7 @@
 import {logger} from "firebase-functions/v2";
 import * as functions from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
+import {FIRESTORE_BATCH_SAFE_LIMIT} from "../constants";
 import {db} from "../_db";
 
 // ==========================================
@@ -77,6 +78,19 @@ export interface LogEntry {
     executionTime?: number;
     functionName?: string;
   };
+}
+
+/** Shape bruto de metadata retornado por `@google-cloud/logging`. */
+interface RawLogMetadata {
+  resource?: {
+    labels?: {
+      service_name?: string;
+    } | null;
+  } | null;
+  httpRequest?: {
+    latency?: unknown;
+  } | null;
+  jsonPayload?: unknown;
 }
 
 /** Tipo de função injetável para buscar logs (facilita testes). */
@@ -260,14 +274,36 @@ export async function fetchCallableLogs(
   });
 
   // Mapeia para a interface interna
-  return entries.map((entry) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const metadata = entry.metadata as any;
+  return entries.map((entry): LogEntry => {
+    const metadata: RawLogMetadata = entry.metadata;
+    const rawPayload =
+      metadata.jsonPayload &&
+      typeof metadata.jsonPayload === "object" &&
+      !Array.isArray(metadata.jsonPayload) ?
+        metadata.jsonPayload as Record<string, unknown> :
+        undefined;
+    const serviceName = metadata.resource?.labels?.service_name;
+    const rawLatency = metadata.httpRequest?.latency;
     return {
-      resource: metadata.resource,
-      httpRequest: metadata.httpRequest,
-      jsonPayload: metadata.jsonPayload,
-    } as LogEntry;
+      resource: typeof serviceName === "string" ?
+        {labels: {service_name: serviceName}} :
+        undefined,
+      httpRequest: typeof rawLatency === "string" ?
+        {latency: rawLatency} :
+        undefined,
+      jsonPayload: rawPayload ?
+        {
+          executionTime:
+            typeof rawPayload.executionTime === "number" ?
+              rawPayload.executionTime :
+              undefined,
+          functionName:
+            typeof rawPayload.functionName === "string" ?
+              rawPayload.functionName :
+              undefined,
+        } :
+        undefined,
+    };
   });
 }
 
@@ -331,7 +367,6 @@ export async function runCollectCallableLatencyMetrics(
 
   const firestoreDb = db();
   const timestamp = FieldValue.serverTimestamp();
-  const batch = firestoreDb.batch();
 
   // Documento de resumo diário
   const metricsDocRef = firestoreDb
@@ -344,7 +379,12 @@ export async function runCollectCallableLatencyMetrics(
     callables,
   };
 
-  batch.set(metricsDocRef, metricsDoc);
+  const pendingWrites: Array<{
+    ref: FirebaseFirestore.DocumentReference;
+    data: FirebaseFirestore.DocumentData;
+  }> = [
+    {ref: metricsDocRef, data: metricsDoc},
+  ];
 
   // Alertas para callables que violam o SLO de p95
   const alertingCallables: string[] = [];
@@ -357,14 +397,17 @@ export async function runCollectCallableLatencyMetrics(
         .collection("error_logs")
         .doc(`p95_alert_${dateStr}_${name}`);
 
-      batch.set(alertDocRef, {
-        severity: "high",
-        message: "p95 above SLO",
-        callable: name,
-        p95: stats.p95_ms,
-        threshold: P95_SLO_MS,
-        date: dateStr,
-        created_at: timestamp,
+      pendingWrites.push({
+        ref: alertDocRef,
+        data: {
+          severity: "high",
+          message: "p95 above SLO",
+          callable: name,
+          p95: stats.p95_ms,
+          threshold: P95_SLO_MS,
+          date: dateStr,
+          created_at: timestamp,
+        },
       });
 
       logger.warn(
@@ -374,7 +417,14 @@ export async function runCollectCallableLatencyMetrics(
     }
   }
 
-  await batch.commit();
+  for (let i = 0; i < pendingWrites.length; i += FIRESTORE_BATCH_SAFE_LIMIT) {
+    const chunk = pendingWrites.slice(i, i + FIRESTORE_BATCH_SAFE_LIMIT);
+    const batch = firestoreDb.batch();
+    for (const write of chunk) {
+      batch.set(write.ref, write.data);
+    }
+    await batch.commit();
+  }
 
   const alertSummary = alertingCallables.length > 0 ?
     alertingCallables.join(", ") :
@@ -403,7 +453,6 @@ export const collectCallableLatencyMetrics =
     region: "southamerica-east1",
     memory: "512MiB",
     timeoutSeconds: 540,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     await runCollectCallableLatencyMetrics();
   });

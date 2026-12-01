@@ -56,7 +56,11 @@ module.exports = [
       ...plugin.configs.recommended.rules,
       "no-undef": "off", // TS já valida; plugin:recommended também desliga (sem isso, process/console/global de tipos viram falso positivo)
       "no-unused-vars": "off",
-      "@typescript-eslint/no-unused-vars": "error",
+      "@typescript-eslint/no-unused-vars": ["error", {
+        argsIgnorePattern: "^_",
+        varsIgnorePattern: "^_",
+        caughtErrorsIgnorePattern: "^_",
+      }],
       // Google style que ainda vale neste repo (portado de .eslintrc.js):
       "quotes": "off",
       "@stylistic/quotes": ["error", "double"],

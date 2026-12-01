@@ -7,7 +7,7 @@
  * do projeto.
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue} from "firebase-admin/firestore";
 import {
@@ -423,7 +423,7 @@ export function validateRange(
     return null;
   }
 
-  if (value < min || value > max) {
+  if (!Number.isFinite(value) || value < min || value > max) {
     return {
       field,
       message:
@@ -483,6 +483,9 @@ export function validateLeagueRating(
 export function normalizeLeagueRating(
   rating: number
 ): number {
+  if (!Number.isFinite(rating)) {
+    return VALIDATION_CONSTANTS.LEAGUE_RATING_MIN;
+  }
   return Math.max(
     VALIDATION_CONSTANTS.LEAGUE_RATING_MIN,
     Math.min(
@@ -531,6 +534,14 @@ export function validatePositiveNumber(
     };
   }
 
+  if (!Number.isFinite(value)) {
+    return {
+      field,
+      message: `${field} deve ser um número válido`,
+      code: ValidationErrorCode.INVALID_FORMAT,
+    };
+  }
+
   if (value <= 0) {
     return {
       field,
@@ -557,6 +568,14 @@ export function validateNonNegative(
 ): ValidationResult {
   if (value === undefined || value === null) {
     return null;
+  }
+
+  if (!Number.isFinite(value)) {
+    return {
+      field,
+      message: `${field} deve ser um número válido`,
+      code: ValidationErrorCode.INVALID_FORMAT,
+    };
   }
 
   if (value < 0) {
@@ -591,6 +610,14 @@ export function validateScore(
 ): ValidationResult {
   if (score === undefined || score === null) {
     return null;
+  }
+
+  if (!Number.isFinite(score)) {
+    return {
+      field,
+      message: "Placar deve ser um número válido",
+      code: ValidationErrorCode.INVALID_FORMAT,
+    };
   }
 
   if (score < 0) {
@@ -628,6 +655,7 @@ export function validateScore(
 export function clampScore(
   score: number
 ): number {
+  if (!Number.isFinite(score)) return 0;
   return Math.max(
     0,
     Math.min(
@@ -657,7 +685,13 @@ export function validateGameStats(
 ): ValidationError[] {
   const errors: ValidationError[] = [];
 
-  if (goals < 0) {
+  if (!Number.isFinite(goals)) {
+    errors.push({
+      field: "goals",
+      message: "Gols deve ser um número válido",
+      code: ValidationErrorCode.INVALID_FORMAT,
+    });
+  } else if (goals < 0) {
     errors.push({
       field: "goals",
       message: "Gols não pode ser negativo",
@@ -681,7 +715,13 @@ export function validateGameStats(
     });
   }
 
-  if (assists < 0) {
+  if (!Number.isFinite(assists)) {
+    errors.push({
+      field: "assists",
+      message: "Assistências deve ser um número válido",
+      code: ValidationErrorCode.INVALID_FORMAT,
+    });
+  } else if (assists < 0) {
     errors.push({
       field: "assists",
       message:
@@ -706,7 +746,13 @@ export function validateGameStats(
     });
   }
 
-  if (saves < 0) {
+  if (!Number.isFinite(saves)) {
+    errors.push({
+      field: "saves",
+      message: "Defesas deve ser um número válido",
+      code: ValidationErrorCode.INVALID_FORMAT,
+    });
+  } else if (saves < 0) {
     errors.push({
       field: "saves",
       message:
@@ -743,6 +789,14 @@ export function validateGameStats(
 export function validateXPGain(
   xp: number
 ): ValidationResult {
+  if (!Number.isFinite(xp)) {
+    return {
+      field: "xp",
+      message: "XP deve ser um número válido",
+      code: ValidationErrorCode.INVALID_FORMAT,
+    };
+  }
+
   // FIX #2198: XP negativo é VÁLIDO (penalidade Bola Murcha = -10). Só
   // rejeita se ultrapassar a magnitude permitida (MIN_XP_PER_GAME = -100).
   if (xp < VALIDATION_CONSTANTS.MIN_XP_PER_GAME) {
@@ -784,6 +838,7 @@ export function validateXPGain(
  * @return {number} XP limitado à faixa válida
  */
 export function capXP(xp: number): number {
+  if (!Number.isFinite(xp)) return 0;
   return Math.min(
     Math.max(VALIDATION_CONSTANTS.MIN_XP_PER_GAME, xp),
     VALIDATION_CONSTANTS.MAX_XP_PER_GAME
@@ -805,6 +860,7 @@ export function validateMinPlayersForXP(
   playerCount: number
 ): ValidationResult {
   if (
+    !Number.isFinite(playerCount) ||
     playerCount <
     VALIDATION_CONSTANTS.MIN_PLAYERS_FOR_XP
   ) {

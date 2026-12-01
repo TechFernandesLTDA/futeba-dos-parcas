@@ -267,7 +267,7 @@ describe("submitMvpVote - autenticação e validação", () => {
       data: { gameId: "game1", votedPlayerId: "player2", category: "MVP" },
     };
 
-    await expect(submitMvpVoteHandler!(request)).rejects.toThrow("auth required");
+    await expect(submitMvpVoteHandler!(request)).rejects.toThrow("Login obrigatório.");
   });
 
   test("deve rejeitar token sem profileComplete", async () => {
@@ -762,7 +762,7 @@ describe("concludeMvpVoting - validações", () => {
 
   test("deve rejeitar request sem autenticação", async () => {
     const request = { auth: null, data: { gameId: "game1" } };
-    await expect(concludeMvpVotingHandler!(request)).rejects.toThrow("auth required");
+    await expect(concludeMvpVotingHandler!(request)).rejects.toThrow("Login obrigatório.");
   });
 
   test("deve rejeitar token sem profileComplete", async () => {

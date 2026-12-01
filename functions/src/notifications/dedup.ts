@@ -1,5 +1,5 @@
 import {FieldValue} from "firebase-admin/firestore";
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import {db} from "../_db";
 
 const NOTIFICATION_PENDING_LEASE_MS = 10 * 60 * 1000;

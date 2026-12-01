@@ -1,6 +1,7 @@
 import {FieldValue} from "firebase-admin/firestore";
 import {HttpsError} from "firebase-functions/v2/https";
 import {db} from "../_db";
+import {requireSafeDocId} from "../validation/guards";
 
 export interface DeleteLocationRequest {
   locationId: string;
@@ -232,14 +233,14 @@ export interface CalculateAutoRatingsRequest {
   userId: string;
 }
 
-export interface AutoRatingsForUser {
+export type AutoRatingsForUser = {
   auto_striker_rating: number;
   auto_mid_rating: number;
   auto_defender_rating: number;
   auto_gk_rating: number;
   auto_rating_samples: number;
   auto_rating_updated_at: FirebaseFirestore.FieldValue;
-}
+};
 
 export interface RecalculateAllAutoRatingsRequest {
   batchSize?: number;
@@ -505,10 +506,11 @@ export function requireEnum<T extends readonly string[]>(
  * @return {Promise<object>} Referencia e dados atuais.
  */
 export async function getExistingLocation(locationId: string) {
-  const locRef = db().collection("locations").doc(locationId);
+  const safeLocationId = requireSafeDocId(locationId, "locationId");
+  const locRef = db().collection("locations").doc(safeLocationId);
   const locDoc = await locRef.get();
   if (!locDoc.exists) {
-    throw new HttpsError("not-found", `Location ${locationId} not found`);
+    throw new HttpsError("not-found", `Location ${safeLocationId} not found`);
   }
   return {locRef, locData: locDoc.data() || {}};
 }

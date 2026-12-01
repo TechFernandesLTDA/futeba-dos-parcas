@@ -27,7 +27,7 @@
  * @see specs/BACKEND_OPTIMIZATION_SPEC.md - PHASE 3
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue} from "firebase-admin/firestore";
 

@@ -2,7 +2,7 @@
 
 import {createHash} from "crypto";
 import {FieldValue, Timestamp} from "firebase-admin/firestore";
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import {HttpsError} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {db} from "../_db";

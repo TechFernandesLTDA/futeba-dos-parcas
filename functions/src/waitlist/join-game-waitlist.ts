@@ -4,6 +4,7 @@ import * as admin from "firebase-admin";
 import {FieldValue} from "firebase-admin/firestore";
 import {HttpsError, type CallableRequest} from "firebase-functions/v2/https";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
+import {requireSafeDocId} from "../validation/guards";
 
 export interface JoinGameWaitlistData {
   gameId?: unknown;
@@ -85,10 +86,7 @@ export async function joinGameWaitlistHandler(
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Authentication required");
 
-  const gameId = request.data?.gameId;
-  if (typeof gameId !== "string" || gameId.trim() === "") {
-    throw new HttpsError("invalid-argument", "gameId is required");
-  }
+  const gameId = requireSafeDocId(request.data?.gameId, "gameId");
   const position = normalizePosition(request.data?.position);
 
   const db = getDb();

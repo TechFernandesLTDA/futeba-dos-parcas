@@ -23,7 +23,7 @@
  * @see functions/src/monitoring/collect-metrics.ts
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as functions from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue, Timestamp} from "firebase-admin/firestore";
@@ -169,7 +169,6 @@ export const systemHealthCheck =
     region: "southamerica-east1",
     memory: "512MiB",
     timeoutSeconds: 120,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     const startTime = Date.now();
     const db = getDb();
@@ -890,7 +889,6 @@ export const cleanupDeadLetterQueue =
     region: "southamerica-east1",
     memory: "256MiB",
     timeoutSeconds: 120,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     const db = getDb();
 
@@ -1026,7 +1024,6 @@ export const cleanupExpiredRateLimits =
     region: "southamerica-east1",
     memory: "256MiB",
     timeoutSeconds: 120,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     const db = getDb();
 
@@ -1111,7 +1108,6 @@ export const cleanupOldAlerts =
     region: "southamerica-east1",
     memory: "256MiB",
     timeoutSeconds: 120,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   }, async (_event) => {
     const db = getDb();
 

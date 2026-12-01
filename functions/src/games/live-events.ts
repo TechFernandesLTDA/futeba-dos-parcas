@@ -1,6 +1,6 @@
  
 import {FieldValue} from "firebase-admin/firestore";
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import {
   HttpsError,
   onCall,
@@ -568,13 +568,13 @@ export const submitLiveGameEvent = onCall<
     consumeAppCheckToken: true,
   },
   async (request) => {
-    requireProfileComplete(request);
     if (!request.auth) {
       throw new HttpsError(
         "unauthenticated",
         ERROR_MSGS.UNAUTHENTICATED,
       );
     }
+    requireProfileComplete(request);
 
     const uid = request.auth.uid;
     const isAdmin = request.auth.token?.role === "ADMIN";
@@ -917,13 +917,13 @@ export const deleteLiveGameEvent = onCall<
     consumeAppCheckToken: true,
   },
   async (request) => {
-    requireProfileComplete(request);
     if (!request.auth) {
       throw new HttpsError(
         "unauthenticated",
         ERROR_MSGS.UNAUTHENTICATED,
       );
     }
+    requireProfileComplete(request);
 
     const uid = request.auth.uid;
     const isAdmin = request.auth.token?.role === "ADMIN";

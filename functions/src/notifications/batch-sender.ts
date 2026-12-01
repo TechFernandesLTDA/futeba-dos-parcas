@@ -24,7 +24,7 @@
  * @see specs/MASTER_OPTIMIZATION_CHECKLIST.md
  */
 
-import {logger} from "firebase-functions";
+import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue, FieldPath, Timestamp} from "firebase-admin/firestore";
 import {
@@ -36,6 +36,7 @@ import {
 import {
   FCM_MULTICAST_LIMIT,
   FCM_TTL_SECONDS,
+  FIRESTORE_BATCH_SAFE_LIMIT,
   FIRESTORE_WHERE_IN_LIMIT,
   FIRESTORE_PAGINATION_LIMIT,
   FUNCTION_REGION,
@@ -46,6 +47,7 @@ import {
 import {
   sanitizeText,
 } from "../validation/index";
+import {isRecord} from "../validation/guards";
 import {
   secureCallable,
 } from "../middleware/secure-callable-wrapper";
@@ -1517,41 +1519,69 @@ async function cleanupInvalidTokens(
   }
 
   try {
-    const batch = db.batch();
-
+    const tokensByUser = new Map<string, Set<string>>();
     for (const {token, userId} of tokensToRemove) {
-      const userRef =
-        db.collection("users").doc(userId);
-      const data = userDocs.get(userId);
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const update: Record<string, any> = {};
-
-      if (data?.fcm_token === token) {
-        update.fcm_token =
-          FieldValue.delete();
-      }
-      if (data?.fcmToken === token) {
-        update.fcmToken =
-          FieldValue.delete();
-      }
-      const arr = data?.fcmTokens;
-      if (
-        Array.isArray(arr) &&
-        (arr as string[]).includes(token)
-      ) {
-        update.fcmTokens =
-          FieldValue.arrayRemove(
-            token
-          );
-      }
-
-      if (Object.keys(update).length > 0) {
-        batch.update(userRef, update);
+      const existing = tokensByUser.get(userId);
+      if (existing) {
+        existing.add(token);
+      } else {
+        tokensByUser.set(userId, new Set([token]));
       }
     }
 
-    await batch.commit();
+    const pendingUpdates: Array<{
+      userRef: FirebaseFirestore.DocumentReference;
+      update: Record<string, FieldValue>;
+    }> = [];
+
+    for (const [userId, tokens] of tokensByUser.entries()) {
+      const userRef = db.collection("users").doc(userId);
+      const data = userDocs.get(userId);
+      const update: Record<string, FieldValue> = {};
+
+      if (
+        typeof data?.fcm_token === "string" &&
+        tokens.has(data.fcm_token)
+      ) {
+        update.fcm_token = FieldValue.delete();
+      }
+      if (
+        typeof data?.fcmToken === "string" &&
+        tokens.has(data.fcmToken)
+      ) {
+        update.fcmToken = FieldValue.delete();
+      }
+      const arr = data?.fcmTokens;
+      if (Array.isArray(arr)) {
+        const toRemove = [...tokens].filter(
+          (token) => (arr as unknown[]).includes(token)
+        );
+        if (toRemove.length > 0) {
+          update.fcmTokens = FieldValue.arrayRemove(...toRemove);
+        }
+      }
+
+      if (Object.keys(update).length > 0) {
+        pendingUpdates.push({userRef, update});
+      }
+    }
+
+    if (pendingUpdates.length === 0) {
+      return;
+    }
+
+    for (
+      let i = 0;
+      i < pendingUpdates.length;
+      i += FIRESTORE_BATCH_SAFE_LIMIT
+    ) {
+      const chunk = pendingUpdates.slice(i, i + FIRESTORE_BATCH_SAFE_LIMIT);
+      const batch = db.batch();
+      for (const {userRef, update} of chunk) {
+        batch.update(userRef, update);
+      }
+      await batch.commit();
+    }
 
     logger.info(
       `[BATCH_FCM] ${tokensToRemove.length}` +
@@ -1649,16 +1679,16 @@ export const enqueueNotificationCallable = secureCallable(
     }),
   },
   async (request) => {
-    const reqData =
-      request.data as Record<string, unknown>;
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const reqData = request.data;
     const userIds = reqData.userIds;
-    const title = reqData.title as string;
-    const body = reqData.body as string;
-    const type = reqData.type as string;
-    const data = reqData.data as
-      Record<string, string> | undefined;
-    const priority = reqData.priority as
-      "HIGH" | "NORMAL" | undefined;
+    const title = reqData.title;
+    const body = reqData.body;
+    const type = reqData.type;
+    const rawData = reqData.data;
+    const rawPriority = reqData.priority;
 
     if (
       !userIds ||
@@ -1711,6 +1741,39 @@ export const enqueueNotificationCallable = secureCallable(
       );
     }
 
+    if (
+      rawPriority !== undefined &&
+      rawPriority !== "HIGH" &&
+      rawPriority !== "NORMAL"
+    ) {
+      throw new HttpsError(
+        "invalid-argument",
+        "priority deve ser HIGH ou NORMAL"
+      );
+    }
+    const priority: "HIGH" | "NORMAL" = rawPriority ?? "NORMAL";
+
+    let data: Record<string, string> = {};
+    if (rawData !== undefined) {
+      if (!isRecord(rawData)) {
+        throw new HttpsError(
+          "invalid-argument",
+          "data deve ser um objeto plano de strings"
+        );
+      }
+      const validatedData: Record<string, string> = {};
+      for (const [key, value] of Object.entries(rawData)) {
+        if (typeof value !== "string") {
+          throw new HttpsError(
+            "invalid-argument",
+            "data deve conter apenas valores string"
+          );
+        }
+        validatedData[key] = value;
+      }
+      data = validatedData;
+    }
+
     // Limitar a 500 destinatários por chamada
     if (userIds.length > 500) {
       throw new HttpsError(
@@ -1738,6 +1801,13 @@ export const enqueueNotificationCallable = secureCallable(
     // Sanitizar inputs contra XSS
     const safeTitle = sanitizeText(title);
     const safeBody = sanitizeText(body);
+    const safeType = sanitizeText(type);
+    if (!safeTitle || !safeBody || !safeType) {
+      throw new HttpsError(
+        "invalid-argument",
+        "title, body e type não podem ser vazios após sanitização"
+      );
+    }
 
     logger.info(
       `[BATCH_FCM] Admin ${request.auth?.uid || "unknown"}` +
@@ -1749,9 +1819,9 @@ export const enqueueNotificationCallable = secureCallable(
       userIds,
       title: safeTitle,
       body: safeBody,
-      type,
-      data: data || {},
-      priority: priority || "NORMAL",
+      type: safeType,
+      data,
+      priority,
     });
 
     return {
