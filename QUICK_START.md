@@ -1,7 +1,7 @@
 # ⚡ Quick Start - Futeba dos Parças
 
 > **Guia rápido para desenvolvedores e LLMs**
-> **Última Atualização:** 2026-11-30 | **Versões:** Web 1.64.1 · Android 1.46.0 (build 97) · iOS 1.11.1 (build 32) · Functions 1.19.0 (ver [`versions.json`](versions.json))
+> **Última Atualização:** 2026-11-30 | **Versões:** Web 1.64.2 · Android 1.46.1 (build 98) · iOS 1.11.2 (build 33) · Functions 1.19.1 (ver [`versions.json`](versions.json))
 
 ---
 

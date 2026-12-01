@@ -37,6 +37,16 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.46.1][android-1.46.1] - 2026-11-30
+
+#### Mudado
+- Migração de `ScrollableTabRow`/`TabRow` para `SecondaryScrollableTabRow`/`PrimaryTabRow`, `collectAsStateWithLifecycle`, `Icons.AutoMirrored.Filled.*` e shimmers `LoadingState`.
+- Localização de strings PT-BR em `strings.xml`, migração para `AppLogger` e limpeza de alertas do Detekt.
+
+#### Corrigido
+- Cancelamento e limpeza de `Job`s/`onCleared()` + `.catch {}` em ViewModels críticos, remoção de asserções `!!` e casts inseguros em `when (uiState)` e `GetUserProfileUseCase`.
+- Proteção contra `Bitmap.createBitmap(0, 0)` em `PlayerCardBottomSheet` e índice `-1` em `LeagueScreen`.
+
 ### [1.46.0][android-1.46.0] - 2026-11-28
 
 #### Adicionado
@@ -533,6 +543,21 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.64.2][web-1.64.2] - 2026-11-30
+
+#### Adicionado
+- Suporte à prop opcional `maxVisible` em `FirstStepsChecklist` com suíte de testes dedicada (`FirstStepsChecklist.test.tsx`) (#3556).
+- Novas suítes unitárias para `brazilStates`, `rarityLabel`, `teamFormationPermissions`, `useCashboxSummary` e `useGamificationColors`.
+
+#### Mudado
+- Migração de 6 páginas de growth para Grid v2 (`Unstable_Grid2`), substituição de `console.*` por `createLogger` e memoização de `useUnreadNotificationCount`.
+- Ajustes de contraste WCAG (`useGamificationTextColors`, `getPrimaryOnTint`), tipografia `>= 0.75rem`, alvos `>= 44px` e `aria-label` em inputs.
+
+#### Corrigido
+- Assinatura triplicada de `onSnapshot` em `useGameChat`/`GameChatPanel`, retry em `NotificationSettingsScreen`, loading infinito em `PerformanceDashboard` e guards em efeitos assíncronos.
+
+_Issues: #3556_
 
 ### [1.64.1][web-1.64.1] - 2026-11-28
 
@@ -2493,6 +2518,18 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.11.2][ios-1.11.2] - 2026-11-30
+
+#### Mudado
+- Persistência em `ProfileSetupRoute`, visualização em `TeamFormationRoute`, ligação de `OwnerStatsRoute` e rota `JOIN_BY_INVITE` em `AppRoutes`/`App.kt`.
+- Helper `suspendRunCatching` preservando `CancellationException`, migração para `PlatformLogger` e limpeza de alertas Detekt em `:shared` e `:composeApp`.
+
+#### Corrigido
+- Preservação de causa/detalhes em `CallableException.fromFunctionsError` para diagnóstico `UNKNOWN` em `deleteAccount` (#4431).
+- Retenção forte de delegates e thread-safety em `ImagePicker.ios.kt`, `lazy var` nos bridges Swift, remoção de `fatalError` em `AppleSignInService.swift`, fila serial em `PushTokenManager.swift` e encaminhamento de deep link em `AppDelegate.swift`.
+
+_Issues: #4431_
+
 ### [1.11.0][ios-1.11.0] - 2026-11-21
 
 #### Adicionado
@@ -2620,6 +2657,18 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.19.1][functions-1.19.1] - 2026-11-30
+
+#### Mudado
+- Remoção de escapes `any`/`as never`/`as unknown as`, padronização do `logger` v2 e 10 novas suítes/regressões em Jest.
+
+#### Corrigido
+- `completeAccountMerge` grava `is_searchable: false` em `sourceUserRef` e `loadPublicProfiles` em `nearby-players.ts` rejeita `account_status === "merged"` (#3556).
+- Validações `Number.isFinite` em entrada numérica/geográfica (`validation/index.ts`, `denormalize-location.ts`, `leaderboard-cache.ts`, `check-in.ts`), helper `requireSafeDocId` e checagem de payload com `isRecord(request.data)`.
+- Chunking de batch (`<= 450`) em `cleanupInvalidTokens` e `collect-latency-metrics.ts`, limite transacional em `reward-review.ts`, lock via `acquireOperationLease` em `invites-migration.ts` e ordem `!request.auth` antes de `requireProfileComplete`.
+
+_Issues: #3556_
 
 ### [1.19.0][functions-1.19.0] - 2026-11-28
 
@@ -3567,6 +3616,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.46.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.1.md
 [android-1.46.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.0.md
 [android-1.45.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.45.0.md
 [android-1.44.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.44.0.md
@@ -3605,6 +3655,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.64.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.2.md
 [web-1.64.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.1.md
 [web-1.64.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.0.md
 [web-1.63.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.63.0.md
@@ -3788,6 +3839,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.11.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.2.md
 [ios-1.11.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.0.md
 [ios-1.10.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.10.1.md
 [ios-1.10.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.10.0.md
@@ -3799,6 +3851,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.19.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.1.md
 [functions-1.19.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.0.md
 [functions-1.18.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.18.0.md
 [functions-1.17.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.17.0.md
