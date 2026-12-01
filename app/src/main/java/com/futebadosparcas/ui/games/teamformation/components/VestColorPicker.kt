@@ -200,7 +200,7 @@ private fun ColorGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.height(140.dp)
     ) {
-        items(TeamColor.entries.toList()) { color ->
+        items(TeamColor.entries.toList(), key = { it.name }) { color ->
             val isSelected = color == selectedColor
             val isDisabled = color == disabledColor
 
@@ -310,7 +310,7 @@ fun VestColorPickerDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.heightIn(max = 240.dp)
             ) {
-                items(TeamColor.entries.toList()) { color ->
+                items(TeamColor.entries.toList(), key = { it.name }) { color ->
                     val isSelected = color == currentColor
                     val isDisabled = color == disabledColor
 

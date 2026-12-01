@@ -25,7 +25,7 @@ import com.google.firebase.Firebase
  * analytics.logScreenView("HomeScreen")
  * ```
  */
-class AnalyticsHelper constructor() {
+class AnalyticsHelper {
 
     private val analytics: FirebaseAnalytics = Firebase.analytics
 

@@ -1102,7 +1102,7 @@ private fun SummaryRow(label: String, value: String) {
 /**
  * Cria dados de exemplo para preview.
  */
-fun createSampleWeeklyRecapData() = WeeklyRecapData(
+private fun createSampleWeeklyRecapData() = WeeklyRecapData(
     weekNumber = 45,
     startDate = "04/11",
     endDate = "10/11",

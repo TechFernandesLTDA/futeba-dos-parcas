@@ -59,8 +59,7 @@ class GameCommentsRepository constructor(
         parentId: String? = null,
         context: String = "game"
     ): Result<Unit> = runCatching {
-        val currentUser = auth.currentUser
-            ?: throw IllegalStateException("Usuário não autenticado")
+        val currentUser = auth.currentUser ?: error("Usuário não autenticado")
         val cleanText = validateText(text, context)
 
         val comment = mapOf(
@@ -101,8 +100,7 @@ class GameCommentsRepository constructor(
     }
 
     suspend fun deleteComment(gameId: String, commentId: String): Result<Unit> = runCatching {
-        val currentUser = auth.currentUser
-            ?: throw IllegalStateException("Usuário não autenticado")
+        val currentUser = auth.currentUser ?: error("Usuário não autenticado")
         commentsCollection(gameId).document(commentId).update(
             mapOf(
                 "deleted_by" to currentUser.uid,
@@ -120,8 +118,7 @@ class GameCommentsRepository constructor(
         emoji: String
     ): Result<Unit> = runCatching {
         require(emoji in SocialReactionEmojis) { "Reação inválida" }
-        val currentUser = auth.currentUser
-            ?: throw IllegalStateException("Usuário não autenticado")
+        val currentUser = auth.currentUser ?: error("Usuário não autenticado")
         val uid = currentUser.uid
         val currentEmoji = SocialReactionEmojis.firstOrNull { reaction ->
             comment.reactions[reaction].orEmpty().contains(uid)

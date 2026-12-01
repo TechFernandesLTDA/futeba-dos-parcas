@@ -42,6 +42,7 @@ class NotificationsViewModel(
 
     private var notificationsJob: Job? = null
     private var unreadCountJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
         observeNotifications()
@@ -84,10 +85,12 @@ class NotificationsViewModel(
         super.onCleared()
         notificationsJob?.cancel()
         unreadCountJob?.cancel()
+        loadJob?.cancel()
     }
 
     fun loadNotifications() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = NotificationsUiState.Loading
 
             val result = notificationRepository.getMyNotifications()
@@ -320,7 +323,8 @@ class NotificationsViewModel(
     }
 
     fun getNotificationsByType(type: NotificationType) {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = NotificationsUiState.Loading
 
             val result = notificationRepository.getNotificationsByType(type)

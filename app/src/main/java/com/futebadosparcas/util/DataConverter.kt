@@ -26,7 +26,7 @@ import com.futebadosparcas.data.util.toObjectTolerant
  * val user = dataConverter.parseDocument<User>(document)
  * ```
  */
-class DataConverter constructor() {
+class DataConverter {
 
     /**
      * Convert Firestore Timestamp to Date

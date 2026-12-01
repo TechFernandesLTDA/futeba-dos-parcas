@@ -19,7 +19,7 @@ import kotlinx.coroutines.sync.withLock
  * - Reactive updates via StateFlow
  * - Batch operations
  */
-class SharedCacheService constructor() {
+class SharedCacheService {
 
     // User cache: 500 usuários (aprox. 50KB cada = 25MB total)
     private val userCache = LruCache<String, CachedValue<User>>(500)

@@ -31,11 +31,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.futebadosparcas.R
 import com.futebadosparcas.data.model.GameComment
+import com.futebadosparcas.ui.components.lists.ShimmerBox
 import com.futebadosparcas.ui.components.reactions.SocialReactionBar
 import com.futebadosparcas.ui.games.GameCommentsActionState
 import com.futebadosparcas.ui.games.GameCommentsUiState
@@ -67,8 +68,8 @@ fun GameCommentsSection(
     modifier: Modifier = Modifier,
     viewModel: GameCommentsViewModel = koinViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val actionState by viewModel.actionState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val actionState by viewModel.actionState.collectAsStateWithLifecycle()
     var replyTo by remember { mutableStateOf<GameComment?>(null) }
 
     LaunchedEffect(gameId) {
@@ -109,13 +110,17 @@ fun GameCommentsSection(
 
             when (val state = uiState) {
                 is GameCommentsUiState.Loading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp),
-                        contentAlignment = Alignment.Center
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                        repeat(2) {
+                            ShimmerBox(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                            )
+                        }
                     }
                 }
 
@@ -492,6 +497,7 @@ private fun CommentComposer(
                 )
             },
             trailingIcon = {
+                val sendCommentDesc = stringResource(R.string.cd_send_comment)
                 IconButton(
                     onClick = {
                         if (draft.isNotBlank()) {
@@ -501,7 +507,7 @@ private fun CommentComposer(
                     },
                     enabled = !saving && draft.isNotBlank(),
                     modifier = Modifier.semantics {
-                        contentDescription = "Enviar comentário"
+                        contentDescription = sendCommentDesc
                     }
                 ) {
                     if (saving) {

@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.futebadosparcas.R
 import com.futebadosparcas.ui.players.PlayerCardContent
 import com.futebadosparcas.ui.theme.FutebaTheme
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -84,7 +85,14 @@ class PlayerCardBottomSheet : BottomSheetDialogFragment() {
 
     private fun sharePlayerCard(view: View) {
         try {
-            val bitmap = captureView(view)
+            val bitmap = captureView(view) ?: run {
+                android.widget.Toast.makeText(
+                    requireContext(),
+                    requireContext().getString(R.string.share_card_capture_error),
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+                return
+            }
 
             try {
                 val cachePath = File(requireContext().cacheDir, "images")
@@ -104,7 +112,10 @@ class PlayerCardBottomSheet : BottomSheetDialogFragment() {
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "image/png"
                     putExtra(Intent.EXTRA_STREAM, contentUri)
-                    putExtra(Intent.EXTRA_TEXT, "Confira meu cartão de jogador no Futeba dos Parças! ⚽")
+                    putExtra(
+                        Intent.EXTRA_TEXT,
+                        requireContext().getString(R.string.share_card_player_invite_text)
+                    )
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
                     // Tentar abrir diretamente no WhatsApp
@@ -116,7 +127,12 @@ class PlayerCardBottomSheet : BottomSheetDialogFragment() {
                 } catch (e: Exception) {
                     // Se WhatsApp não estiver instalado, mostrar seletor geral
                     shareIntent.setPackage(null)
-                    startActivity(Intent.createChooser(shareIntent, "Compartilhar via"))
+                    startActivity(
+                        Intent.createChooser(
+                            shareIntent,
+                            requireContext().getString(R.string.share_via)
+                        )
+                    )
                 }
             } finally {
                 // Reciclar bitmap para evitar memory leak
@@ -126,13 +142,14 @@ class PlayerCardBottomSheet : BottomSheetDialogFragment() {
         } catch (e: Exception) {
             android.widget.Toast.makeText(
                 requireContext(),
-                "Erro ao compartilhar: ${e.message}",
+                requireContext().getString(R.string.share_card_error, e.message ?: ""),
                 android.widget.Toast.LENGTH_SHORT
             ).show()
         }
     }
 
-    private fun captureView(view: View): Bitmap {
+    private fun captureView(view: View): Bitmap? {
+        if (view.width <= 0 || view.height <= 0) return null
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         view.draw(canvas)

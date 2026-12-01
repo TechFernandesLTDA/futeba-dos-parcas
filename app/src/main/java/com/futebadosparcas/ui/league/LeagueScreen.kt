@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -521,6 +520,7 @@ fun MiniStatItem(label: String, value: String) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DivisionSelector(
     selectedDivision: LeagueDivision,
@@ -625,15 +625,16 @@ fun DivisionSelector(
             }
         }
 
-        ScrollableTabRow(
-            selectedTabIndex = divisions.indexOf(selectedDivision),
+        val selectedIndex = divisions.indexOf(selectedDivision).coerceAtLeast(0)
+        SecondaryScrollableTabRow(
+            selectedTabIndex = selectedIndex,
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.primary,
             edgePadding = AppDimensions.spacing_large,
             divider = {},
-            indicator = { tabPositions ->
+            indicator = {
                 TabRowDefaults.SecondaryIndicator(
-                    Modifier.tabIndicatorOffset(tabPositions[divisions.indexOf(selectedDivision)]),
+                    Modifier.tabIndicatorOffset(selectedIndex, matchContentSize = false),
                     color = MaterialTheme.colorScheme.primary
                 )
             }

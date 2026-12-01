@@ -133,41 +133,41 @@ fun NotificationsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(actionState) {
-        when (actionState) {
+        when (val action = actionState) {
             is NotificationActionState.Success -> {
-                snackbarHostState.showSnackbar((actionState as NotificationActionState.Success).message)
+                snackbarHostState.showSnackbar(action.message)
                 viewModel.resetActionState()
             }
             is NotificationActionState.InviteAccepted -> {
-                snackbarHostState.showSnackbar((actionState as NotificationActionState.InviteAccepted).message)
+                snackbarHostState.showSnackbar(action.message)
                 viewModel.resetActionState()
             }
             is NotificationActionState.InviteDeclined -> {
-                snackbarHostState.showSnackbar((actionState as NotificationActionState.InviteDeclined).message)
+                snackbarHostState.showSnackbar(action.message)
                 viewModel.resetActionState()
             }
             is NotificationActionState.Error -> {
-                snackbarHostState.showSnackbar((actionState as NotificationActionState.Error).message)
+                snackbarHostState.showSnackbar(action.message)
                 viewModel.resetActionState()
             }
             is NotificationActionState.ErrorResource -> {
                 snackbarHostState.showSnackbar(
-                    resources.getString((actionState as NotificationActionState.ErrorResource).messageResId)
+                    resources.getString(action.messageResId)
                 )
                 viewModel.resetActionState()
             }
             is NotificationActionState.InfoResource -> {
                 snackbarHostState.showSnackbar(
-                    resources.getString((actionState as NotificationActionState.InfoResource).messageResId)
+                    resources.getString(action.messageResId)
                 )
                 viewModel.resetActionState()
             }
             is NotificationActionState.NavigateToGame -> {
-                onNavigateToGame((actionState as NotificationActionState.NavigateToGame).gameId)
+                onNavigateToGame(action.gameId)
                 viewModel.resetActionState()
             }
             is NotificationActionState.NavigateToGroup -> {
-                onNavigateToGroup((actionState as NotificationActionState.NavigateToGroup).groupId)
+                onNavigateToGroup(action.groupId)
                 viewModel.resetActionState()
             }
             else -> {}
@@ -865,11 +865,12 @@ private fun NotificationCard(
     }
 
     // Melhoria 15: Descrição de acessibilidade completa
+    val unreadSuffix = stringResource(R.string.notifications_unread_suffix)
     val accessibilityDescription = buildString {
         append(notification.title)
         append(". ")
         append(notification.message)
-        if (!notification.read) append(". Não lida")
+        if (!notification.read) append(unreadSuffix)
         notification.createdAt?.let {
             append(". ")
             append(formatRelativeTime(it))

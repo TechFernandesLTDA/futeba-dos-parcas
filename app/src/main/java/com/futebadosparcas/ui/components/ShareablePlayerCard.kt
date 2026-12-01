@@ -26,6 +26,7 @@ import com.futebadosparcas.domain.model.Statistics
 import com.futebadosparcas.domain.model.PlayerRatingRole
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.R
+import com.futebadosparcas.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,6 +44,7 @@ import java.util.Locale
  */
 object PlayerCardShareHelper {
 
+    private const val TAG = "PlayerCardShareHelper"
     private const val CARD_WIDTH = 600
     private const val CARD_PADDING = 32f
     private const val CORNER_RADIUS = 32f
@@ -138,7 +140,7 @@ object PlayerCardShareHelper {
                 photoBitmap?.recycle()
 
             } catch (e: Exception) {
-                e.printStackTrace()
+                AppLogger.e(TAG, "Erro ao compartilhar player card", e)
                 Toast.makeText(
                     context,
                     context.getString(R.string.share_card_error, e.message ?: ""),
@@ -167,10 +169,37 @@ object PlayerCardShareHelper {
                     result.image.toBitmap()
                 } else null
             } catch (e: Exception) {
-                e.printStackTrace()
+                AppLogger.e(TAG, "Erro ao carregar foto do jogador", e)
                 null
             }
         }
+    }
+
+    private data class CardPalette(
+        val bgColor: Int,
+        val surfaceColor: Int,
+        val dividerColor: Int,
+        val textPrimary: Int,
+        val textSecondary: Int
+    )
+
+    private data class CardDrawContext(
+        val canvas: Canvas,
+        val textPaint: Paint,
+        val palette: CardPalette
+    )
+
+    private data class StatSpec(
+        val x: Float,
+        val y: Float,
+        val label: String,
+        val value: String
+    )
+
+    private fun createCardPalette(isDarkMode: Boolean): CardPalette = if (isDarkMode) {
+        CardPalette(DARK_BG, DARK_SURFACE, DARK_DIVIDER, DARK_TEXT_PRIMARY, DARK_TEXT_SECONDARY)
+    } else {
+        CardPalette(LIGHT_BG, LIGHT_SURFACE, LIGHT_DIVIDER, LIGHT_TEXT_PRIMARY, LIGHT_TEXT_SECONDARY)
     }
 
     /**
@@ -184,70 +213,76 @@ object PlayerCardShareHelper {
         isDarkMode: Boolean,
         photoBitmap: Bitmap?
     ): Bitmap {
-        val dateFormat = SimpleDateFormat(
-            context.getString(R.string.share_card_date_format),
-            Locale.forLanguageTag(context.getString(R.string.share_card_date_format_locale))
-        )
-        val now = Date()
-
-        // Cores baseadas no tema
-        val bgColor = if (isDarkMode) DARK_BG else LIGHT_BG
-        val surfaceColor = if (isDarkMode) DARK_SURFACE else LIGHT_SURFACE
-        val dividerColor = if (isDarkMode) DARK_DIVIDER else LIGHT_DIVIDER
-        val textPrimary = if (isDarkMode) DARK_TEXT_PRIMARY else LIGHT_TEXT_PRIMARY
-        val textSecondary = if (isDarkMode) DARK_TEXT_SECONDARY else LIGHT_TEXT_SECONDARY
-
-        // Calcular altura necessária
-        val hasStats = stats != null
-        val cardHeight = if (hasStats) 880 else 780
-
+        val palette = createCardPalette(isDarkMode)
+        val cardHeight = if (stats != null) 880 else 780
         val bitmap = Bitmap.createBitmap(CARD_WIDTH, cardHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        // Paints
         val bgPaint = Paint().apply {
-            color = bgColor
+            color = palette.bgColor
             isAntiAlias = true
         }
         val textPaint = Paint().apply {
             isAntiAlias = true
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
+        canvas.drawRoundRect(
+            RectF(0f, 0f, CARD_WIDTH.toFloat(), cardHeight.toFloat()),
+            CORNER_RADIUS,
+            CORNER_RADIUS,
+            bgPaint
+        )
 
-        // Fundo com cantos arredondados
-        val bgRect = RectF(0f, 0f, CARD_WIDTH.toFloat(), cardHeight.toFloat())
-        canvas.drawRoundRect(bgRect, CORNER_RADIUS, CORNER_RADIUS, bgPaint)
+        val drawCtx = CardDrawContext(canvas, textPaint, palette)
+        var yPos = drawCardHeader(drawCtx, context)
+        yPos = drawPlayerAvatar(drawCtx, user, photoBitmap, yPos)
+        yPos = drawPlayerIdentity(drawCtx, user, yPos)
+        yPos = drawStatsSection(drawCtx, context, stats, yPos)
+        yPos = drawRatingsSection(drawCtx, context, user, yPos)
+        drawCardFooter(drawCtx, context, generatedBy, yPos)
 
+        return bitmap
+    }
+
+    private fun drawCardHeader(drawCtx: CardDrawContext, context: Context): Float {
         var yPos = CARD_PADDING + 20f
-
-        // Header "FUTEBA DOS PARÇAS"
-        textPaint.apply {
+        drawCtx.textPaint.apply {
             color = GOLD_COLOR
             textSize = 28f
             textAlign = Paint.Align.CENTER
             letterSpacing = 0.15f
         }
-        canvas.drawText(context.getString(R.string.share_card_app_name), CARD_WIDTH / 2f, yPos, textPaint)
+        drawCtx.canvas.drawText(
+            context.getString(R.string.share_card_app_name),
+            CARD_WIDTH / 2f,
+            yPos,
+            drawCtx.textPaint
+        )
         yPos += 50f
+        return yPos
+    }
 
-        // Foto do jogador
+    private fun drawPlayerAvatar(
+        drawCtx: CardDrawContext,
+        user: User,
+        photoBitmap: Bitmap?,
+        startY: Float
+    ): Float {
         val photoRadius = 70f
         val photoCenterX = CARD_WIDTH / 2f
-        val photoCenterY = yPos + photoRadius
+        val photoCenterY = startY + photoRadius
 
         if (photoBitmap != null) {
-            // Desenhar foto circular
-            drawCircularBitmap(canvas, photoBitmap, photoCenterX, photoCenterY, photoRadius)
+            drawCircularBitmap(drawCtx.canvas, photoBitmap, photoCenterX, photoCenterY, photoRadius)
         } else {
-            // Fallback: círculo com iniciais
             val photoBgPaint = Paint().apply {
-                color = surfaceColor
+                color = drawCtx.palette.surfaceColor
                 isAntiAlias = true
             }
-            canvas.drawCircle(photoCenterX, photoCenterY, photoRadius, photoBgPaint)
+            drawCtx.canvas.drawCircle(photoCenterX, photoCenterY, photoRadius, photoBgPaint)
 
-            textPaint.apply {
-                color = textPrimary
+            drawCtx.textPaint.apply {
+                color = drawCtx.palette.textPrimary
                 textSize = 48f
                 textAlign = Paint.Align.CENTER
             }
@@ -255,10 +290,9 @@ object PlayerCardShareHelper {
                 .take(2)
                 .mapNotNull { it.firstOrNull()?.uppercaseChar() }
                 .joinToString("")
-            canvas.drawText(initials, photoCenterX, photoCenterY + 16f, textPaint)
+            drawCtx.canvas.drawText(initials, photoCenterX, photoCenterY + 16f, drawCtx.textPaint)
         }
 
-        // Badge de nível (canto inferior direito da foto)
         val badgePaint = Paint().apply {
             color = GOLD_COLOR
             isAntiAlias = true
@@ -266,20 +300,25 @@ object PlayerCardShareHelper {
         val badgeRadius = 24f
         val badgeX = photoCenterX + photoRadius - 10f
         val badgeY = photoCenterY + photoRadius - 10f
-        canvas.drawCircle(badgeX, badgeY, badgeRadius, badgePaint)
+        drawCtx.canvas.drawCircle(badgeX, badgeY, badgeRadius, badgePaint)
 
-        textPaint.apply {
+        drawCtx.textPaint.apply {
             color = AndroidColor.BLACK
             textSize = 22f
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText(user.level.toString(), badgeX, badgeY + 8f, textPaint)
+        drawCtx.canvas.drawText(user.level.toString(), badgeX, badgeY + 8f, drawCtx.textPaint)
 
-        yPos = photoCenterY + photoRadius + 40f
+        return photoCenterY + photoRadius + 40f
+    }
 
-        // Nome do jogador
+    private fun drawPlayerIdentity(drawCtx: CardDrawContext, user: User, startY: Float): Float {
+        var yPos = startY
+        val textPaint = drawCtx.textPaint
+        val canvas = drawCtx.canvas
+
         textPaint.apply {
-            color = textPrimary
+            color = drawCtx.palette.textPrimary
             textSize = 36f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             letterSpacing = 0.05f
@@ -287,24 +326,18 @@ object PlayerCardShareHelper {
         canvas.drawText(user.getDisplayName().uppercase(), CARD_WIDTH / 2f, yPos, textPaint)
         yPos += 40f
 
-        // Nível e título - CENTRALIZADO
         val levelName = LevelTable.getLevelName(user.level)
         val levelChipText = user.level.toString()
-
-        // Calcular largura total para centralizar
         textPaint.textSize = 22f
         val levelNameWidth = textPaint.measureText(levelName)
         val chipWidth = 50f
-        val totalWidth = chipWidth + 12f + levelNameWidth
-        val startX = (CARD_WIDTH - totalWidth) / 2f
+        val startX = (CARD_WIDTH - (chipWidth + 12f + levelNameWidth)) / 2f
 
-        // Chip do nível
-        val chipRect = RectF(startX, yPos - 22f, startX + chipWidth, yPos + 8f)
         val chipPaint = Paint().apply {
             color = GOLD_COLOR
             isAntiAlias = true
         }
-        canvas.drawRoundRect(chipRect, 8f, 8f, chipPaint)
+        canvas.drawRoundRect(RectF(startX, yPos - 22f, startX + chipWidth, yPos + 8f), 8f, 8f, chipPaint)
 
         textPaint.apply {
             color = AndroidColor.BLACK
@@ -313,7 +346,6 @@ object PlayerCardShareHelper {
         }
         canvas.drawText(levelChipText, startX + chipWidth / 2f, yPos, textPaint)
 
-        // Nome do nível
         textPaint.apply {
             color = GOLD_COLOR
             textSize = 22f
@@ -323,7 +355,6 @@ object PlayerCardShareHelper {
         textPaint.textAlign = Paint.Align.CENTER
         yPos += 36f
 
-        // XP
         textPaint.apply {
             color = GREEN_COLOR
             textSize = 24f
@@ -332,69 +363,98 @@ object PlayerCardShareHelper {
         canvas.drawText("${user.experiencePoints} XP", CARD_WIDTH / 2f, yPos, textPaint)
         yPos += 40f
 
-        // Divider
         val dividerPaint = Paint().apply {
-            color = dividerColor
+            color = drawCtx.palette.dividerColor
             strokeWidth = 2f
         }
         canvas.drawLine(CARD_PADDING + 32f, yPos, CARD_WIDTH - CARD_PADDING - 32f, yPos, dividerPaint)
-        yPos += 32f
+        return yPos + 32f
+    }
 
-        // Estatísticas (se disponíveis)
-        if (stats != null) {
-            val statsY = yPos
-            val statSpacing = (CARD_WIDTH - CARD_PADDING * 2) / 4f
+    private fun drawStatsSection(
+        drawCtx: CardDrawContext,
+        context: Context,
+        stats: Statistics?,
+        startY: Float
+    ): Float {
+        if (stats == null) return startY
+        val statSpacing = (CARD_WIDTH - CARD_PADDING * 2) / 4f
+        val items = listOf(
+            StatSpec(CARD_PADDING + statSpacing * 0.5f, startY, context.getString(R.string.share_card_stat_games), stats.totalGames.toString()),
+            StatSpec(CARD_PADDING + statSpacing * 1.5f, startY, context.getString(R.string.share_card_stat_goals), stats.totalGoals.toString()),
+            StatSpec(CARD_PADDING + statSpacing * 2.5f, startY, context.getString(R.string.share_card_stat_assists), stats.totalAssists.toString()),
+            StatSpec(CARD_PADDING + statSpacing * 3.5f, startY, context.getString(R.string.share_card_stat_mvps), stats.mvpCount.toString())
+        )
+        items.forEach { spec -> drawStatItem(drawCtx, spec) }
+        return startY + 70f
+    }
 
-            drawStatItem(canvas, textPaint, CARD_PADDING + statSpacing * 0.5f, statsY, context.getString(R.string.share_card_stat_games), stats.totalGames.toString(), textPrimary, textSecondary)
-            drawStatItem(canvas, textPaint, CARD_PADDING + statSpacing * 1.5f, statsY, context.getString(R.string.share_card_stat_goals), stats.totalGoals.toString(), textPrimary, textSecondary)
-            drawStatItem(canvas, textPaint, CARD_PADDING + statSpacing * 2.5f, statsY, context.getString(R.string.share_card_stat_assists), stats.totalAssists.toString(), textPrimary, textSecondary)
-            drawStatItem(canvas, textPaint, CARD_PADDING + statSpacing * 3.5f, statsY, context.getString(R.string.share_card_stat_mvps), stats.mvpCount.toString(), textPrimary, textSecondary)
-
-            yPos += 70f
-        }
-
-        // Label "RATINGS"
-        textPaint.apply {
-            color = textSecondary
+    private fun drawRatingsSection(
+        drawCtx: CardDrawContext,
+        context: Context,
+        user: User,
+        startY: Float
+    ): Float {
+        var yPos = startY
+        drawCtx.textPaint.apply {
+            color = drawCtx.palette.textSecondary
             textSize = 18f
             letterSpacing = 0.2f
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText(context.getString(R.string.share_card_stat_ratings), CARD_WIDTH / 2f, yPos, textPaint)
+        drawCtx.canvas.drawText(
+            context.getString(R.string.share_card_stat_ratings),
+            CARD_WIDTH / 2f,
+            yPos,
+            drawCtx.textPaint
+        )
         yPos += 32f
 
-        // Barras de rating
         val ratings = listOf(
             Triple(context.getString(R.string.share_card_position_attack), user.getEffectiveRating(PlayerRatingRole.STRIKER), ATTACK_COLOR),
             Triple(context.getString(R.string.share_card_position_mid), user.getEffectiveRating(PlayerRatingRole.MID), MID_COLOR),
             Triple(context.getString(R.string.share_card_position_defense), user.getEffectiveRating(PlayerRatingRole.DEFENDER), DEFENSE_COLOR),
             Triple(context.getString(R.string.share_card_position_goalkeeper), user.getEffectiveRating(PlayerRatingRole.GOALKEEPER), GOALKEEPER_COLOR)
         )
-
-        for ((label, rating, color) in ratings) {
-            drawRatingBar(canvas, textPaint, yPos, label, rating, color, textSecondary, surfaceColor)
+        for (ratingSpec in ratings) {
+            drawRatingBar(drawCtx, yPos, ratingSpec)
             yPos += 40f
         }
-
         yPos += 16f
 
-        // Divider final
-        canvas.drawLine(CARD_PADDING + 64f, yPos, CARD_WIDTH - CARD_PADDING - 64f, yPos, dividerPaint)
-        yPos += 28f
+        val dividerPaint = Paint().apply {
+            color = drawCtx.palette.dividerColor
+            strokeWidth = 2f
+        }
+        drawCtx.canvas.drawLine(CARD_PADDING + 64f, yPos, CARD_WIDTH - CARD_PADDING - 64f, yPos, dividerPaint)
+        return yPos + 28f
+    }
 
-        // Footer - CENTRALIZADO
+    private fun drawCardFooter(
+        drawCtx: CardDrawContext,
+        context: Context,
+        generatedBy: String,
+        startY: Float
+    ) {
+        val dateFormat = SimpleDateFormat(
+            context.getString(R.string.share_card_date_format),
+            Locale.forLanguageTag(context.getString(R.string.share_card_date_format_locale))
+        )
+        var yPos = startY
+        val textPaint = drawCtx.textPaint
+        val canvas = drawCtx.canvas
+
         textPaint.apply {
-            color = textSecondary
+            color = drawCtx.palette.textSecondary
             textSize = 14f
             letterSpacing = 0f
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText(context.getString(R.string.share_card_generated_at, dateFormat.format(now)), CARD_WIDTH / 2f, yPos, textPaint)
+        canvas.drawText(context.getString(R.string.share_card_generated_at, dateFormat.format(Date())), CARD_WIDTH / 2f, yPos, textPaint)
         yPos += 20f
         canvas.drawText(context.getString(R.string.share_card_by, generatedBy), CARD_WIDTH / 2f, yPos, textPaint)
         yPos += 32f
 
-        // Link do Play Store
         textPaint.apply {
             color = GOLD_COLOR
             textSize = 16f
@@ -408,8 +468,6 @@ object PlayerCardShareHelper {
             textSize = 12f
         }
         canvas.drawText(PLAY_STORE_URL, CARD_WIDTH / 2f, yPos, textPaint)
-
-        return bitmap
     }
 
     /**
@@ -431,54 +489,56 @@ object PlayerCardShareHelper {
         canvas.drawCircle(centerX, centerY, radius, paint)
     }
 
-    private fun drawStatItem(canvas: Canvas, paint: Paint, x: Float, y: Float, label: String, value: String, textPrimary: Int, textSecondary: Int) {
+    private fun drawStatItem(drawCtx: CardDrawContext, spec: StatSpec) {
+        val paint = drawCtx.textPaint
         paint.apply {
-            color = textPrimary
+            color = drawCtx.palette.textPrimary
             textSize = 32f
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
-        canvas.drawText(value, x, y, paint)
+        drawCtx.canvas.drawText(spec.value, spec.x, spec.y, paint)
 
         paint.apply {
-            color = textSecondary
+            color = drawCtx.palette.textSecondary
             textSize = 12f
         }
-        canvas.drawText(label, x, y + 20f, paint)
+        drawCtx.canvas.drawText(spec.label, spec.x, spec.y + 20f, paint)
     }
 
-    private fun drawRatingBar(canvas: Canvas, paint: Paint, y: Float, label: String, rating: Double, color: Int, textSecondary: Int, barBgColor: Int) {
+    private fun drawRatingBar(
+        drawCtx: CardDrawContext,
+        y: Float,
+        ratingSpec: Triple<String, Double, Int>
+    ) {
+        val (label, rating, color) = ratingSpec
+        val paint = drawCtx.textPaint
+        val canvas = drawCtx.canvas
         val barStartX = CARD_PADDING + 90f
         val barEndX = CARD_WIDTH - CARD_PADDING - 70f
         val barWidth = barEndX - barStartX
         val barHeight = 16f
 
-        // Label
         paint.apply {
-            this.color = textSecondary
+            this.color = drawCtx.palette.textSecondary
             textSize = 16f
             textAlign = Paint.Align.LEFT
         }
         canvas.drawText(label, CARD_PADDING, y + 5f, paint)
 
-        // Background da barra
         val barBgPaint = Paint().apply {
-            this.color = barBgColor
+            this.color = drawCtx.palette.surfaceColor
             isAntiAlias = true
         }
-        val bgRect = RectF(barStartX, y - 8f, barEndX, y - 8f + barHeight)
-        canvas.drawRoundRect(bgRect, 8f, 8f, barBgPaint)
+        canvas.drawRoundRect(RectF(barStartX, y - 8f, barEndX, y - 8f + barHeight), 8f, 8f, barBgPaint)
 
-        // Barra preenchida
         val fillWidth = (barWidth * (rating / 5.0)).toFloat().coerceIn(0f, barWidth)
         val barFillPaint = Paint().apply {
             this.color = color
             isAntiAlias = true
         }
-        val fillRect = RectF(barStartX, y - 8f, barStartX + fillWidth, y - 8f + barHeight)
-        canvas.drawRoundRect(fillRect, 8f, 8f, barFillPaint)
+        canvas.drawRoundRect(RectF(barStartX, y - 8f, barStartX + fillWidth, y - 8f + barHeight), 8f, 8f, barFillPaint)
 
-        // Valor
         paint.apply {
             this.color = color
             textSize = 20f

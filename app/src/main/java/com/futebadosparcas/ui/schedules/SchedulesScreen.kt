@@ -64,27 +64,27 @@ fun SchedulesScreen(
 
     // CMD-08: Log para debug do estado da UI
     LaunchedEffect(uiState) {
-        when (uiState) {
+        when (val state = uiState) {
             is SchedulesUiState.Loading -> AppLogger.d(TAG) { "Estado: Loading" }
             is SchedulesUiState.Success -> {
-                val count = (uiState as SchedulesUiState.Success).schedules.size
+                val count = state.schedules.size
                 AppLogger.d(TAG) { "Estado: Success com $count schedules" }
             }
             is SchedulesUiState.Error -> {
-                val msg = (uiState as SchedulesUiState.Error).message
+                val msg = state.message
                 AppLogger.e(TAG, "Estado: Error - $msg")
             }
         }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when (uiState) {
+        when (val state = uiState) {
             is SchedulesUiState.Loading -> {
                 LoadingState(shimmerCount = 8, itemType = LoadingItemType.LIST_ITEM)
             }
 
             is SchedulesUiState.Success -> {
-                val schedules = (uiState as SchedulesUiState.Success).schedules
+                val schedules = state.schedules
 
                 if (schedules.isEmpty()) {
                     // CMD-09: EmptyState padrão com CTA para criar
@@ -120,7 +120,7 @@ fun SchedulesScreen(
 
             is SchedulesUiState.Error -> {
                 // CMD-09: Error State com retry usando EmptyState padrão
-                val errorMsg = (uiState as SchedulesUiState.Error).message
+                val errorMsg = state.message
                 EmptyState(
                     type = EmptyStateType.Error(
                         title = stringResource(R.string.schedules_error_loading),

@@ -157,7 +157,7 @@ class TacticalBoardView @JvmOverloads constructor(
             }
             file
         } catch (e: Exception) {
-            e.printStackTrace()
+            com.futebadosparcas.util.AppLogger.e("TacticalBoardView", "Erro ao salvar quadro tático", e)
             null
         }
     }

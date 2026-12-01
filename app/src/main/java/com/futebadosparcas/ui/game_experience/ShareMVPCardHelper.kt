@@ -25,6 +25,7 @@ import coil3.toBitmap
 import com.futebadosparcas.data.model.MVPVoteResult
 import com.futebadosparcas.domain.model.VoteCategory
 import com.futebadosparcas.R
+import com.futebadosparcas.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -42,6 +43,7 @@ import java.util.Locale
  */
 object ShareMVPCardHelper {
 
+    private const val TAG = "ShareMVPCardHelper"
     private const val CARD_WIDTH = 600
     private const val CARD_HEIGHT = 800
     private const val CARD_PADDING = 32f
@@ -158,7 +160,7 @@ object ShareMVPCardHelper {
                 photoBitmaps.values.forEach { it?.recycle() }
 
             } catch (e: Exception) {
-                e.printStackTrace()
+                AppLogger.e(TAG, "Erro ao compartilhar card MVP", e)
                 Toast.makeText(
                     context,
                     context.getString(R.string.share_card_error, e.message ?: ""),
@@ -192,6 +194,43 @@ object ShareMVPCardHelper {
         }
     }
 
+    private data class ResultCardPalette(
+        val bgColor: Int,
+        val textPrimary: Int,
+        val textSecondary: Int
+    )
+
+    private data class ResultDrawContext(
+        val canvas: Canvas,
+        val paint: Paint,
+        val palette: ResultCardPalette
+    )
+
+    private data class PodiumSlot(
+        val result: MVPVoteResult,
+        val photo: Bitmap?,
+        val centerX: Float,
+        val yPos: Float,
+        val photoRadius: Float,
+        val positionColor: Int,
+        val positionLabel: String,
+        val isWinner: Boolean,
+        val votesText: String
+    )
+
+    private fun createResultPalette(isDarkMode: Boolean): ResultCardPalette = if (isDarkMode) {
+        ResultCardPalette(DARK_BG, DARK_TEXT_PRIMARY, DARK_TEXT_SECONDARY)
+    } else {
+        ResultCardPalette(LIGHT_BG, LIGHT_TEXT_PRIMARY, LIGHT_TEXT_SECONDARY)
+    }
+
+    private fun getCategoryVisual(category: VoteCategory): Pair<Int, String> = when (category) {
+        VoteCategory.MVP -> MVP_COLOR to "🏆"
+        VoteCategory.BEST_GOALKEEPER -> GK_COLOR to "🧤"
+        VoteCategory.WORST -> WORST_COLOR to "😅"
+        VoteCategory.CUSTOM -> GREEN_COLOR to "⭐"
+    }
+
     /**
      * Cria o bitmap do card de resultado usando Canvas nativo.
      */
@@ -203,204 +242,191 @@ object ShareMVPCardHelper {
         isDarkMode: Boolean,
         photoBitmaps: Map<String, Bitmap?>
     ): Bitmap {
-        val dateFormat = SimpleDateFormat(
-            context.getString(R.string.share_card_date_format),
-            Locale.forLanguageTag(context.getString(R.string.share_card_date_format_locale))
-        )
-
-        // Cores baseadas no tema
-        val bgColor = if (isDarkMode) DARK_BG else LIGHT_BG
-        val surfaceColor = if (isDarkMode) DARK_SURFACE else LIGHT_SURFACE
-        val textPrimary = if (isDarkMode) DARK_TEXT_PRIMARY else LIGHT_TEXT_PRIMARY
-        val textSecondary = if (isDarkMode) DARK_TEXT_SECONDARY else LIGHT_TEXT_SECONDARY
-
-        val categoryColor = when (category) {
-            VoteCategory.MVP -> MVP_COLOR
-            VoteCategory.BEST_GOALKEEPER -> GK_COLOR
-            VoteCategory.WORST -> WORST_COLOR
-            VoteCategory.CUSTOM -> GREEN_COLOR
-        }
-
+        val palette = createResultPalette(isDarkMode)
         val bitmap = createBitmap(CARD_WIDTH, CARD_HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        val paint = Paint().apply { isAntiAlias = true }
 
-        val paint = Paint().apply {
-            isAntiAlias = true
+        paint.color = palette.bgColor
+        canvas.drawRoundRect(RectF(0f, 0f, CARD_WIDTH.toFloat(), CARD_HEIGHT.toFloat()), CORNER_RADIUS, CORNER_RADIUS, paint)
+
+        val drawCtx = ResultDrawContext(canvas, paint, palette)
+        var yPos = drawResultHeader(drawCtx, context, category)
+        yPos = drawPodiumSection(drawCtx, context, results, photoBitmaps, yPos)
+        if (gameInfo != null) {
+            drawGameInfoSection(drawCtx, context, gameInfo, yPos)
         }
+        drawResultFooter(drawCtx, context)
 
-        // Fundo com cantos arredondados
-        paint.color = bgColor
-        val bgRect = RectF(0f, 0f, CARD_WIDTH.toFloat(), CARD_HEIGHT.toFloat())
-        canvas.drawRoundRect(bgRect, CORNER_RADIUS, CORNER_RADIUS, paint)
+        return bitmap
+    }
 
+    private fun drawResultHeader(
+        drawCtx: ResultDrawContext,
+        context: Context,
+        category: VoteCategory
+    ): Float {
         var yPos = CARD_PADDING + 20f
-
-        // Header "FUTEBA DOS PARÇAS"
-        paint.apply {
+        drawCtx.paint.apply {
             color = GOLD_COLOR
             textSize = 24f
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             letterSpacing = 0.15f
         }
-        canvas.drawText(context.getString(R.string.share_card_app_name), CARD_WIDTH / 2f, yPos, paint)
+        drawCtx.canvas.drawText(context.getString(R.string.share_card_app_name), CARD_WIDTH / 2f, yPos, drawCtx.paint)
         yPos += 50f
 
-        // Categoria
-        val categoryEmoji = when (category) {
-            VoteCategory.MVP -> "🏆"
-            VoteCategory.BEST_GOALKEEPER -> "🧤"
-            VoteCategory.WORST -> "😅"
-            VoteCategory.CUSTOM -> "⭐"
-        }
+        val (categoryColor, categoryEmoji) = getCategoryVisual(category)
         val categoryName = context.getString(getCategoryDisplayNameRes(category))
-
-        paint.apply {
+        drawCtx.paint.apply {
             color = categoryColor
             textSize = 28f
         }
-        canvas.drawText("$categoryEmoji $categoryName", CARD_WIDTH / 2f, yPos, paint)
-        yPos += 60f
+        drawCtx.canvas.drawText("$categoryEmoji $categoryName", CARD_WIDTH / 2f, yPos, drawCtx.paint)
+        return yPos + 60f
+    }
 
-        // Pódio
+    private fun drawPodiumSection(
+        drawCtx: ResultDrawContext,
+        context: Context,
+        results: List<MVPVoteResult>,
+        photoBitmaps: Map<String, Bitmap?>,
+        startY: Float
+    ): Float {
+        var yPos = startY
         val top3 = results.take(3)
+        val winner = top3.getOrNull(0) ?: return yPos
 
-        // Desenhar o vencedor (maior)
-        val winner = top3.getOrNull(0)
-        if (winner != null) {
-            val winnerPhoto = photoBitmaps[winner.playerId]
-            val winnerVotes = context.getString(R.string.share_card_votes_format, winner.voteCount, winner.percentage.toInt())
-            drawPodiumPlayer(
-                canvas, paint,
-                winner, winnerPhoto,
-                CARD_WIDTH / 2f, yPos,
-                80f, GOLD_COLOR, textPrimary, textSecondary,
-                context.getString(R.string.share_card_podium_first), true, winnerVotes
-            )
-            yPos += 180f
+        drawPodiumPlayer(
+            drawCtx,
+            buildPodiumSlot(context, winner, photoBitmaps, CARD_WIDTH / 2f, yPos, 80f, GOLD_COLOR, R.string.share_card_podium_first, true)
+        )
+        yPos += 180f
 
-            // Segundo e terceiro lugar lado a lado
-            val second = top3.getOrNull(1)
-            val third = top3.getOrNull(2)
-
-            if (second != null || third != null) {
-                // Segundo lugar (esquerda)
-                if (second != null) {
-                    val secondPhoto = photoBitmaps[second.playerId]
-                    val secondVotes = context.getString(R.string.share_card_votes_format, second.voteCount, second.percentage.toInt())
-                    drawPodiumPlayer(
-                        canvas, paint,
-                        second, secondPhoto,
-                        CARD_WIDTH / 4f, yPos,
-                        50f, SILVER_COLOR, textPrimary, textSecondary,
-                        context.getString(R.string.share_card_podium_second), false, secondVotes
-                    )
-                }
-
-                // Terceiro lugar (direita)
-                if (third != null) {
-                    val thirdPhoto = photoBitmaps[third.playerId]
-                    val thirdVotes = context.getString(R.string.share_card_votes_format, third.voteCount, third.percentage.toInt())
-                    drawPodiumPlayer(
-                        canvas, paint,
-                        third, thirdPhoto,
-                        CARD_WIDTH * 3f / 4f, yPos,
-                        50f, BRONZE_COLOR, textPrimary, textSecondary,
-                        context.getString(R.string.share_card_podium_third), false, thirdVotes
-                    )
-                }
-                yPos += 140f
+        val second = top3.getOrNull(1)
+        val third = top3.getOrNull(2)
+        if (second != null || third != null) {
+            if (second != null) {
+                drawPodiumPlayer(
+                    drawCtx,
+                    buildPodiumSlot(context, second, photoBitmaps, CARD_WIDTH / 4f, yPos, 50f, SILVER_COLOR, R.string.share_card_podium_second, false)
+                )
             }
-        }
-
-        // Info do jogo (se disponível)
-        if (gameInfo != null) {
-            yPos += 20f
-            paint.apply {
-                color = textSecondary
-                textSize = 18f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+            if (third != null) {
+                drawPodiumPlayer(
+                    drawCtx,
+                    buildPodiumSlot(context, third, photoBitmaps, CARD_WIDTH * 3f / 4f, yPos, 50f, BRONZE_COLOR, R.string.share_card_podium_third, false)
+                )
             }
-            canvas.drawText(
-                context.getString(
-                    R.string.share_card_team_score_format,
-                    gameInfo.team1Name,
-                    gameInfo.team1Score,
-                    gameInfo.team2Score,
-                    gameInfo.team2Name
-                ),
-                CARD_WIDTH / 2f, yPos, paint
-            )
-            yPos += 24f
-            paint.textSize = 14f
-            canvas.drawText(gameInfo.location, CARD_WIDTH / 2f, yPos, paint)
-            yPos += 20f
-            canvas.drawText(gameInfo.date, CARD_WIDTH / 2f, yPos, paint)
+            yPos += 140f
         }
+        return yPos
+    }
 
-        // Footer
-        yPos = CARD_HEIGHT - 60f
+    private fun buildPodiumSlot(
+        context: Context,
+        result: MVPVoteResult,
+        photoBitmaps: Map<String, Bitmap?>,
+        centerX: Float,
+        yPos: Float,
+        photoRadius: Float,
+        positionColor: Int,
+        labelResId: Int,
+        isWinner: Boolean
+    ): PodiumSlot = PodiumSlot(
+        result = result,
+        photo = photoBitmaps[result.playerId],
+        centerX = centerX,
+        yPos = yPos,
+        photoRadius = photoRadius,
+        positionColor = positionColor,
+        positionLabel = context.getString(labelResId),
+        isWinner = isWinner,
+        votesText = context.getString(R.string.share_card_votes_format, result.voteCount, result.percentage.toInt())
+    )
+
+    private fun drawGameInfoSection(
+        drawCtx: ResultDrawContext,
+        context: Context,
+        gameInfo: GameResultInfo,
+        startY: Float
+    ) {
+        var yPos = startY + 20f
+        val paint = drawCtx.paint
         paint.apply {
+            color = drawCtx.palette.textSecondary
+            textSize = 18f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        }
+        drawCtx.canvas.drawText(
+            context.getString(
+                R.string.share_card_team_score_format,
+                gameInfo.team1Name,
+                gameInfo.team1Score,
+                gameInfo.team2Score,
+                gameInfo.team2Name
+            ),
+            CARD_WIDTH / 2f,
+            yPos,
+            paint
+        )
+        yPos += 24f
+        paint.textSize = 14f
+        drawCtx.canvas.drawText(gameInfo.location, CARD_WIDTH / 2f, yPos, paint)
+        yPos += 20f
+        drawCtx.canvas.drawText(gameInfo.date, CARD_WIDTH / 2f, yPos, paint)
+    }
+
+    private fun drawResultFooter(drawCtx: ResultDrawContext, context: Context) {
+        var yPos = CARD_HEIGHT - 60f
+        drawCtx.paint.apply {
             color = GOLD_COLOR
             textSize = 16f
         }
-        canvas.drawText(context.getString(R.string.share_card_download_promo), CARD_WIDTH / 2f, yPos, paint)
+        drawCtx.canvas.drawText(context.getString(R.string.share_card_download_promo), CARD_WIDTH / 2f, yPos, drawCtx.paint)
         yPos += 22f
-        paint.apply {
+        drawCtx.paint.apply {
             color = GREEN_COLOR
             textSize = 12f
         }
-        canvas.drawText(PLAY_STORE_URL, CARD_WIDTH / 2f, yPos, paint)
-
-        return bitmap
+        drawCtx.canvas.drawText(PLAY_STORE_URL, CARD_WIDTH / 2f, yPos, drawCtx.paint)
     }
 
     /**
      * Desenha um jogador no pódio.
      */
     private fun drawPodiumPlayer(
-        canvas: Canvas,
-        paint: Paint,
-        result: MVPVoteResult,
-        photo: Bitmap?,
-        centerX: Float,
-        yPos: Float,
-        photoRadius: Float,
-        positionColor: Int,
-        textPrimary: Int,
-        textSecondary: Int,
-        positionLabel: String,
-        isWinner: Boolean,
-        votesText: String
+        drawCtx: ResultDrawContext,
+        slot: PodiumSlot
     ) {
-        val photoCenterY = yPos + photoRadius
+        val canvas = drawCtx.canvas
+        val paint = drawCtx.paint
+        val photoCenterY = slot.yPos + slot.photoRadius
 
-        // Foto circular
-        if (photo != null) {
-            drawCircularBitmap(canvas, photo, centerX, photoCenterY, photoRadius)
+        if (slot.photo != null) {
+            drawCircularBitmap(canvas, slot.photo, slot.centerX, photoCenterY, slot.photoRadius)
         } else {
-            // Fallback: círculo com iniciais
-            paint.color = positionColor
-            canvas.drawCircle(centerX, photoCenterY, photoRadius, paint)
+            paint.color = slot.positionColor
+            canvas.drawCircle(slot.centerX, photoCenterY, slot.photoRadius, paint)
 
             paint.apply {
                 color = AndroidColor.BLACK
-                textSize = photoRadius * 0.6f
+                textSize = slot.photoRadius * 0.6f
                 textAlign = Paint.Align.CENTER
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
-            val initials = result.playerName.split(" ")
+            val initials = slot.result.playerName.split(" ")
                 .take(2)
                 .mapNotNull { it.firstOrNull()?.uppercaseChar() }
                 .joinToString("")
-            canvas.drawText(initials, centerX, photoCenterY + photoRadius * 0.2f, paint)
+            canvas.drawText(initials, slot.centerX, photoCenterY + slot.photoRadius * 0.2f, paint)
         }
 
-        // Badge de posição
-        val badgeRadius = photoRadius * 0.35f
-        val badgeX = centerX + photoRadius - badgeRadius * 0.5f
-        val badgeY = photoCenterY + photoRadius - badgeRadius * 0.5f
-        paint.color = positionColor
+        val badgeRadius = slot.photoRadius * 0.35f
+        val badgeX = slot.centerX + slot.photoRadius - badgeRadius * 0.5f
+        val badgeY = photoCenterY + slot.photoRadius - badgeRadius * 0.5f
+        paint.color = slot.positionColor
         canvas.drawCircle(badgeX, badgeY, badgeRadius, paint)
 
         paint.apply {
@@ -408,30 +434,28 @@ object ShareMVPCardHelper {
             textSize = badgeRadius * 1.2f
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText(positionLabel, badgeX, badgeY + badgeRadius * 0.4f, paint)
+        canvas.drawText(slot.positionLabel, badgeX, badgeY + badgeRadius * 0.4f, paint)
 
-        // Nome
-        var nameY = photoCenterY + photoRadius + 28f
+        var nameY = photoCenterY + slot.photoRadius + 28f
         paint.apply {
-            color = textPrimary
-            textSize = if (isWinner) 24f else 18f
+            color = drawCtx.palette.textPrimary
+            textSize = if (slot.isWinner) 24f else 18f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
-        val displayName = if (isWinner) {
-            result.playerName
+        val displayName = if (slot.isWinner) {
+            slot.result.playerName
         } else {
-            result.playerName.split(" ").firstOrNull() ?: result.playerName
+            slot.result.playerName.split(" ").firstOrNull() ?: slot.result.playerName
         }
-        canvas.drawText(displayName, centerX, nameY, paint)
+        canvas.drawText(displayName, slot.centerX, nameY, paint)
 
-        // Votos e porcentagem
-        nameY += if (isWinner) 28f else 22f
+        nameY += if (slot.isWinner) 28f else 22f
         paint.apply {
-            color = textSecondary
-            textSize = if (isWinner) 18f else 14f
+            color = drawCtx.palette.textSecondary
+            textSize = if (slot.isWinner) 18f else 14f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
-        canvas.drawText(votesText, centerX, nameY, paint)
+        canvas.drawText(slot.votesText, slot.centerX, nameY, paint)
     }
 
     /**

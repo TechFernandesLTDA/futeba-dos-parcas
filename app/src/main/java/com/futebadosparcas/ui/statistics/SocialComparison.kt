@@ -436,7 +436,7 @@ fun ComparisonLeaderboard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(bottom = 12.dp)
         ) {
-            items(ComparisonCategory.entries) { category ->
+            items(ComparisonCategory.entries, key = { it.name }) { category ->
                 FilterChip(
                     selected = category == selectedCategory,
                     onClick = { onCategoryChange(category) },

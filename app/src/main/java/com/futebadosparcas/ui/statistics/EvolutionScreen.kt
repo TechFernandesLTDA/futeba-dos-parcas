@@ -562,24 +562,32 @@ private fun XpHistoryItem(log: XpLog) {
     }
 }
 
+@Composable
 private fun getXpLogDescription(log: XpLog): String {
     val parts = mutableListOf<String>()
-    if (log.goals > 0) parts.add("${log.goals} gols")
-    if (log.assists > 0) parts.add("${log.assists} assists")
-    if (log.saves > 0) parts.add("${log.saves} defesas")
-    if (log.wasMvp) parts.add("MVP")
+    if (log.goals > 0) parts.add(stringResource(R.string.evolution_xp_log_goals, log.goals))
+    if (log.assists > 0) parts.add(stringResource(R.string.evolution_xp_log_assists, log.assists))
+    if (log.saves > 0) parts.add(stringResource(R.string.evolution_xp_log_saves, log.saves))
+    if (log.wasMvp) parts.add(stringResource(R.string.evolution_xp_log_mvp))
 
     return if (parts.isNotEmpty()) {
-        "Jogo: " + parts.joinWithEMouE() + " (${log.gameResult})"
+        stringResource(R.string.evolution_xp_log_game, parts.joinWithEMouE(), log.gameResult)
     } else {
-        "Participacao (${log.gameResult})"
+        stringResource(R.string.evolution_xp_log_participation, log.gameResult)
     }
 }
 
+@Composable
 private fun List<String>.joinWithEMouE(): String {
-    return if (size == 1) this[0]
-    else if (size == 2) "${this[0]} e ${this[1]}"
-    else dropLast(1).joinToString(", ") + " e ${last()}"
+    return when (size) {
+        1 -> this[0]
+        2 -> stringResource(R.string.evolution_xp_log_and, this[0], this[1])
+        else -> stringResource(
+            R.string.evolution_xp_log_and,
+            dropLast(1).joinToString(", "),
+            last()
+        )
+    }
 }
 
 /**

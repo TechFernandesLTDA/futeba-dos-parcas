@@ -165,7 +165,7 @@ private fun TacticalBoardControls(
             ) {
                 // Gamification: Team color (intentional)
                 ColorButton(
-                    color = androidx.compose.ui.graphics.Color.Red,
+                    color = androidx.compose.ui.graphics.Color(TacticalBoardColors.TeamRed),
                     isSelected = selectedColor == TacticalBoardColors.TeamRed,
                     onClick = {
                         selectedColor = TacticalBoardColors.TeamRed
@@ -175,7 +175,7 @@ private fun TacticalBoardControls(
 
                 // Gamification: Team color (intentional)
                 ColorButton(
-                    color = androidx.compose.ui.graphics.Color.Blue,
+                    color = androidx.compose.ui.graphics.Color(TacticalBoardColors.TeamBlue),
                     isSelected = selectedColor == TacticalBoardColors.TeamBlue,
                     onClick = {
                         selectedColor = TacticalBoardColors.TeamBlue

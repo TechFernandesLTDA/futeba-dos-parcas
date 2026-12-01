@@ -502,7 +502,7 @@ private fun TeamScoreCard(
 /**
  * TabRow + HorizontalPager com as duas tabs (Estatísticas e Eventos)
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun LiveGameTabs(
     pagerState: androidx.compose.foundation.pager.PagerState,
@@ -515,14 +515,14 @@ private fun LiveGameTabs(
     val tabIcons = listOf(Icons.Default.BarChart, Icons.AutoMirrored.Filled.EventNote)
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // TabRow
-        TabRow(
+        // PrimaryTabRow
+        PrimaryTabRow(
             selectedTabIndex = pagerState.currentPage,
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.primary,
-            indicator = { tabPositions ->
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier,
+            indicator = {
+                TabRowDefaults.PrimaryIndicator(
+                    modifier = Modifier.tabIndicatorOffset(pagerState.currentPage, matchContentSize = true),
                     color = MaterialTheme.colorScheme.primary
                 )
             }

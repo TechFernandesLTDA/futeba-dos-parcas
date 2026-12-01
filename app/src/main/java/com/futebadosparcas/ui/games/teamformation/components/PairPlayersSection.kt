@@ -263,8 +263,7 @@ private fun PairCard(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onRemove()
-                },
-                modifier = Modifier.size(32.dp)
+                }
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,

@@ -203,7 +203,9 @@ class SoundboardHelper constructor(
                 vibrator.vibrate(pattern, -1)
             }
         } catch (e: Exception) {
-            // Ignora erros de vibração
+            com.futebadosparcas.util.AppLogger.d("SoundboardReactions") {
+                "Erro ao vibrar: ${e.message}"
+            }
         }
     }
 

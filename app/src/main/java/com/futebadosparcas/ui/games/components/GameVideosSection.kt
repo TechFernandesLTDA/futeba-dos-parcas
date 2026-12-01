@@ -39,11 +39,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +58,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.futebadosparcas.R
 import com.futebadosparcas.data.repository.GameVideo
+import com.futebadosparcas.ui.components.lists.ShimmerBox
 import com.futebadosparcas.ui.components.reactions.SocialReactionBar
 import com.futebadosparcas.ui.games.GameVideosUiState
 import com.futebadosparcas.ui.games.GameVideosViewModel
@@ -81,8 +82,8 @@ fun GameVideosSection(
 ) {
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
-    val uiState by viewModel.uiState.collectAsState()
-    val uploading by viewModel.uploading.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uploading by viewModel.uploading.collectAsStateWithLifecycle()
     var caption by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf<String?>(null) }
     val videos = (uiState as? GameVideosUiState.Success)?.videos.orEmpty()
@@ -101,9 +102,12 @@ fun GameVideosSection(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val validation = validateVideo(context, uri)
-        if (validation is VideoValidation.Invalid) {
-            feedback = validation.message
-            return@rememberLauncherForActivityResult
+        val validSizeBytes = when (validation) {
+            is VideoValidation.Invalid -> {
+                feedback = validation.message
+                return@rememberLauncherForActivityResult
+            }
+            is VideoValidation.Valid -> validation.sizeBytes
         }
 
         val fileName = "${System.currentTimeMillis()}-${UUID.randomUUID()}.mp4"
@@ -112,7 +116,7 @@ fun GameVideosSection(
             uri = uri,
             fileName = fileName,
             caption = caption.trim(),
-            sizeBytes = (validation as VideoValidation.Valid).sizeBytes,
+            sizeBytes = validSizeBytes,
         ) { ok ->
             feedback = resources.getString(
                 if (ok) R.string.game_videos_upload_success else R.string.game_videos_upload_error
@@ -154,13 +158,17 @@ fun GameVideosSection(
             Spacer(modifier = Modifier.height(12.dp))
 
             when (val state = uiState) {
-                is GameVideosUiState.Loading -> Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp),
-                    contentAlignment = Alignment.Center
+                is GameVideosUiState.Loading -> Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                    repeat(2) {
+                        ShimmerBox(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        )
+                    }
                 }
 
                 is GameVideosUiState.Empty -> EmptyVideos()

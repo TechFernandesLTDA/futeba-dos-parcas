@@ -1398,7 +1398,7 @@ private fun ColorPickerDialog(
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(TeamColor.entries.toTypedArray()) { color ->
+                items(TeamColor.entries.toTypedArray(), key = { it.name }) { color ->
                     val isSelected = color == currentColor
                     // Melhoria de acessibilidade: semantics para TalkBack no seletor de cores
                     val colorDescription = color.displayName +

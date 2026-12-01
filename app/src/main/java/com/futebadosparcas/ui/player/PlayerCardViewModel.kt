@@ -22,10 +22,12 @@ class PlayerCardViewModel(
 
     private val _uiState = MutableStateFlow<PlayerCardUiState>(PlayerCardUiState.Loading)
     val uiState: StateFlow<PlayerCardUiState> = _uiState.asStateFlow()
+    private var loadJob: Job? = null
     private var followObservationJob: Job? = null
 
     fun loadPlayerData(userId: String) {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = PlayerCardUiState.Loading
             followObservationJob?.cancel()
 
@@ -138,6 +140,12 @@ class PlayerCardViewModel(
         if (isFollowingNow == wasFollowing) return this
         val delta = if (isFollowingNow) 1 else -1
         return copy(followersCount = (followersCount + delta).coerceAtLeast(0))
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        loadJob?.cancel()
+        followObservationJob?.cancel()
     }
 }
 

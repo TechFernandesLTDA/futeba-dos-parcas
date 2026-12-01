@@ -28,7 +28,7 @@ import com.google.firebase.perf.metrics.Trace
  * }
  * ```
  */
-class PerformanceMonitor constructor() {
+class PerformanceMonitor {
 
     // Make performance public to allow inline functions
     val performance: FirebasePerformance = FirebasePerformance.getInstance()

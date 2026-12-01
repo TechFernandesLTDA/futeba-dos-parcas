@@ -940,7 +940,7 @@ subir no ranking!</string>
 
     <!-- Adaptive Layout -->
     <string name="select_item_to_view_details">Selecione um item para ver os detalhes</string>
-    <string name="adaptive_nav_home">Inicio</string>
+    <string name="adaptive_nav_home">Início</string>
     <string name="adaptive_nav_games">Jogos</string>
     <string name="adaptive_nav_players">Jogadores</string>
     <string name="adaptive_nav_league">Liga</string>
@@ -4942,4 +4942,25 @@ subir no ranking!</string>
     <string name="validation_model_owner_required">Local deve ter um proprietário</string>
     <string name="validation_model_operating_days_range">Dias de funcionamento devem estar entre 1 (seg) e 7 (dom)</string>
     <string name="validation_model_field_count_negative">Contagem de quadras não pode ser negativa</string>
+
+    <!-- Localização de literais restantes -->
+    <string name="game_chat_delete_message">Apagar mensagem</string>
+    <string name="team_badge_supporter_cd">Torcedor do %1$s</string>
+    <string name="cd_send_comment">Enviar comentário</string>
+    <string name="evolution_xp_log_goals">%1$d gols</string>
+    <string name="evolution_xp_log_assists">%1$d assists</string>
+    <string name="evolution_xp_log_saves">%1$d defesas</string>
+    <string name="evolution_xp_log_mvp">MVP</string>
+    <string name="evolution_xp_log_game">Jogo: %1$s (%2$s)</string>
+    <string name="evolution_xp_log_participation">Participação (%1$s)</string>
+    <string name="evolution_xp_log_and">%1$s e %2$s</string>
+    <string name="checkin_error_location_unavailable">Não foi possível obter sua localização</string>
+    <string name="checkin_error_location_permission">Permissão de localização necessária para check-in</string>
+    <string name="search_default_placeholder">Buscar...</string>
+    <string name="loading_more">Carregando mais...</string>
+    <string name="location_field_default_name">Quadra</string>
+    <string name="notifications_unread_suffix">. Não lida</string>
+    <string name="share_via">Compartilhar via</string>
+    <string name="share_card_capture_error">Não foi possível capturar o cartão</string>
+    <string name="share_card_player_invite_text">Confira meu cartão de jogador no Futeba dos Parças! ⚽</string>
 </resources>

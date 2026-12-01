@@ -163,7 +163,7 @@ class PrefetchService constructor(
                     // O simples acesso ao ImageLoader aquece o cache
                     AppLogger.d(TAG) { "Scheduled prefetch for image: $url" }
                 } catch (e: Exception) {
-                    // Silent fail
+                    AppLogger.d(TAG) { "Prefetch image failed for $url: ${e.message}" }
                 }
             }
         }

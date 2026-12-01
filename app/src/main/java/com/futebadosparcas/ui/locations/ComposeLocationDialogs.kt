@@ -175,14 +175,14 @@ fun FieldEditDialog(
                         if (selectedPhotoUri != null) {
                             CachedFieldImage(
                                 imageUrl = selectedPhotoUri.toString(),
-                                fieldName = "Quadra",
+                                fieldName = stringResource(R.string.location_field_default_name),
                                 width = 150.dp,
                                 height = 150.dp
                             )
                         } else if (!field?.photos.isNullOrEmpty()) {
                             CachedFieldImage(
                                 imageUrl = field?.photos?.get(0),
-                                fieldName = field?.name ?: "Quadra",
+                                fieldName = field?.name ?: stringResource(R.string.location_field_default_name),
                                 width = 150.dp,
                                 height = 150.dp
                             )

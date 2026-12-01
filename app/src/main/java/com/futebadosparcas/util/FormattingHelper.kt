@@ -27,7 +27,7 @@ import java.util.Locale
  * val xp = formattingHelper.formatLargeNumber(1250000) // "1,25M"
  * ```
  */
-class FormattingHelper constructor() {
+class FormattingHelper {
 
     private val brazilLocale = Locale.forLanguageTag("pt-BR")
 

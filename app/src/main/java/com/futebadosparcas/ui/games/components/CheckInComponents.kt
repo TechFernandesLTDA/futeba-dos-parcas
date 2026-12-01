@@ -73,11 +73,11 @@ fun PlayerCheckInCard(
                 if (lat != null && lng != null && accuracy != null) {
                     onCheckIn(lat, lng, accuracy)
                 } else {
-                    onCheckInError("Não foi possível obter sua localização")
+                    onCheckInError(context.getString(R.string.checkin_error_location_unavailable))
                 }
             }
         } else {
-            onCheckInError("Permissão de localização necessária para check-in")
+            onCheckInError(context.getString(R.string.checkin_error_location_permission))
         }
     }
 
@@ -155,7 +155,7 @@ fun PlayerCheckInCard(
                                 if (lat != null && lng != null && accuracy != null) {
                                     onCheckIn(lat, lng, accuracy)
                                 } else {
-                                    onCheckInError("Não foi possível obter sua localização")
+                                    onCheckInError(context.getString(R.string.checkin_error_location_unavailable))
                                 }
                             }
                         } else {

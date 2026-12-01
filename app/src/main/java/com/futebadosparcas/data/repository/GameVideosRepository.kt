@@ -83,7 +83,7 @@ class GameVideosRepository(
         caption: String,
         sizeBytes: Long
     ): Result<Unit> = runCatching {
-        val currentUser = auth.currentUser ?: throw IllegalStateException("Usuário não autenticado")
+        val currentUser = auth.currentUser ?: error("Usuário não autenticado")
         val uid = currentUser.uid
         val storagePath = "games/$gameId/videos/$uid/$fileName"
         val ref = storage.reference.child(storagePath)
@@ -136,7 +136,7 @@ class GameVideosRepository(
 
     suspend fun toggleReaction(video: GameVideo, emoji: String): Result<Unit> = runCatching {
         require(emoji in SocialReactionEmojis) { "Reação inválida" }
-        val uid = auth.currentUser?.uid ?: throw IllegalStateException("Usuário não autenticado")
+        val uid = auth.currentUser?.uid ?: error("Usuário não autenticado")
         val currentEmoji = SocialReactionEmojis.firstOrNull { reaction ->
             video.reactions[reaction].orEmpty().contains(uid)
         }

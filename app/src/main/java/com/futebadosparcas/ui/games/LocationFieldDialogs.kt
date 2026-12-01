@@ -23,6 +23,8 @@ import com.futebadosparcas.data.model.Field
 import com.futebadosparcas.data.model.FieldType as AndroidFieldType
 import com.futebadosparcas.domain.model.FieldType as KmpFieldType
 import com.futebadosparcas.domain.model.Location
+import com.futebadosparcas.ui.components.states.LoadingItemType
+import com.futebadosparcas.ui.components.states.LoadingState
 import kotlinx.coroutines.launch
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -186,12 +188,10 @@ fun LocationSelectionDialog(
                 ) {
                     when {
                         !state.started || state.isLoading -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator()
-                            }
+                            LoadingState(
+                                shimmerCount = 4,
+                                itemType = LoadingItemType.LIST_ITEM
+                            )
                         }
 
                         state.loadFailed -> {
@@ -436,7 +436,7 @@ fun FieldSelectionDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Filter chips
-                ScrollableTabRow(
+                SecondaryScrollableTabRow(
                     selectedTabIndex = when (selectedFieldType) {
                         null -> 0
                         KmpFieldType.SOCIETY -> 1
@@ -476,14 +476,12 @@ fun FieldSelectionDialog(
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    when (uiState) {
+                    when (val state = uiState) {
                         is FieldSelectionUiState.Loading -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator()
-                            }
+                            LoadingState(
+                                shimmerCount = 4,
+                                itemType = LoadingItemType.LIST_ITEM
+                            )
                         }
 
                         is FieldSelectionUiState.Success -> {
@@ -499,7 +497,7 @@ fun FieldSelectionDialog(
 
                         is FieldSelectionUiState.Error -> {
                             ErrorFieldState(
-                                message = (uiState as FieldSelectionUiState.Error).message,
+                                message = state.message,
                                 onRetry = { viewModel.loadFields(location.id) }
                             )
                         }

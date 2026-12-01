@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.futebadosparcas.R
+import androidx.compose.ui.res.stringResource
 import com.futebadosparcas.domain.model.FavoriteTeam
 import com.futebadosparcas.domain.repository.TeamsRepository
 import com.futebadosparcas.ui.theme.ExpressiveShapeTokens
@@ -36,7 +38,7 @@ fun TeamBadge(
     if (team.badgeUrl != null) {
         AsyncImage(
             model = team.badgeUrl,
-            contentDescription = "Torcedor do ${team.name}",
+            contentDescription = stringResource(R.string.team_badge_supporter_cd, team.name),
             modifier = modifier
                 .size(iconSize.dp)
                 .clip(ExpressiveShapeTokens.TeamBadge),

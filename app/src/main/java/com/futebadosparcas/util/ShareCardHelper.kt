@@ -68,7 +68,7 @@ object ShareCardHelper {
             }
 
         } catch (e: Exception) {
-            e.printStackTrace()
+            AppLogger.e("ShareCardHelper", "Erro ao compartilhar card do jogo", e)
         }
     }
 }

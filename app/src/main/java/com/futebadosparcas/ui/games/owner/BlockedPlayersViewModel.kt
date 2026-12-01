@@ -7,6 +7,7 @@ import com.futebadosparcas.domain.model.GameConfirmation
 import com.futebadosparcas.data.repository.AuthRepository
 import com.futebadosparcas.data.repository.GameRepository
 import com.futebadosparcas.data.repository.GroupRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,12 +40,14 @@ class BlockedPlayersViewModel(
     val uiState: StateFlow<BlockedPlayersUiState> = _uiState.asStateFlow()
 
     private var currentGameId: String? = null
+    private var loadJob: Job? = null
 
     fun load(gameId: String) {
         currentGameId = gameId
+        loadJob?.cancel()
         _uiState.value = BlockedPlayersUiState.Loading
 
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             val gameResult = gameRepository.getGameDetails(gameId)
             val game = gameResult.getOrElse { error ->
                 _uiState.value = BlockedPlayersUiState.Error(
@@ -137,5 +140,10 @@ class BlockedPlayersViewModel(
     fun clearUserMessage() {
         val currentState = _uiState.value as? BlockedPlayersUiState.Success ?: return
         _uiState.value = currentState.copy(userMessage = null)
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        loadJob?.cancel()
     }
 }

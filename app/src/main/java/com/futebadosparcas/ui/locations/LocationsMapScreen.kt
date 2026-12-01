@@ -65,12 +65,12 @@ fun LocationsMapScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            when (uiState) {
+            when (val state = uiState) {
                 is LocationsMapUiState.Loading -> {
                     LoadingState()
                 }
                 is LocationsMapUiState.Success -> {
-                    val locations = (uiState as LocationsMapUiState.Success).locations
+                    val locations = state.locations
                     MapContent(locations = locations)
                 }
                 is LocationsMapUiState.Empty -> {
@@ -78,7 +78,7 @@ fun LocationsMapScreen(
                 }
                 is LocationsMapUiState.Error -> {
                     ErrorState(
-                        message = (uiState as LocationsMapUiState.Error).message,
+                        message = state.message,
                         onRetry = { viewModel.loadLocations() }
                     )
                 }

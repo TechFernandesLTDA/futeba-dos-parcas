@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.repository.NearbyPlayer
 import com.futebadosparcas.data.repository.NearbyPlayersRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,8 @@ class NearbyPlayersViewModel(
 
     private val _socialFilter = MutableStateFlow("all")
     val socialFilter: StateFlow<String> = _socialFilter.asStateFlow()
+
+    private var searchJob: Job? = null
 
     init {
         refreshSharingState()
@@ -82,7 +85,8 @@ class NearbyPlayersViewModel(
     }
 
     fun search(lat: Double, lng: Double) {
-        viewModelScope.launch {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             _uiState.value = NearbyPlayersUiState.Loading
             // FIX #4123: refresh do GPS pelo caminho autoritativo antes da
             // busca (respeita cooldown de 10 min; falha não bloqueia a
@@ -102,5 +106,10 @@ class NearbyPlayersViewModel(
                     )
                 }
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        searchJob?.cancel()
     }
 }

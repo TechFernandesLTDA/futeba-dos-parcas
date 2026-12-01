@@ -36,7 +36,7 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun WelcomeEmptyState(
     modifier: Modifier = Modifier,
-    userName: String = "Jogador",
+    userName: String = stringResource(R.string.stats_player_fallback),
     userLevel: Int = 0,
     onCreateGame: (() -> Unit)? = null,
     onJoinGroup: (() -> Unit)? = null

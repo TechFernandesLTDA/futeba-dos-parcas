@@ -58,7 +58,6 @@ fun LoadingState(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         repeat(shimmerCount) { index ->
-            @Suppress("REDUNDANT_ELSE_IN_WHEN")
             when (itemType) {
                 LoadingItemType.CARD -> ShimmerBox(
                     modifier = Modifier
@@ -81,11 +80,6 @@ fun LoadingState(
                 LoadingItemType.BADGE_CARD -> BadgeCardShimmer()
                 LoadingItemType.CASHBOX_ITEM -> CashboxItemShimmer()
                 LoadingItemType.NOTIFICATION_ITEM -> NotificationItemShimmer()
-                else -> ShimmerBox(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp)
-                )
             }
         }
     }

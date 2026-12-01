@@ -36,6 +36,7 @@ import coil3.compose.AsyncImage
 import com.futebadosparcas.domain.model.FieldType
 import com.futebadosparcas.ui.components.AppTopBar
 import com.futebadosparcas.ui.components.CachedProfileImage
+import com.futebadosparcas.ui.components.states.LoadingState
 import com.futebadosparcas.util.PreferencesManager
 import java.text.SimpleDateFormat
 import java.util.*
@@ -169,14 +170,7 @@ fun EditProfileScreen(
         when {
             // Mostra loading apenas se não temos dados em cache
             uiState is ProfileUiState.Loading && displayUser == null -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                LoadingState(modifier = Modifier.padding(paddingValues))
             }
             // Mostra o formulário se temos usuário (do estado ou cache)
             displayUser != null -> {

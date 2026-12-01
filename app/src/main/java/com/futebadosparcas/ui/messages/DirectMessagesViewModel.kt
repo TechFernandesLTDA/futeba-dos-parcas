@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.repository.DirectChat
 import com.futebadosparcas.data.repository.DirectMessagesRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,6 +23,8 @@ class DirectMessagesViewModel(
     private val _uiState = MutableStateFlow<DirectMessagesUiState>(DirectMessagesUiState.Loading)
     val uiState: StateFlow<DirectMessagesUiState> = _uiState.asStateFlow()
 
+    private var chatsJob: Job? = null
+
     val currentUserId: String?
         get() = repository.currentUserId()
 
@@ -30,7 +33,8 @@ class DirectMessagesViewModel(
     }
 
     fun observeChats() {
-        viewModelScope.launch {
+        chatsJob?.cancel()
+        chatsJob = viewModelScope.launch {
             _uiState.value = DirectMessagesUiState.Loading
             repository.observeChats()
                 .catch { error ->
@@ -42,5 +46,10 @@ class DirectMessagesViewModel(
                     _uiState.value = DirectMessagesUiState.Success(chats)
                 }
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        chatsJob?.cancel()
     }
 }

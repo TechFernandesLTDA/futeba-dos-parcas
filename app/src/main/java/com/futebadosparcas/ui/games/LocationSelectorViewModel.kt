@@ -30,11 +30,13 @@ import com.futebadosparcas.util.toKmpCashboxFilter
 import com.futebadosparcas.util.toKmpCashboxEntry
 import com.futebadosparcas.util.toKmpNotificationType
 import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -141,6 +143,7 @@ class LocationSelectorViewModel(
     // Cache interno
     private var allLocations: List<Location> = emptyList()
     private var otherCityPool: List<Location> = emptyList()
+    private var venueJob: Job? = null
 
     init {
         observeVenueSelection()
@@ -152,17 +155,25 @@ class LocationSelectorViewModel(
 
     /** Sincroniza lista/estado de tela com o controlador (cidade, busca e ordem do produto). */
     private fun observeVenueSelection() {
-        viewModelScope.launch {
-            controller.state.collect { venue ->
-                allLocations = venue.result.cityVenues
-                otherCityPool = venue.result.otherCityVenues
-                _uiState.value = when {
-                    !venue.started || venue.isLoading -> LocationSelectorUiState.Loading
-                    venue.loadFailed -> LocationSelectorUiState.Error("Erro ao carregar locais")
-                    else -> LocationSelectorUiState.Success
+        venueJob?.cancel()
+        venueJob = viewModelScope.launch {
+            controller.state
+                .catch { error ->
+                    AppLogger.e(TAG, "Erro ao observar seleção de local", error)
+                    _uiState.value = LocationSelectorUiState.Error(
+                        error.message ?: "Erro ao carregar locais"
+                    )
                 }
-                applyFiltersAndSort()
-            }
+                .collect { venue ->
+                    allLocations = venue.result.cityVenues
+                    otherCityPool = venue.result.otherCityVenues
+                    _uiState.value = when {
+                        !venue.started || venue.isLoading -> LocationSelectorUiState.Loading
+                        venue.loadFailed -> LocationSelectorUiState.Error("Erro ao carregar locais")
+                        else -> LocationSelectorUiState.Success
+                    }
+                    applyFiltersAndSort()
+                }
         }
     }
 
@@ -530,6 +541,7 @@ class LocationSelectorViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        venueJob?.cancel()
     }
 }
 

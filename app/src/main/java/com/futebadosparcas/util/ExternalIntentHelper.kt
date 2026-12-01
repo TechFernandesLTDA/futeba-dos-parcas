@@ -3,7 +3,6 @@ package com.futebadosparcas.util
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
 import com.futebadosparcas.R
@@ -30,11 +29,11 @@ object ExternalIntentHelper {
             context.startActivity(intent)
             true
         } catch (e: ActivityNotFoundException) {
-            Log.w(TAG, "Nenhum app para tratar o Intent: ${e.message}")
+            AppLogger.w(TAG) { "Nenhum app para tratar o Intent: ${e.message}" }
             Toast.makeText(context, errorMessageRes, Toast.LENGTH_SHORT).show()
             false
         } catch (e: SecurityException) {
-            Log.w(TAG, "Intent externo nao permitido: ${e.message}")
+            AppLogger.w(TAG) { "Intent externo nao permitido: ${e.message}" }
             Toast.makeText(context, errorMessageRes, Toast.LENGTH_SHORT).show()
             false
         }

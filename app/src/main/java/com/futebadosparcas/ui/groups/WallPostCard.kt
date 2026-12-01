@@ -85,6 +85,7 @@ fun WallPostCard(
     onReport: (() -> Unit)? = null
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val dataConverter = remember { DataConverter() }
     val pinnedColor = if (post.pinned) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
@@ -117,7 +118,7 @@ fun WallPostCard(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = if (post.createdAt != null) DataConverter().formatRelativeTime(post.createdAt!!) else "",
+                            text = post.createdAt?.let { dataConverter.formatRelativeTime(it) } ?: "",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

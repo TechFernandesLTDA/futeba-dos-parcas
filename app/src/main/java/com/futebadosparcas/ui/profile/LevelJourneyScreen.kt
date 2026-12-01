@@ -46,6 +46,7 @@ import com.futebadosparcas.util.LevelHelper
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.components.states.LoadingState
 import com.futebadosparcas.ui.theme.ExpressiveShapeTokens
 
 /**
@@ -114,12 +115,7 @@ fun LevelJourneyScreen(
                     )
                 }
                 is ProfileUiState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = GamificationColors.XpGreen)
-                    }
+                    LoadingState()
                 }
                 else -> {
                     Box(
