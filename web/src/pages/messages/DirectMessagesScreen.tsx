@@ -40,7 +40,7 @@ export const DirectMessagesScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const goBack = useNavigateBack();
-  const { chats, loading, error, currentUserId } = useDirectChats();
+  const { chats, loading, error, retry, currentUserId } = useDirectChats();
   useDocumentTitle(t('directMessages.title'));
 
   return (
@@ -61,7 +61,7 @@ export const DirectMessagesScreen: React.FC = () => {
           <Alert
             severity="error"
             action={
-              <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={() => window.location.reload()}>
+              <Button color="inherit" size="small" startIcon={<RetryIcon />} onClick={retry}>
                 {t('common.retry')}
               </Button>
             }

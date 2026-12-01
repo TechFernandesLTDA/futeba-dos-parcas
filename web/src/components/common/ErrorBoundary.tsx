@@ -1,5 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode, useState } from 'react';
-import { Alert, Box, Typography, Button, CircularProgress, Container, Paper, Chip } from '@mui/material';
+import { Alert, Box, Typography, Button, CircularProgress, Paper, Chip } from '@mui/material';
 import {
   Error as ErrorIcon,
   Refresh as RefreshIcon,
@@ -10,6 +10,7 @@ import { iconSizes } from '../../theme/iconSizes';
 import { createLogger } from '../../utils/logger';
 import { logError } from '../../utils/errorLogger';
 import { ErrorDetailsButton } from './ErrorDetailsButton';
+import { PageContainer } from './PageContainer';
 import type { ErrorLogEntry } from '../../utils/errorLogger';
 import { submitErrorFeedbackReport, type ErrorFeedbackResult } from '../../utils/errorFeedbackReporter';
 import { useTranslation } from 'react-i18next';
@@ -143,7 +144,7 @@ const ErrorFallback: React.FC<ErrorFallbackProps> = ({ errorId, logEntry, error,
         bgcolor: 'background.default',
       }}
     >
-      <Container maxWidth="sm">
+      <PageContainer maxWidth="focused" disablePadding>
         <Paper
           sx={{
             p: 4,
@@ -248,7 +249,7 @@ const ErrorFallback: React.FC<ErrorFallbackProps> = ({ errorId, logEntry, error,
             </Alert>
           )}
         </Paper>
-      </Container>
+      </PageContainer>
     </Box>
   );
 };

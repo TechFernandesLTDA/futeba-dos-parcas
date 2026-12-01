@@ -4,6 +4,9 @@
  */
 
 import { logFirebaseAnalyticsEvent } from '../services/firebaseAnalytics';
+import { createLogger } from './logger';
+
+const logger = createLogger('Analytics');
 
 const ATTRIBUTION_STORAGE_KEY = 'futeba.analytics.acquisition.v1';
 const UTM_KEYS = [
@@ -195,9 +198,7 @@ export function trackEvent<E extends EventName>(
 ): void {
   const enrichedParams = { ...getAcquisitionContext(), ...params };
 
-  if (import.meta.env.DEV) {
-    console.debug(`[Analytics] ${event}`, enrichedParams);
-  }
+  logger.debug(event, enrichedParams);
 
   logFirebaseAnalyticsEvent(event, enrichedParams);
 }

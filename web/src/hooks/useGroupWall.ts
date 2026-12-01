@@ -471,10 +471,15 @@ export function useGroupWall(groupId?: string) {
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const newestDocRef = useRef<QueryDocumentSnapshot<DocumentData> | null>(null);
   const oldestDocRef = useRef<QueryDocumentSnapshot<DocumentData> | null>(null);
   const showErrorRef = useRef(showError);
   showErrorRef.current = showError;
+
+  const retry = useCallback(() => {
+    setRetryCount((current) => current + 1);
+  }, []);
 
   useEffect(() => {
     if (!groupId) {
@@ -522,7 +527,7 @@ export function useGroupWall(groupId?: string) {
     );
 
     return () => unsubscribe();
-  }, [groupId]);
+  }, [groupId, retryCount]);
 
   const loadMore = useCallback(async () => {
     if (!groupId || !oldestDocRef.current || loadingMore || !hasMore) return;
@@ -616,6 +621,7 @@ export function useGroupWall(groupId?: string) {
     hasMore,
     loadingMore,
     loadMore,
+    retry,
     createPost,
     editPost,
     togglePin,

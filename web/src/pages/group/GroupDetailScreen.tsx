@@ -589,12 +589,6 @@ export const GroupDetailScreen: React.FC = () => {
 
   // Breakpoints para layout responsivo
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const isMd = useMediaQuery(theme.breakpoints.between('md', 'lg'));
-  const isLg = useMediaQuery(theme.breakpoints.up('lg'));
-
-  // FIX #1411: maxWidth unificado entre loading/erro/conteúdo para evitar CLS
-  // (loading antes era sempre 'sm', conteúdo expandia para 'md'/'xl' → salto visual ao terminar carregamento).
-  const containerMaxWidth: 'sm' | 'md' | 'xl' = isLg ? 'xl' : isMd ? 'md' : 'sm';
 
   const { group, groupDeleted, members, loading, error } = useGroupDetail(groupId || null);
   useBreadcrumbEntityLabel('group', groupId, group?.name);
@@ -787,7 +781,7 @@ export const GroupDetailScreen: React.FC = () => {
         onRetry={() => queryClient.invalidateQueries()}
         onBack={() => navigate('/?tab=2')}
         backLabel={t('common.back')}
-        maxWidth={containerMaxWidth}
+        maxWidth="detail"
       />
     );
   }

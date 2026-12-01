@@ -47,6 +47,7 @@ export const GroupWallTab: React.FC<GroupWallTabProps> = ({
     hasMore,
     loadingMore,
     loadMore,
+    retry,
     editPost,
     togglePin,
     currentUserId,
@@ -165,7 +166,7 @@ export const GroupWallTab: React.FC<GroupWallTabProps> = ({
 
         {!loading && error && (
           <Alert severity="error" action={
-            <Button onClick={() => window.location.reload()} startIcon={<RefreshIcon />}>
+            <Button onClick={retry} startIcon={<RefreshIcon />}>
               {t('common.retry')}
             </Button>
           }>

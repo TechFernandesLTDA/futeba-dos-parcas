@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import type { WallPost } from '../../hooks/useGroupWall';
 import { GroupWallTab } from './GroupWallTab';
 
 const wallState = vi.hoisted(() => ({
   posts: [] as WallPost[],
+  error: null as string | null,
   hasMore: false,
   loadingMore: false,
   loadMore: vi.fn().mockResolvedValue(undefined),
+  retry: vi.fn(),
 }));
 
 const observerState = vi.hoisted(() => ({
@@ -34,10 +36,11 @@ vi.mock('../../hooks/useGroupWall', () => ({
   useGroupWall: () => ({
     posts: wallState.posts,
     loading: false,
-    error: null,
+    error: wallState.error,
     hasMore: wallState.hasMore,
     loadingMore: wallState.loadingMore,
     loadMore: wallState.loadMore,
+    retry: wallState.retry,
     editPost: vi.fn(),
     togglePin: vi.fn(),
     currentUserId: 'user-1',
@@ -73,6 +76,7 @@ describe('GroupWallTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     wallState.posts = [];
+    wallState.error = null;
     wallState.hasMore = false;
     wallState.loadingMore = false;
     observerState.instances = [];
@@ -124,5 +128,13 @@ describe('GroupWallTab', () => {
       );
     });
     expect(wallState.loadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('chama retry do hook ao clicar em Tentar novamente quando ocorre erro', () => {
+    wallState.error = 'Falha ao carregar mural';
+    renderWithProviders(<GroupWallTab groupId="group-1" isMember isAdmin={false} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(wallState.retry).toHaveBeenCalledTimes(1);
   });
 });

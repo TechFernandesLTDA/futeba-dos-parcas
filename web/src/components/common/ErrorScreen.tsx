@@ -1,9 +1,8 @@
 import React from 'react';
-import { Box, Button, Container } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import { ArrowBack as BackIcon } from '@mui/icons-material';
 import { ErrorState } from './ErrorState';
-
-type ContainerMaxWidth = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | false;
+import { PageContainer, type PageWidth } from './PageContainer';
 
 interface ErrorScreenProps {
   /** Mensagem descritiva do erro. */
@@ -12,8 +11,8 @@ interface ErrorScreenProps {
   onRetry?: () => void;
   /** Handler para o botão "Voltar" (opcional). */
   onBack?: () => void;
-  /** Largura máxima do Container (default 'sm'). */
-  maxWidth?: ContainerMaxWidth;
+  /** Tier de largura máxima do PageContainer (default 'focused'). */
+  maxWidth?: PageWidth;
   /** Label do botão Voltar (default 'Voltar'). */
   backLabel?: string;
 }
@@ -23,7 +22,7 @@ interface ErrorScreenProps {
  *
  * Encapsula o padrão repetido em ≥5 telas (GameDetailScreen, GroupDetailScreen,
  * ProfileScreen, ...):
- * `Container maxWidth="sm" py:2 > ErrorState(message, onRetry) + botão Voltar`.
+ * `PageContainer maxWidth="focused" py:2 > ErrorState(message, onRetry) + botão Voltar`.
  *
  * Reutiliza o ErrorState existente internamente — não duplica a lógica.
  */
@@ -31,11 +30,11 @@ export const ErrorScreen: React.FC<ErrorScreenProps> = ({
   message,
   onRetry,
   onBack,
-  maxWidth = 'sm',
+  maxWidth = 'focused',
   backLabel = 'Voltar',
 }) => {
   return (
-    <Container maxWidth={maxWidth} sx={{ py: 2 }}>
+    <PageContainer maxWidth={maxWidth} sx={{ py: 2 }}>
       <ErrorState message={message} onRetry={onRetry} />
       {onBack && (
         <Box sx={{ mt: 2, textAlign: 'center' }}>
@@ -44,7 +43,7 @@ export const ErrorScreen: React.FC<ErrorScreenProps> = ({
           </Button>
         </Box>
       )}
-    </Container>
+    </PageContainer>
   );
 };
 
