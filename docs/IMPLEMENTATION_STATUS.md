@@ -234,13 +234,13 @@
 ### Qualidade de Código
 - **Status de Compilação**: ✅ Código compila com sucesso
 - **Padrão Arquitetural**: ✅ MVVM + Clean Architecture
-- **Injeção de Dependências**: ✅ Hilt configurado
+- **Injeção de Dependências**: ✅ Koin configurado (substituiu Hilt)
 - **Padrões Reativos**: ✅ Baseado em Flow
 
 ### Arquitetura
 - **Padrão MVVM**: ✅ Implementado
 - **Clean Architecture**: ✅ Camadas separadas
-- **Injeção de Dependências**: ✅ Hilt configurado
+- **Injeção de Dependências**: ✅ Koin configurado
 - **Padrões Reativos**: ✅ StateFlow/Flow-based
 
 ---
@@ -256,7 +256,7 @@ Todos os casos de uso seguem padrões padronizados:
 
 ### Classes Utilitárias
 Todas as classes utilitárias são:
-- `@Singleton` com Hilt DI
+- Registradas via `single { ... }` / `factory { ... }` com Koin DI
 - Compatíveis com Material 3
 - Suporte a tema escuro via ThemeHelper
 - Funcionalidades de acessibilidade via AccessibilityHelper
@@ -276,4 +276,4 @@ Todas as classes utilitárias são:
 
 - [IMPROVEMENT_ROADMAP.md](./IMPROVEMENT_ROADMAP.md) — Lista completa de melhorias planejadas
 - [CLAUDE.md](../CLAUDE.md) — Diretrizes e padrões do projeto
-- [KOTLIN_MULTIPLATFORM_PLAN.md](../KOTLIN_MULTIPLATFORM_PLAN.md) — Plano de migração KMP
+- [KOTLIN_MULTIPLATFORM_PLAN.md](./archive/KOTLIN_MULTIPLATFORM_PLAN.md) — Plano de migração KMP

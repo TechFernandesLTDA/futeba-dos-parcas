@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
 # Keep CI searches usable on WSL runners without Homebrew or ripgrep.
 portable_search() {

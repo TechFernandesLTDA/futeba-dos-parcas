@@ -139,7 +139,7 @@ gh api repos/TechFernandesLTDA/futeba-dos-parcas/branches --jq '.[].name'
 - **Firestore `whereIn`**: Limited to 10 items. Batch in chunks.
 - **`ListItemSecondaryAction`**: Deprecated in MUI v5. Use `secondaryAction` prop on `ListItem`.
 - **`Divider`**: Deprecated. Use `HorizontalDivider` (Compose) or `<Divider />` (MUI — still valid).
-- **Lazy imports in `App.tsx`**: All 55+ screens use `React.lazy(() => import(...).then(m => ({ default: m.X })))`.
+- **Lazy imports in `App.tsx`**: All 83 lazy screens (across 93+ routes) use `React.lazy(() => import(...).then(m => ({ default: m.X })))`.
 - **Commit conventions**: Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`). Enforced by `commitlint.config.js`.
 
 ---
@@ -156,12 +156,12 @@ gh api repos/TechFernandesLTDA/futeba-dos-parcas/branches --jq '.[].name'
 | Android navigation | `app/src/main/java/com/futebadosparcas/ui/navigation/AppNavGraph.kt` |
 | iOS CMP entry | `composeApp/src/commonMain/kotlin/com/futebadosparcas/compose/App.kt` |
 | Web entry | `web/src/main.tsx` |
-| Web routes | `web/src/App.tsx` (55+ lazy routes) |
+| Web routes | `web/src/App.tsx` (83 lazy screens / 93 routes) |
 | Web theme | `web/src/theme/index.ts` |
 | Web hooks | `web/src/hooks/` |
 | Web types | `web/src/types/` (game, user, group, gamification, location) |
 | Web services | `web/src/services/firebase.ts` |
 | Spec templates | `specs/_TEMPLATE_FEATURE_MOBILE.md`, `_TEMPLATE_BUGFIX_MOBILE.md` |
 | Decision log | `specs/DECISIONS.md` |
-| CI workflows | `.github/workflows/` (23 workflows) |
+| CI workflows | `.github/workflows/` (32 workflows) |
 | Cloud Functions | `functions/src/index.ts` (main entry) |

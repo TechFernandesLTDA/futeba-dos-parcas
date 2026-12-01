@@ -124,7 +124,7 @@ consecutivos" acima. Dois jogos no MESMO dia não incrementam (a
 sequência conta jogos com lacuna > 0). A compactação (reset de
 sequência morta) roda com inatividade > 9 dias.
 
-**Referência:** `backend/SERVICES.md:StatisticsService` - atualiza streaks
+**Referência:** `archive/backend/SERVICES.md:StatisticsService` - atualiza streaks (arquivo histórico)
 
 ---
 
@@ -408,7 +408,7 @@ SCHEDULED / CONFIRMED → CANCELLED
 | Criar grupo | ✅ | ✅ | ✅ |
 | Gerenciar grupo | ✅ | ✅ (seu) | ❌ |
 
-**Referência:** `backend/CONTROLLERS.md` - todos os endpoints validam permissões
+**Referência:** `archive/backend/CONTROLLERS.md` - endpoints históricos (arquivo histórico)
 
 ---
 
@@ -742,10 +742,10 @@ JOÃO SANTOS (2º lugar):
 
 ## Veja Também
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md) - Design patterns e data flows
-- [API_REFERENCE.md](./API_REFERENCE.md) - Endpoints que implementam essas regras
-- [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) - Estruturas que armazenam esses dados
-- [backend/SERVICES.md](../backend/SERVICES.md) - Implementação das regras de negócio
+- [ARCHITECTURE.md](./archive/ARCHITECTURE.md) - Design patterns e data flows (arquivado)
+- [API_REFERENCE.md](./archive/API_REFERENCE.md) - Endpoints históricos (arquivado)
+- [DATABASE_SCHEMA.md](./archive/DATABASE_SCHEMA.md) - Estruturas históricas (arquivado)
+- [archive/backend/SERVICES.md](../archive/backend/SERVICES.md) - Implementação histórica das regras de negócio (arquivado)
 - [functions/FUNCTIONS.md](../functions/FUNCTIONS.md) - Cloud Functions que processam XP/badges
 - [app/MODULES.md](../app/MODULES.md) - UI que reflete essas regras
 

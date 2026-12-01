@@ -1,6 +1,9 @@
-# Futeba dos Parças - Web (WasmJs)
+# Futeba dos Parças - Web (WasmJs) — ⚠️ DESCONTINUADO
 
-Documentação completa para desenvolvimento, build e deploy da versão web do aplicativo usando Kotlin/Wasm com Compose Multiplatform.
+> **Aviso de Descontinuação:** O target `wasmJs` foi **removido** do projeto. O aplicativo Web ativo em produção é construído com **React 18 + TypeScript + Vite 8 + Material UI 5** no diretório [`web/`](../web/).
+> Consulte [`CLAUDE.md`](../CLAUDE.md), [`AGENTS.md`](../AGENTS.md) e [`CONTRIBUTING.md`](../CONTRIBUTING.md#web-app) para instruções atualizadas de desenvolvimento, build e deploy da versão Web. Este documento permanece apenas como referência histórica do antigo experimento Kotlin/Wasm.
+
+Documentação histórica para desenvolvimento, build e deploy da antiga versão web do aplicativo usando Kotlin/Wasm com Compose Multiplatform.
 
 ---
 

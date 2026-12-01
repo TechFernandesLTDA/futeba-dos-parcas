@@ -1,7 +1,7 @@
 # FEAT: Fila de revisão de recompensas XP no Android e iOS (admin)
 
 **Data:** 2026-11-26
-**Status:** Proposta (spec de análise — NÃO implementado)
+**Status:** `IMPLEMENTED` (Android PR #4668, iOS PR #4669 mergeados)
 **Origem:** Issue #4629 item 8 (`INELIGIBLE_MIN_PLAYERS`) + pendência documentada: aprovação de recompensas retidas existe **somente na web** (Admin → Fila de revisão). Objetivo: levar a mesma capacidade de decisão ao Android (Compose) e iOS (CMP), reusando o backend existente sem mudanças de contrato.
 
 ---

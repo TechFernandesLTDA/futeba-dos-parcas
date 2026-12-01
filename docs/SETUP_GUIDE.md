@@ -25,12 +25,12 @@
   - Download: [https://developer.android.com/studio](https://developer.android.com/studio)
   - Durante instalação, aceite SDK tools padrão
 
-- **JDK 17** (incluído com Android Studio moderno)
-  - Se precisar instalação manual: [Amazon Corretto 17](https://aws.amazon.com/corretto/)
+- **JDK 21** (incluído com Android Studio moderno)
+  - Se precisar instalação manual: [Amazon Corretto 21](https://aws.amazon.com/corretto/)
   - Ou via `JAVA_HOME` apontando para Android Studio JBR: `C:\Program Files\Android\Android Studio\jbr`
 
 - **Android SDK**
-  - Target API: 35 (Android 15)
+  - Compile API: 37 / Target API: 36 (Android 16)
   - Min API: 24 (Android 7.0)
   - Instalar via Android Studio: Tools → SDK Manager
 

@@ -1,10 +1,10 @@
 # FEAT: iOS — banner de status de recompensas no detalhe do jogo (#4629 follow-up)
 
-> **Status:** `IN_PROGRESS`
+> **Status:** `IMPLEMENTED`
 > **Severidade:** `LOW`
 > **Autor:** opencode
 > **Data:** 2026-11-25
-> **PR:** (a abrir)
+> **PR:** #4663 (mergeado)
 > **Issue:** #4629 ("o iOS nem mostra que o jogo está em análise")
 
 ---

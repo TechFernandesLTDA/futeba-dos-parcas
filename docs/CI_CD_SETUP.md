@@ -20,10 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Set up JDK 17
+    - name: Set up JDK 21
       uses: actions/setup-java@v4
       with:
-        java-version: 17
+        java-version: 21
         distribution: temurin
     - name: Build
       run: ./gradlew assembleDebug
@@ -36,7 +36,7 @@ jobs:
 No GitHub: Settings > Secrets and variables > Actions
 
 - `FIREBASE_TOKEN`: Token do Firebase CLI (gerado via `firebase login:ci`)
-- `KEYSTORE_FILE`: Base64 do keystore de release
+- `KEYSTORE_BASE64`: Base64 do keystore de release
 - `KEYSTORE_PASSWORD`: Senha do keystore
 - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: JSON da Service Account do Play Store
 
@@ -71,5 +71,5 @@ firebase deploy --only hosting
 | Android CI | `android-ci.yml` | Push/PR a `master` |
 | Cloud Functions CI | `functions-ci.yml` | Push/PR a `master` |
 | Beta deploy | `deploy-beta.yml` | Manual ou tag |
-| Play Store deploy | `deploy-production.yml` | Release tag `v*` |
+| Play Store deploy | `deploy-production.yml` | Release tag `android-v*.*.*` |
 | iOS build (KMP) | `ios-build.yml` | Push/PR (macOS runner) |

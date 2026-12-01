@@ -1,6 +1,6 @@
 # SPEC: Convite único "Sem anúncios" na Home (Android)
 
-> **Status:** `IN_REVIEW` (item 10 do plano das lojas de 20/11/2026; aprovação final do Renan no PR)
+> **Status:** `IMPLEMENTED` (item 10 do plano das lojas de 20/11/2026; PR #4607 mergeado)
 > **Autor:** Claude Code
 > **Data:** 2026-11-20
 > **PR:** #4607 (empilhado no #4604)
