@@ -37,6 +37,23 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.47.0][android-1.47.0] - 2026-12-02
+
+#### Adicionado
+- `resolveAdaptiveNavigationSuiteType`: `NavigationBar` abaixo de 600dp e `NavigationRail` a partir de 600dp (tablet, dobrável aberto e paisagem larga).
+- `LocalTabReselectFlow` para re-tap na aba ativa; `rememberDiscardChangesGuard` em `LocationDetailScreen`.
+- Botões de zoom em `PhotoGallery` e alternativa por toque em `TeamFormationScreen`/`DraggablePlayerCard`.
+- `UxRequirements2026ContractTest` e `AdaptiveChrome2026Test`.
+
+#### Mudado
+- `consumeWindowInsets` + `imePadding()` em `GameDetailScreen` para o teclado não cobrir o campo.
+- `rememberReduceMotion()` aplicado em `ConfettiAnimation` e `DraftRevealOverlay`.
+- `ModalBottomSheet` com `dragHandle`, botão fechar e `verticalScroll`; rótulos genéricos "OK" trocados pela ação real.
+- `NotificationsScreen`, `PlayerConfirmationCard` e `SwipeableActionCard` com botão de excluir e `customActions`.
+- Paridade PT/EN/ES em `strings.xml`.
+
+_PRs: #4718_
+
 ### [1.46.2][android-1.46.2] - 2026-12-01
 
 #### Mudado
@@ -2549,6 +2566,20 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.12.0][ios-1.12.0] - 2026-12-02
+
+#### Adicionado
+- Ponte nativa `VisualAccessibility` no iOS (`UIAccessibilityIsReduceTransparencyEnabled` e `UIAccessibilityDarkerSystemColorsEnabled` via UIKit) consumida pelo tema do Compose.
+- `AdaptiveNavigationRail` + `AdaptivePrimaryContainer` responsivos (tablet, iPhone Duo e paisagem baixa).
+- `UxRequirements2026ContractTest` e `AdaptiveChrome2026Test`.
+
+#### Mudado
+- Navegação primária persistente nas 4 abas (HOME, GAMES, GROUPS, PROFILE) sem duplicação na `HomeScreen`.
+- `rememberReduceMotion()` aplicado às animações de comemoração.
+- Rótulos e alvos de toque (44pt) revisados; paridade PT/EN/ES nos textos.
+
+_PRs: #4718_
+
 ### [1.11.3][ios-1.11.3] - 2026-12-01
 
 #### Adicionado
@@ -3668,6 +3699,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.47.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.47.0.md
 [android-1.46.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.2.md
 [android-1.46.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.1.md
 [android-1.46.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.0.md
@@ -3893,6 +3925,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.12.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.12.0.md
 [ios-1.11.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.3.md
 [ios-1.11.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.2.md
 [ios-1.11.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.0.md

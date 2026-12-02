@@ -43,8 +43,8 @@ Operational status for `TechFernandesLTDA/futeba-dos-parcas`.
 |----------|---------|------------|
 | Web | `1.64.3` | `web-v1.64.3` |
 | Functions | `1.19.2` | `functions-v1.19.2` |
-| Android | `1.46.2` | `android-v1.46.2` (build `99`) |
-| iOS | `1.11.3` | `ios-v1.11.3` (build `34`, TestFlight / App Store) |
+| Android | `1.47.0` | `android-v1.47.0` (build `100`) |
+| iOS | `1.12.0` | `ios-v1.12.0` (build `35`, TestFlight / App Store) |
 
 `versions.json` is the source of truth for platform versions. `release-notes/`
 is the source of truth for changelog and release-note generation.
