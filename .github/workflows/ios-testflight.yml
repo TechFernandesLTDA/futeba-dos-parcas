@@ -185,16 +185,31 @@ jobs:
         if: inputs.mode == 'upload'
         run: |
           set -euo pipefail
-          if [ -z "${IOS_PROFILE_BASE64:-}" ]; then
-            echo "::error::IOS_PROFILE_BASE64 ausente: sem o perfil App Store o archive nao assina"
+          PERFIS="$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "IOS_PROFILE_BASE64: ${#IOS_PROFILE_BASE64} chars"
+          umask 077
+          TEMP_PERFIL="$RUNNER_TEMP/futeba.mobileprovision"
+          rm -f "$TEMP_PERFIL"
+          if [ -n "${IOS_PROFILE_BASE64:-}" ]; then
+            printf '%s' "$IOS_PROFILE_BASE64" | base64 --decode > "$TEMP_PERFIL" 2>/dev/null || true
+          fi
+          if [ -s "$TEMP_PERFIL" ]; then
+            UUID=$(security cms -D -i "$TEMP_PERFIL" | /usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin)
+            mkdir -p "$PERFIS"
+            cp "$TEMP_PERFIL" "$PERFIS/$UUID.mobileprovision"
+            rm -f "$TEMP_PERFIL"
+            echo "perfil instalado a partir do secret ($UUID)"
+          elif ls "$PERFIS"/*.mobileprovision >/dev/null 2>&1; then
+            # Fallback: o runner ja tem o perfil App Store instalado (mesmo Mac do archive).
+            echo "::warning::IOS_PROFILE_BASE64 vazio/invalido; usando os perfis ja instalados no runner"
+            for f in "$PERFIS"/*.mobileprovision; do
+              nome=$(security cms -D -i "$f" 2>/dev/null | /usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin 2>/dev/null || true)
+              [ "$nome" = "Futeba App Store" ] && echo "perfil encontrado: $nome ($(basename "$f"))"
+            done
+          else
+            echo "::error::sem perfil de distribuicao (secret vazio e nada instalado no runner)"
             exit 1
           fi
-          umask 077
-          printf '%s' "$IOS_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/futeba.mobileprovision"
-          UUID=$(security cms -D -i "$RUNNER_TEMP/futeba.mobileprovision" | /usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin)
-          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          cp "$RUNNER_TEMP/futeba.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
-          rm -f "$RUNNER_TEMP/futeba.mobileprovision"
 
       - name: Archive
         run: |
