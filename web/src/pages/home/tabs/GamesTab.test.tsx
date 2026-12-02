@@ -40,11 +40,20 @@ import { GamesTab } from './GamesTab';
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const theme = createTheme();
 
+// Datas relativas ao dia do teste: a aba filtra por `startDateTime` (jogos a
+// partir de hoje), entao datas fixas saiam da lista quando o calendario passava
+// delas — foi o que quebrou em 02/12/2026.
+function dataEmDias(dias: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
 const mockGames = [
   {
     id: 'game-1',
     status: 'SCHEDULED',
-    date: '2026-12-01',
+    date: dataEmDias(1),
     time: '19:00',
     locationName: 'Arena Centro',
     locationAddress: 'Rua 1',
@@ -55,7 +64,7 @@ const mockGames = [
   {
     id: 'game-2',
     status: 'SCHEDULED',
-    date: '2026-12-02',
+    date: dataEmDias(2),
     time: '20:00',
     locationName: 'Arena Sul',
     locationAddress: 'Rua 2',
