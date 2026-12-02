@@ -156,11 +156,27 @@ jobs:
           # CODE_SIGN_IDENTITY na linha de comando conflita com os targets dos
           # Pods (signing automatico), e sem isso o Xcode assina o archive como
           # "iOS App Development" e pede um perfil de desenvolvimento — a conta
-          # nao tem devices. Ver #4716.
-          sed -i '' -e '/KMP_BUILD_TYPE: release/a\
-          CODE_SIGN_STYLE: Manual\
-          CODE_SIGN_IDENTITY: "Apple Distribution"\
-          PROVISIONING_PROFILE_SPECIFIER: "Futeba App Store"' project.device.yml
+          # nao tem devices. Ver #4716/#4717.
+          #
+          # Python e nao `sed -i '' -e '/.../a\\'`: dentro do bloco `run: |` o
+          # YAML remove a indentacao comum, entao as linhas inseridas pelo sed
+          # caem na coluna 0 e quebram o mapeamento (o xcodegen falhou com
+          # "did not find expected key: preBuildScripts"). Espacos dentro de
+          # literal Python sobrevivem ao bloco.
+          python3 - project.device.yml <<'PYASSINATURA'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          t = p.read_text()
+          alvo = "          KMP_BUILD_TYPE: release\n"
+          novo = (
+              alvo
+              + "          CODE_SIGN_STYLE: Manual\n"
+              + '          CODE_SIGN_IDENTITY: "Apple Distribution"\n'
+              + '          PROVISIONING_PROFILE_SPECIFIER: "Futeba App Store"\n'
+          )
+          assert alvo in t, "KMP_BUILD_TYPE: release nao encontrado"
+          p.write_text(t.replace(alvo, novo, 1))
+          PYASSINATURA
           xcodegen generate --spec project.device.yml
           pod install
 
