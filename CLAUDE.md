@@ -153,7 +153,7 @@ fastlane beta                              # Deploy to Firebase App Distribution
 
 ### Repo Conventions (non-obvious)
 
-- **Private repo** (`TechFernandesLTDA/futeba-dos-parcas`) — external collaborators need explicit access
+- **Public repo** (`TechFernandesLTDA/futeba-dos-parcas`) — Firebase projects and connected environments still require explicit authorization
 - **Squash-merge only** on `master`. `delete_branch_on_merge: true`. **NEVER push direto a master**
 - **Branch protection**: PR + 4 CI gates required; human/CODEOWNERS review is advisory (0 approvals required); no force-push or deletions
 - **Conventional Commits enforced** via `commitlint.config.js` + Husky `commit-msg` hook

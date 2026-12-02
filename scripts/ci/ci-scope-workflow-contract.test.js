@@ -45,7 +45,7 @@ test('Android heavy jobs run only for trusted scoped events', () => {
       /github\.event_name != 'pull_request'/,
       `${id} must skip untrusted pull request code`
     );
-    assert.match(body, runsOnRegExp('RUNNER_LABELS_HEAVY'));
+    assert.match(body, /runs-on: ubuntu-24\.04/);
   }
 
   assert.match(jobBody(androidWorkflow, 'lint'), /\.\/gradlew .* lint/);
@@ -70,7 +70,7 @@ test('PR code uses read-only checkout credentials and hosted Android tooling', (
     assert.equal(nonPersistent, checkouts, `${name} must not persist checkout credentials`);
   }
 
-  assert.match(jobBody(prWorkflow, 'android'), runsOnRegExp('RUNNER_LABELS_HEAVY'));
+  assert.match(jobBody(prWorkflow, 'android'), /runs-on: ubuntu-24\.04/);
   assert.doesNotMatch(jobBody(prWorkflow, 'android'), /Ensure unzip|apt-get|sudo/);
   assert.match(codeowners, /^\/scripts\/ci\/ @TechFernandesLTDA\/dev-team$/m);
   assert.match(codeowners, /^\/scripts\/web-ci-workflow-contract\.test\.js @TechFernandesLTDA\/dev-team$/m);

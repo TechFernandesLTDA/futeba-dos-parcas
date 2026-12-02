@@ -20,7 +20,7 @@ Plataforma para organizar peladas, grupos e temporadas com confirmação de pres
 
 [Web em produção](https://futebadosparcas.com.br) · [Releases](https://github.com/TechFernandesLTDA/futeba-dos-parcas/releases) · [Board](https://github.com/orgs/TechFernandesLTDA/projects/3) · [Reportar bug](https://github.com/TechFernandesLTDA/futeba-dos-parcas/issues/new?template=bug_report.yml) · [CI e runners](docs/CI_RUNNERS.md)
 
-> Este é um repositório privado. Clonar, executar ambientes conectados e acessar projetos Firebase exige autorização explícita da Tech Fernandes Ltda.
+> Este é um repositório público. Clonar e executar localmente é livre; executar ambientes conectados e acessar projetos Firebase exige autorização explícita da Tech Fernandes Ltda.
 
 ## Produto
 
@@ -235,6 +235,6 @@ fonte durável para binários de distribuição.
 
 ## Contribuição e licença
 
-O acesso ao código é restrito. Colaboradores autorizados devem seguir [`CONTRIBUTING.md`](CONTRIBUTING.md), a proteção de `master`, CODEOWNERS e os checks obrigatórios.
+O código é público. Contribuições devem seguir [`CONTRIBUTING.md`](CONTRIBUTING.md), a proteção de `master`, CODEOWNERS e os checks obrigatórios.
 
 Software proprietário — todos os direitos reservados. Consulte [LICENSE](LICENSE). © Tech Fernandes LTDA.

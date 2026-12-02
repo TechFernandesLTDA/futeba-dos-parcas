@@ -15,16 +15,29 @@ const workflows = fs.readdirSync(workflowsDir).filter((file) => file.endsWith('.
 
 // Só workflow_dispatch, que exige permissão de escrita no repositório.
 const DISPATCH_ONLY = new Set(['ios-testflight.yml']);
+const HOSTED_FREE = {
+  'android-ci.yml': 4,
+  'pr-check.yml': 1,
+  'functions-ci.yml': 1,
+  'web-ci.yml': 1,
+};
 
 const runsOnLines = (file) => fs.readFileSync(path.join(workflowsDir, file), 'utf8')
   .split('\n')
   .filter((line) => line.trimStart().startsWith('runs-on:'))
   .map((line) => line.trim());
 
+const selectedRunsOnLines = (file) => {
+  const lines = runsOnLines(file);
+  const hostedFree = lines.filter((line) => line === 'runs-on: ubuntu-24.04');
+  assert.equal(hostedFree.length, HOSTED_FREE[file] ?? 0, `${file}: quantidade de jobs hosted gratuitos mudou`);
+  return lines.filter((line) => line !== 'runs-on: ubuntu-24.04');
+};
+
 test('todo runs-on passa pelo filtro de evento confiável', () => {
   for (const file of workflows) {
     if (DISPATCH_ONLY.has(file)) continue;
-    for (const line of runsOnLines(file)) {
+    for (const line of selectedRunsOnLines(file)) {
       assert.ok(line.includes(TRUSTED_EVENT), `${file}: ${line}`);
     }
   }
@@ -33,7 +46,7 @@ test('todo runs-on passa pelo filtro de evento confiável', () => {
 test('evento não confiável sempre cai no runner hospedado', () => {
   for (const file of workflows) {
     if (DISPATCH_ONLY.has(file)) continue;
-    for (const line of runsOnLines(file)) {
+    for (const line of selectedRunsOnLines(file)) {
       assert.match(line, /\|\| '"(?:ubuntu-24\.04|macos-15)"'\) \}\}$/, `${file}: ${line}`);
     }
   }
@@ -41,11 +54,10 @@ test('evento não confiável sempre cai no runner hospedado', () => {
 
 test('Gradle, docker e deploys com segredo ficam no Mac (RUNNER_LABELS_HEAVY)', () => {
   const heavy = {
-    'android-ci.yml': 4, 'android-macrobenchmark.yml': 1, 'deploy-beta.yml': 1,
+    'android-macrobenchmark.yml': 1, 'deploy-beta.yml': 1,
     'deploy-functions.yml': 1, 'deploy-production.yml': 1, 'play-promote.yml': 1,
     'play-track-status.yml': 1, 'publish-release-notes.yml': 1, 'release.yml': 2,
-    'pr-check.yml': 1, 'web-lighthouse-ci.yml': 1, 'functions-ci.yml': 2, 'web-ci.yml': 1,
-    'ios-build.yml': 1,
+    'web-lighthouse-ci.yml': 1, 'functions-ci.yml': 1, 'ios-build.yml': 1,
   };
   const expected = selfHostedRunsOn('RUNNER_LABELS_HEAVY');
   for (const [file, count] of Object.entries(heavy)) {
