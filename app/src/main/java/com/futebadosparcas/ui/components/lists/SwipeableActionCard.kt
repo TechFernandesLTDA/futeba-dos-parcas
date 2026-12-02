@@ -29,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.ui.theme.MotionDuration
 import com.futebadosparcas.ui.theme.MotionEasing
@@ -117,7 +120,29 @@ fun SwipeableActionCard(
 
     SwipeToDismissBox(
         state = dismissState,
-        modifier = modifier,
+        modifier = modifier.semantics {
+            val actions = buildList {
+                startToEndAction?.let { action ->
+                    add(
+                        CustomAccessibilityAction(action.label) {
+                            action.onAction()
+                            true
+                        }
+                    )
+                }
+                endToStartAction?.let { action ->
+                    add(
+                        CustomAccessibilityAction(action.label) {
+                            action.onAction()
+                            true
+                        }
+                    )
+                }
+            }
+            if (actions.isNotEmpty()) {
+                customActions = actions
+            }
+        },
         enableDismissFromStartToEnd = enableDismissFromStartToEnd,
         enableDismissFromEndToStart = enableDismissFromEndToStart,
         backgroundContent = {
@@ -160,7 +185,7 @@ fun SwipeableActionCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = action.icon,
-                            contentDescription = action.label,
+                            contentDescription = null,
                             modifier = Modifier.size(24.dp),
                             tint = MaterialTheme.colorScheme.onSurface
                         )

@@ -32,7 +32,7 @@ refs #
 
 ## Checklists por superfície (marque o que se aplica)
 
-**Mobile (Android/iOS):** [ ] responsivo (retrato/paisagem/tablet) · [ ] acessibilidade (contentDescription, alvos ≥ 48dp) · [ ] estados loading/empty/error/success
+**Mobile (Android/iOS — ver `REQUISITOS_UX.md` Seção 15):** [ ] navegação primária rotulada e estado preservado · [ ] adaptativo (retrato/paisagem/tablet/dobrável) e edge-to-edge · [ ] voltar preditivo (Android) / swipe intacto (iOS) sem perder dados · [ ] gestos com alternativa visível de toque · [ ] acessibilidade WCAG 2.2 AA (rótulos, contraste, fonte 200%, alvos ≥ 48dp/44pt) · [ ] estados loading/empty/error/offline/success
 
 **Web:** [ ] mobile-first · [ ] a11y (aria, foco, contraste) · [ ] estados loading/empty/error/success · [ ] build sem `VITE_*` de emulador
 

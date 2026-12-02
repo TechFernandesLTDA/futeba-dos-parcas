@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
@@ -41,14 +42,25 @@ data class NavDestination(
 )
 
 /**
- * Navegação adaptativa Material 3
+ * Resolve o tipo de suíte de navegação conforme Material 3 Expressive:
+ * - `< 600dp`: [NavigationSuiteType.NavigationBar] (barra inferior)
+ * - `>= 600dp`: [NavigationSuiteType.NavigationRail] (barra lateral; Drawer primário é depreciado)
+ */
+fun resolveAdaptiveNavigationSuiteType(widthDp: Int): NavigationSuiteType =
+    if (widthDp >= 600) {
+        NavigationSuiteType.NavigationRail
+    } else {
+        NavigationSuiteType.NavigationBar
+    }
+
+/**
+ * Navegação adaptativa Material 3 Expressive
  *
- * Automaticamente escolhe o tipo de navegação baseado no tamanho da tela:
- * - Compacto (celular): Bottom Navigation Bar
- * - Médio (tablet portrait): Navigation Rail
- * - Expandido (tablet landscape/desktop): Navigation Drawer
+ * Escolhe o tipo de navegação baseado na largura da tela ([LocalConfiguration.current]):
+ * - `< 600dp` (Compacto / celular): [NavigationSuiteType.NavigationBar] (barra inferior)
+ * - `>= 600dp` (Médio/Expandido / tablet/desktop): [NavigationSuiteType.NavigationRail] (barra lateral; Drawer primário depreciado no M3 Expressive)
  *
- * Segue Material 3 Adaptive Navigation guidelines
+ * Segue Material 3 Expressive Adaptive Navigation guidelines
  *
  * @param selectedDestination Rota atual selecionada
  * @param onNavigate Callback ao navegar
@@ -83,8 +95,11 @@ fun AdaptiveNavigationScaffold(
         if (visible) navigationState.show() else navigationState.hide()
     }
 
+    val layoutType = resolveAdaptiveNavigationSuiteType(LocalConfiguration.current.screenWidthDp)
+
     NavigationSuiteScaffold(
         state = navigationState,
+        layoutType = layoutType,
         navigationSuiteItems = {
             destinations.forEach { destination ->
                 val isSelected = selectedDestination == destination.route

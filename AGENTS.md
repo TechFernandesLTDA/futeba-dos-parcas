@@ -15,6 +15,7 @@
 - **XP constants** (`shared/xp-constants.json` is source of truth): Participation `+10`, Goal `+25`, Assist `+20`, Save `+15`, Clean Sheet `+15`, Win `+30`, Draw `+10`, MVP `+50`, Bola Murcha `-10`, max per game `500`.
 - **Firebase Hosting URL**: `https://futebadosparcas.com.br` (SPA, all routes → `/index.html`).
 - **Release discipline is mandatory**: any user-visible deploy must keep platform versioning, About/Sobre metadata, release notes, `CHANGELOG.md`, GitHub tag/release, and relevant README/docs in sync.
+- **Mobile UX/UI standard (2026–2027)**: toda mudança Android (`:app`) ou iOS (`:composeApp` / `iosApp/`) deve seguir [`REQUISITOS_UX.md`](REQUISITOS_UX.md) (navegação 3–5 abas, adaptativo `>= 600dp`, edge-to-edge, voltar preditivo/swipe, alvos `>= 48dp`/`44pt`, WCAG 2.2 AA e estados completos).
 
 ---
 
@@ -152,6 +153,7 @@ gh api repos/TechFernandesLTDA/futeba-dos-parcas/branches --jq '.[].name'
 | LM workspace guide | `docs/LLM_WORKSPACE_GUIDE.md` |
 | Agent usage | `docs/AGENT_OPERATING_MODEL.md` |
 | QA smoke matrix | `docs/QA_SMOKE_MATRIX.md` |
+| Requisitos UX/UI mobile (2026–2027) | `REQUISITOS_UX.md` |
 | Android entry | `app/src/main/java/com/futebadosparcas/ui/main/MainActivityCompose.kt` |
 | Android navigation | `app/src/main/java/com/futebadosparcas/ui/navigation/AppNavGraph.kt` |
 | iOS CMP entry | `composeApp/src/commonMain/kotlin/com/futebadosparcas/compose/App.kt` |

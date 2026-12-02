@@ -24,6 +24,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.mutableStateOf
@@ -511,6 +512,7 @@ fun AppNavHost(
                 ModalBottomSheet(
                     onDismissRequest = { selectedPlayerId = null },
                     sheetState = playerSheetState,
+                    dragHandle = { BottomSheetDefaults.DragHandle() },
                 ) {
                     when (val state = playerCardUiState) {
                         is com.futebadosparcas.ui.player.PlayerCardUiState.Success -> {

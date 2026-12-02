@@ -38,6 +38,7 @@ import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.FieldImage
 import com.futebadosparcas.ui.components.LocationHeaderImage
+import com.futebadosparcas.ui.components.rememberDiscardChangesGuard
 import com.futebadosparcas.ui.components.design.AppTopBar
 import com.futebadosparcas.ui.components.input.CepVisualTransformation
 import com.futebadosparcas.ui.components.states.LoadingState
@@ -104,6 +105,13 @@ fun LocationDetailScreen(
 
     // Flag para controlar inicialização (só atualiza campos no carregamento inicial)
     var isInitialized by remember { mutableStateOf(false) }
+    var isDirty by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
+
+    val attemptExit = rememberDiscardChangesGuard(
+        isDirty = isDirty,
+        onConfirmedExit = onNavigateBack
+    )
 
     // Logic to sync state from backend - APENAS no carregamento inicial
     LaunchedEffect(uiState, fieldOwners) {
@@ -144,6 +152,10 @@ fun LocationDetailScreen(
 
                 isInitialized = true
             } else {
+                if (isSaving) {
+                    isSaving = false
+                    isDirty = false
+                }
                 // Atualiza APENAS campos que vêm de operações específicas (CEP, coordenadas)
                 // Preserva o resto do formulário
                 if (loc.cep.isNotEmpty() && loc.cep != cep) {
@@ -164,6 +176,7 @@ fun LocationDetailScreen(
             }
         }
         if (uiState is LocationDetailUiState.Error) {
+             isSaving = false
              val errorState = uiState as LocationDetailUiState.Error
              // Prefere resId i18n; cai para a string crua (legado)
              val errorMsg = errorState.errorResId?.let { resources.getString(it) } ?: errorState.message
@@ -184,14 +197,17 @@ fun LocationDetailScreen(
                 modifier = Modifier.statusBarsPadding(),
                 title = { Text(stringResource(R.string.location_detail_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = attemptExit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
+                    IconButton(
+                        enabled = !isSaving,
+                        onClick = {
                         val currentLoc = (uiState as? LocationDetailUiState.Success)?.location
                         val minDurInt = minDuration.toIntOrNull() ?: 60
+                        isSaving = true
 
                         if (currentLoc != null && currentLoc.id.isNotEmpty()) {
                             viewModel.updateLocation(
@@ -244,7 +260,7 @@ fun LocationDetailScreen(
 
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = it; isDirty = true },
                     label = { Text(stringResource(R.string.location_detail_name_label)) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -282,6 +298,7 @@ fun LocationDetailScreen(
                                 text = { Text(stringResource(R.string.location_detail_no_owner_option), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.outline) },
                                 onClick = {
                                     selectedOwner = null
+                                    isDirty = true
                                     ownerDropdownExpanded = false
                                 }
                             )
@@ -297,6 +314,7 @@ fun LocationDetailScreen(
                                     },
                                     onClick = {
                                         selectedOwner = owner
+                                        isDirty = true
                                         ownerDropdownExpanded = false
                                     }
                                 )
@@ -307,7 +325,7 @@ fun LocationDetailScreen(
 
                 OutlinedTextField(
                     value = description,
-                    onValueChange = { description = it },
+                    onValueChange = { description = it; isDirty = true },
                     label = { Text(stringResource(R.string.location_detail_description_label)) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2
@@ -316,14 +334,14 @@ fun LocationDetailScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = phone,
-                        onValueChange = { phone = it },
+                        onValueChange = { phone = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_phone_label)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                     )
                     OutlinedTextField(
                         value = instagram,
-                        onValueChange = { instagram = it },
+                        onValueChange = { instagram = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_instagram_label)) },
                         modifier = Modifier.weight(1f)
                     )
@@ -335,19 +353,19 @@ fun LocationDetailScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = openingTime,
-                        onValueChange = { openingTime = it },
+                        onValueChange = { openingTime = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_opens)) },
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = closingTime,
-                        onValueChange = { closingTime = it },
+                        onValueChange = { closingTime = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_closes)) },
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = minDuration,
-                        onValueChange = { minDuration = it },
+                        onValueChange = { minDuration = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_min_duration)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -357,7 +375,7 @@ fun LocationDetailScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.location_detail_active))
                     Spacer(Modifier.width(8.dp))
-                    Switch(checked = isActive, onCheckedChange = { isActive = it })
+                    Switch(checked = isActive, onCheckedChange = { isActive = it; isDirty = true })
                 }
 
                 // --- Address ---
@@ -374,13 +392,14 @@ fun LocationDetailScreen(
                         onValueChange = { newValue ->
                             // Filtra apenas dígitos e limita a 8 caracteres
                             cep = newValue.filter { it.isDigit() }.take(8)
+                            isDirty = true
                         },
                         label = { Text(stringResource(R.string.location_detail_cep)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         visualTransformation = CepVisualTransformation.Instance
                     )
-                    Button(onClick = { viewModel.searchCep(cep) }) {
+                    Button(onClick = { viewModel.searchCep(cep); isDirty = true }) {
                         Icon(Icons.Default.Search, contentDescription = stringResource(R.string.cd_search_cep))
                         Text(stringResource(R.string.search))
                     }
@@ -389,13 +408,13 @@ fun LocationDetailScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = street,
-                        onValueChange = { street = it },
+                        onValueChange = { street = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_street)) },
                         modifier = Modifier.weight(2f)
                     )
                     OutlinedTextField(
                         value = number,
-                        onValueChange = { number = it },
+                        onValueChange = { number = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_number)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -404,7 +423,7 @@ fun LocationDetailScreen(
 
                 OutlinedTextField(
                     value = complement,
-                    onValueChange = { complement = it },
+                    onValueChange = { complement = it; isDirty = true },
                     label = { Text(stringResource(R.string.location_detail_complement)) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -412,13 +431,13 @@ fun LocationDetailScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = neighborhood,
-                        onValueChange = { neighborhood = it },
+                        onValueChange = { neighborhood = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_neighborhood)) },
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = city,
-                        onValueChange = { city = it },
+                        onValueChange = { city = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_city)) },
                         modifier = Modifier.weight(1f)
                     )
@@ -427,13 +446,13 @@ fun LocationDetailScreen(
                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = region,
-                        onValueChange = { region = it },
+                        onValueChange = { region = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_region)) },
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = state,
-                        onValueChange = { state = it },
+                        onValueChange = { state = it; isDirty = true },
                         label = { Text(stringResource(R.string.location_detail_state)) },
                         modifier = Modifier.weight(0.5f)
                     )
@@ -447,7 +466,7 @@ fun LocationDetailScreen(
                         Text(stringResource(R.string.location_detail_coordinates, latitude.toString(), longitude.toString()), style = MaterialTheme.typography.bodySmall)
                         Spacer(Modifier.height(8.dp))
                         Button(
-                            onClick = { viewModel.updateCoordinates("$street, $number - $city") },
+                            onClick = { viewModel.updateCoordinates("$street, $number - $city"); isDirty = true },
                             modifier = Modifier.align(Alignment.End)
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.cd_update_coordinates))
@@ -470,6 +489,7 @@ fun LocationDetailScreen(
                                  } else {
                                      selectedAmenities.add(amenity)
                                  }
+                                 isDirty = true
                              }
                          )
                      }

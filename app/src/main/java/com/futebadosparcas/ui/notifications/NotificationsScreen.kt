@@ -32,8 +32,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -788,18 +790,30 @@ private fun SwipeableNotificationCard(
         }
     )
 
+    val reducedMotion = rememberReduceMotion()
+    val deleteLabel = stringResource(R.string.notifications_cd_delete)
+
     // Melhoria 4: Escala do ícone baseada no progresso do swipe
     val progress = dismissState.progress
-    val iconScale = remember(progress) {
+    val animatedIconScale = remember(progress) {
         when {
             progress < 0.3f -> 0.8f
             progress < 0.6f -> 1f + (progress - 0.3f)
             else -> 1.3f
         }
     }
+    val iconScale = if (reducedMotion) 1f else animatedIconScale
 
     SwipeToDismissBox(
         state = dismissState,
+        modifier = Modifier.semantics {
+            customActions = listOf(
+                CustomAccessibilityAction(deleteLabel) {
+                    onDelete()
+                    true
+                }
+            )
+        },
         backgroundContent = {
             // Fundo só aparece durante o swipe
             val isSwipeActive = dismissState.targetValue != SwipeToDismissBoxValue.Settled
@@ -812,16 +826,27 @@ private fun SwipeableNotificationCard(
                         .padding(horizontal = 20.dp),
                     contentAlignment = Alignment.CenterEnd
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.notifications_cd_delete),
-                        tint = MaterialTheme.colorScheme.onError,
-                        modifier = Modifier
-                            .scale(iconScale)
-                            .graphicsLayer {
-                                rotationZ = if (progress > 0.5f) -15f else 0f
-                            }
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = deleteLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onError
+                        )
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onError,
+                            modifier = Modifier
+                                .scale(iconScale)
+                                .graphicsLayer {
+                                    rotationZ = if (!reducedMotion && progress > 0.5f) -15f else 0f
+                                }
+                        )
+                    }
                 }
             }
         },
@@ -832,7 +857,8 @@ private fun SwipeableNotificationCard(
             onClick = onClick,
             onAccept = onAccept,
             onDecline = onDecline,
-            onToggleRead = onToggleRead
+            onToggleRead = onToggleRead,
+            onDelete = onDelete
         )
     }
 }
@@ -848,7 +874,8 @@ private fun NotificationCard(
     onClick: () -> Unit,
     onAccept: () -> Unit,
     onDecline: () -> Unit,
-    onToggleRead: () -> Unit
+    onToggleRead: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val isAchievement = notification.type == NotificationType.ACHIEVEMENT
 
@@ -1005,6 +1032,17 @@ private fun NotificationCard(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = stringResource(R.string.notifications_cd_delete),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }

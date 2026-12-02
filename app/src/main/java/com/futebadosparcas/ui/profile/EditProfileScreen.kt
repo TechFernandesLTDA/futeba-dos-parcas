@@ -655,7 +655,7 @@ private fun DatePickerDialog(
                 }
                 onDismiss()
             }) {
-                Text(stringResource(R.string.ok))
+                Text(stringResource(R.string.confirm))
             }
         },
         dismissButton = {

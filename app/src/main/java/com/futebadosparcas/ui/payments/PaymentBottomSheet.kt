@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,6 +60,7 @@ fun PaymentBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = { BottomSheetDefaults.DragHandle() },
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp
     ) {
@@ -75,7 +77,8 @@ fun PaymentBottomSheet(
             onError = { message ->
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                 onDismiss()
-            }
+            },
+            onDismiss = onDismiss
         )
     }
 }
@@ -86,7 +89,8 @@ private fun PaymentBottomSheetContent(
     amount: Double,
     onCopyClick: (String) -> Unit,
     onConfirmClick: (String) -> Unit,
-    onError: (String) -> Unit
+    onError: (String) -> Unit,
+    onDismiss: () -> Unit
 ) {
     val currencyFormat = remember {
         NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR"))
@@ -100,13 +104,29 @@ private fun PaymentBottomSheetContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header
-        Text(
-            text = stringResource(R.string.payment_pix_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        // Header com caminho visível de fechamento
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.payment_pix_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.close)
+                )
+            }
+        }
 
         // Amount
         Surface(

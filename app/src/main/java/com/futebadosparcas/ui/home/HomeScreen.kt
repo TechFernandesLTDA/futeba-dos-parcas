@@ -195,6 +195,7 @@ fun HomeScreen(
                 ModalBottomSheet(
                     onDismissRequest = { showPlayerCard = false },
                     sheetState = sheetState,
+                    dragHandle = { BottomSheetDefaults.DragHandle() },
                     containerColor = MaterialTheme.colorScheme.surface
                 ) {
                     PlayerCardContent(
@@ -674,7 +675,8 @@ private fun RewardActivityCelebrationOverlay(
             colors = colors,
             particleCount = particleCount,
             durationMillis = durationMillis,
-            onAnimationEnd = onDismiss
+            // O encerramento único é controlado por SuccessAnimationOverlay abaixo.
+            onAnimationEnd = {}
         )
         SuccessAnimationOverlay(
             visible = true,
