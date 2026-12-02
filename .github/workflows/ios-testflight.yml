@@ -187,29 +187,38 @@ jobs:
           set -euo pipefail
           PERFIS="$HOME/Library/MobileDevice/Provisioning Profiles"
           echo "IOS_PROFILE_BASE64: ${#IOS_PROFILE_BASE64} chars"
-          umask 077
-          TEMP_PERFIL="$RUNNER_TEMP/futeba.mobileprovision"
-          rm -f "$TEMP_PERFIL"
-          if [ -n "${IOS_PROFILE_BASE64:-}" ]; then
-            printf '%s' "$IOS_PROFILE_BASE64" | base64 --decode > "$TEMP_PERFIL" 2>/dev/null || true
-          fi
-          if [ -s "$TEMP_PERFIL" ]; then
-            UUID=$(security cms -D -i "$TEMP_PERFIL" | /usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin)
-            mkdir -p "$PERFIS"
-            cp "$TEMP_PERFIL" "$PERFIS/$UUID.mobileprovision"
-            rm -f "$TEMP_PERFIL"
-            echo "perfil instalado a partir do secret ($UUID)"
-          elif ls "$PERFIS"/*.mobileprovision >/dev/null 2>&1; then
-            # Fallback: o runner ja tem o perfil App Store instalado (mesmo Mac do archive).
-            echo "::warning::IOS_PROFILE_BASE64 vazio/invalido; usando os perfis ja instalados no runner"
+
+          # 1) perfil ja instalado no runner (o archive roda neste Mac)
+          if [ -d "$PERFIS" ]; then
             for f in "$PERFIS"/*.mobileprovision; do
+              [ -e "$f" ] || continue
               nome=$(security cms -D -i "$f" 2>/dev/null | /usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin 2>/dev/null || true)
-              [ "$nome" = "Futeba App Store" ] && echo "perfil encontrado: $nome ($(basename "$f"))"
+              if [ "$nome" = "Futeba App Store" ]; then
+                echo "perfil ja instalado: $nome ($(basename "$f"))"
+                exit 0
+              fi
             done
-          else
-            echo "::error::sem perfil de distribuicao (secret vazio e nada instalado no runner)"
-            exit 1
           fi
+
+          # 2) instala a partir do secret
+          if [ -n "${IOS_PROFILE_BASE64:-}" ]; then
+            umask 077
+            TEMP_PERFIL="$RUNNER_TEMP/futeba.mobileprovision"
+            printf '%s' "$IOS_PROFILE_BASE64" | base64 --decode > "$TEMP_PERFIL" 2>/dev/null || true
+            echo "perfil decodificado: $(wc -c < "$TEMP_PERFIL" 2>/dev/null || echo 0) bytes"
+            if [ -s "$TEMP_PERFIL" ] && security cms -D -i "$TEMP_PERFIL" >/dev/null 2>&1; then
+              UUID=$(security cms -D -i "$TEMP_PERFIL" | /usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin)
+              mkdir -p "$PERFIS"
+              cp "$TEMP_PERFIL" "$PERFIS/$UUID.mobileprovision"
+              rm -f "$TEMP_PERFIL"
+              echo "perfil instalado a partir do secret ($UUID)"
+              exit 0
+            fi
+            rm -f "$TEMP_PERFIL"
+          fi
+
+          echo "::error::sem perfil de distribuicao (nem instalado no runner, nem secret valido)"
+          exit 1
 
       - name: Archive
         run: |
