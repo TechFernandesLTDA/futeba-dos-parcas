@@ -75,7 +75,7 @@ fun InfoDialog(
     title: String,
     message: String,
     onDismiss: () -> Unit,
-    buttonText: String = stringResource(R.string.ok)
+    buttonText: String = stringResource(R.string.understood)
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -98,7 +98,7 @@ fun SuccessDialog(
     title: String,
     message: String,
     onDismiss: () -> Unit,
-    buttonText: String = stringResource(R.string.ok)
+    buttonText: String = stringResource(R.string.understood)
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -135,7 +135,7 @@ fun ErrorDialog(
                 }
             } else {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.ok))
+                    Text(stringResource(R.string.close))
                 }
             }
         },

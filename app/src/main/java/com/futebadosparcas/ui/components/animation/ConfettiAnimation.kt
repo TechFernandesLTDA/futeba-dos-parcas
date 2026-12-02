@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -17,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.futebadosparcas.ui.theme.rememberReduceMotion
 import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
@@ -139,6 +142,18 @@ fun ConfettiAnimation(
 ) {
     if (!visible) return
 
+    val reducedMotion = rememberReduceMotion()
+    val currentOnAnimationEnd by rememberUpdatedState(onAnimationEnd)
+    if (reducedMotion) {
+        LaunchedEffect(visible, durationMillis) {
+            if (visible) {
+                delay(durationMillis.toLong().coerceAtLeast(0L))
+                currentOnAnimationEnd()
+            }
+        }
+        return
+    }
+
     val density = LocalDensity.current
     val progress = remember { Animatable(0f) }
 
@@ -155,7 +170,7 @@ fun ConfettiAnimation(
                 animationSpec = tween(durationMillis, easing = LinearEasing)
             )
             delay(200)
-            onAnimationEnd()
+            currentOnAnimationEnd()
         }
     }
 

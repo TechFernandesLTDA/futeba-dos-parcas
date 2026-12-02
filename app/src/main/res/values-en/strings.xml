@@ -715,4 +715,17 @@
     <string name="admin_review_error_invalid_argument">Invalid review data. Check the justification (10 to 500 characters) and try again.</string>
     <string name="admin_review_error_not_found">Game not found.</string>
     <string name="admin_review_error_generic">Could not submit the review. Please try again.</string>
+
+    <!-- UX/WCAG 2.2 AA & Shared Dialog/Swipe Parity -->
+    <string name="understood">Got it</string>
+    <string name="notifications_cd_delete">Delete</string>
+    <string name="team_a">Team A</string>
+    <string name="team_b">Team B</string>
+    <string name="photo_gallery_zoom_out">Zoom out</string>
+    <string name="photo_gallery_zoom_in">Zoom in</string>
+    <string name="photo_gallery_zoom_reset">Reset zoom</string>
+    <string name="player_swipe_mark_paid">Confirm payment</string>
+    <string name="player_swipe_remove">Remove</string>
+    <string name="team_formation_move_player">Move to other team</string>
+    <string name="team_formation_move_player_to">Move %1$s to %2$s</string>
 </resources>

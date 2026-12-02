@@ -41,10 +41,12 @@ Toda decisão técnica ou de produto relevante vai para `/specs/DECISIONS.md`.
 
 ### Regra #5: Mobile Definition of Done (DoD)
 
-- [ ] Responsividade: Phone portrait, landscape, tablet
-- [ ] Acessibilidade: contentDescription, touch targets >= 48dp
-- [ ] Performance: No unnecessary recompositions
+- [ ] Responsividade: Phone portrait, landscape, tablet, dobrável e janela redimensionável
+- [ ] Acessibilidade: WCAG 2.2 AA, contentDescription, escala de fonte até 200%+, touch targets >= 48dp (Android) / 44pt (iOS)
+- [ ] Navegação & gestos: Edge-to-edge, voltar preditivo (Android) / swipe intacto (iOS), gestos com alternativa de toque
+- [ ] Performance: No unnecessary recompositions, cold start < 2s, 60 fps
 - [ ] Offline/Errors: Defined behavior (cache/retry/fallback)
+- [ ] Conformidade com [`REQUISITOS_UX.md`](REQUISITOS_UX.md) (padrão mobile 2026–2027)
 
 ### Regra #6: Estados obrigatórios em toda tela
 
@@ -133,6 +135,7 @@ fastlane beta                              # Deploy to Firebase App Distribution
 | Cloud Functions | `functions/src/index.ts` (main entry) |
 | Spec templates | `specs/_TEMPLATE_FEATURE_MOBILE.md`, `_TEMPLATE_BUGFIX_MOBILE.md`, `_TEMPLATE_SCREEN_UI.md` |
 | Mobile DoD checklist | `specs/_CHECKLIST_MOBILE_DOD.md` |
+| Requisitos UX/UI mobile (2026–2027) | `REQUISITOS_UX.md` |
 | Decision log | `specs/DECISIONS.md` |
 | Modern UI components | `app/.../ui/components/modern/` (ShimmerLoading, ErrorState, etc.) |
 | Shared KMP module | `shared/src/commonMain/` (cross-platform domain logic) |

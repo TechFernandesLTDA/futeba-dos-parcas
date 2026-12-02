@@ -46,9 +46,11 @@ fun FutebaTheme(
     }
 
     // #2677: Auto-eleva contrastLevel para HIGH quando o SO sinalizou contraste aumentado
-    // (iOS: UIAccessibility.isDarkerSystemColorsEnabled; Android: fallback false, usa toggle).
+    // (iOS: UIAccessibility.isDarkerSystemColorsEnabled; Android: AccessibilityManager/toggle).
+    val systemIncreaseContrast = readSystemIncreaseContrast()
     val effectiveConfig = if (
-        finalConfig.contrastLevel == ContrastLevel.NORMAL && isSystemIncreasedContrast()
+        finalConfig.contrastLevel == ContrastLevel.NORMAL &&
+        (isSystemIncreasedContrast() || systemIncreaseContrast)
     ) {
         finalConfig.copy(contrastLevel = ContrastLevel.HIGH)
     } else {
@@ -57,8 +59,10 @@ fun FutebaTheme(
 
     val colorScheme = DynamicThemeEngine.generateColorScheme(effectiveConfig, isDark)
 
-    // #2735: lê reduced-motion do sistema via função expect (Android/iOS cada uma com sua impl)
+    // #2735: lê reduced-motion e acessibilidade visual do sistema via funções expect
     val reducedMotion = readSystemReduceMotion()
+    val reduceTransparency = readSystemReduceTransparency()
+    val increaseContrast = systemIncreaseContrast || effectiveConfig.contrastLevel == ContrastLevel.HIGH
     val density = LocalDensity.current
     val fontScale = platformFontScale(density.fontScale).coerceAtLeast(1f)
 
@@ -67,6 +71,8 @@ fun FutebaTheme(
 
     CompositionLocalProvider(
         LocalReducedMotion provides reducedMotion,
+        LocalReduceTransparency provides reduceTransparency,
+        LocalIncreaseContrast provides increaseContrast,
         LocalDensity provides Density(density = density.density, fontScale = fontScale)
     ) {
         MaterialTheme(

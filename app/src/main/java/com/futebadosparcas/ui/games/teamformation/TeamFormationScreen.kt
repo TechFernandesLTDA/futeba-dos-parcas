@@ -36,7 +36,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +62,7 @@ import com.futebadosparcas.ui.components.states.LoadingState
 import com.futebadosparcas.ui.components.states.LoadingItemType
 import com.futebadosparcas.ui.theme.MotionDuration
 import com.futebadosparcas.ui.theme.MotionEasing
+import com.futebadosparcas.ui.theme.MotionSpring
 import com.futebadosparcas.ui.theme.rememberReduceMotion
 import com.futebadosparcas.util.ContrastHelper
 import com.futebadosparcas.R
@@ -569,7 +572,8 @@ private fun TeamsDisplaySection(
             strength = teamAStrength,
             isPickingTurn = (draftState as? DraftState.InProgress)?.isTeam1Turn == true,
             onColorClick = { onColorClick(0) },
-            onPlayerDropped = { playerId -> onMovePlayer(playerId, 0) }
+            onPlayerDropped = { playerId -> onMovePlayer(playerId, 0) },
+            onMoveToOtherTeam = { playerId -> onMovePlayer(playerId, 1) }
         )
 
         // Time B
@@ -581,7 +585,8 @@ private fun TeamsDisplaySection(
             strength = teamBStrength,
             isPickingTurn = (draftState as? DraftState.InProgress)?.isTeam1Turn == false,
             onColorClick = { onColorClick(1) },
-            onPlayerDropped = { playerId -> onMovePlayer(playerId, 1) }
+            onPlayerDropped = { playerId -> onMovePlayer(playerId, 1) },
+            onMoveToOtherTeam = { playerId -> onMovePlayer(playerId, 0) }
         )
     }
 
@@ -674,7 +679,8 @@ private fun TeamCard(
     strength: TeamStrength?,
     isPickingTurn: Boolean,
     onColorClick: () -> Unit,
-    onPlayerDropped: (String) -> Unit
+    onPlayerDropped: (String) -> Unit,
+    onMoveToOtherTeam: (String) -> Unit
 ) {
     val colorValue = Color(teamColor.hexValue)
     val borderColor = if (isPickingTurn) {
@@ -776,7 +782,10 @@ private fun TeamCard(
 
             Spacer(Modifier.height(12.dp))
 
-            // Lista de jogadores (draggable)
+            // Lista de jogadores (draggable + alternativa de toque simples WCAG 2.5.7)
+            val targetTeamName = stringResource(
+                if (teamIndex == 0) R.string.team_b else R.string.team_a
+            )
             if (players.isEmpty()) {
                 Text(
                     text = stringResource(R.string.drag_players_here),
@@ -789,7 +798,17 @@ private fun TeamCard(
                 )
             } else {
                 players.forEach { player ->
-                    DraggablePlayerRow(player = player, teamColor = colorValue)
+                    val moveLabel = stringResource(
+                        R.string.team_formation_move_player_to,
+                        player.name,
+                        targetTeamName
+                    )
+                    DraggablePlayerRow(
+                        player = player,
+                        teamColor = colorValue,
+                        onMoveClick = { onMoveToOtherTeam(player.id) },
+                        moveActionLabel = moveLabel
+                    )
                 }
             }
 
@@ -830,13 +849,32 @@ private fun TeamCard(
 }
 
 @Composable
-private fun DraggablePlayerRow(player: DraftPlayer, teamColor: Color) {
+private fun DraggablePlayerRow(
+    player: DraftPlayer,
+    teamColor: Color,
+    onMoveClick: () -> Unit,
+    moveActionLabel: String
+) {
     val haptic = LocalHapticFeedback.current
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(
+                onClickLabel = moveActionLabel,
+                onClick = onMoveClick
+            )
+            .padding(vertical = 6.dp, horizontal = 2.dp)
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(moveActionLabel) {
+                        onMoveClick()
+                        true
+                    }
+                )
+            }
             .dragAndDropSource(block = {
                 detectTapGestures(
                     onLongPress = {
@@ -854,9 +892,9 @@ private fun DraggablePlayerRow(player: DraftPlayer, teamColor: Color) {
         CachedProfileImage(
             photoUrl = player.photoUrl,
             userName = player.name,
-            size = 32.dp
+            size = 28.dp
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(6.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = player.name,
@@ -871,15 +909,18 @@ private fun DraggablePlayerRow(player: DraftPlayer, teamColor: Color) {
                     stringResource(R.string.field_player)
                 },
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-        // Melhoria de acessibilidade: contentDescription para indicador de arrastar
+        Spacer(Modifier.width(4.dp))
+        // Pista visual de mover por toque simples; toda a linha (>= 48dp de altura) é clicável (WCAG 2.5.7).
         Icon(
-            Icons.Default.DragIndicator,
-            contentDescription = stringResource(R.string.cd_drag_to_move, player.name),
-            modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            Icons.Default.SwapHoriz,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary
         )
     }
 }
@@ -1179,10 +1220,7 @@ private fun DraftRevealOverlay(reveal: DraftRevealAnimation) {
 
     val scale by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = MotionSpring.spatial(reducedMotion),
         label = "scale"
     )
 

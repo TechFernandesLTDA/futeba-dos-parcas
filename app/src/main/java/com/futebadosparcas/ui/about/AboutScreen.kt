@@ -646,7 +646,7 @@ fun ExportMyDataResultDialog(
         text = { Text(stringResource(messageRes)) },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.ok))
+                Text(stringResource(R.string.close))
             }
         }
     )

@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Flag
@@ -59,6 +60,10 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Group as OutlinedGroup
+import androidx.compose.material.icons.outlined.Home as OutlinedHome
+import androidx.compose.material.icons.outlined.Person as OutlinedPerson
+import androidx.compose.material.icons.outlined.SportsSoccer as OutlinedSportsSoccer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -192,6 +197,10 @@ import com.futebadosparcas.compose.resources.groups_hub_action_whats_new
 import com.futebadosparcas.compose.resources.groups_hub_action_whats_new_body
 import com.futebadosparcas.compose.resources.groups_hub_body
 import com.futebadosparcas.compose.resources.groups_hub_title
+import com.futebadosparcas.compose.resources.home_nav_games
+import com.futebadosparcas.compose.resources.home_nav_groups
+import com.futebadosparcas.compose.resources.home_nav_home
+import com.futebadosparcas.compose.resources.home_nav_profile
 import com.futebadosparcas.compose.resources.profile_hub_action_blocked
 import com.futebadosparcas.compose.resources.profile_hub_action_blocked_body
 import com.futebadosparcas.compose.resources.profile_hub_action_setup
@@ -227,6 +236,8 @@ import com.futebadosparcas.ui.account.DeleteAccountViewModel
 import com.futebadosparcas.ui.account.ExportMyDataError
 import com.futebadosparcas.ui.account.ExportMyDataUiState
 import com.futebadosparcas.ui.account.ExportMyDataViewModel
+import com.futebadosparcas.ui.adaptive.AdaptiveNavItem
+import com.futebadosparcas.ui.adaptive.AdaptivePrimaryContainer
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
 import com.futebadosparcas.ui.auth.RegisterScreen
 import com.futebadosparcas.ui.auth.RegisterViewModel
@@ -432,6 +443,57 @@ fun AppNavigation(
     var selectedGroupId by remember { mutableStateOf<String?>(null) }
     var blockedPlayers by remember { mutableStateOf(emptyList<BlockedPlayerData>()) }
     val pendingDeepLinkUrl by ComposeDeepLinkBridge.pendingUrl.collectAsStateWithLifecycle()
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentBackStackEntry?.destination?.route ?: startDestination
+    val showPrimaryNavigation = currentRoute in AppRoutes.TOP_LEVEL_ROUTES
+
+    val navHome = stringResource(Res.string.home_nav_home)
+    val navGames = stringResource(Res.string.home_nav_games)
+    val navGroups = stringResource(Res.string.home_nav_groups)
+    val navProfile = stringResource(Res.string.home_nav_profile)
+
+    fun onTopLevelTabClick(targetRoute: String) {
+        if (currentRoute != targetRoute) {
+            navController.navigateToTopLevel(targetRoute)
+        } else {
+            navController.popBackStack(targetRoute, inclusive = false)
+        }
+    }
+
+    val topLevelNavItems = listOf(
+        AdaptiveNavItem(
+            label = navHome,
+            selectedIcon = Icons.Filled.Home,
+            unselectedIcon = Icons.Outlined.OutlinedHome,
+            contentDescription = navHome,
+            selected = currentRoute == AppRoutes.HOME,
+            onClick = { onTopLevelTabClick(AppRoutes.HOME) }
+        ),
+        AdaptiveNavItem(
+            label = navGames,
+            selectedIcon = Icons.Filled.SportsSoccer,
+            unselectedIcon = Icons.Outlined.OutlinedSportsSoccer,
+            contentDescription = navGames,
+            selected = currentRoute == AppRoutes.GAMES,
+            onClick = { onTopLevelTabClick(AppRoutes.GAMES) }
+        ),
+        AdaptiveNavItem(
+            label = navGroups,
+            selectedIcon = Icons.Filled.Group,
+            unselectedIcon = Icons.Outlined.OutlinedGroup,
+            contentDescription = navGroups,
+            selected = currentRoute == AppRoutes.GROUPS,
+            onClick = { onTopLevelTabClick(AppRoutes.GROUPS) }
+        ),
+        AdaptiveNavItem(
+            label = navProfile,
+            selectedIcon = Icons.Filled.Person,
+            unselectedIcon = Icons.Outlined.OutlinedPerson,
+            contentDescription = navProfile,
+            selected = currentRoute == AppRoutes.PROFILE,
+            onClick = { onTopLevelTabClick(AppRoutes.PROFILE) }
+        )
+    )
 
     LaunchedEffect(preferencesService) {
         blockedPlayers = loadBlockedPlayers(preferencesService)
@@ -448,9 +510,13 @@ fun AppNavigation(
         }
     }
 
-    NavHost(
-        navController = navController,
-        startDestination = startDestination,
+    AdaptivePrimaryContainer(
+        items = topLevelNavItems,
+        showNavigation = showPrimaryNavigation
+    ) {
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
         enterTransition = {
             if (reduceMotion) {
                 EnterTransition.None
@@ -895,13 +961,13 @@ fun AppNavigation(
             when (val current = groupsState) {
                 RealtimeRouteState.Loading -> RouteLoadingScreen(
                     title = stringResource(Res.string.groups_hub_title),
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = null
                 )
                 is RealtimeRouteState.Error -> UnavailableRouteScreen(
                     title = stringResource(Res.string.groups_hub_title),
                     message = current.message,
                     onRetry = { retryKey += 1 },
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = null
                 )
                 is RealtimeRouteState.Success -> {
                     val userGroups = current.data
@@ -936,7 +1002,7 @@ fun AppNavigation(
                     FeatureHubScreen(
                         title = stringResource(Res.string.groups_hub_title),
                         body = stringResource(Res.string.groups_hub_body),
-                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateBack = null,
                         actions = groupActions + listOfNotNull(groupDetailShortcut) + listOf(
                             FeatureHubAction(
                                 label = "Criar Jogo",
@@ -1128,7 +1194,7 @@ fun AppNavigation(
             FeatureHubScreen(
                 title = stringResource(Res.string.profile_hub_title),
                 body = stringResource(Res.string.profile_hub_body),
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = null,
                 actions = buildList {
                     addAll(
                         listOf(
@@ -1383,6 +1449,7 @@ fun AppNavigation(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -2201,20 +2268,27 @@ private fun parseTeamColorOrNull(rawColor: String): Color? {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RouteLoadingScreen(title: String, onNavigateBack: () -> Unit) {
+private fun RouteLoadingScreen(
+    title: String,
+    onNavigateBack: (() -> Unit)? = null
+) {
     Scaffold(
         topBar = {
-            AdaptiveTopBar(
-                title = title,
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(Res.string.cd_back)
-                        )
+            if (onNavigateBack != null) {
+                AdaptiveTopBar(
+                    title = title,
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.cd_back)
+                            )
+                        }
                     }
-                }
-            )
+                )
+            } else {
+                AdaptiveTopBar(title = title)
+            }
         }
     ) { paddingValues ->
         Box(
@@ -2232,21 +2306,25 @@ private fun UnavailableRouteScreen(
     title: String,
     message: String,
     onRetry: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: (() -> Unit)? = null
 ) {
     Scaffold(
         topBar = {
-            AdaptiveTopBar(
-                title = title,
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(Res.string.cd_back)
-                        )
+            if (onNavigateBack != null) {
+                AdaptiveTopBar(
+                    title = title,
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.cd_back)
+                            )
+                        }
                     }
-                }
-            )
+                )
+            } else {
+                AdaptiveTopBar(title = title)
+            }
         }
     ) { paddingValues ->
         Column(
@@ -2272,11 +2350,19 @@ private fun UnavailableRouteScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(onClick = onRetry) {
+                OutlinedButton(
+                    onClick = onRetry,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
                     Text(stringResource(Res.string.route_unavailable_retry))
                 }
-                OutlinedButton(onClick = onNavigateBack) {
-                    Text(stringResource(Res.string.route_unavailable_back))
+                if (onNavigateBack != null) {
+                    OutlinedButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(Res.string.route_unavailable_back))
+                    }
                 }
             }
         }
@@ -3113,22 +3199,26 @@ private data class FeatureHubAction(
 private fun FeatureHubScreen(
     title: String,
     body: String,
-    onNavigateBack: () -> Unit,
+    onNavigateBack: (() -> Unit)? = null,
     actions: List<FeatureHubAction>
 ) {
     Scaffold(
         topBar = {
-            AdaptiveTopBar(
-                title = title,
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(Res.string.cd_back)
-                        )
+            if (onNavigateBack != null) {
+                AdaptiveTopBar(
+                    title = title,
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.cd_back)
+                            )
+                        }
                     }
-                }
-            )
+                )
+            } else {
+                AdaptiveTopBar(title = title)
+            }
         }
     ) { paddingValues ->
         BoxWithConstraints(
@@ -3202,6 +3292,7 @@ private fun FeatureHubActionButton(
         onClick = action.onClick,
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .semantics {
                 contentDescription = actionContentDescription
             }

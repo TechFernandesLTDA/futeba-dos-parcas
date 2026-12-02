@@ -35,6 +35,9 @@ object AppRoutes {
     const val PROFILE = "profile"
     const val PROFILE_SETUP = "profile_setup"
 
+    /** Rotas primárias que exibem navegação persistente (TabBar / NavigationRail). */
+    val TOP_LEVEL_ROUTES: Set<String> = setOf(HOME, GAMES, GROUPS, PROFILE)
+
     // ─── Bucket Core — ferramentas do organizador / pós-jogo (#2671) ──────────
     // Telas reais já existentes em ui/core/ cabeadas a partir do detalhe do jogo
     // (hub do organizador). Eliminam telas órfãs no NavHost (AC#4 da #2671).

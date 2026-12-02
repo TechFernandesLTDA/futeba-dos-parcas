@@ -10,17 +10,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Group as FilledGroup
-import androidx.compose.material.icons.filled.Home as FilledHome
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Person as FilledPerson
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SportsSoccer as FilledSportsSoccer
-import androidx.compose.material.icons.outlined.Group as OutlinedGroup
-import androidx.compose.material.icons.outlined.Home as OutlinedHome
-import androidx.compose.material.icons.outlined.Person as OutlinedPerson
-import androidx.compose.material.icons.outlined.SportsSoccer as OutlinedSportsSoccer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -56,12 +51,6 @@ import com.futebadosparcas.compose.resources.home_tools_profile_body
 import com.futebadosparcas.compose.resources.home_tools_profile_title
 import com.futebadosparcas.compose.resources.home_tool_summary_content_description
 import com.futebadosparcas.compose.resources.home_welcome
-import com.futebadosparcas.compose.resources.home_nav_games
-import com.futebadosparcas.compose.resources.home_nav_groups
-import com.futebadosparcas.compose.resources.home_nav_home
-import com.futebadosparcas.compose.resources.home_nav_profile
-import com.futebadosparcas.ui.adaptive.AdaptiveNavItem
-import com.futebadosparcas.ui.adaptive.AdaptiveTabBar
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
 import org.jetbrains.compose.resources.stringResource
 
@@ -79,10 +68,6 @@ fun HomeScreen(
 ) {
     val appName = stringResource(Res.string.app_name)
     val whatsNewContentDescription = stringResource(Res.string.cd_whats_new)
-    val navHome = stringResource(Res.string.home_nav_home)
-    val navGames = stringResource(Res.string.home_nav_games)
-    val navGroups = stringResource(Res.string.home_nav_groups)
-    val navProfile = stringResource(Res.string.home_nav_profile)
 
     Scaffold(
         topBar = {
@@ -98,44 +83,6 @@ fun HomeScreen(
                 },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        },
-        bottomBar = {
-            AdaptiveTabBar(
-                items = listOf(
-                    AdaptiveNavItem(
-                        label = navHome,
-                        selectedIcon = Icons.Filled.FilledHome,
-                        unselectedIcon = Icons.Outlined.OutlinedHome,
-                        contentDescription = navHome,
-                        selected = true,
-                        onClick = {}
-                    ),
-                    AdaptiveNavItem(
-                        label = navGames,
-                        selectedIcon = Icons.Filled.FilledSportsSoccer,
-                        unselectedIcon = Icons.Outlined.OutlinedSportsSoccer,
-                        contentDescription = navGames,
-                        selected = false,
-                        onClick = onNavigateToGames
-                    ),
-                    AdaptiveNavItem(
-                        label = navGroups,
-                        selectedIcon = Icons.Filled.FilledGroup,
-                        unselectedIcon = Icons.Outlined.OutlinedGroup,
-                        contentDescription = navGroups,
-                        selected = false,
-                        onClick = onNavigateToGroups
-                    ),
-                    AdaptiveNavItem(
-                        label = navProfile,
-                        selectedIcon = Icons.Filled.FilledPerson,
-                        unselectedIcon = Icons.Outlined.OutlinedPerson,
-                        contentDescription = navProfile,
-                        selected = false,
-                        onClick = onNavigateToProfile
-                    )
-                )
             )
         }
     ) { paddingValues ->
@@ -297,7 +244,7 @@ private fun HomePrimaryActionButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.heightIn(min = 48.dp)
     ) {
         Icon(
             imageVector = Icons.Filled.FilledSportsSoccer,
@@ -316,7 +263,7 @@ private fun HomeWhatsNewButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.heightIn(min = 48.dp)
     ) {
         Icon(
             imageVector = Icons.Default.NewReleases,
@@ -376,10 +323,12 @@ private fun QuickActionCard(
 ) {
     ElevatedCard(
         onClick = onClick,
-        modifier = modifier.semantics(mergeDescendants = true) {
-            contentDescription = label
-            role = Role.Button
-        }
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = label
+                role = Role.Button
+            }
     ) {
         Column(
             modifier = Modifier
@@ -564,10 +513,12 @@ private fun ToolSummaryCard(
     )
     ElevatedCard(
         onClick = onClick,
-        modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = summaryContentDescription
-            role = Role.Button
-        }
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = summaryContentDescription
+                role = Role.Button
+            }
     ) {
         Row(
             modifier = Modifier

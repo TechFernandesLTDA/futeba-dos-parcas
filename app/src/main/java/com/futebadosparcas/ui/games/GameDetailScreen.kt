@@ -172,7 +172,13 @@ fun GameDetailScreen(
             }
         }
     ) { paddingValues ->
-        Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
+                .imePadding()
+                .fillMaxSize()
+        ) {
             when (val state = uiState) {
                 is GameDetailUiState.Loading -> {
                     GameDetailLoadingState()

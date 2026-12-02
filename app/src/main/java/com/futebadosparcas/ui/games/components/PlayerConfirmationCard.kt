@@ -3,6 +3,7 @@ package com.futebadosparcas.ui.games.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -20,6 +21,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -32,6 +37,8 @@ import com.futebadosparcas.domain.model.PlayerPosition
 import com.futebadosparcas.ui.games.presence.GuestBadge
 import com.futebadosparcas.ui.games.presence.ReliabilityBadge
 import com.futebadosparcas.ui.components.animation.pressScale
+import com.futebadosparcas.ui.theme.MotionDuration
+import com.futebadosparcas.ui.theme.rememberReduceMotion
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.roundToInt
@@ -96,6 +103,8 @@ fun PlayerConfirmationCard(
     )
 
     if (canManage) {
+        val markPaidLabel = stringResource(R.string.player_swipe_mark_paid)
+        val removeLabel = stringResource(R.string.player_swipe_remove)
         SwipeToDismissBox(
             state = dismissState,
             backgroundContent = {
@@ -103,7 +112,20 @@ fun PlayerConfirmationCard(
             },
             enableDismissFromStartToEnd = true,
             enableDismissFromEndToStart = true,
-            modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            modifier = modifier
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(markPaidLabel) {
+                            onMarkPaid()
+                            true
+                        },
+                        CustomAccessibilityAction(removeLabel) {
+                            onRemovePlayer()
+                            true
+                        }
+                    )
+                }
         ) {
             PlayerCardContent(
                 confirmation = confirmation,
@@ -159,13 +181,15 @@ fun PlayerConfirmationCard(
 @Composable
 private fun SwipeBackground(dismissState: SwipeToDismissBoxState) {
     val direction = dismissState.dismissDirection
+    val reducedMotion = rememberReduceMotion()
 
     val color by animateColorAsState(
-        when (dismissState.targetValue) {
+        targetValue = when (dismissState.targetValue) {
             SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.errorContainer
             SwipeToDismissBoxValue.StartToEnd -> MaterialTheme.colorScheme.primaryContainer
             SwipeToDismissBoxValue.Settled -> MaterialTheme.colorScheme.surfaceContainerLow
         },
+        animationSpec = tween(durationMillis = MotionDuration.getShort(reducedMotion)),
         label = "swipe_bg_color"
     )
 
@@ -181,6 +205,12 @@ private fun SwipeBackground(dismissState: SwipeToDismissBoxState) {
         else -> null
     }
 
+    val label = when (direction) {
+        SwipeToDismissBoxValue.EndToStart -> stringResource(R.string.player_swipe_remove)
+        SwipeToDismissBoxValue.StartToEnd -> stringResource(R.string.player_swipe_mark_paid)
+        else -> null
+    }
+
     val iconTint = when (direction) {
         SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.onErrorContainer
         SwipeToDismissBoxValue.StartToEnd -> MaterialTheme.colorScheme.onPrimaryContainer
@@ -188,7 +218,8 @@ private fun SwipeBackground(dismissState: SwipeToDismissBoxState) {
     }
 
     val scale by animateFloatAsState(
-        if (dismissState.targetValue == SwipeToDismissBoxValue.Settled) 0.75f else 1f,
+        targetValue = if (reducedMotion || dismissState.targetValue != SwipeToDismissBoxValue.Settled) 1f else 0.75f,
+        animationSpec = tween(durationMillis = MotionDuration.getShort(reducedMotion)),
         label = "swipe_icon_scale"
     )
 
@@ -199,13 +230,39 @@ private fun SwipeBackground(dismissState: SwipeToDismissBoxState) {
             .padding(horizontal = 20.dp),
         contentAlignment = alignment
     ) {
-        icon?.let {
-            Icon(
-                imageVector = it,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.scale(scale)
-            )
+        if (icon != null && label != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (direction == SwipeToDismissBoxValue.EndToStart) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = iconTint
+                    )
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.scale(scale)
+                    )
+                } else {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.scale(scale)
+                    )
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = iconTint
+                    )
+                }
+            }
         }
     }
 }
@@ -391,8 +448,12 @@ private fun PlayerCardContent(
 
             // Menu de opcoes para owner (Issue #40)
             if (canManage) {
+                Spacer(modifier = Modifier.width(8.dp))
                 Box {
-                    IconButton(onClick = onShowOptionsMenu) {
+                    IconButton(
+                        onClick = onShowOptionsMenu,
+                        modifier = Modifier.size(48.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = stringResource(R.string.more_options),
@@ -481,39 +542,52 @@ private fun PaymentStatusBadge(
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = containerColor,
-        modifier = if (onClick != null) {
-            Modifier.clickable(onClick = onClick)
-        } else Modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+    val badgeContent: @Composable () -> Unit = {
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = containerColor
         ) {
-            Icon(
-                imageVector = when {
-                    isPaid -> Icons.Default.CheckCircle
-                    hasPartial -> Icons.Default.AttachMoney
-                    else -> Icons.Default.Schedule
-                },
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = contentColor
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = when {
-                    isPaid -> stringResource(R.string.paid)
-                    hasPartial -> stringResource(R.string.partial_value, partialAmount)
-                    else -> stringResource(R.string.pending_payment)
-                },
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Medium,
-                color = contentColor
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = when {
+                        isPaid -> Icons.Default.CheckCircle
+                        hasPartial -> Icons.Default.AttachMoney
+                        else -> Icons.Default.Schedule
+                    },
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = contentColor
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = when {
+                        isPaid -> stringResource(R.string.paid)
+                        hasPartial -> stringResource(R.string.partial_value, partialAmount)
+                        else -> stringResource(R.string.pending_payment)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = contentColor
+                )
+            }
         }
+    }
+
+    if (onClick != null) {
+        Box(
+            modifier = Modifier
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            badgeContent()
+        }
+    } else {
+        badgeContent()
     }
 }
 

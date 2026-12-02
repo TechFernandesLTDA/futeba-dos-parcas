@@ -16,6 +16,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +27,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -251,7 +258,8 @@ fun FullScreenPhotoGallery(
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 32.dp),
+                        .navigationBarsPadding()
+                        .padding(bottom = 16.dp),
                     horizontalArrangement = Arrangement.Center
                 ) {
                     repeat(photos.size) { index ->
@@ -336,12 +344,21 @@ private fun ZoomableImage(
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
+    var containerSize by remember { mutableStateOf(IntSize.Zero) }
 
     val minScale = 1f
     val maxScale = 3f
 
+    val zoomOutLabel = stringResource(R.string.photo_gallery_zoom_out)
+    val zoomResetLabel = stringResource(R.string.photo_gallery_zoom_reset)
+    val zoomInLabel = stringResource(R.string.photo_gallery_zoom_in)
+    val controlsContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f)
+    val controlsContentColor = MaterialTheme.colorScheme.onSurface
+    val disabledContentColor = controlsContentColor.copy(alpha = 0.38f)
+
     Box(
         modifier = modifier
+            .onSizeChanged { containerSize = it }
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, zoom, _ ->
                     // Aplicar zoom
@@ -391,6 +408,81 @@ private fun ZoomableImage(
                 ),
             contentScale = ContentScale.Fit
         )
+
+        // WCAG 2.5.1: Controles visíveis de toque simples para zoom
+        Surface(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 48.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = controlsContainerColor,
+            contentColor = controlsContentColor
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = {
+                        val newScale = (scale - 0.5f).coerceAtLeast(minScale)
+                        if (newScale <= 1f) {
+                            offsetX = 0f
+                            offsetY = 0f
+                        } else if (containerSize.width > 0 && containerSize.height > 0) {
+                            val maxOffsetX = containerSize.width * (newScale - 1f) / 2f
+                            val maxOffsetY = containerSize.height * (newScale - 1f) / 2f
+                            offsetX = offsetX.coerceIn(-maxOffsetX, maxOffsetX)
+                            offsetY = offsetY.coerceIn(-maxOffsetY, maxOffsetY)
+                        }
+                        scale = newScale
+                    },
+                    enabled = scale > minScale,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ZoomOut,
+                        contentDescription = zoomOutLabel,
+                        tint = if (scale > minScale) controlsContentColor else disabledContentColor
+                    )
+                }
+
+                IconButton(
+                    onClick = {
+                        scale = 1f
+                        offsetX = 0f
+                        offsetY = 0f
+                    },
+                    enabled = scale > 1f,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .semantics { contentDescription = zoomResetLabel }
+                ) {
+                    Text(
+                        text = "1x",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (scale > 1f) controlsContentColor else disabledContentColor,
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
+                }
+
+                IconButton(
+                    onClick = {
+                        scale = (scale + 0.5f).coerceAtMost(maxScale)
+                    },
+                    enabled = scale < maxScale,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ZoomIn,
+                        contentDescription = zoomInLabel,
+                        tint = if (scale < maxScale) controlsContentColor else disabledContentColor
+                    )
+                }
+            }
+        }
     }
 }
 

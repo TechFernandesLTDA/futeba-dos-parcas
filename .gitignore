@@ -160,6 +160,7 @@ xcuserdata/
 # iOS — Firebase config (baixar via `firebase apps:sdkconfig IOS <APP_ID>`)
 iosApp/iosApp/GoogleService-Info.plist
 iosApp/GoogleService-Info.plist
+iosApp/project.device.yml
 
 # Artefatos gerados (não versionar)
 audit-report.txt

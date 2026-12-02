@@ -3325,6 +3325,9 @@ subir no ranking!</string>
     <string name="photo_gallery_close">Fechar galeria</string>
     <string name="photo_gallery_next">Próxima foto</string>
     <string name="photo_gallery_previous">Foto anterior</string>
+    <string name="photo_gallery_zoom_out">Diminuir zoom</string>
+    <string name="photo_gallery_zoom_in">Aumentar zoom</string>
+    <string name="photo_gallery_zoom_reset">Redefinir zoom</string>
 
     <!-- Team Formation -->
     <string name="team_formation_title">Formação de Times</string>
@@ -4963,4 +4966,10 @@ subir no ranking!</string>
     <string name="share_via">Compartilhar via</string>
     <string name="share_card_capture_error">Não foi possível capturar o cartão</string>
     <string name="share_card_player_invite_text">Confira meu cartão de jogador no Futeba dos Parças! ⚽</string>
+
+    <!-- UX/WCAG 2.2 AA: Swipe & Drag Touch Alternatives -->
+    <string name="player_swipe_mark_paid">Confirmar pagamento</string>
+    <string name="player_swipe_remove">Remover</string>
+    <string name="team_formation_move_player">Mover para o outro time</string>
+    <string name="team_formation_move_player_to">Mover %1$s para %2$s</string>
 </resources>

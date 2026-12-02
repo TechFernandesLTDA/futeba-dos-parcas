@@ -715,4 +715,17 @@
     <string name="admin_review_error_invalid_argument">Datos inválidos para la revisión. Verifica la justificación (10 a 500 caracteres) e inténtalo de nuevo.</string>
     <string name="admin_review_error_not_found">Partido no encontrado.</string>
     <string name="admin_review_error_generic">No fue posible enviar la revisión. Inténtalo de nuevo.</string>
+
+    <!-- UX/WCAG 2.2 AA & Shared Dialog/Swipe Parity -->
+    <string name="understood">Entendido</string>
+    <string name="notifications_cd_delete">Eliminar</string>
+    <string name="team_a">Equipo A</string>
+    <string name="team_b">Equipo B</string>
+    <string name="photo_gallery_zoom_out">Alejar</string>
+    <string name="photo_gallery_zoom_in">Acercar</string>
+    <string name="photo_gallery_zoom_reset">Restablecer zoom</string>
+    <string name="player_swipe_mark_paid">Confirmar pago</string>
+    <string name="player_swipe_remove">Eliminar</string>
+    <string name="team_formation_move_player">Mover al otro equipo</string>
+    <string name="team_formation_move_player_to">Mover a %1$s a %2$s</string>
 </resources>

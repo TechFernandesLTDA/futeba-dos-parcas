@@ -304,6 +304,7 @@ fun PlayersScreen(
                         viewModel.clearPlayerStats()
                     },
                     sheetState = playerCardSheetState,
+                    dragHandle = { BottomSheetDefaults.DragHandle() },
                     containerColor = MaterialTheme.colorScheme.surface
                 ) {
                     PlayerCardContent(

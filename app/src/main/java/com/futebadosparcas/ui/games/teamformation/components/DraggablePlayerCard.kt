@@ -32,6 +32,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +44,7 @@ import com.futebadosparcas.domain.model.PlayerPosition
 import com.futebadosparcas.ui.components.CachedProfileImage
 import com.futebadosparcas.ui.theme.MotionDuration
 import com.futebadosparcas.ui.theme.MotionEasing
+import com.futebadosparcas.ui.theme.MotionSpring
 import com.futebadosparcas.ui.theme.rememberReduceMotion
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
@@ -55,19 +59,19 @@ fun DraggablePlayerCard(
     teamColor: Color?,
     modifier: Modifier = Modifier,
     isPaired: Boolean = false,
-    pairedPlayerName: String? = null
+    pairedPlayerName: String? = null,
+    onMoveClick: (() -> Unit)? = null,
+    moveActionLabel: String? = null
 ) {
     val haptic = LocalHapticFeedback.current
     val reducedMotion = rememberReduceMotion()
     var isDragging by remember { mutableStateOf(false) }
+    val resolvedMoveLabel = moveActionLabel ?: stringResource(R.string.team_formation_move_player)
 
     // Animacoes
     val scale by animateFloatAsState(
-        targetValue = if (isDragging) 1.1f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        targetValue = if (isDragging && !reducedMotion) 1.1f else 1f,
+        animationSpec = MotionSpring.effects(reducedMotion),
         label = "dragScale"
     )
 
@@ -82,7 +86,7 @@ fun DraggablePlayerCard(
 
     val elevation by animateDpAsState(
         targetValue = if (isDragging) 12.dp else 2.dp,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
+        animationSpec = MotionSpring.spatial(reducedMotion),
         label = "dragElevation"
     )
 
@@ -91,6 +95,20 @@ fun DraggablePlayerCard(
             .scale(scale)
             .alpha(alpha)
             .shadow(elevation, RoundedCornerShape(12.dp))
+            .then(
+                if (onMoveClick != null) {
+                    Modifier.semantics {
+                        customActions = listOf(
+                            CustomAccessibilityAction(resolvedMoveLabel) {
+                                onMoveClick()
+                                true
+                            }
+                        )
+                    }
+                } else {
+                    Modifier
+                }
+            )
             .dragAndDropSource(block = {
                 detectTapGestures(
                     onLongPress = {
@@ -191,6 +209,20 @@ fun DraggablePlayerCard(
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
+                }
+            }
+
+            // Alternativa de toque simples para drag-and-drop (WCAG 2.5.7)
+            if (onMoveClick != null) {
+                IconButton(
+                    onClick = onMoveClick,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.SwapHoriz,
+                        contentDescription = resolvedMoveLabel,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
 

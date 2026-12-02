@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -41,6 +43,9 @@ import com.futebadosparcas.data.model.UserBadge
 import com.futebadosparcas.domain.gamification.BadgeAwarder
 import com.futebadosparcas.domain.ranking.PostGameEventEmitter
 import com.futebadosparcas.domain.usecase.notification.ObserveUnreadCountUseCase
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import com.futebadosparcas.ui.components.modern.AdaptiveNavigationScaffold
 import com.futebadosparcas.ui.components.modern.NavDestination
@@ -422,11 +427,15 @@ private fun AntiBotGate(
 }
 
 /**
+ * Fluxo de eventos emitido quando o usuário toca novamente na aba já ativa (re-tap).
+ */
+val LocalTabReselectFlow = compositionLocalOf<SharedFlow<String>?> { null }
+
+/**
  * Tela principal com navegação Compose adaptativa.
  *
  * - Compact (< 600dp): NavigationBar (bottom)
- * - Medium (600–839dp): NavigationRail (lateral)
- * - Expanded (>= 840dp): NavigationRail com labels visíveis (lateral)
+ * - Medium / Expanded (>= 600dp): NavigationRail (lateral)
  */
 @Composable
 fun MainScreen(
@@ -494,6 +503,9 @@ fun MainScreen(
     // pilha) e o sistema encerra a activity quando a pilha esvazia — o
     // handler era redundante.
 
+    val tabReselectEvents = remember { MutableSharedFlow<String>(extraBufferCapacity = 1) }
+    val tabReselectFlow = remember(tabReselectEvents) { tabReselectEvents.asSharedFlow() }
+
     // Callback de navegação com single-top e save/restore state
     val onNavigate: (String) -> Unit = { route ->
         if (route != currentDestination?.route) {
@@ -504,6 +516,9 @@ fun MainScreen(
                 launchSingleTop = true
                 restoreState = true
             }
+        } else {
+            navController.popBackStack(route, inclusive = false)
+            tabReselectEvents.tryEmit(route)
         }
     }
 
@@ -539,35 +554,36 @@ fun MainScreen(
     }
 
     // Layout adaptativo via AdaptiveNavigationScaffold canônico (#2190).
-    // NavigationSuiteScaffold seleciona automaticamente BottomBar/Rail/Drawer
-    // conforme o window size class — sem lógica manual de if/else.
-    AdaptiveNavigationScaffold(
-        selectedDestination = currentDestination?.route ?: Screen.Home.route,
-        onNavigate = { route ->
-            if (showNavigation || route != currentDestination?.route) {
-                onNavigate(route)
-            }
-        },
-        destinations = navDestinations,
-        visible = showNavigation,
-        modifier = Modifier
-            .fillMaxSize()
-            .then(keyboardShortcutsModifier)
-    ) {
-        // Snackbar overlay dentro do content — NavigationSuiteScaffold não expõe
-        // slot de snackbar diretamente (#2189/#2190).
-        Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                AppNavHost(navController = navController)
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
-            // Banner AdMob só nas telas raiz da lista de permissão (AdsPolicy): nunca em
-            // pagamento, caixa, jogo ao vivo, login, erro ou admin. Assinante não vê.
-            if (showNavigation) {
-                com.futebadosparcas.monetization.AdBannerHost(route = currentDestination?.route)
+    // NavigationSuiteScaffold recebe layoutType resolvido via M3 Expressive (< 600dp Bar, >= 600dp Rail).
+    CompositionLocalProvider(LocalTabReselectFlow provides tabReselectFlow) {
+        AdaptiveNavigationScaffold(
+            selectedDestination = currentDestination?.route ?: Screen.Home.route,
+            onNavigate = { route ->
+                if (showNavigation || route != currentDestination?.route) {
+                    onNavigate(route)
+                }
+            },
+            destinations = navDestinations,
+            visible = showNavigation,
+            modifier = Modifier
+                .fillMaxSize()
+                .then(keyboardShortcutsModifier)
+        ) {
+            // Snackbar overlay dentro do content — NavigationSuiteScaffold não expõe
+            // slot de snackbar diretamente (#2189/#2190).
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    AppNavHost(navController = navController)
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
+                // Banner AdMob só nas telas raiz da lista de permissão (AdsPolicy): nunca em
+                // pagamento, caixa, jogo ao vivo, login, erro ou admin. Assinante não vê.
+                if (showNavigation) {
+                    com.futebadosparcas.monetization.AdBannerHost(route = currentDestination?.route)
+                }
             }
         }
     }
