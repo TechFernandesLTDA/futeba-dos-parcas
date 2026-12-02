@@ -87,6 +87,8 @@ runs-on: ${{ fromJSON(<EVENTO_CONFIAVEL> && (vars.RUNNER_LABELS_X || '["ubuntu-2
   do repositório também é `read`.
 - **Escopo por mudança**: `change-scope.yml` + `.github/ci/change-scopes-v1.json` classificam os
   arquivos alterados (`web`, `functions`, `android`, `ios`, `rules`...). Os jobs de Web, Functions,
+  Desde 02/12/2026, os jobs Android/JVM de `android-ci` e `pr-check` e os mutation tests de Web/Functions usam `ubuntu-24.04` hospedado, gratuito neste repositório público. O Mac fica reservado a iOS e a jobs que exigem recursos locais.
+
   Android (`android-ci`, `pr-check`) e Lighthouse (em PR) só executam quando o escopo muda (job
   pulado conta como sucesso para checks obrigatórios). `ios-build`, `firestore-rules-ci`,
   `semgrep` e `realtime-load-ci` usam filtros `paths`. Assim, mudança só em `web/**` não dispara
@@ -127,7 +129,7 @@ Regras para novos workflows neste repo:
   cobrança, mas os jobs **hospedados** param ao estourar os minutos incluídos.
 - Minutos de runner **self-hosted não contam**. Hosted Linux (`ubuntu-24.04`) conta 1x;
   **macOS hospedado conta 10x** — por isso todo job macOS usa o Mac self-hosted (`futeba`).
-- Hosted hoje (apenas fallback ou eventos de fora): PRs de fork, Dependabot e eventos sem escrita no repo caem em `ubuntu-24.04` ou `macos-15`. Todos os eventos confiáveis rodam nos runners self-hosted (`mac-futeba-1`, `mac-futeba-poller-1`, `mac-futeba-poller-2` e `oci-prod01-futeba`).
+- Hosted hoje: PRs de fork, Dependabot e eventos sem escrita no repo caem em `ubuntu-24.04` ou `macos-15`; os jobs Android/JVM e mutation tests indicados acima também usam Linux hospedado por serem gratuitos neste repositório público. iOS e os demais jobs confiáveis que precisam de recursos locais continuam nos runners self-hosted (`mac-futeba-1`, `mac-futeba-poller-1`, `mac-futeba-poller-2`, PC e `oci-prod01-futeba`).
 
 ## Operação e verificação dos runners atuais
 

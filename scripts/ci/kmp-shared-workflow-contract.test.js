@@ -24,6 +24,7 @@ test('KMP shared unit tests run on the heavy Gradle pool with a complete Android
   assert.match(tests, /sdkmanager "platforms;android-37\.0"/);
   assert.match(tests, /echo "sdk\.dir=\$ANDROID_SDK_ROOT" > local\.properties/);
   assert.match(tests, /\.\/gradlew --max-workers=3 :shared:testDebugUnitTest/);
+  assert.match(tests, /\.\/gradlew --max-workers=3 :composeApp:testDebugUnitTest --stacktrace/);
 });
 
 test('iOS framework and app builds stay pinned to the self-hosted Mac (no hosted macOS minutes)', () => {

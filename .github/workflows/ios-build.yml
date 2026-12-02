@@ -93,6 +93,9 @@ jobs:
       - name: Run shared commonTest (JVM)
         run: ./gradlew --max-workers=3 :shared:testDebugUnitTest --stacktrace
 
+      - name: Run ComposeApp common tests
+        run: ./gradlew --max-workers=3 :composeApp:testDebugUnitTest --stacktrace
+
       - name: Run shared iOS Simulator tests
         run: ./gradlew --max-workers=3 :shared:iosSimulatorArm64Test --stacktrace
         continue-on-error: true

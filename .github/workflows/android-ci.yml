@@ -29,14 +29,13 @@ jobs:
   # Em pull_request, o PR Check executa compile, Detekt e unit tests em Ubuntu;
   # este workflow publica somente o classificador e o Android CI Gate estavel.
   # ============================================================
-  # Push/manual usam o Mac self-hosted por padrao para custo zero.
-  # Nota: 1 runner serializa os 4 jobs (~30min). Registre 2-3 instancias
-  # para paralelismo, ou aceite o tempo serializado.
+  # Push/manual usam Linux hospedado gratuito (repositório público).
+  # Os 4 jobs usam VMs separadas e não ocupam os runners locais.
   lint:
     name: Lint Check
     needs: changes
     if: github.event_name != 'pull_request' && needs.changes.outputs.android == 'true'
-    runs-on: ${{ fromJSON((contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && (vars.RUNNER_LABELS_HEAVY || '["ubuntu-24.04"]') || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
@@ -109,7 +108,7 @@ jobs:
     if: needs.changes.outputs.android == 'true' && github.event_name != 'pull_request'
     permissions:
       contents: read
-    runs-on: ${{ fromJSON((contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && (vars.RUNNER_LABELS_HEAVY || '["ubuntu-24.04"]') || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -185,7 +184,7 @@ jobs:
     permissions:
       contents: read
       checks: write
-    runs-on: ${{ fromJSON((contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && (vars.RUNNER_LABELS_HEAVY || '["ubuntu-24.04"]') || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -262,7 +261,7 @@ jobs:
 
   build:
     name: Build Debug APK
-    runs-on: ${{ fromJSON((contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && (vars.RUNNER_LABELS_HEAVY || '["ubuntu-24.04"]') || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     # Todos os gates completos permanecem obrigatorios em push/manual com impacto Android.
     needs: [ changes, lint, detekt, test ]

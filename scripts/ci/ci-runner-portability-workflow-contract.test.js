@@ -50,7 +50,7 @@ test('Firestore and media runtime gates use the configured runner pools', () => 
   for (const jobId of ['test', 'build', 'lint']) {
     assert.match(job(functionsWorkflow, jobId), runsOnRegExp('RUNNER_LABELS_LINUX'), jobId);
   }
-  assert.match(job(functionsWorkflow, 'mutation'), runsOnRegExp('RUNNER_LABELS_HEAVY'));
+  assert.match(job(functionsWorkflow, 'mutation'), /runs-on: ubuntu-24\.04/);
 });
 
 test('Android PR validation uses Linux runner and validates SDK 37', () => {
@@ -61,7 +61,7 @@ test('Android PR validation uses Linux runner and validates SDK 37', () => {
 
   assert.ok(androidJobStart >= 0, 'Android validation job must exist');
   assert.ok(validateJobStart > androidJobStart, 'Android job must precede validate');
-  assert.match(androidJob, runsOnRegExp('RUNNER_LABELS_HEAVY'));
+  assert.match(androidJob, /runs-on: ubuntu-24\.04/);
   assert.match(androidJob, /uses: android-actions\/setup-android@v4/);
   assert.match(androidJob, /sdkmanager --install[\s\S]*platforms;android-37\.0/);
   assert.match(androidJob, /platforms\/android-37\.0\/android\.jar/);
@@ -96,8 +96,7 @@ test('Heavy emulator, browser and Android jobs run on the self-hosted Mac pools'
     'functions-integration-ci.yml': [['functions-integration', emulators]],
     'realtime-load-ci.yml': [['realtime-load', emulators]],
     'test-harness-ci.yml': [['test-harness', emulators]],
-    'android-ci.yml': [['lint', heavyPool], ['detekt', heavyPool], ['test', heavyPool], ['build', heavyPool],
-      ['gate', runsOnRegExp('RUNNER_LABELS_LINUX')]],
+    'android-ci.yml': [['gate', runsOnRegExp('RUNNER_LABELS_LINUX')]],
   };
   for (const [file, jobs] of Object.entries(heavy)) {
     const workflow = read(`.github/workflows/${file}`);

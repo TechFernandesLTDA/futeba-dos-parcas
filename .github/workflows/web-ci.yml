@@ -42,7 +42,7 @@ jobs:
     if: github.event_name != 'schedule'
     uses: ./.github/workflows/change-scope.yml
 
-  # Dois shards usam os dois runners Mac do repositório e exatamente dois npm ci. O shard 1
+  # Dois shards usam o pool Linux e exatamente dois npm ci. O shard 1
   # também cobre lint/TypeScript/build para manter o caminho Web em duas lanes.
   web_shards:
     name: Web ${{ matrix.lane }}
@@ -60,7 +60,7 @@ jobs:
             shard_total: 2
             lane: Tests (2/2)
             run_quality: false
-    # O repositório usa runners Apple Silicon dedicados também para PRs internos.
+    # PRs internos usam o pool Linux; forks e Dependabot usam o fallback hospedado.
     runs-on: ${{ fromJSON((contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && (vars.RUNNER_LABELS_LINUX || '["ubuntu-24.04"]') || '"ubuntu-24.04"') }}
     timeout-minutes: 20
     steps:
@@ -150,7 +150,7 @@ jobs:
   mutation:
     name: Mutation Testing (Stryker)
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_mutation)
-    runs-on: ${{ fromJSON((contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]')) && (vars.RUNNER_LABELS_HEAVY || '["ubuntu-24.04"]') || '"ubuntu-24.04"') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout code

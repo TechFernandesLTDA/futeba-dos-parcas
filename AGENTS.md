@@ -6,7 +6,7 @@
 
 ## Repo facts (non-obvious)
 
-- **Private** repo (`TechFernandesLTDA/futeba-dos-parcas`). External collaborators need explicit access.
+- **Public** repo (`TechFernandesLTDA/futeba-dos-parcas`). Firebase projects and connected environments still require explicit authorization.
 - **Squash-merge only** on `master`. `delete_branch_on_merge: true`.
 - **Branch protection**: PR + 4 CI gates required; human/CODEOWNERS review is advisory (0 approvals required); no force-push or deletions.
 - **Dependabot**: monthly schedule, limit 2 PRs, label `dependencies`. Auto-bump PRs get closed — deps handled in batch via `npm audit fix`.
