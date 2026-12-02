@@ -1,7 +1,37 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-01T10:18:28.654Z",
+  "generatedAt": "2026-12-02T03:17:16.122Z",
   "notes": [
+    {
+      "version": "1.47.0",
+      "buildNumber": 100,
+      "releaseDate": "2026-12-02",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "O app agora se adapta à tela do seu aparelho — celular, celular deitado, tablet ou dobrável — e ficou mais fácil de usar sem gestos complicados.",
+      "highlights": [],
+      "added": [
+        "**Em telas grandes a navegação fica na lateral**: em tablet, dobrável aberto ou celular deitado, as abas passam para uma barra lateral, deixando mais espaço para o conteúdo.",
+        "**Galeria de fotos com botões de zoom**: além de pinçar, agora dá para ampliar e voltar ao normal com toques nos botões de menos, 1x e mais.",
+        "**Formação de times sem depender de arrastar**: além de arrastar o jogador, existe a opção de escolher o time tocando no jogador.",
+        "**Excluir notificação com um botão**: o gesto de deslizar continua, mas agora há um botão de excluir sempre visível."
+      ],
+      "improved": [
+        "Tocar de novo na aba em que você já está volta para o topo da tela.",
+        "No detalhe do jogo, o campo de texto não fica mais escondido atrás do teclado.",
+        "Ao sair de um local sem salvar, o app pergunta antes de descartar o que você digitou.",
+        "As animações de comemoração respeitam a opção **Reduzir movimento** do sistema.",
+        "As folhas que sobem de baixo (filtros, detalhes) agora rolam, têm alça para arrastar e um botão de fechar.",
+        "Diálogos deixaram de usar o botão genérico \"OK\" e passaram a dizer o que fazem.",
+        "Rótulos de acessibilidade revisados para leitores de tela, com alvos de toque de pelo menos 48dp.",
+        "Textos traduzidos em português, inglês e espanhol."
+      ],
+      "fixed": [
+        "Ajustes de contraste e de áreas de toque em telas de notificações, confirmação de jogador e mural."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.46.2",
       "buildNumber": 99,

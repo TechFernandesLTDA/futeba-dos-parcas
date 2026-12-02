@@ -1,7 +1,35 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-01T10:18:28.660Z",
+  "generatedAt": "2026-12-02T03:17:16.148Z",
   "notes": [
+    {
+      "version": "1.12.0",
+      "buildNumber": 35,
+      "releaseDate": "2026-12-02",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "No iPhone a navegação agora se adapta à tela — inclusive deitado e em telas maiores — e o app respeita as opções de acessibilidade do sistema.",
+      "highlights": [],
+      "added": [
+        "**Navegação adaptativa**: em telas largas (iPhone deitado, modelos grandes e iPad quando liberado) as abas passam para uma barra lateral, com mais espaço para o conteúdo.",
+        "**Respeito às preferências do sistema**: o app passa a considerar **Reduzir transparência** e **Aumentar contraste** do iPhone na aparência das telas.",
+        "**Abas principais sempre presentes**: Início, Jogos, Grupos e Perfil ficam acessíveis em todas as telas principais, sem precisar voltar."
+      ],
+      "improved": [
+        "Tocar de novo na aba em que você já está volta para o topo da tela.",
+        "As animações de comemoração respeitam a opção **Reduzir movimento**.",
+        "As folhas que sobem de baixo agora rolam e têm botão de fechar visível.",
+        "Diálogos deixaram de usar o botão genérico \"OK\" e passaram a dizer o que fazem.",
+        "Rótulos para VoiceOver revisados e alvos de toque de pelo menos 44pt.",
+        "Textos traduzidos em português, inglês e espanhol."
+      ],
+      "fixed": [
+        "Ajustes de contraste e de áreas de toque em notificações, confirmação de jogador e mural.",
+        "Falhas de layout em paisagem baixa e em telas de tablet."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.11.3",
       "buildNumber": 34,

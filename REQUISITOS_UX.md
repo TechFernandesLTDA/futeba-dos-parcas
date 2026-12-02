@@ -322,3 +322,12 @@ O **Futeba dos Parças** **não** utiliza IA generativa em produção hoje. Caso
 - [ ] Abertura a frio `< 2 s`, rolagem a `>= 60 fps`, sem ANR nem bloqueio da main thread
 - [ ] `targetSdk 36+` (`compileSdk 37`) no Android e build com Xcode 26+ / SDK iOS 26+ no iOS
 - [ ] Testes automatizados de contrato UX, UI e acessibilidade verdes no CI (`UxRequirements2026ContractTest`, `ContrastHelperTest`, `DeepLinkHelperTest`)
+
+### Status automatizado pré-release (2026-12-02)
+
+- Android `1.47.0` (build `100`) e iOS `1.12.0` (build `35`) entregam a adequação do #4718: navegação adaptativa
+  (`< 600dp` barra inferior, `>= 600dp` barra lateral), re-tap na aba ativa, insets de teclado, guias de descarte,
+  alternativas por toque para zoom e arrastar, `reduceMotion`, sheets roláveis com botão fechar e rótulos PT/EN/ES.
+- Coberto por `UxRequirements2026ContractTest` e `AdaptiveChrome2026Test` no CI.
+- **Continua pendente de aparelho físico**: VoiceOver/TalkBack, fonte 200%+, Reduzir Transparência, Aumentar Contraste,
+  Switch Control e preenchimento das Accessibility Nutrition Labels na App Store.
