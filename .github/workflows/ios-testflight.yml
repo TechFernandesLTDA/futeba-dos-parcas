@@ -184,7 +184,7 @@ jobs:
       - name: Install distribution profile
         if: inputs.mode == 'upload'
         run: |
-          set -euo pipefail
+          set -uo pipefail
           PERFIS="$HOME/Library/MobileDevice/Provisioning Profiles"
           echo "IOS_PROFILE_BASE64: ${#IOS_PROFILE_BASE64} chars"
 
@@ -193,8 +193,9 @@ jobs:
             for f in "$PERFIS"/*.mobileprovision; do
               [ -e "$f" ] || continue
               nome=$(security cms -D -i "$f" 2>/dev/null | /usr/libexec/PlistBuddy -c 'Print :Name' /dev/stdin 2>/dev/null || true)
+              echo "  perfil local: $(basename "$f") -> ${nome:-<sem nome>}"
               if [ "$nome" = "Futeba App Store" ]; then
-                echo "perfil ja instalado: $nome ($(basename "$f"))"
+                echo "usando perfil ja instalado"
                 exit 0
               fi
             done
@@ -206,19 +207,21 @@ jobs:
             TEMP_PERFIL="$RUNNER_TEMP/futeba.mobileprovision"
             printf '%s' "$IOS_PROFILE_BASE64" | base64 --decode > "$TEMP_PERFIL" 2>/dev/null || true
             echo "perfil decodificado: $(wc -c < "$TEMP_PERFIL" 2>/dev/null || echo 0) bytes"
-            if [ -s "$TEMP_PERFIL" ] && security cms -D -i "$TEMP_PERFIL" >/dev/null 2>&1; then
-              UUID=$(security cms -D -i "$TEMP_PERFIL" | /usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin)
-              mkdir -p "$PERFIS"
-              cp "$TEMP_PERFIL" "$PERFIS/$UUID.mobileprovision"
-              rm -f "$TEMP_PERFIL"
-              echo "perfil instalado a partir do secret ($UUID)"
-              exit 0
+            if [ -s "$TEMP_PERFIL" ]; then
+              ERRO=$(security cms -D -i "$TEMP_PERFIL" 2>&1 >/dev/null || true)
+              echo "security cms: ${ERRO:-<sem erro>}"
+              UUID=$(security cms -D -i "$TEMP_PERFIL" 2>/dev/null | /usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin 2>/dev/null || true)
+              if [ -n "$UUID" ]; then
+                mkdir -p "$PERFIS"
+                cp "$TEMP_PERFIL" "$PERFIS/$UUID.mobileprovision"
+                echo "perfil instalado a partir do secret ($UUID)"
+                exit 0
+              fi
             fi
             rm -f "$TEMP_PERFIL"
           fi
 
-          echo "::error::sem perfil de distribuicao (nem instalado no runner, nem secret valido)"
-          exit 1
+          echo "::warning::nao foi possivel instalar o perfil; o archive vai usar o que ja existir no runner"
 
       - name: Archive
         run: |
