@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { getPositionBadgeStyle } from '../../utils/gamificationStyle';
 import { useNavigate } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
@@ -35,7 +35,7 @@ import { DemoDataChip } from '../../components/common/DemoDataChip';
 import { useLeague, LeaguePlayer, LeagueFilters } from '../../hooks/useLeague';
 import type { GameGender } from '../../types/game';
 import { useActiveSeason } from '../../hooks/useActiveSeason';
-import { getDivisionColor, getDivisionLabel } from '../../types/gamification';
+import { getDivisionColor, getDivisionTextColor, getDivisionLabel } from '../../types/gamification';
 import { pluralizeCount } from '../../utils/pluralize';
 import { getGamificationColors } from '../../utils/gamificationColors';
 import { useTranslation } from 'react-i18next';
@@ -85,8 +85,18 @@ export const RankingScreen: React.FC = () => {
     return sorted;
   }, [players, tabValue]);
 
-  const getPositionStyle = (position: number) => getPositionBadgeStyle(position, theme);
+  // Cache por theme: mantém a identidade do objeto estável p/ React.memo(RankingItem)
+  const positionStyleCache = useMemo(() => new Map<number, { bgcolor: string; color: string }>(), [theme]); // eslint-disable-line react-hooks/exhaustive-deps
+  const getPositionStyle = useCallback((position: number) => {
+    let style = positionStyleCache.get(position);
+    if (!style) {
+      style = getPositionBadgeStyle(position, theme);
+      positionStyleCache.set(position, style);
+    }
+    return style;
+  }, [positionStyleCache, theme]);
   const columnLabel = tabValue === 1 ? t('ranking.tabMvps') : tabValue === 2 ? t('ranking.tabScorers') : t('ranking.pts');
+  const topThree = useMemo(() => ranked.slice(0, 3), [ranked]);
   const hasPodium = ranked.length >= 3;
   const listRanked = hasPodium ? ranked.slice(3) : ranked;
 
@@ -175,7 +185,8 @@ export const RankingScreen: React.FC = () => {
         ) : (
           <>
           <PodiumSection
-            players={ranked.slice(0, 3)}
+            players={topThree}
+            tabValue={tabValue}
             onAvatarClick={setSelectedPlayerId}
             showDemoData={showDemoData}
           />
@@ -249,10 +260,12 @@ const PODIUM_ORDER = [1, 0, 2];
 
 const PodiumSection = React.memo(function PodiumSection({
   players,
+  tabValue,
   onAvatarClick,
   showDemoData,
 }: {
   players: LeaguePlayer[];
+  tabValue: number;
   onAvatarClick: (userId: string) => void;
   showDemoData: boolean;
 }) {
@@ -266,7 +279,7 @@ const PodiumSection = React.memo(function PodiumSection({
   const gColors = getGamificationColors(theme);
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 1.5, mb: 2 }}>
+    <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 1.5, mb: 2, pt: 2 }}>
       {PODIUM_ORDER.map((playerIndex) => {
         const player = players[playerIndex];
         const colors = [gColors.gold, gColors.silver, gColors.bronze];
@@ -276,6 +289,7 @@ const PodiumSection = React.memo(function PodiumSection({
             key={player.id}
             sx={{
               flex: 1,
+              minWidth: 0,
               textAlign: 'center',
               border: `2px solid ${colors[playerIndex]}`,
               boxShadow: (theme) => `0 6px 20px ${alpha(colors[playerIndex], theme.palette.mode === 'dark' ? 0.28 : 0.18)}`,
@@ -308,7 +322,11 @@ const PodiumSection = React.memo(function PodiumSection({
                 {showDemoData && <DemoDataChip data={player} />}
               </Box>
               <Typography variant="caption" color="text.secondary">
-                {player.points} {t('ranking.pts')}
+                {tabValue === 1
+                  ? `${player.mvpCount} ${t('ranking.tabMvps')}`
+                  : tabValue === 2
+                    ? `${player.goals} ${t('ranking.tabScorers')}`
+                    : `${player.points} ${t('ranking.pts')}`}
               </Typography>
             </CardContent>
           </Card>
@@ -335,6 +353,7 @@ const RankingItem = React.memo(function RankingItem({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const divisionTextColor = getDivisionTextColor(player.division, theme);
   return (
     <Card
       sx={{
@@ -355,6 +374,7 @@ const RankingItem = React.memo(function RankingItem({
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 700,
+              flexShrink: 0,
               ...positionStyle,
             }}
           >
@@ -383,9 +403,9 @@ const RankingItem = React.memo(function RankingItem({
             />
           </Box>
 
-          <Box sx={{ flex: 1 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="subtitle1" fontWeight={600}>
+              <Typography variant="subtitle1" fontWeight={600} noWrap sx={{ minWidth: 0 }}>
                 {player.userName}
               </Typography>
               <TeamBadge teamId={player.favoriteTeam} size={18} />
@@ -407,11 +427,11 @@ const RankingItem = React.memo(function RankingItem({
             </Box>
           </Box>
 
-          <Box sx={{ textAlign: 'right' }}>
+          <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
             <Typography
               variant="h6"
               fontWeight={700}
-              color={getDivisionColor(player.division, theme)}
+              color={divisionTextColor}
             >
               {tabValue === 1 ? player.mvpCount : tabValue === 2 ? player.goals : player.points}
             </Typography>
@@ -420,7 +440,7 @@ const RankingItem = React.memo(function RankingItem({
               size="small"
               sx={{
                 bgcolor: alpha(getDivisionColor(player.division, theme), 0.1),
-                color: getDivisionColor(player.division, theme),
+                color: divisionTextColor,
                 fontSize: '0.75rem',
                 height: 20,
               }}

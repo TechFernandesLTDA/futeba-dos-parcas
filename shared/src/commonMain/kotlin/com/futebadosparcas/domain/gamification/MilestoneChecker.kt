@@ -262,32 +262,48 @@ object MilestoneChecker {
         )
     )
 
+    /** Indice id -> milestone para lookup O(1). */
+    private val milestonesById: Map<String, MilestoneDefinition> by lazy {
+        allMilestones.associateBy { it.id }
+    }
+
+    /** Milestones agrupados por categoria (calculado uma unica vez). */
+    private val milestonesByCategory: Map<MilestoneCategory, List<MilestoneDefinition>> by lazy {
+        allMilestones.groupBy { it.category }
+    }
+
     /**
      * Verifica todos os milestones para um usuario.
      */
     fun checkAll(
         statistics: Statistics,
-        achievedMilestones: List<String>
+        achievedMilestones: Collection<String>
     ): List<MilestoneCheckResult> {
+        val achieved = achievedMilestones.toHashSet()
         return allMilestones.map { milestone ->
             MilestoneCheckResult(
                 milestone = milestone,
                 unlocked = milestone.checkCondition(statistics),
-                previouslyUnlocked = achievedMilestones.contains(milestone.id)
+                previouslyUnlocked = milestone.id in achieved
             )
         }
     }
 
     /**
-     * Retorna apenas os novos milestones desbloqueados.
+     * Retorna apenas os novos milestones desbloqueados (uma unica passada).
      */
     fun getNewUnlocks(
         statistics: Statistics,
-        achievedMilestones: List<String>
+        achievedMilestones: Collection<String>
     ): List<MilestoneDefinition> {
-        return checkAll(statistics, achievedMilestones)
-            .filter { it.isNewUnlock }
-            .map { it.milestone }
+        val achieved = achievedMilestones.toHashSet()
+        val result = ArrayList<MilestoneDefinition>()
+        for (milestone in allMilestones) {
+            if (milestone.id !in achieved && milestone.checkCondition(statistics)) {
+                result.add(milestone)
+            }
+        }
+        return result
     }
 
     /**
@@ -295,23 +311,23 @@ object MilestoneChecker {
      */
     fun calculateNewMilestonesXp(
         statistics: Statistics,
-        achievedMilestones: List<String>
+        achievedMilestones: Collection<String>
     ): Int {
         return getNewUnlocks(statistics, achievedMilestones)
             .sumOf { it.xpReward }
     }
 
     /**
-     * Busca milestone por ID.
+     * Busca milestone por ID (O(1)).
      */
     fun getMilestoneById(id: String): MilestoneDefinition? {
-        return allMilestones.find { it.id == id }
+        return milestonesById[id]
     }
 
     /**
      * Retorna milestones por categoria.
      */
     fun getMilestonesByCategory(category: MilestoneCategory): List<MilestoneDefinition> {
-        return allMilestones.filter { it.category == category }
+        return milestonesByCategory[category].orEmpty()
     }
 }

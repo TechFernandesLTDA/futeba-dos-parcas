@@ -16,7 +16,7 @@ import { db } from '../services/firebase';
 import { snakeToCamel } from '../utils/firestoreHelpers';
 import { createLogger } from '../utils/logger';
 import { useToast } from '../contexts/ToastContext';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { compareGroupLeagueStandings } from '../utils/groupLeagueStandings';
 import { getEffectiveLevel, getExperiencePoints } from '../utils/xpAccounting';
 import { getUsersByIds } from '../utils/userBatch';
@@ -72,6 +72,11 @@ export interface GroupLeagueMatch {
   }[];
 }
 
+/** Cap de paginação (200 docs/página) para evitar leitura ilimitada. */
+const MAX_STANDINGS_PAGES = 10;
+/** Listener sentinela: observa só o topo da tabela para invalidar o cache. */
+const STANDINGS_SENTINEL_LIMIT = 10;
+
 async function fetchGroupLeagueStandings(
   groupId: string,
   seasonId: string,
@@ -80,8 +85,10 @@ async function fetchGroupLeagueStandings(
   const standingsDocs: QueryDocumentSnapshot<DocumentData>[] = [];
   let lastDoc: QueryDocumentSnapshot<DocumentData> | null = null;
   let hasMore = true;
+  let pages = 0;
 
-  while (hasMore) {
+  while (hasMore && pages < MAX_STANDINGS_PAGES) {
+    pages += 1;
     const constraints = [
       where('season_id', '==', seasonId),
       orderBy('points', 'desc'),
@@ -186,11 +193,15 @@ export function useGroupLeague(groupId?: string, currentUserId?: string, selecte
     staleTime: 5 * 60 * 1000,
   });
 
-  const activeSeason = seasons.find((s) => s.isActive) || null;
-  const selectedSeason = (selectedSeasonId ? seasons.find((s) => s.id === selectedSeasonId) : null)
-    || activeSeason
-    || seasons[0]
-    || null;
+  const activeSeason = useMemo(() => seasons.find((s) => s.isActive) || null, [seasons]);
+  const selectedSeason = useMemo(
+    () => (selectedSeasonId ? seasons.find((s) => s.id === selectedSeasonId) : null)
+      || activeSeason
+      || seasons[0]
+      || null,
+    [seasons, selectedSeasonId, activeSeason],
+  );
+  const selectedSeasonKey = selectedSeason?.id;
 
   const {
     data: standings = [],
@@ -205,13 +216,14 @@ export function useGroupLeague(groupId?: string, currentUserId?: string, selecte
   });
 
   useEffect(() => {
-    if (!groupId || !selectedSeason) return;
+    if (!groupId || !selectedSeasonKey) return;
 
     const standingsRef = collection(db, 'groups', groupId, 'league_standings');
     const q = query(
       standingsRef,
-      where('season_id', '==', selectedSeason.id),
-      orderBy('points', 'desc')
+      where('season_id', '==', selectedSeasonKey),
+      orderBy('points', 'desc'),
+      limit(STANDINGS_SENTINEL_LIMIT)
     );
 
     let isFirstSnapshot = true;
@@ -224,7 +236,7 @@ export function useGroupLeague(groupId?: string, currentUserId?: string, selecte
           return;
         }
         queryClient.invalidateQueries({
-          queryKey: ['groupLeagueStandings', groupId, selectedSeason.id],
+          queryKey: ['groupLeagueStandings', groupId, selectedSeasonKey],
         });
       },
       (err) => {
@@ -235,7 +247,7 @@ export function useGroupLeague(groupId?: string, currentUserId?: string, selecte
     );
 
     return () => unsubscribe();
-  }, [groupId, selectedSeason, queryClient]);
+  }, [groupId, selectedSeasonKey, queryClient]);
 
   const error = listenerError || (standingsError ? (standingsError as Error).message : null);
   const loading = seasonsLoading || standingsLoading;

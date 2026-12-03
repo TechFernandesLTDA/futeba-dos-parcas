@@ -1,3 +1,4 @@
+import {FieldValue} from "firebase-admin/firestore";
 import {logger} from "firebase-functions/v2";
 import {db} from "../_db";
 import type {Game} from "../models";
@@ -15,19 +16,21 @@ interface NotificationModule {
   ) => Promise<boolean>;
 }
 
-let notificationImported = false;
-let notificationModule: NotificationModule | null = null;
+let notificationPromise: Promise<NotificationModule> | null = null;
 
 /**
- * Lazy load do módulo de notificações.
+ * Lazy load do módulo de notificações (cacheia a Promise para evitar
+ * imports duplicados em cold start concorrente).
  * @return {Promise<NotificationModule>} Módulo de notificações.
  */
-async function getNotifications(): Promise<NotificationModule> {
-  if (!notificationImported) {
-    notificationModule = await import("../notifications.js");
-    notificationImported = true;
+function getNotifications(): Promise<NotificationModule> {
+  if (!notificationPromise) {
+    notificationPromise = import("../notifications.js").catch((err) => {
+      notificationPromise = null;
+      throw err;
+    });
   }
-  return notificationModule!;
+  return notificationPromise;
 }
 
 /**
@@ -87,6 +90,8 @@ export async function finalizeGameXpAndSideEffects(params: {
   activeSeason: string | null;
   now: FirebaseFirestore.FieldValue;
   streakNotificationPromises: Promise<void>[];
+  lockToken?: string;
+  failedUserIds?: string[];
 }): Promise<void> {
   const {
     gameId,
@@ -95,15 +100,43 @@ export async function finalizeGameXpAndSideEffects(params: {
     activeSeason,
     now,
     streakNotificationPromises,
+    lockToken,
+    failedUserIds,
   } = params;
 
-  await afterRef.update({
-    xp_processed: true,
-    xp_processing: false,
-    xp_processed_at: now,
-    xp_reward_status: "PROCESSED",
-    voting_xp_pending: false,
-    ...(activeSeason ? {season_id: activeSeason} : {}),
+  const hasFailures = Boolean(failedUserIds && failedUserIds.length > 0);
+
+  await db().runTransaction(async (tx) => {
+    const freshSnap = await tx.get(afterRef);
+    const fresh = freshSnap.data() as (Game & {xp_lock_token?: string}) | undefined;
+    if (
+      lockToken &&
+      fresh?.xp_lock_token &&
+      fresh.xp_lock_token !== lockToken
+    ) {
+      logger.warn(
+        `[XP_LOCK] Game ${gameId}: fencing token mismatch on finalize — skipping.`
+      );
+      return;
+    }
+
+    tx.update(afterRef, {
+      xp_processed: !hasFailures,
+      xp_processing: false,
+      ...(hasFailures ?
+        {
+          xp_processing_error:
+            `Partial XP failure for users: ${failedUserIds!.join(", ")}`,
+        } :
+        {
+          xp_processed_at: now,
+          xp_reward_status: "PROCESSED",
+          voting_xp_pending: false,
+        }),
+      xp_lock_token: FieldValue.delete(),
+      xp_lock_expires_at: FieldValue.delete(),
+      ...(activeSeason && !hasFailures ? {season_id: activeSeason} : {}),
+    });
   });
 
   logger.info(
@@ -119,6 +152,10 @@ export async function finalizeGameXpAndSideEffects(params: {
       `${streakNotificationPromises.length} ` +
       "streak notification(s) processed"
     );
+  }
+
+  if ((after as Game & {activity_generated?: boolean}).activity_generated) {
+    return;
   }
 
   try {

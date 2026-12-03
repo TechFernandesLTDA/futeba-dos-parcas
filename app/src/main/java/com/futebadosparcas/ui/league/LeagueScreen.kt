@@ -56,7 +56,11 @@ import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.MotionSpring
 import com.futebadosparcas.ui.theme.rememberReduceMotion
 import androidx.compose.ui.res.stringResource
-
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import java.util.Locale
 @Composable
 fun LeagueScreen(
     uiState: LeagueUiState,
@@ -167,11 +171,9 @@ fun LeagueContent(
     onGenderSelected: (GameGender?) -> Unit,
     onPlayerClick: (String) -> Unit = {}
 ) {
-    // Usa derivedStateOf para evitar recálculos desnecessários durante scroll
-    val filteredRanking by remember(state.allRankings, state.selectedDivision) {
-        derivedStateOf {
-            state.allRankings.filter { it.participation.getDivisionEnum() == state.selectedDivision }
-        }
+    // remember com chaves: recalcula apenas quando lista/divisão mudam (não durante scroll)
+    val filteredRanking = remember(state.allRankings, state.selectedDivision) {
+        state.allRankings.filter { it.participation.getDivisionEnum() == state.selectedDivision }
     }
 
     val windowSizeClass = rememberWindowSizeClass()
@@ -263,7 +265,8 @@ fun LeagueContent(
         } else {
             itemsIndexed(
                 items = filteredRanking,
-                key = { _, item -> item.participation.userId }
+                key = { _, item -> item.participation.userId },
+                contentType = { _, _ -> "league_ranking_item" }
             ) { index, item ->
                 RankingListItem(
                     item = item,
@@ -288,12 +291,18 @@ fun GenderFilterRow(
     onGenderSelected: (GameGender?) -> Unit
 ) {
     // (label, valor) — null representa "Todos"/combinado.
-    val options: List<Pair<String, GameGender?>> = listOf(
-        stringResource(R.string.game_gender_filter_all) to null,
-        stringResource(R.string.game_gender_male) to GameGender.MALE,
-        stringResource(R.string.game_gender_female) to GameGender.FEMALE,
-        stringResource(R.string.game_gender_mixed) to GameGender.MIXED
-    )
+    val labelAll = stringResource(R.string.game_gender_filter_all)
+    val labelMale = stringResource(R.string.game_gender_male)
+    val labelFemale = stringResource(R.string.game_gender_female)
+    val labelMixed = stringResource(R.string.game_gender_mixed)
+    val options: List<Pair<String, GameGender?>> = remember(labelAll, labelMale, labelFemale, labelMixed) {
+        listOf(
+            labelAll to null,
+            labelMale to GameGender.MALE,
+            labelFemale to GameGender.FEMALE,
+            labelMixed to GameGender.MIXED
+        )
+    }
 
     Row(
         modifier = Modifier
@@ -446,21 +455,28 @@ fun LeagueHeader(
                     val currentRating = myParticipation.leagueRating
                     val domainDivision = myParticipation.getDivisionEnum()
                     val nextThreshold = DomainLeagueDivision.getNextDivisionThreshold(domainDivision)
-                    val prevThreshold = DomainLeagueDivision.getPreviousDivisionThreshold(domainDivision)
+                    // Limite inferior da faixa = rating mínimo da própria divisão (independe do threshold de rebaixamento)
+                    val prevThreshold = domainDivision.minRating
 
-                    // Normalizar progresso (0 a 1 dentro da faixa da divisão)
+                    // Normalizar progresso (0 a 1 dentro da faixa da divisão) com guarda range > 0
                     val range = nextThreshold - prevThreshold
-                    val progress = ((currentRating - prevThreshold) / range).coerceIn(0.0, 1.0).toFloat()
-                    
+                    val progress = if (range > 0.0) {
+                        ((currentRating - prevThreshold) / range).coerceIn(0.0, 1.0).toFloat()
+                    } else {
+                        1f
+                    }
+                    val ratingText = "%.1f".format(Locale.getDefault(), currentRating.toDouble())
+                    val progressDescription = stringResource(R.string.league_rating_format, ratingText)
+
                     Spacer(modifier = Modifier.height(AppDimensions.spacing_large))
-                    
+
                     Column {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = stringResource(R.string.league_rating_format, "%.1f".format(currentRating)),
+                                text = progressDescription,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = MaterialTheme.typography.bodySmall.fontSize,
                                 fontWeight = FontWeight.Bold
@@ -477,7 +493,11 @@ fun LeagueHeader(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(AppDimensions.xp_bar_height)
-                                .clip(RoundedCornerShape(3.dp)),
+                                .clip(RoundedCornerShape(3.dp))
+                                .semantics {
+                                    contentDescription = progressDescription
+                                    progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                                },
                             color = MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.outlineVariant,
                         )
@@ -529,12 +549,14 @@ fun DivisionSelector(
 ) {
     var showInfo by remember { mutableStateOf(false) }
 
-    val divisions = listOf(
-        LeagueDivision.BRONZE,
-        LeagueDivision.PRATA,
-        LeagueDivision.OURO,
-        LeagueDivision.DIAMANTE
-    )
+    val divisions = remember {
+        listOf(
+            LeagueDivision.BRONZE,
+            LeagueDivision.PRATA,
+            LeagueDivision.OURO,
+            LeagueDivision.DIAMANTE
+        )
+    }
 
     Column {
         Row(
@@ -712,7 +734,7 @@ fun RankingListItem(
     onPlayerClick: (String) -> Unit = {}
 ) {
     val isPromotion = position <= 3
-    val isRelegation = position > 0 && position <= 3
+    val displayName = item.user.name.ifBlank { stringResource(R.string.league_unknown_player) }
     val reducedMotion = rememberReduceMotion()
 
     val scale by animateFloatAsState(
@@ -787,7 +809,7 @@ fun RankingListItem(
             // Avatar
             CachedProfileImage(
                 photoUrl = item.user.photoUrl,
-                userName = item.user.name,
+                userName = displayName,
                 size = 44.dp
             )
 
@@ -797,11 +819,12 @@ fun RankingListItem(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = item.user.name,
+                        text = displayName,
                         fontWeight = FontWeight.Bold,
                         fontSize = MaterialTheme.typography.bodyLarge.fontSize,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Spacer(modifier = Modifier.width(AppDimensions.spacing_extraSmall))
                     TeamBadgeById(
@@ -813,7 +836,9 @@ fun RankingListItem(
                     Text(
                         text = item.user.nickname ?: "",
                         fontSize = MaterialTheme.typography.bodySmall.fontSize,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -827,7 +852,10 @@ fun RankingListItem(
                     fontSize = MaterialTheme.typography.bodyLarge.fontSize
                 )
                 Text(
-                    text = stringResource(R.string.league_rating_format, "%.1f".format(item.participation.leagueRating)),
+                    text = stringResource(
+                        R.string.league_rating_format,
+                        "%.1f".format(Locale.getDefault(), item.participation.leagueRating.toDouble())
+                    ),
                     fontSize = MaterialTheme.typography.labelSmall.fontSize,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold

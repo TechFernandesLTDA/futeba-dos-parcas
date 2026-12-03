@@ -54,6 +54,7 @@ fun <T : Any> PaginatedRankingList(
     val currentState by state.collectAsStateWithLifecycle()
     val isLoadingMore by remember { derivedStateOf { currentState.isLoading } }
     val hasMore by remember { derivedStateOf { currentState.hasMore } }
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
 
     // Auto-load mais itens quando próximo do fim
     LaunchedEffect(listState) {
@@ -62,7 +63,7 @@ fun <T : Any> PaginatedRankingList(
                 if (lastVisibleIndex != null && hasMore && !isLoadingMore) {
                     val itemsFromEnd = currentState.items.size - lastVisibleIndex - 1
                     if (itemsFromEnd <= 15) { // Prefetch distance
-                        onLoadMore()
+                        currentOnLoadMore()
                     }
                 }
             }
@@ -76,7 +77,8 @@ fun <T : Any> PaginatedRankingList(
             // Itens principais
             itemsIndexed(
                 items = currentState.items,
-                key = { _, item -> getStableKey(item) } // Stable key
+                key = { _, item -> getStableKey(item) }, // Stable key
+                contentType = { _, _ -> "ranking_item" }
             ) { index, item ->
                 // Determinar se é usuário atual (override se necessário)
                 val isCurrentUser = false // Será determinado pelo itemContent

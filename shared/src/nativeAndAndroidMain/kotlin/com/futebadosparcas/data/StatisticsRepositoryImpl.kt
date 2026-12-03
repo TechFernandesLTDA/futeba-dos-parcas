@@ -7,6 +7,9 @@ import com.futebadosparcas.domain.repository.GameResult
 import com.futebadosparcas.domain.repository.RankingOrderBy
 import com.futebadosparcas.domain.repository.StatisticsRepository
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Clock
@@ -114,7 +117,11 @@ class StatisticsRepositoryImpl(
     }
 
     override suspend fun getTopGoalkeepers(limit: Int): Result<List<Statistics>> {
-        return getGlobalRanking(RankingOrderBy.ASSISTS, limit) // Como nao temos saves separado, usar assists
+        return try {
+            dataSource.getStatisticsRanking("total_saves", limit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     override suspend fun getBestPlayers(limit: Int): Result<List<Statistics>> {
@@ -132,25 +139,31 @@ class StatisticsRepositoryImpl(
             val games = confirmedGamesResult.getOrNull() ?: emptyList()
 
             val goalsHistory = buildLast6MonthsMap()
+            val relevantGames = games.mapNotNull { game ->
+                val gameDate = game.createdAt ?: return@mapNotNull null
+                val monthKey = monthKeyFromEpochMs(gameDate)
+                if (goalsHistory.containsKey(monthKey)) game.id to monthKey else null
+            }
 
-            for (game in games) {
-                try {
-                    val gameDate = game.createdAt
-                    if (gameDate != null) {
-                        val monthKey = monthKeyFromEpochMs(gameDate)
-
-                        if (goalsHistory.containsKey(monthKey)) {
-                            val confirmationsResult = dataSource.getGameConfirmations(game.id)
-                            val confirmations = confirmationsResult.getOrNull() ?: emptyList()
-
-                            val userConfirmation = confirmations.find { it.userId == userId }
-                            if (userConfirmation != null) {
-                                goalsHistory[monthKey] = (goalsHistory[monthKey] ?: 0) + userConfirmation.goals
+            if (relevantGames.isNotEmpty()) {
+                coroutineScope {
+                    relevantGames.chunked(10).forEach { batch ->
+                        val batchGoals = batch.map { (gameId, monthKey) ->
+                            async {
+                                try {
+                                    val confirmations = dataSource.getGameConfirmations(gameId).getOrNull() ?: emptyList()
+                                    val userGoals = confirmations.find { it.userId == userId }?.goals ?: 0
+                                    monthKey to userGoals
+                                } catch (_: Exception) {
+                                    monthKey to 0
+                                }
                             }
+                        }.awaitAll()
+
+                        for ((monthKey, goals) in batchGoals) {
+                            goalsHistory[monthKey] = (goalsHistory[monthKey] ?: 0) + goals
                         }
                     }
-                } catch (e: Exception) {
-                    continue
                 }
             }
 
@@ -187,8 +200,7 @@ class StatisticsRepositoryImpl(
 
     override suspend fun saveXpLog(xpLog: XpLog): Result<Unit> {
         return try {
-            dataSource.createXpLog(xpLog)
-            Result.success(Unit)
+            dataSource.createXpLog(xpLog).map { Unit }
         } catch (e: Exception) {
             Result.failure(e)
         }

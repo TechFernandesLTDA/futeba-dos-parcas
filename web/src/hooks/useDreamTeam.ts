@@ -6,6 +6,8 @@ import {
   getDocs,
   query,
   where,
+  orderBy,
+  limit,
   runTransaction,
   serverTimestamp,
   getDoc,
@@ -56,6 +58,9 @@ export function useDreamTeam() {
  * para compatibilidade retroativa com consumidores que usam a
  * API do TanStack Query diretamente.
  */
+const PLAYED_AGAINST_RECENT_GAMES = 30;
+const PLAYED_AGAINST_MAX_PER_GAME = 60;
+
 export function usePlayedAgainst() {
   const { user } = useAuth();
   const uid = user?.id ?? "";
@@ -66,26 +71,40 @@ export function usePlayedAgainst() {
       if (!uid) return [];
       const opponents = new Set<string>();
 
+      // Jogos recentes limitados (índice user_id+was_present+created_at) e
+      // participantes de cada jogo buscados em paralelo (sem N+1 sequencial).
       const confSnap = await getDocs(
         query(
           collection(db, "confirmations"),
           where("user_id", "==", uid),
-          where("was_present", "==", true)
+          where("was_present", "==", true),
+          orderBy("created_at", "desc"),
+          limit(PLAYED_AGAINST_RECENT_GAMES)
         )
       );
 
-      for (const confDoc of confSnap.docs) {
-        const gameId = confDoc.data().game_id;
-        if (!gameId) continue;
+      const gameIds = Array.from(
+        new Set(
+          confSnap.docs
+            .map((confDoc) => confDoc.data().game_id as string | undefined)
+            .filter((gameId): gameId is string => !!gameId)
+        )
+      );
 
-        const gameConfSnap = await getDocs(
-          query(
-            collection(db, "confirmations"),
-            where("game_id", "==", gameId),
-            where("was_present", "==", true)
+      const gameSnaps = await Promise.all(
+        gameIds.map((gameId) =>
+          getDocs(
+            query(
+              collection(db, "confirmations"),
+              where("game_id", "==", gameId),
+              where("was_present", "==", true),
+              limit(PLAYED_AGAINST_MAX_PER_GAME)
+            )
           )
-        );
+        )
+      );
 
+      for (const gameConfSnap of gameSnaps) {
         gameConfSnap.forEach((d) => {
           const otherUid = d.data().user_id;
           if (otherUid && otherUid !== uid) {

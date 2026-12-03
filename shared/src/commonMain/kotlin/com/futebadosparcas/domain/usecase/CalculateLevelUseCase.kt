@@ -62,13 +62,13 @@ class CalculateLevelUseCase {
      * @return Informacoes detalhadas do nivel
      */
     fun getLevelInfo(currentXp: Long): LevelInfo {
-        val currentLevel = calculateLevel(currentXp)
+        // Lookup unico: nivel via busca binaria + definicao O(1)
+        val currentLevel = LevelTable.getLevelForXp(currentXp)
         val xpForCurrentLevel = LevelTable.getXpForLevel(currentLevel)
-        val xpNeededForNextLevel = getXpForNextLevel(currentXp)
-        val xpInCurrentLevel = currentXp - xpForCurrentLevel
-        val progress = calculateLevelProgress(currentXp)
-        val levelTitle = LevelTable.getLevelName(currentLevel)
         val nextLevelXp = LevelTable.getXpForNextLevel(currentLevel)
+        val xpInCurrentLevel = currentXp - xpForCurrentLevel
+        val xpNeededForNextLevel = (nextLevelXp - currentXp).coerceAtLeast(0L)
+        val progress = LevelTable.getProgressPercent(currentXp) / 100.0
 
         return LevelInfo(
             currentLevel = currentLevel,
@@ -78,7 +78,7 @@ class CalculateLevelUseCase {
             xpInCurrentLevel = xpInCurrentLevel,
             xpNeededForNextLevel = xpNeededForNextLevel,
             progressPercentage = progress,
-            levelTitle = levelTitle
+            levelTitle = LevelTable.getLevelName(currentLevel)
         )
     }
 
@@ -115,15 +115,19 @@ class CalculateLevelUseCase {
      * Retorna todos os niveis disponiveis.
      */
     fun getAllLevels(): List<LevelInfo> {
-        return LevelTable.levels.map { def ->
-            val nextXp = LevelTable.getXpForNextLevel(def.level)
+        val definitions = LevelTable.levels
+        val xpByLevel = HashMap<Int, Long>(definitions.size * 2)
+        definitions.forEach { xpByLevel[it.level] = it.xpRequired }
+        val lastXp = definitions.lastOrNull()?.xpRequired ?: 0L
+        return definitions.map { def ->
+            val nextXp = xpByLevel[def.level + 1] ?: lastXp
             LevelInfo(
                 currentLevel = def.level,
                 currentXp = def.xpRequired,
                 xpForCurrentLevel = def.xpRequired,
                 xpForNextLevel = nextXp,
                 xpInCurrentLevel = 0L,
-                xpNeededForNextLevel = nextXp - def.xpRequired,
+                xpNeededForNextLevel = (nextXp - def.xpRequired).coerceAtLeast(0L),
                 progressPercentage = 0.0,
                 levelTitle = def.name
             )

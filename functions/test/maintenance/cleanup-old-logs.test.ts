@@ -72,6 +72,15 @@ jest.mock("../../src/constants", () => ({
   FIRESTORE_PAGINATION_LIMIT: 500,
 }));
 
+jest.mock("../../src/utils/with-scheduler-lock", () => ({
+  withSchedulerLock: jest.fn(
+    async (_id: string, _ttl: number, _label: string, fn: any) => ({
+      acquired: true,
+      result: await fn({isLost: () => false}),
+    })
+  ),
+}));
+
 import { cleanupOldXpLogs, cleanupOldActivities, cleanupOldNotifications } from "../../src/maintenance/cleanup-old-logs";
 
 beforeEach(() => {

@@ -145,7 +145,8 @@ beforeEach(() => {
   errorChunkKeys = [];
   chunkError = null;
   mockGetDocs.mockImplementation(async (q: any) => {
-    if (q?.kind === 'collection' && q.path.endsWith('hidden_feed_posts')) {
+    const colTarget = q?.kind === 'query' ? q.source : q;
+    if (colTarget?.kind === 'collection' && colTarget.path?.endsWith('hidden_feed_posts')) {
       return { docs: hiddenDocIds.map((id) => ({ id, data: () => ({}) })) };
     }
     if (q?.kind === 'query' && q.source?.kind === 'collectionGroup') {
@@ -222,7 +223,7 @@ describe('useSocialFeed — consulta do feed', () => {
 
     const chunkQueries = mockGetDocs.mock.calls
       .map((call) => call[0] as any)
-      .filter((q) => q?.kind === 'query');
+      .filter((q) => q?.kind === 'query' && q?.source?.kind === 'collectionGroup');
     expect(chunkQueries).toHaveLength(2);
     expect(chunkQueries[0].constraints.find((c: any) => c.type === 'where').value).toHaveLength(10);
     expect(chunkQueries[1].constraints.find((c: any) => c.type === 'where').value).toEqual(['group-11']);
@@ -306,11 +307,12 @@ describe('useSocialFeed — consulta do feed', () => {
     postsByChunk.set(JSON.stringify(['group-1', 'group-2']), [wallPostDoc('p-1', { groupId: 'group-1' })]);
     renderHook(() => useSocialFeed(), { wrapper: wrapperFor(makeQueryClient()) });
     await waitFor(() => expect(mockGetDocs).toHaveBeenCalled());
-    const collectionCalls = mockGetDocs.mock.calls
+    const hiddenCalls = mockGetDocs.mock.calls
       .map((call) => call[0] as any)
-      .filter((q) => q?.kind === 'collection');
-    expect(collectionCalls).toHaveLength(1);
-    expect(collectionCalls[0].path).toBe('users/test-user-id/hidden_feed_posts');
+      .filter((q) => (q?.kind === 'query' ? q.source?.kind === 'collection' : q?.kind === 'collection'));
+    expect(hiddenCalls).toHaveLength(1);
+    const hiddenSource = hiddenCalls[0].kind === 'query' ? hiddenCalls[0].source : hiddenCalls[0];
+    expect(hiddenSource.path).toBe('users/test-user-id/hidden_feed_posts');
   });
 });
 

@@ -85,7 +85,7 @@ export const DEFAULT_SETTINGS: GamificationSettings = {
 };
 
 // Penalidade "Bola Murcha" (sync XPCalculator.kt)
-export const XP_WORST_PLAYER_PENALTY = -10;
+export const XP_WORST_PLAYER_PENALTY: number = XP_ACTIONS.WORST_PLAYER;
 
 // LevelTable Logic — Source of truth: shared/xp-constants.json
 // Synced via constants.ts → LEVEL_TABLE (importado do JSON local).
@@ -109,10 +109,15 @@ export const LEVELS: Array<{
  * @return {number} Nível do jogador.
  */
 export function getLevelForXp(xp: number): number {
-  const sorted = [...LEVELS].reverse();
-  const found = sorted.find((l) => xp >= l.xpRequired);
+  // Guarda não-finito (NaN/±Infinity): nível mínimo. Antes, NaN caía no
+  // nível 0 por acidente (comparação sempre falsa); agora é explícito.
+  if (!Number.isFinite(xp)) return 0;
+  // Loop reverso sem alocação (antes: clone + reverse + find a cada chamada).
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    if (xp >= LEVELS[i].xpRequired) return LEVELS[i].level;
+  }
   // Nível mínimo é 0 (Novato)
-  return found ? found.level : 0;
+  return 0;
 }
 
 // Milestone Logic (Synced with Kotlin Gamification.kt)
@@ -245,6 +250,10 @@ export const MILESTONES: MilestoneDef[] = [
   },
 ];
 
+/** Índice por nome (O(1)) — evita `MILESTONES.find` em hot paths. */
+export const MILESTONE_BY_NAME: ReadonlyMap<string, MilestoneDef> =
+  new Map(MILESTONES.map((m) => [m.name, m]));
+
 /**
  * Verifica milestones alcançados pelo jogador.
  * @param {UserStatistics} stats Estatísticas atuais.
@@ -258,9 +267,10 @@ export function checkMilestones(
 ): {newMilestones: string[], xp: number} {
   const newM: string[] = [];
   let xp = 0;
+  const achievedSet = new Set<string>(achieved);
 
   for (const m of MILESTONES) {
-    if (achieved.includes(m.name)) continue;
+    if (achievedSet.has(m.name)) continue;
     if ((stats[m.field] ?? 0) >= m.threshold) {
       newM.push(m.name);
       xp += m.xpReward;
@@ -277,12 +287,11 @@ export function checkMilestones(
 export function getMilestoneXp(
   milestoneNames: string[]
 ): number {
-  return milestoneNames.reduce((sum, name) => {
-    const def = MILESTONES.find((milestone) =>
-      milestone.name === name
-    );
-    return sum + (def?.xpReward || 0);
-  }, 0);
+  let sum = 0;
+  for (const name of milestoneNames) {
+    sum += MILESTONE_BY_NAME.get(name)?.xpReward || 0;
+  }
+  return sum;
 }
 
 /**
@@ -340,10 +349,7 @@ export function fitMilestonesWithinGameXpCap(
     .map((name, index) => ({
       name,
       index,
-      xpReward:
-        MILESTONES.find((milestone) =>
-          milestone.name === name
-        )?.xpReward || 0,
+      xpReward: MILESTONE_BY_NAME.get(name)?.xpReward || 0,
     }))
     .sort((a, b) =>
       a.xpReward === b.xpReward ?
@@ -367,13 +373,13 @@ export function fitMilestonesWithinGameXpCap(
     appliedXp += candidate.xpReward;
   }
 
-  return {
-    appliedMilestones: milestoneNames.filter(
-      (name) => appliedNames.has(name)
-    ),
-    appliedXp,
-    overflowMilestones: milestoneNames.filter(
-      (name) => !appliedNames.has(name)
-    ),
-  };
+  // Partição em 1 passada (preserva a ordem original em ambas as listas).
+  const appliedMilestones: string[] = [];
+  const overflowMilestones: string[] = [];
+  for (const name of milestoneNames) {
+    if (appliedNames.has(name)) appliedMilestones.push(name);
+    else overflowMilestones.push(name);
+  }
+
+  return {appliedMilestones, appliedXp, overflowMilestones};
 }

@@ -142,12 +142,13 @@ fun WeeklyRecapScreen(
     val totalSlides = 7 // Número de slides
     val pagerState = rememberPagerState(pageCount = { totalSlides })
     val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
 
-    // Auto-advance timer
-    var autoAdvance by remember { mutableStateOf(true) }
+    // Auto-advance timer (desativado por padrão quando reduced-motion está ativo)
+    var autoAdvance by remember(reduceMotion) { mutableStateOf(!reduceMotion) }
 
-    LaunchedEffect(pagerState.currentPage, autoAdvance) {
-        if (autoAdvance && pagerState.currentPage < totalSlides - 1) {
+    LaunchedEffect(pagerState.currentPage, autoAdvance, reduceMotion) {
+        if (autoAdvance && !reduceMotion && pagerState.currentPage < totalSlides - 1) {
             delay(5000) // 5 segundos por slide
             pagerState.animateScrollToPage(pagerState.currentPage + 1)
         }

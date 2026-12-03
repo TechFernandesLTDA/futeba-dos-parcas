@@ -44,6 +44,40 @@ interface PostGameReputationPanelProps {
 
 const DEFAULT_SCORE = 5;
 
+interface RatingRowProps {
+  icon: React.ReactNode;
+  name: string;
+  label: string;
+  value: number;
+  disabled?: boolean;
+  onChange: (value: number) => void;
+}
+
+const RatingRow: React.FC<RatingRowProps> = React.memo(({
+  icon,
+  name,
+  label,
+  value,
+  disabled = false,
+  onChange,
+}) => (
+  <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between">
+    <Stack direction="row" spacing={1} alignItems="center">
+      {icon}
+      <Typography variant="body2">{label}</Typography>
+    </Stack>
+    <Rating
+      name={name}
+      aria-label={label}
+      value={value}
+      onChange={(_, nextValue) => onChange(nextValue || DEFAULT_SCORE)}
+      disabled={disabled}
+    />
+  </Stack>
+));
+
+RatingRow.displayName = 'RatingRow';
+
 export const PostGameReputationPanel: React.FC<PostGameReputationPanelProps> = ({
   gameId,
   confirmations,
@@ -100,7 +134,11 @@ export const PostGameReputationPanel: React.FC<PostGameReputationPanelProps> = (
     setComment(existing.comment);
   }, [reviewsByTarget, targetUserId]);
 
-  const selectedCandidate = candidates.find((candidate) => candidate.userId === targetUserId);
+  const candidatesById = useMemo(
+    () => new Map(candidates.map((candidate) => [candidate.userId, candidate])),
+    [candidates],
+  );
+  const selectedCandidate = candidatesById.get(targetUserId);
   const selectedAlreadyReviewed = !!reviewsByTarget.get(targetUserId);
 
   if (!canWrite && reviews.length === 0) {
@@ -121,30 +159,6 @@ export const PostGameReputationPanel: React.FC<PostGameReputationPanelProps> = (
       showError(getFunctionsErrorMessage(err, 'submitPostGameReputation'));
     }
   };
-
-  const RatingRow = ({
-    icon,
-    label,
-    value,
-    onChange,
-  }: {
-    icon: React.ReactNode;
-    label: string;
-    value: number;
-    onChange: (value: number) => void;
-  }) => (
-    <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between">
-      <Stack direction="row" spacing={1} alignItems="center">
-        {icon}
-        <Typography variant="body2">{label}</Typography>
-      </Stack>
-      <Rating
-        value={value}
-        onChange={(_, nextValue) => onChange(nextValue || DEFAULT_SCORE)}
-        disabled={!!savingTargetId}
-      />
-    </Stack>
-  );
 
   return (
     <Card sx={{ mt: 2 }}>
@@ -228,21 +242,27 @@ export const PostGameReputationPanel: React.FC<PostGameReputationPanelProps> = (
                 </Stack>
 
                 <RatingRow
+                  name="reputation-punctuality"
                   icon={<TimeIcon color="info" />}
                   label={t('postGameReputation.criteria.punctuality')}
                   value={punctuality}
+                  disabled={!!savingTargetId}
                   onChange={setPunctuality}
                 />
                 <RatingRow
+                  name="reputation-respect"
                   icon={<RespectIcon color="success" />}
                   label={t('postGameReputation.criteria.respect')}
                   value={respect}
+                  disabled={!!savingTargetId}
                   onChange={setRespect}
                 />
                 <RatingRow
+                  name="reputation-commitment"
                   icon={<CommitmentIcon color="primary" />}
                   label={t('postGameReputation.criteria.commitment')}
                   value={commitment}
+                  disabled={!!savingTargetId}
                   onChange={setCommitment}
                 />
 
@@ -278,7 +298,7 @@ export const PostGameReputationPanel: React.FC<PostGameReputationPanelProps> = (
                 <Divider />
                 <List disablePadding aria-label={t('postGameReputation.sentListAria')}>
                   {reviews.map((review) => {
-                    const candidate = candidates.find((item) => item.userId === review.targetUserId);
+                    const candidate = candidatesById.get(review.targetUserId);
                     return (
                       <ListItem key={review.id} disableGutters>
                         <ListItemAvatar>

@@ -95,6 +95,7 @@ export function HomeScreen() {
               alignItems: 'center',
               justifyContent: 'space-between',
               cursor: 'pointer',
+              minHeight: 44,
               py: { xs: 0.75, md: 0.5 },
               px: { xs: 1.5, md: 1.25 },
               borderRadius: 1.5,
@@ -111,7 +112,7 @@ export function HomeScreen() {
             </Typography>
             {towExpanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
           </Box>
-          <Collapse in={towExpanded}>
+          <Collapse in={towExpanded} mountOnEnter>
             <Suspense fallback={null}>
               <TeamOfTheWeek />
             </Suspense>

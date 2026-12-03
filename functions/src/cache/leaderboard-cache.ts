@@ -46,10 +46,11 @@ import {
   FIRESTORE_WHERE_IN_LIMIT,
   FUNCTION_REGION,
   GAME_GENDERS,
-  LEVEL_TABLE,
 } from "../constants";
 import {ERROR_MSGS} from "../error-messages";
 import {chunkArray} from "../utils/array";
+import {withSelect} from "../utils/firestore-batch";
+import {getLevelForXp} from "../xp/pipeline";
 
 const getDb = () => admin.firestore();
 
@@ -80,6 +81,49 @@ const SEARCHABLE_USERS_BATCH_SIZE = 500;
 
 /** Tipo de cache usado pelo diretorio publico da Liga. */
 const LEAGUE_PLAYERS_CACHE_KIND = "league_players_directory";
+
+/** Regex pre-compilada para remover diacriticos na normalizacao de busca. */
+const DIACRITICS_REGEX = /[\u0300-\u036f]/g;
+
+/**
+ * Campos de `season_participation` cujo update altera o ranking em cache.
+ */
+const PARTICIPATION_CACHE_INVALIDATION_FIELDS = [
+  "season_id",
+  "points",
+  "league_rating",
+  "division",
+  "games_played",
+  "wins",
+  "goals_scored",
+  "assists",
+  "mvp_count",
+  "total_xp",
+  "by_gender",
+] as const;
+
+/**
+ * Verifica se campos relevantes ao ranking mudaram entre `before` e `after`.
+ *
+ * @param {Record<string, unknown>} before Estado anterior.
+ * @param {Record<string, unknown>} after Estado atual.
+ * @return {boolean} True quando o cache precisa ser invalidado.
+ */
+function hasParticipationRankingChanged(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>
+): boolean {
+  for (const field of PARTICIPATION_CACHE_INVALIDATION_FIELDS) {
+    if (field === "by_gender") {
+      if (JSON.stringify(before.by_gender ?? null) !== JSON.stringify(after.by_gender ?? null)) {
+        return true;
+      }
+    } else if (before[field] !== after[field]) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /** Tipo de cache usado pelos docs de ranking de temporada. */
 const RANKING_CACHE_KIND = "ranking";
@@ -703,7 +747,7 @@ async function buildLeaguePlayersDirectory(
       userName: userData.name,
       userPhoto: userData.photoUrl || undefined,
       favoriteTeam: userData.favoriteTeam,
-      level: getLevelForXpServer(userData.xp),
+      level: getLevelForXp(userData.xp),
       points: participation?.points ?? 0,
       gamesPlayed: participation?.gamesPlayed ?? 0,
       wins: participation?.wins ?? 0,
@@ -806,7 +850,7 @@ function normalizeSearchText(value: string): string {
   return value
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(DIACRITICS_REGEX, "")
     .trim();
 }
 
@@ -935,24 +979,6 @@ function readNumber(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ?
     value :
     0;
-}
-
-/**
- * Calcula nivel a partir da tabela compartilhada de XP.
- *
- * @param {number} totalXp XP total do usuario.
- * @return {number} Nivel correspondente.
- */
-function getLevelForXpServer(totalXp: number): number {
-  let level = 0;
-  for (const entry of LEVEL_TABLE.levels) {
-    if (totalXp >= entry.xpRequired) {
-      level = entry.level;
-    } else {
-      break;
-    }
-  }
-  return level;
 }
 
 /**
@@ -1229,11 +1255,20 @@ async function fetchActiveGroupMemberIds(
   groupId: string
 ): Promise<string[]> {
   const db = getDb();
-  const snap = await db
+  const membersCol = db
     .collection("groups")
     .doc(groupId)
-    .collection("members")
-    .get();
+    .collection("members");
+  const baseQuery =
+    typeof (membersCol as {where?: unknown}).where === "function" ?
+      membersCol.where("status", "==", "ACTIVE") :
+      membersCol;
+  const snap = await withSelect(
+    baseQuery,
+    "status",
+    "user_id",
+    "userId"
+  ).get();
 
   return snap.docs
     .filter((doc) => doc.data().status === "ACTIVE")
@@ -1851,6 +1886,17 @@ export const invalidateLeaderboardOnParticipation = onDocumentWritten(
 
     if (!seasonId || typeof seasonId !== "string") return;
 
+    if (
+      before &&
+      after &&
+      !hasParticipationRankingChanged(
+        before as Record<string, unknown>,
+        after as Record<string, unknown>
+      )
+    ) {
+      return;
+    }
+
     const db = getDb();
 
     try {
@@ -1869,11 +1915,13 @@ export const invalidateLeaderboardOnParticipation = onDocumentWritten(
           break;
         }
 
-        let q: FirebaseFirestore.Query = db
-          .collection(CACHE_COLLECTION)
-          .where("season_id", "==", seasonId)
-          .where("kind", "==", RANKING_CACHE_KIND)
-          .limit(SEASON_CACHE_QUERY_LIMIT);
+        let q: FirebaseFirestore.Query = withSelect(
+          db
+            .collection(CACHE_COLLECTION)
+            .where("season_id", "==", seasonId)
+            .where("kind", "==", RANKING_CACHE_KIND)
+            .limit(SEASON_CACHE_QUERY_LIMIT)
+        );
 
         if (cursor) {
           q = q.startAfter(cursor);

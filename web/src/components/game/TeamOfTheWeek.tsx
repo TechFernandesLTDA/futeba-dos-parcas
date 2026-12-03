@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  Alert,
   Avatar,
   Button,
   ButtonBase,
@@ -18,12 +19,14 @@ import { iconSizes } from '../../theme/iconSizes';
 import { radii } from '../../theme';
 import { useTranslation } from 'react-i18next';
 
+const TOP_POSITION_LABELS = [1, 2, 3, 4, 5] as const;
+
 export const TeamOfTheWeek: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const gColors = useGamificationColors();
   const gTextColors = useGamificationTextColors();
-  const { data, isLoading } = useWeeklyRanking();
+  const { data, isLoading, error, refetch } = useWeeklyRanking();
 
   if (isLoading) {
     return (
@@ -41,6 +44,22 @@ export const TeamOfTheWeek: React.FC = () => {
           </Stack>
         </CardContent>
       </Card>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <Alert
+        severity="error"
+        sx={{ mb: 2 }}
+        action={
+          <Button color="inherit" size="small" onClick={() => refetch()}>
+            {t('common.retry')}
+          </Button>
+        }
+      >
+        {error instanceof Error ? error.message : t('common.error')}
+      </Alert>
     );
   }
 
@@ -70,7 +89,7 @@ export const TeamOfTheWeek: React.FC = () => {
 
         <Stack direction="row" spacing={1} justifyContent="space-around" flexWrap="wrap" useFlexGap>
           {top5.map((player, index) => {
-            const positionLabels = [1, 2, 3, 4, 5];
+            const positionLabels = TOP_POSITION_LABELS;
             return (
               <ButtonBase
                 key={player.userId}

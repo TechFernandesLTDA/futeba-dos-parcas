@@ -251,7 +251,7 @@ export const setUserRole = secureCallable<SetUserRoleRequest>(
  * @return {Promise<void>} Promise vazia
  */
 export const onNewUserCreated = onDocumentCreated(
-  {document: "users/{userId}", region: FUNCTION_REGION},
+  {document: "users/{userId}", region: FUNCTION_REGION, retry: true},
   async (event) => {
     const userId = event.params.userId;
     const userData = event.data?.data();
@@ -572,6 +572,13 @@ export const syncFieldOwnerClaim = secureCallable(
 
     // Invalida JWT antigo para forçar refresh
     await admin.auth().revokeRefreshTokens(callerUid);
+
+    await db().collection("audit_logs").add({
+      type: "CLAIM_SYNCED",
+      target_user_id: callerUid,
+      role: firestoreRole,
+      timestamp: FieldValue.serverTimestamp(),
+    });
 
     logger.info(
       "[CUSTOM_CLAIMS] " +

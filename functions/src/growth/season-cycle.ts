@@ -466,7 +466,13 @@ async function processArchiveSeasonForGroup(
       archiveRef.get(),
     ]);
     if (!seasonDoc.exists) return;
-    if (archiveDoc.exists) return;
+    if (
+      archiveDoc.exists &&
+      (archiveDoc.data()?.turnover_status === "COMPLETED" ||
+        seasonDoc.data()?.is_active === false)
+    ) {
+      return;
+    }
 
     // FIX #2770: filtrar por season_id antes de ordenar,
     // pois league_standings acumula histórico de todas as temporadas
@@ -483,19 +489,19 @@ async function processArchiveSeasonForGroup(
     const standings = standingsSnap.docs.map((d) => d.data());
     const mvp = standings[0] ?? null;
 
-    await archiveRef.set(buildSeasonArchivePayload(
-      monthKey,
-      standings,
-      FieldValue.serverTimestamp()
-    ));
+    if (!archiveDoc.exists) {
+      await archiveRef.set({
+        ...buildSeasonArchivePayload(
+          monthKey,
+          standings,
+          FieldValue.serverTimestamp()
+        ),
+        turnover_status: "PENDING",
+      });
+    }
 
     // FIX #3882: virada atômica — cria/ativa a próxima temporada NO
-    // MESMO batch que desativa a atual. Antes, a desativação às 23:59
-    // do último dia deixava ~61min sem nenhuma season is_active==true
-    // até o startNewSeason (01:00 do dia 1º), e partidas de liga
-    // finalizadas nessa janela eram descartadas permanentemente pelo
-    // onGameFinishedGroupLeague. O startNewSeason vira um repair
-    // idempotente (já trata "season already exists" + ativa).
+    // MESMO batch que desativa a atual.
     const nextMonthKey = getNextMonthKey(monthKey);
     const nextSeasonRef = db()
       .collection("groups")
@@ -510,7 +516,6 @@ async function processArchiveSeasonForGroup(
       end_date: FieldValue.serverTimestamp(),
     });
     if (nextSeasonDoc.exists) {
-      // Já existe (criada manualmente ou por run anterior): só ativa.
       turnoverBatch.set(nextSeasonRef, {
         is_active: true,
         updated_at: FieldValue.serverTimestamp(),
@@ -523,15 +528,18 @@ async function processArchiveSeasonForGroup(
         created_at: FieldValue.serverTimestamp(),
       });
     }
+    turnoverBatch.set(archiveRef, {turnover_status: "COMPLETED"}, {merge: true});
     await turnoverBatch.commit();
 
     if (mvp?.user_id) {
+      const mvpBadgeId = `mvp_liga_${groupId}_${monthKey}`;
       const badgesRef = db()
         .collection("users")
         .doc(mvp.user_id)
         .collection("badges");
-      await badgesRef.doc(`mvp_liga_${monthKey}`).set({
-        badge_id: `mvp_liga_${monthKey}`,
+      await badgesRef.doc(mvpBadgeId).set({
+        badge_id: mvpBadgeId,
+        group_id: groupId,
         name: `MVP da Liga - ${getMonthName(monthKey)}`,
         icon: "🏆",
         type: "MVP_LIGA",
@@ -542,7 +550,7 @@ async function processArchiveSeasonForGroup(
       // FIX #4138: espelha para user_badges raiz (único lugar lido
       // pelos clientes) — antes o MVP da Liga era invisível nas telas.
       await mirrorBadgeToRoot(mvp.user_id, {
-        badgeId: `mvp_liga_${monthKey}`,
+        badgeId: mvpBadgeId,
         name: `MVP da Liga - ${getMonthName(monthKey)}`,
         icon: "🏆",
         type: "MVP_LIGA",

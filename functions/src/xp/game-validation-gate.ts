@@ -1,4 +1,5 @@
-import {FieldValue} from "firebase-admin/firestore";
+import {randomUUID} from "crypto";
+import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {logger} from "firebase-functions/v2";
 import {
   MAX_GOALS_PER_GAME,
@@ -32,6 +33,20 @@ export async function validateGameSecurityAndShouldProcess(
   before: Game,
   after: Game
 ): Promise<boolean> {
+  const releasedForProcessing =
+    before.status === "FINISHED" &&
+    after.status === "FINISHED" &&
+    before.xp_reward_status === "HELD_FOR_REVIEW" &&
+    after.xp_reward_status === "ELIGIBLE" &&
+    after.xp_reward_review_decision === "APPROVED";
+
+  if (
+    !(before.status !== "FINISHED" && after.status === "FINISHED") &&
+    !releasedForProcessing
+  ) {
+    return false;
+  }
+
   if (!after.owner_id) {
     logger.error(
       `[SECURITY] Game ${gameId}: ` +
@@ -75,35 +90,39 @@ export async function validateGameSecurityAndShouldProcess(
     );
   }
 
-  const releasedForProcessing =
-    before.status === "FINISHED" &&
-    after.status === "FINISHED" &&
-    before.xp_reward_status === "HELD_FOR_REVIEW" &&
-    after.xp_reward_status === "ELIGIBLE" &&
-    after.xp_reward_review_decision === "APPROVED";
+  return true;
+}
 
-  return (
-    (before.status !== "FINISHED" && after.status === "FINISHED") ||
-    releasedForProcessing
-  );
+export interface GameLockAcquisitionResult {
+  locked: boolean;
+  lockToken?: string;
+  gameData?: Game;
 }
 
 /**
- * Adquire o lock transacional de processamento de XP (`xp_processing`),
- * com fallback de TTL de 4 minutos para locks órfãos.
+ * Adquire o lock transacional com token de fencing (`xp_lock_token`),
+ * expiração explícita (`xp_lock_expires_at`) e retorna o snapshot do jogo.
  *
  * @param {string} gameId ID do jogo.
  * @param {FirebaseFirestore.DocumentReference} gameRef Referência do jogo.
- * @return {Promise<boolean>} true se o lock foi adquirido.
+ * @return {Promise<GameLockAcquisitionResult>} Resultado do lock e snapshot.
  */
-export async function acquireGameXpProcessingLock(
+export async function acquireGameXpProcessingLockWithToken(
   gameId: string,
   gameRef: FirebaseFirestore.DocumentReference
-): Promise<boolean> {
+): Promise<GameLockAcquisitionResult> {
+  const lockToken = randomUUID();
+  const expiresAtMs = Date.now() + LOCK_TTL_MS;
+  const expiresAt = typeof Timestamp?.fromMillis === "function" ?
+    Timestamp.fromMillis(expiresAtMs) :
+    new Date(expiresAtMs);
+
   const lockResult = await db().runTransaction(
     async (tx) => {
       const freshSnap = await tx.get(gameRef);
-      const fresh = freshSnap.data() as Game | undefined;
+      const fresh = freshSnap.data() as (Game & {
+        xp_lock_expires_at?: {toMillis?: () => number};
+      }) | undefined;
       if (!fresh) {
         return {
           shouldProcess: false,
@@ -117,13 +136,20 @@ export async function acquireGameXpProcessingLock(
         };
       }
       if (fresh.xp_processing) {
+        const nowMs = Date.now();
+        const expiresMs = fresh.xp_lock_expires_at?.toMillis ?
+          fresh.xp_lock_expires_at.toMillis() :
+          0;
         const lockAge =
-          Date.now() - (
+          nowMs - (
             fresh.xp_processing_at?.toMillis ?
               fresh.xp_processing_at.toMillis() :
               0
           );
-        if (lockAge < LOCK_TTL_MS) {
+        const notExpired = expiresMs > 0 ?
+          nowMs < expiresMs :
+          lockAge < LOCK_TTL_MS;
+        if (notExpired) {
           return {
             shouldProcess: false,
             reason: "processing" as const,
@@ -139,10 +165,13 @@ export async function acquireGameXpProcessingLock(
       tx.update(gameRef, {
         xp_processing: true,
         xp_processing_at: FieldValue.serverTimestamp(),
+        xp_lock_token: lockToken,
+        xp_lock_expires_at: expiresAt,
       });
       return {
         shouldProcess: true,
         reason: "locked" as const,
+        gameData: fresh as Game,
       };
     }
   );
@@ -152,10 +181,30 @@ export async function acquireGameXpProcessingLock(
       `Game ${gameId} skipped ` +
       `(${lockResult.reason}).`
     );
-    return false;
+    return {locked: false};
   }
 
-  return true;
+  return {
+    locked: true,
+    lockToken,
+    gameData: lockResult.gameData,
+  };
+}
+
+/**
+ * Adquire o lock transacional de processamento de XP (`xp_processing`),
+ * com fallback de TTL de 4 minutos para locks órfãos.
+ *
+ * @param {string} gameId ID do jogo.
+ * @param {FirebaseFirestore.DocumentReference} gameRef Referência do jogo.
+ * @return {Promise<boolean>} true se o lock foi adquirido.
+ */
+export async function acquireGameXpProcessingLock(
+  gameId: string,
+  gameRef: FirebaseFirestore.DocumentReference
+): Promise<boolean> {
+  const result = await acquireGameXpProcessingLockWithToken(gameId, gameRef);
+  return result.locked;
 }
 
 /**
@@ -256,16 +305,23 @@ export async function validateFetchedGameAndSoftGate(params: {
         scoreEventConsistent,
         mode: "SOFT_GATE",
       });
+    const heldForReview =
+      validationResult.validation_status === "REVIEW_REQUIRED" &&
+      !manualRewardApproval;
     await afterRef.update({
       ...validationResult,
-      xp_reward_status:
-        validationResult.validation_status ===
-          "REVIEW_REQUIRED" &&
-        !manualRewardApproval ?
-          "HELD_FOR_REVIEW" :
-          "ELIGIBLE",
-      validation_updated_at:
-        FieldValue.serverTimestamp(),
+      xp_reward_status: heldForReview ? "HELD_FOR_REVIEW" : "ELIGIBLE",
+      validation_updated_at: FieldValue.serverTimestamp(),
+      ...(heldForReview ?
+        {
+          xp_processing: false,
+          xp_reward_held_at: FieldValue.serverTimestamp(),
+          xp_reward_hold_reasons: validationResult.validation_reasons,
+          xp_processing_error: "XP held by validation gate",
+          xp_lock_token: FieldValue.delete(),
+          xp_lock_expires_at: FieldValue.delete(),
+        } :
+        {}),
     });
     logger.info(
       "[GAME_VALIDATION_GATE] " +
@@ -280,21 +336,7 @@ export async function validateFetchedGameAndSoftGate(params: {
       },
     );
 
-    if (
-      validationResult.validation_status ===
-        "REVIEW_REQUIRED" &&
-      !manualRewardApproval
-    ) {
-      await afterRef.update({
-        xp_processing: false,
-        xp_reward_status: "HELD_FOR_REVIEW",
-        xp_reward_held_at:
-          FieldValue.serverTimestamp(),
-        xp_reward_hold_reasons:
-          validationResult.validation_reasons,
-        xp_processing_error:
-          "XP held by validation gate",
-      });
+    if (heldForReview) {
       logger.warn(
         "[GAME_VALIDATION_GATE] XP held for " +
         `game ${gameId}`,
@@ -327,15 +369,25 @@ export async function validateFetchedGameAndSoftGate(params: {
       );
     }
   } catch (validationError) {
-    logger.warn(
+    logger.error(
       "[GAME_VALIDATION_GATE] Falha ao calcular " +
-      `score do jogo ${gameId}`,
+      `score do jogo ${gameId} — retendo para revisão (fail-closed)`,
       {
         error: validationError instanceof Error ?
           validationError.message :
           String(validationError),
       },
     );
+    await afterRef.update({
+      xp_processing: false,
+      xp_reward_status: "HELD_FOR_REVIEW",
+      xp_reward_held_at: FieldValue.serverTimestamp(),
+      xp_reward_hold_reasons: ["VALIDATION_GATE_ERROR"],
+      xp_processing_error: "Validation gate error",
+      xp_lock_token: FieldValue.delete(),
+      xp_lock_expires_at: FieldValue.delete(),
+    });
+    return {ok: false, manualRewardApproval};
   }
 
   return {ok: true, manualRewardApproval};
@@ -343,7 +395,7 @@ export async function validateFetchedGameAndSoftGate(params: {
 
 /**
  * Filtra confirmações inválidas, exclui overlap temporal e ausentes,
- * e aplica clamp anti-cheat em gols, assistências e defesas.
+ * e aplica clamp anti-cheat em gols, assistências e defesas em uma única passada.
  *
  * @param {string} gameId ID do jogo.
  * @param {GameConfirmation[]} confirmations Confirmações brutas.
@@ -353,69 +405,37 @@ export function filterAndClampConfirmations(
   gameId: string,
   confirmations: GameConfirmation[]
 ): GameConfirmation[] {
-  const invalidConfirmations =
-    confirmations.filter(
-      (c) =>
-        !c.userId ||
-        typeof c.userId !== "string" ||
-        c.userId.trim() === ""
-    );
-  if (invalidConfirmations.length > 0) {
-    logger.error(
-      `[VALIDATION] Game ${gameId}: ` +
-      `${invalidConfirmations.length} ` +
-      "confirmações com userId inválido. " +
-      "Removendo da lista de processamento."
-    );
-  }
+  let invalidCount = 0;
+  const validConfirmations: GameConfirmation[] = [];
 
-  const validConfirmations =
-    confirmations.filter(
-      (c) =>
-        c.userId &&
-        typeof c.userId === "string" &&
-        c.userId.trim() !== ""
-    );
+  for (const conf of confirmations) {
+    if (
+      !conf.userId ||
+      typeof conf.userId !== "string" ||
+      conf.userId.trim() === ""
+    ) {
+      invalidCount++;
+      continue;
+    }
 
-  const overlapExcluded = validConfirmations.filter(
-    (c) => c.suspiciousOverlap === true
-  );
-  if (overlapExcluded.length > 0) {
-    for (const c of overlapExcluded) {
+    if (conf.suspiciousOverlap === true) {
       logger.warn(
         "[ANTI-CHEAT][OVERLAP] Jogador excluído do processamento " +
-        `de XP por suspicious_overlap: userId=${c.userId}, ` +
+        `de XP por suspicious_overlap: userId=${conf.userId}, ` +
         `gameId=${gameId}`
       );
+      continue;
     }
-    validConfirmations.splice(
-      0,
-      validConfirmations.length,
-      ...validConfirmations.filter(
-        (c) => c.suspiciousOverlap !== true
-      )
-    );
-  }
 
-  const presenceExcluded = validConfirmations.filter(
-    (c) => !isParticipationEligible(c)
-  );
-  if (presenceExcluded.length > 0) {
-    for (const c of presenceExcluded) {
+    if (!isParticipationEligible(conf)) {
       logger.warn(
         "[XP_ELIGIBILITY][PRESENCE] Jogador confirmado sem presença " +
-        `real foi excluído do processamento de XP: userId=${c.userId}, ` +
+        `real foi excluído do processamento de XP: userId=${conf.userId}, ` +
         `gameId=${gameId}`
       );
+      continue;
     }
-    validConfirmations.splice(
-      0,
-      validConfirmations.length,
-      ...validConfirmations.filter(isParticipationEligible)
-    );
-  }
 
-  for (const conf of validConfirmations) {
     if (conf.goals < 0 || conf.goals > MAX_GOALS_PER_GAME) {
       logger.warn(
         "[ANTI-CHEAT] User " +
@@ -445,6 +465,17 @@ export function filterAndClampConfirmations(
       );
     }
     conf.saves = clampStat(conf.saves, MAX_SAVES_PER_GAME);
+
+    validConfirmations.push(conf);
+  }
+
+  if (invalidCount > 0) {
+    logger.error(
+      `[VALIDATION] Game ${gameId}: ` +
+      `${invalidCount} ` +
+      "confirmações com userId inválido. " +
+      "Removendo da lista de processamento."
+    );
   }
 
   return validConfirmations;

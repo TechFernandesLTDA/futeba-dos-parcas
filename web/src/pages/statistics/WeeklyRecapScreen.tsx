@@ -86,7 +86,7 @@ export const WeeklyRecapScreen: React.FC = () => {
   useDocumentTitle(t('weeklyRecap.title'));
   const navigate = useNavigate();
   const goBack = useNavigateBack();
-    const theme = useTheme();
+  const theme = useTheme();
   const { userId } = useParams<{ userId: string }>();
   const { user: currentUser } = useAuth();
   const { showError } = useToast();
@@ -123,7 +123,22 @@ export const WeeklyRecapScreen: React.FC = () => {
       try {
         const now = new Date();
 
-        const statsDoc = await getDoc(doc(db, 'weekly_stats', targetUserId));
+        const gamesRef = collection(db, 'games');
+        // FIX #4126: LIST de games exige constraint provável pelas rules —
+        // array-contains em `participants` não é constraint provável. O
+        // caminho autoritativo é confirmations (user_id == alvo) e depois
+        // leitura unitária dos jogos (get já coberto por dono/membro/público).
+        const confQ = query(
+          collection(db, 'confirmations'),
+          where('user_id', '==', targetUserId),
+          where('status', 'in', ['CONFIRMED', 'CHECKED_IN']),
+          limit(30),
+        );
+        // weekly_stats e confirmations são independentes: busca em paralelo.
+        const [statsDoc, confSnapshot] = await Promise.all([
+          getDoc(doc(db, 'weekly_stats', targetUserId)),
+          getDocs(confQ),
+        ]);
         if (cancelled) return;
         if (statsDoc.exists()) {
           setWeeklyStats(snakeToCamel(statsDoc.data()) as WeeklyStats);
@@ -139,54 +154,43 @@ export const WeeklyRecapScreen: React.FC = () => {
           });
         }
 
-        const gamesRef = collection(db, 'games');
-        // FIX #4126: LIST de games exige constraint provável pelas rules —
-        // array-contains em `participants` não é constraint provável. O
-        // caminho autoritativo é confirmations (user_id == alvo) e depois
-        // leitura unitária dos jogos (get já coberto por dono/membro/público).
-        const confQ = query(
-          collection(db, 'confirmations'),
-          where('user_id', '==', targetUserId),
-          where('status', 'in', ['CONFIRMED', 'CHECKED_IN']),
-          limit(30),
+        // Sem orderBy (exigiria índice composto novo): lê os jogos de todas as
+        // confirmações retornadas (máx. 30, sem duplicatas) e ordena/recorta
+        // por data do jogo, para que os 10 mais recentes não dependam da ordem
+        // arbitrária do snapshot.
+        const participantGameIds = Array.from(
+          new Set(
+            confSnapshot.docs
+              .map((confDoc) => (confDoc.data() as { game_id?: string }).game_id)
+              .filter((id): id is string => Boolean(id)),
+          ),
         );
-        const confSnapshot = await getDocs(confQ);
-        const participantGameIds = confSnapshot.docs
-          .map((confDoc) => {
-            const raw = confDoc.data() as { game_id?: string };
-            return raw.game_id;
-          })
-          .filter((id): id is string => Boolean(id))
-          .slice(0, 10);
         const gameSnaps = await Promise.all(
           participantGameIds.map((id) => getDoc(doc(gamesRef, id))),
         );
-        const sortedGameDocs = gameSnaps
+        if (cancelled) return;
+        // snakeToCamel uma única vez por documento (fora do comparator do sort).
+        const parsedGames = gameSnaps
           .filter((gameSnap) => gameSnap.exists())
-          .sort((left, right) => {
-            const toMillis = (gameSnap: typeof right) => {
-              const raw = snakeToCamel<RawWeeklyGameDoc>(gameSnap.data() ?? {});
-              return resolveWeeklyGameDate(raw)?.getTime() ?? 0;
-            };
-            return toMillis(right) - toMillis(left);
+          .map((gameSnap) => {
+            const data = snakeToCamel<RawWeeklyGameDoc>(gameSnap.data() ?? {});
+            return { id: gameSnap.id, data, gameDate: resolveWeeklyGameDate(data) };
           })
+          // Resumo da semana: só jogos dos últimos 7 dias.
+          .filter((g): g is typeof g & { gameDate: Date } => isInLastWeek(g.gameDate, now))
+          .sort((left, right) => right.gameDate.getTime() - left.gameDate.getTime())
           .slice(0, 10);
 
-        const gamesData: GameRecord[] = [];
-        sortedGameDocs.forEach((d) => {
-          const data = snakeToCamel<RawWeeklyGameDoc>(d.data());
+        const gamesData: GameRecord[] = parsedGames.map(({ id, data, gameDate }) => {
           const userTeam = data.team1Players?.includes(targetUserId) ? 'A' : data.team2Players?.includes(targetUserId) ? 'B' : null;
-          const gameDate = resolveWeeklyGameDate(data);
-          // Resumo da semana: só jogos dos últimos 7 dias.
-          if (!gameDate || !isInLastWeek(gameDate, now)) return;
-          gamesData.push({
-            id: d.id,
+          return {
+            id,
             date: gameDate,
             result: !data.winnerTeam ? 'DRAW' : (data.winnerTeam === userTeam ? 'WIN' : 'LOSS'),
             goals: data.goals?.[targetUserId] || 0,
             assists: data.assists?.[targetUserId] || 0,
             isMvp: data.mvpId === targetUserId,
-          });
+          };
         });
 
         if (!cancelled) setRecentGames(gamesData);
@@ -207,44 +211,63 @@ export const WeeklyRecapScreen: React.FC = () => {
     };
   }, [targetUserId, retryCount, t]);
 
+  const header = (
+    <Box
+      sx={{
+        position: 'sticky',
+        top: 0,
+        bgcolor: 'background.default',
+        zIndex: 10,
+        borderBottom: `1px solid ${theme.palette.divider}`,
+      }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
+        <IconButton onClick={goBack} aria-label={t('a11y.back')}>
+          <BackIcon />
+        </IconButton>
+        <Typography component="h1" variant="h6" sx={{ ml: 1 }}>
+          {t('weeklyRecap.title')}
+        </Typography>
+      </Box>
+    </Box>
+  );
+
+  // Header de voltar sempre visível (a top bar mobile está oculta por
+  // useHideMobileTopBar): erro/loading/vazio não podem deixar o usuário preso.
   if (error) {
-    return <ErrorState message={error} onRetry={handleRetry} />;
+    return (
+      <Box sx={{ pb: 4 }}>
+        {header}
+        <ErrorState message={error} onRetry={handleRetry} />
+      </Box>
+    );
   }
 
   if (loading) {
-    return <LoadingState shimmerCount={6} itemType="CARD" />;
+    return (
+      <Box sx={{ pb: 4 }}>
+        {header}
+        <LoadingState shimmerCount={6} itemType="CARD" />
+      </Box>
+    );
   }
 
   if (!weeklyStats) {
     return (
-      <EmptyState
-        arte="placar_zerado"
-        icon={<TimelineIcon />}
-        title={t('weeklyRecap.noDataAvailable')}
-      />
+      <Box sx={{ pb: 4 }}>
+        {header}
+        <EmptyState
+          arte="placar_zerado"
+          icon={<TimelineIcon />}
+          title={t('weeklyRecap.noDataAvailable')}
+        />
+      </Box>
     );
   }
 
   return (
     <Box sx={{ pb: 4 }}>
-      <Box
-        sx={{
-          position: 'sticky',
-          top: 0,
-          bgcolor: 'background.default',
-          zIndex: 10,
-          borderBottom: `1px solid ${theme.palette.divider}`,
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
-          <IconButton onClick={goBack} aria-label={t('a11y.back')}>
-            <BackIcon />
-          </IconButton>
-          <Typography variant="h6" sx={{ ml: 1 }}>
-            {t('weeklyRecap.title')}
-          </Typography>
-        </Box>
-      </Box>
+      {header}
 
       <PageContainer maxWidth="dashboard">
         <Card sx={{ mb: 2, bgcolor: alpha(theme.palette.primary.main, 0.05) }}>

@@ -18,13 +18,20 @@ interface UseStatisticsResult {
 
 export function useStatistics(userId: string | undefined): UseStatisticsResult {
   const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [stats, setStats] = useState<UserStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(userId));
   const [error, setError] = useState<string | null>(null);
   const cancelledRef = useRef(false);
 
   const fetchStats = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) {
+      setStats(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -39,8 +46,11 @@ export function useStatistics(userId: string | undefined): UseStatisticsResult {
         const userData = snakeToCamel<Record<string, unknown>>(userRaw);
         const statsRaw = statsSnap.exists() ? statsSnap.data() : undefined;
         const streakRaw = streakSnap.docs[0]?.data();
+        const mergedRaw = statsRaw && streakRaw
+          ? { ...statsRaw, ...streakRaw }
+          : (statsRaw ?? streakRaw ?? {});
         const normalized = normalizePlayerStats(
-          { ...(statsRaw ?? {}), ...(streakRaw ?? {}) },
+          mergedRaw,
           userRaw,
           userId,
         );
@@ -56,23 +66,21 @@ export function useStatistics(userId: string | undefined): UseStatisticsResult {
     } catch (err) {
       if (cancelledRef.current) return;
       logger.error('Error loading stats:', err);
-      setError(t('feedback.statistics.loadError'));
+      setError(tRef.current('feedback.statistics.loadError'));
     } finally {
       if (!cancelledRef.current) {
         setLoading(false);
       }
     }
-  }, [userId, t]);
+  }, [userId]);
 
   useEffect(() => {
     cancelledRef.current = false;
-    if (userId) {
-      fetchStats();
-    }
+    fetchStats();
     return () => {
       cancelledRef.current = true;
     };
-  }, [userId, fetchStats]);
+  }, [fetchStats]);
 
   const retry = useCallback(() => {
     fetchStats();

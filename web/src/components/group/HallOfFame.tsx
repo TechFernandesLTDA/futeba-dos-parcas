@@ -1,8 +1,10 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Alert,
   Avatar,
   Box,
+  Button,
   Card,
   CardContent,
   Chip,
@@ -22,7 +24,7 @@ interface Props {
 export const HallOfFame: React.FC<Props> = ({ groupId }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { data: seasons, isLoading } = useHallOfFame(groupId);
+  const { data: seasons, isLoading, error, refetch } = useHallOfFame(groupId);
 
   if (isLoading) {
     return (
@@ -31,6 +33,21 @@ export const HallOfFame: React.FC<Props> = ({ groupId }) => {
           <Skeleton key={i} variant="rounded" height={72} />
         ))}
       </Stack>
+    );
+  }
+
+  if (error && !seasons) {
+    return (
+      <Alert
+        severity="error"
+        action={
+          <Button color="inherit" size="small" onClick={() => refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
+      >
+        {error instanceof Error ? error.message : t("common.error")}
+      </Alert>
     );
   }
 

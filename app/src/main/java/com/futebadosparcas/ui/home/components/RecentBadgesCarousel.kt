@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.domain.model.UserBadge
 import com.futebadosparcas.ui.adaptive.rememberWindowSizeClass
@@ -89,7 +90,11 @@ fun RecentBadgesCarousel(
                 contentPadding = PaddingValues(horizontal = spacing.contentPaddingHorizontal),
                 horizontalArrangement = Arrangement.spacedBy(spacing.gridItemSpacing)
             ) {
-                items(badges, key = { it.id.ifEmpty { "${it.badgeId}_${it.unlockedAt}" } }) { badge ->
+                items(
+                    items = badges,
+                    key = { it.id.ifEmpty { "${it.badgeId}_${it.unlockedAt}" } },
+                    contentType = { "recent_badge" }
+                ) { badge ->
                     BadgeCard(badge = badge, size = 80.dp)
                 }
             }
@@ -109,7 +114,9 @@ fun BadgeCard(badge: UserBadge, size: androidx.compose.ui.unit.Dp = 80.dp) {
                   text = badge.badgeId.replace("_", " ").uppercase(),
                   fontWeight = FontWeight.Bold,
                   style = MaterialTheme.typography.labelSmall,
-                  textAlign = TextAlign.Center
+                  textAlign = TextAlign.Center,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis
               )
          }
      }

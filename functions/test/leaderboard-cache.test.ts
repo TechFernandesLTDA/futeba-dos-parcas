@@ -72,6 +72,7 @@ jest.mock("../src/error-messages", () => ({
 }));
 
 jest.mock("../src/constants", () => ({
+  ...jest.requireActual("../src/constants"),
   FIRESTORE_BATCH_SAFE_LIMIT: 450,
   FIRESTORE_WHERE_IN_LIMIT: 10,
   FUNCTION_REGION: "southamerica-east1",

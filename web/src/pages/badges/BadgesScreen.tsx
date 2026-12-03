@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import { useTranslation } from 'react-i18next';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -33,6 +33,7 @@ import {
   EventAvailable as EventAvailableIcon,
   Groups as GroupsIcon,
   MilitaryTech as MilitaryTechIcon,
+  SportsHandball as SportsHandballIcon,
 } from '@mui/icons-material';
 import Grid from '@mui/material/Unstable_Grid2';
 import { gridLayout } from '../../theme/pageTokens';
@@ -64,6 +65,7 @@ const CATEGORY_ICONS: Record<CategoryFilter, React.ReactElement> = {
   presence: <EventAvailableIcon fontSize="small" />,
   community: <GroupsIcon fontSize="small" />,
   level: <MilitaryTechIcon fontSize="small" />,
+  saves: <SportsHandballIcon fontSize="small" />,
 };
 
 export const BadgesScreen: React.FC = () => {
@@ -92,6 +94,7 @@ export const BadgesScreen: React.FC = () => {
     presence: t('badges.categories.presence'),
     community: t('badges.categories.community'),
     level: t('badges.categories.level'),
+    saves: t('badges.categories.saves'),
   }), [t]);
 
   const filteredBadges = useMemo(() => {
@@ -105,19 +108,38 @@ export const BadgesScreen: React.FC = () => {
     return all.filter((b) => b.category === selectedCategory);
   }, [selectedCategory, unlockedIds]);
 
+  // Conta apenas badges do catálogo estático: badges dinâmicas (mito_rodada_*,
+  // mvp_liga_*) não entram no denominador, então não podem inflar o numerador.
+  const staticUnlockedCount = useMemo(
+    () => BADGE_DEFINITIONS.reduce((acc, b) => acc + (unlockedIds.has(b.id) ? 1 : 0), 0),
+    [unlockedIds],
+  );
+
   const progress = useMemo(() => (
     BADGE_DEFINITIONS.length > 0
-      ? Math.round((unlockedIds.size / BADGE_DEFINITIONS.length) * 100)
+      ? Math.min(100, Math.max(0, Math.round((staticUnlockedCount / BADGE_DEFINITIONS.length) * 100)))
       : 0
-  ), [unlockedIds.size]);
+  ), [staticUnlockedCount]);
 
-  const getRarityStyle = useMemo(() => (rarity: string) => {
-    const color = rarityMap[rarity] ?? rarityMap.COMUM;
-    return {
-      border: `2px solid ${color}`,
-      boxShadow: `0 0 10px ${alpha(color, 0.3)}`,
-    };
+  // Estilos por raridade memoizados: referência estável p/ React.memo(BadgeItem).
+  const rarityStyles = useMemo(() => {
+    const styles: Record<string, { border: string; boxShadow: string }> = {};
+    for (const key of Object.keys(rarityMap)) {
+      const color = rarityMap[key] ?? rarityMap.COMUM;
+      styles[key] = {
+        border: `2px solid ${color}`,
+        boxShadow: `0 0 10px ${alpha(color, 0.3)}`,
+      };
+    }
+    return styles;
   }, [rarityMap]);
+
+  const handleSelectBadge = useCallback((badge: BadgeDefinition) => setDetailBadge(badge), []);
+  const handleCloseDetail = useCallback(() => setDetailBadge(null), []);
+  const handleRetry = useCallback(
+    () => { void queryClient.invalidateQueries({ queryKey: ['badges', user?.id] }); },
+    [queryClient, user?.id],
+  );
 
   return (
     <Box>
@@ -127,7 +149,7 @@ export const BadgesScreen: React.FC = () => {
         {error ? (
           <ErrorState
             message={t('feedback.badges.loadError')}
-            onRetry={() => queryClient.invalidateQueries()}
+            onRetry={handleRetry}
           />
         ) : (
           <>
@@ -137,7 +159,7 @@ export const BadgesScreen: React.FC = () => {
                   <BadgeIcon color="primary" sx={{ fontSize: 40 }} />
                   <Box sx={{ flex: 1 }}>
                     <Typography variant="h5" fontWeight={700}>
-                      {unlockedIds.size} / {BADGE_DEFINITIONS.length}
+                      {staticUnlockedCount} / {BADGE_DEFINITIONS.length}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
                       {t('badges.unlockedCount')}
@@ -145,6 +167,7 @@ export const BadgesScreen: React.FC = () => {
                     <LinearProgress
                       variant="determinate"
                       value={progress}
+                      aria-label={t('badges.unlockedCount')}
                       sx={{ mt: 1, height: 6, borderRadius: 3, bgcolor: alpha(theme.palette.primary.main, 0.15) }}
                     />
                     <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
@@ -183,9 +206,9 @@ export const BadgesScreen: React.FC = () => {
                     <BadgeItem
                       badge={badge}
                       isUnlocked={unlockedIds.has(badge.id)}
-                      rarityStyle={getRarityStyle(badge.rarity)}
+                      rarityStyle={rarityStyles[badge.rarity] ?? rarityStyles.COMUM}
                       rarityMap={rarityMap}
-                      onClick={() => setDetailBadge(badge)}
+                      onSelect={handleSelectBadge}
                     />
                   </Grid>
                 ))}
@@ -198,7 +221,7 @@ export const BadgesScreen: React.FC = () => {
       <BadgeDetailDialog
         badge={detailBadge}
         isUnlocked={detailBadge ? unlockedIds.has(detailBadge.id) : false}
-        onClose={() => setDetailBadge(null)}
+        onClose={handleCloseDetail}
         rarityMap={rarityMap}
       />
     </Box>
@@ -210,15 +233,16 @@ const BadgeItem = React.memo(function BadgeItem({
   isUnlocked,
   rarityStyle,
   rarityMap,
-  onClick,
+  onSelect,
 }: {
   badge: BadgeDefinition;
   isUnlocked: boolean;
   rarityStyle: { border: string; boxShadow: string };
   rarityMap: Record<string, string>;
-  onClick: () => void;
+  onSelect: (badge: BadgeDefinition) => void;
 }) {
   const { t } = useTranslation();
+  const onClick = useCallback(() => onSelect(badge), [onSelect, badge]);
   return (
     <Tooltip title={isUnlocked ? t('badges.clickForDetails') : badge.requirement}>
       <Card
@@ -342,7 +366,7 @@ function BadgeDetailDialog({
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
     >
-      <DialogTitle id={titleId} sx={{ textAlign: 'right', p: 1 }}>
+      <DialogTitle component="div" sx={{ textAlign: 'right', p: 1 }}>
         <IconButton onClick={onClose} aria-label={t('common.close')}>
           <CloseIcon aria-hidden="true" />
         </IconButton>
@@ -368,7 +392,7 @@ function BadgeDetailDialog({
           {isUnlocked ? badge.icon : <LockIcon sx={{ fontSize: 48 }} />}
         </Box>
 
-        <Typography variant="h5" fontWeight={700} gutterBottom>
+        <Typography id={titleId} variant="h5" component="h2" fontWeight={700} gutterBottom>
           {badge.name}
         </Typography>
 

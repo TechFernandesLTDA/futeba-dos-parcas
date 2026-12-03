@@ -121,6 +121,15 @@ jest.mock("../src/constants", () => ({
   FUNCTION_REGION: "southamerica-east1",
 }));
 
+jest.mock("../src/utils/with-scheduler-lock", () => ({
+  withSchedulerLock: jest.fn(
+    async (_id: string, _t: number, _l: string, fn: (ctx: {isLost: () => boolean}) => Promise<unknown>) => ({
+      acquired: true,
+      result: await fn({isLost: () => false}),
+    })
+  ),
+}));
+
 // Handler registrado pelo onSchedule mock
 let checkSeasonEndHandlerRef: (() => Promise<void>) | null = null;
 

@@ -68,6 +68,15 @@ jest.mock("../src/notifications/helpers", () => ({
   },
 }));
 
+jest.mock("../src/utils/with-scheduler-lock", () => ({
+  withSchedulerLock: jest.fn(
+    async (_id: string, _t: number, _l: string, fn: (ctx: {isLost: () => boolean}) => Promise<unknown>) => ({
+      acquired: true,
+      result: await fn({isLost: () => false}),
+    })
+  ),
+}));
+
 // IMPORTANT: mantém o módulo real de constants (spread de requireActual).
 // src/badges/user-badge-docs.ts → src/xp/pipeline.ts avalia
 // `XP_ACTIONS.PARTICIPATION` na carga do módulo; um factory mock que

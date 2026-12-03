@@ -173,19 +173,19 @@ object XPCalculator {
         val participationXp = xpPresence
 
         // 2. XP de Gols (COM teto anti-cheat)
-        val cappedGoals = playerData.goals.coerceAtMost(MAX_GOALS_PER_GAME)
+        val cappedGoals = playerData.goals.coerceIn(0, MAX_GOALS_PER_GAME)
         val goalsXp = cappedGoals * xpPerGoal
 
         // 3. XP de Assistencias (COM teto anti-cheat)
-        val cappedAssists = playerData.assists.coerceAtMost(MAX_ASSISTS_PER_GAME)
+        val cappedAssists = playerData.assists.coerceIn(0, MAX_ASSISTS_PER_GAME)
         val assistsXp = cappedAssists * xpPerAssist
 
         // 4. XP de Defesas (Para goleiros, COM teto anti-cheat)
-        val cappedSaves = playerData.saves.coerceAtMost(MAX_SAVES_PER_GAME)
+        val cappedSaves = playerData.saves.coerceIn(0, MAX_SAVES_PER_GAME)
         val savesXp = cappedSaves * xpPerSave
 
         // 5. XP de Clean Sheet (goleiro sem sofrer gols)
-        val cleanSheetXp = if (playerData.position == PlayerPosition.GOALKEEPER && opponentsGoals == 0) {
+        val cleanSheetXp = if (playerData.position == PlayerPosition.GOALKEEPER && opponentsGoals >= 0 && opponentsGoals == 0) {
             xpCleanSheet
         } else {
             0
@@ -236,9 +236,11 @@ object XPCalculator {
         // (gols, assistencias, defesas, resultado, streak). O bonus de MVP (+50) entra por
         // fora do teto de performance (total ate 550), espelhando as Cloud Functions (mvp-voting.ts).
         // D4 + FIX #1575: Penalidades aplicam com piso em MIN_XP_PER_GAME (-100).
+        // A performance (soma de componentes nao negativos) tem piso 0, como nas Cloud Functions;
+        // apenas o total (com penalidade) pode chegar a MIN_XP_PER_GAME.
         val performanceXp = (participationXp + goalsXp + assistsXp + savesXp + cleanSheetXp + resultXp + streakXp)
             .toLong()
-            .coerceIn(MIN_XP_PER_GAME.toLong(), MAX_XP_PER_GAME.toLong())
+            .coerceIn(0L, MAX_XP_PER_GAME.toLong())
         val totalXp = (performanceXp + mvpXp.toLong() + penaltyXp.toLong())
             .coerceIn(MIN_XP_PER_GAME.toLong(), (MAX_XP_PER_GAME + mvpXp).toLong())
 

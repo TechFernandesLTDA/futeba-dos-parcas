@@ -140,12 +140,12 @@ export function calculateLeaguePromotion(
   const prevThreshold =
     getPreviousDivisionThreshold(division);
 
-  // Se estiver protegido, decrementar
-  // e nao alterar progressos
+  // Early-return de PROTEÇÃO: enquanto houver jogos de proteção, só
+  // decrementa o contador e zera os progressos — sem avaliar
+  // promoção/rebaixamento (nenhum outro campo muda).
   if (protectionGames > 0) {
-    const remaining = protectionGames;
     logger.info(
-      `[LEAGUE] Protecao ativa: ${remaining}` +
+      `[LEAGUE] Protecao ativa: ${protectionGames}` +
       " jogos restantes"
     );
     return {
@@ -271,34 +271,39 @@ export function calculateLeagueRating(
 
   const gamesCount = recentGames.length;
 
+  // 1 única passada (antes: 2x reduce + 2x filter().length). Valores não
+  // finitos (NaN/Infinity/string) contam como 0 para não envenenar o rating.
+  let totalXp = 0;
+  let totalGD = 0;
+  let wins = 0;
+  let mvpCount = 0;
+  for (let i = 0; i < gamesCount; i++) {
+    const g = recentGames[i];
+    if (!g) continue;
+    const xp = g.xp_earned;
+    if (typeof xp === "number" && Number.isFinite(xp)) totalXp += xp;
+    const gd = g.goal_diff;
+    if (typeof gd === "number" && Number.isFinite(gd)) totalGD += gd;
+    if (g.won) wins++;
+    if (g.was_mvp) mvpCount++;
+  }
+
   // PPJ Score (avgXp / LEAGUE_MAX_AVG_XP, max 100 pontos)
-  const totalXp = recentGames.reduce(
-    (sum, g) => sum + (g.xp_earned || 0), 0
-  );
   const avgXp = totalXp / gamesCount;
   const ppjScore =
     Math.min(avgXp / LEAGUE_MAX_AVG_XP, 1.0) * 100;
 
   // WR - Win Rate (100% = 100 pontos)
-  const wins = recentGames.filter(
-    (g) => g.won
-  ).length;
   const winRate = (wins / gamesCount) * 100;
 
   // GD - Goal Difference medio
   // (+3 = 100, -3 = 0)
-  const totalGD = recentGames.reduce(
-    (sum, g) => sum + (g.goal_diff || 0), 0
-  );
   const avgGD = totalGD / gamesCount;
   const gdNorm = (avgGD + 3) / 6.0;
   const gdScore =
     Math.max(0, Math.min(1, gdNorm)) * 100;
 
   // MVP Rate (LEAGUE_MVP_RATE_CAP = 100 pontos, cap)
-  const mvpCount = recentGames.filter(
-    (g) => g.was_mvp
-  ).length;
   const mvpRate = mvpCount / gamesCount;
   const mvpScore =
     Math.min(mvpRate / LEAGUE_MVP_RATE_CAP, 1.0) * 100;

@@ -88,6 +88,7 @@ import {
   DIVISION_CONFIG,
   LEAGUE_DIVISIONS,
   getDivisionColor,
+  getDivisionTextColor,
   getDivisionLabel,
 } from '../../types/gamification';
 import { useTranslation, Trans } from 'react-i18next';
@@ -221,36 +222,16 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
     return counts;
   }, [allPlayers]);
 
+  // A ordenação (campo/direção) e a busca já são aplicadas no servidor (getLeaguePlayers,
+  // com desempate estável). Aqui só refinamos a busca localmente (sem re-sort redundante).
   const filteredAndSorted = useMemo(() => {
-    let result = players;
-    if (debouncedSearch.trim()) {
-      const q = normalizeText(debouncedSearch.trim());
-      result = result.filter(p =>
-        normalizeText(p.userName).includes(q) ||
-        p.userId.toLowerCase().includes(q.toLowerCase())
-      );
-    }
-    const dir = sortDirection === 'asc' ? 1 : -1;
-    const getVal = (p: LeaguePlayer, field: SortField): number => {
-      switch (field) {
-        case 'winRate': return getLeagueWinRate(p);
-        case 'losses': return getLeagueLossCount(p);
-        case 'name': return 0;
-        case 'experiencePoints': return p.experiencePoints ?? 0;
-        default: return p[field] || 0;
-      }
-    };
-    if (sortField === 'name') {
-      result = [...result].sort((a, b) => dir * a.userName.localeCompare(b.userName));
-    } else if (sortField !== 'experiencePoints' || sortDirection !== 'desc') {
-      result = [...result].sort((a, b) => {
-        const aVal = getVal(a, sortField);
-        const bVal = getVal(b, sortField);
-        return dir * (bVal - aVal);
-      });
-    }
-    return result;
-  }, [players, debouncedSearch, sortField, sortDirection]);
+    if (!debouncedSearch.trim()) return players;
+    const q = normalizeText(debouncedSearch.trim());
+    return players.filter(p =>
+      normalizeText(p.userName).includes(q) ||
+      p.userId.toLowerCase().includes(q.toLowerCase())
+    );
+  }, [players, debouncedSearch]);
 
   const isDefaultRankView = sortField === 'experiencePoints' &&
     sortDirection === 'desc' &&
@@ -263,13 +244,15 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
   }, [filteredAndSorted]);
 
   // Sort consolidado: 1 único sort usado por realPositions E pointsToNext
+  // Quando a visão já é XP desc (padrão), o servidor devolve nessa ordem: evita novo sort.
+  const serverSortedByXp = sortField === 'experiencePoints' && sortDirection === 'desc';
   const sortedByPoints = useMemo(
-    () => [...allPlayers].sort((a, b) =>
+    () => serverSortedByXp ? allPlayers : [...allPlayers].sort((a, b) =>
       (b.experiencePoints ?? 0) - (a.experiencePoints ?? 0) ||
       b.points - a.points ||
       a.userName.localeCompare(b.userName)
     ),
-    [allPlayers]
+    [allPlayers, serverSortedByXp]
   );
 
   // Posições reais baseadas em allPlayers (posição global, não por divisão)
@@ -388,14 +371,19 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
   }, [currentUserId, embedded, isMdUp]);
 
   // getPositionStyle memoizado com Map cache por position
-  const positionStyleCache = useRef(new Map<number, { bgcolor: string; color: string }>());
+  // O cache é recriado quando o modo do tema muda (evita cores stale ao alternar claro/escuro)
+  const positionStyleCache = useMemo(
+    () => new Map<number, { bgcolor: string; color: string }>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [theme.palette.mode],
+  );
   const getPositionStyle = useCallback((position: number) => {
-    const cached = positionStyleCache.current.get(position);
+    const cached = positionStyleCache.get(position);
     if (cached) return cached;
     const style = getPositionBadgeStyle(position, theme);
-    positionStyleCache.current.set(position, style);
+    positionStyleCache.set(position, style);
     return style;
-  }, [theme]);
+  }, [positionStyleCache, theme]);
 
   const getPositionTooltip = useCallback((position: number): string => {
     if (position <= 0) return t('league.positionTooltipUnranked');
@@ -520,7 +508,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
               <BackIcon />
             </IconButton>
           )}
-          <Typography variant="h6" sx={{ ml: embedded ? 0 : 1, flex: 1 }}>
+          <Typography component={embedded ? 'h2' : 'h1'} variant="h6" sx={{ ml: embedded ? 0 : 1, flex: 1 }}>
             {t('nav.league')}
           </Typography>
           <IconButton
@@ -728,7 +716,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
               }
               sx={{
                 minHeight: 48,
-                '&.Mui-selected': { color: getDivisionColor(div, theme) },
+                '&.Mui-selected': { color: getDivisionTextColor(div, theme) },
               }}
             />
           ))}
@@ -1040,7 +1028,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
                               </Box>
                             </TableCell>
                             <TableCell align="right">
-                              <Typography variant="body2" fontWeight={700} color={getDivisionColor(player.division, theme)}>
+                              <Typography variant="body2" fontWeight={700} color={getDivisionTextColor(player.division, theme)}>
                                 {player.experiencePoints ?? 0}
                               </Typography>
                             </TableCell>
@@ -1350,6 +1338,7 @@ const LeaguePlayerItem = React.memo(function LeaguePlayerItem({
   const divisionConfig = {
     ...(DIVISION_CONFIG[player.division] || DIVISION_CONFIG.BRONZE),
     color: getDivisionColor(player.division, theme),
+    textColor: getDivisionTextColor(player.division, theme),
   };
   const winRate = getLeagueWinRate(player);
   const drawCount = getLeagueDrawCount(player);
@@ -1389,23 +1378,15 @@ const LeaguePlayerItem = React.memo(function LeaguePlayerItem({
   return (
     <Card
       ref={cardRef}
+      // Sem role="button": o card contém controles interativos (avatar, nome, ações).
+      // Acessibilidade por teclado/leitor de tela é garantida pelo IconButton de expandir.
       onClick={() => onToggleExpand(player.id)}
-      role="button"
-      tabIndex={0}
-      aria-expanded={isExpanded}
-      aria-label={t('league.togglePlayerAria', { name: player.userName })}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onToggleExpand(player.id);
-        }
-      }}
       sx={{
         mb: 1,
         cursor: 'pointer',
         borderRadius: 2,
         overflow: 'hidden',
-        transition: (t) => t.transitions.create('all', { duration: t.transitions.duration.standard }),
+        transition: (t) => t.transitions.create(['background-color', 'border-color', 'box-shadow'], { duration: t.transitions.duration.standard }),
         bgcolor: player.isCurrentUser
           ? (t) => alpha(t.palette.primary.main, 0.1)
           : zoneColor
@@ -1521,7 +1502,7 @@ const LeaguePlayerItem = React.memo(function LeaguePlayerItem({
             <Typography
               variant="h6"
               fontWeight={700}
-              color={divisionConfig.color}
+              color={divisionConfig.textColor}
               sx={{ lineHeight: 1.05 }}
             >
               {player.experiencePoints ?? 0}
@@ -1563,7 +1544,7 @@ const LeaguePlayerItem = React.memo(function LeaguePlayerItem({
                     aria-label={t('league.invitePlayerAria', { name: player.userName })}
                     disabled={inviteDisabled}
                     size="small"
-                    sx={{ width: 40, height: 40 }}
+                    sx={{ width: 44, height: 44 }}
                   >
                     <PersonAddIcon fontSize="small" />
                   </IconButton>
@@ -1579,7 +1560,7 @@ const LeaguePlayerItem = React.memo(function LeaguePlayerItem({
                     aria-label={t('league.messagePlayerAria', { name: player.userName })}
                     disabled={messageDisabled}
                     size="small"
-                    sx={{ width: 40, height: 40 }}
+                    sx={{ width: 44, height: 44 }}
                   >
                     {messageLoading ? <CircularProgress size={18} /> : <MessageIcon fontSize="small" />}
                   </IconButton>
@@ -1592,7 +1573,7 @@ const LeaguePlayerItem = React.memo(function LeaguePlayerItem({
               aria-label={t('league.togglePlayerAria', { name: player.userName })}
               aria-expanded={isExpanded}
               size="small"
-              sx={{ width: 40, height: 40 }}
+              sx={{ width: 44, height: 44 }}
             >
               {isExpanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
             </IconButton>

@@ -6,6 +6,8 @@ import {
   FIRESTORE_PAGINATION_LIMIT,
 } from "../constants";
 import {db} from "../_db";
+import {withSelect} from "../utils/firestore-batch";
+import {withSchedulerLock} from "../utils/with-scheduler-lock";
 
 
 // Timeout seguro: 8 min (margem de 1 min para limite de 9)
@@ -50,6 +52,9 @@ function hasTimeRemaining(
  * - Verifica tempo restante antes de cada batch
  * - Para graciosamente se restam menos de 1 minuto
  * - Continuará na próxima execução semanal
+ * - Usa projection vazia via `withSelect` (apenas `doc.ref`) e
+ *   `withSchedulerLock` para evitar execuções sobrepostas; jogos com >1 ano
+ *   preservam idempotência em `games.xp_processed` e resumos agregados.
  */
 export const cleanupOldXpLogs =
   functions.scheduler.onSchedule({
@@ -59,33 +64,40 @@ export const cleanupOldXpLogs =
     memory: "512MiB",
     timeoutSeconds: 540, // 9 minutos
   }, async (_event) => {
-    const startTime = Date.now();
-    logger.info(
-      "[CLEANUP] Starting xp_logs cleanup (TTL: 1 year)"
-    );
+    await withSchedulerLock(
+      "cleanup_old_xp_logs",
+      540,
+      "[CLEANUP]",
+      async () => {
+        const startTime = Date.now();
+        logger.info(
+          "[CLEANUP] Starting xp_logs cleanup (TTL: 1 year)"
+        );
 
-    const now = Timestamp.now();
-    const oneYearAgo = new Date();
-    oneYearAgo.setFullYear(
-      oneYearAgo.getFullYear() - 1
-    );
-    const cutoffDate =
-      Timestamp.fromDate(oneYearAgo);
+        const now = Timestamp.now();
+        const oneYearAgo = new Date();
+        oneYearAgo.setFullYear(
+          oneYearAgo.getFullYear() - 1
+        );
+        const cutoffDate =
+          Timestamp.fromDate(oneYearAgo);
 
-    logger.info(
-      "[CLEANUP] Cutoff date: " +
-      cutoffDate.toDate().toISOString()
-    );
+        logger.info(
+          "[CLEANUP] Cutoff date: " +
+          cutoffDate.toDate().toISOString()
+        );
 
-    let totalDeleted = 0;
-    let batchCount = 0;
+        let totalDeleted = 0;
+        let batchCount = 0;
 
-    try {
-      // Query logs older than 1 year
-      const baseQuery = db().collection("xp_logs")
-        .where("created_at", "<", cutoffDate)
-        .orderBy("created_at")
-        .limit(FIRESTORE_PAGINATION_LIMIT);
+        try {
+          // Query logs older than 1 year (sem transferir payload)
+          const baseQuery = withSelect(
+            db().collection("xp_logs")
+              .where("created_at", "<", cutoffDate)
+              .orderBy("created_at")
+              .limit(FIRESTORE_PAGINATION_LIMIT)
+          );
 
       let hasMore = true;
       // FIX #2198: cursor de paginação — evita reprocessar docs já lidos
@@ -180,6 +192,8 @@ export const cleanupOldXpLogs =
 
       throw error; // Re-throw to trigger retry
     }
+      }
+    );
   });
 
 /**
@@ -216,10 +230,12 @@ export const cleanupOldActivities =
     let batchCount = 0;
 
     try {
-      const baseQuery = db().collection("activities")
-        .where("created_at", "<", cutoffDate)
-        .orderBy("created_at")
-        .limit(FIRESTORE_PAGINATION_LIMIT);
+      const baseQuery = withSelect(
+        db().collection("activities")
+          .where("created_at", "<", cutoffDate)
+          .orderBy("created_at")
+          .limit(FIRESTORE_PAGINATION_LIMIT)
+      );
 
       let hasMore = true;
       // FIX #2198: cursor de paginação — evita reprocessar docs já lidos.
@@ -337,11 +353,13 @@ export const cleanupOldNotifications =
 
     try {
       // Only delete READ notifications older than 30d
-      const baseQuery = db().collection("notifications")
-        .where("read", "==", true)
-        .where("created_at", "<", cutoffDate)
-        .orderBy("created_at")
-        .limit(FIRESTORE_PAGINATION_LIMIT);
+      const baseQuery = withSelect(
+        db().collection("notifications")
+          .where("read", "==", true)
+          .where("created_at", "<", cutoffDate)
+          .orderBy("created_at")
+          .limit(FIRESTORE_PAGINATION_LIMIT)
+      );
 
       let hasMore = true;
       // FIX #2198: cursor de paginação — evita reprocessar docs já lidos.

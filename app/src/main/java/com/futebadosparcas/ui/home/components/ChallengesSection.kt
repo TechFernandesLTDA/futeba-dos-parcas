@@ -23,7 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.domain.model.WeeklyChallenge
 import com.futebadosparcas.domain.model.UserChallengeProgress
@@ -84,7 +88,11 @@ fun ChallengesSection(
                 contentPadding = PaddingValues(horizontal = spacing.contentPaddingHorizontal),
                 horizontalArrangement = Arrangement.spacedBy(spacing.gridItemSpacing)
             ) {
-                items(challenges, key = { it.first.id }) { (challenge, progress) ->
+                items(
+                    items = challenges,
+                    key = { it.first.id },
+                    contentType = { "challenge_card" }
+                ) { (challenge, progress) ->
                     ChallengeCard(challenge, progress, fillWidth = false)
                 }
             }
@@ -96,7 +104,7 @@ fun ChallengesSection(
 fun ChallengeCard(challenge: WeeklyChallenge, progress: UserChallengeProgress?, fillWidth: Boolean = false) {
     val current = progress?.currentProgress ?: 0
     val target = challenge.targetValue
-    val percent = if (target > 0) current.toFloat() / target else 0f
+    val percent = (if (target > 0) current.toFloat() / target else 0f).coerceIn(0f, 1f)
 
     Card(
         modifier = if (fillWidth) {
@@ -116,6 +124,8 @@ fun ChallengeCard(challenge: WeeklyChallenge, progress: UserChallengeProgress?, 
                     text = challenge.name,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -124,7 +134,8 @@ fun ChallengeCard(challenge: WeeklyChallenge, progress: UserChallengeProgress?, 
                 text = challenge.description,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
-                minLines = 2
+                minLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             
             Spacer(modifier = Modifier.height(AppDimensions.spacing_medium))
@@ -134,7 +145,8 @@ fun ChallengeCard(challenge: WeeklyChallenge, progress: UserChallengeProgress?, 
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(AppDimensions.spacing_small)
-                    .clip(RoundedCornerShape(AppDimensions.spacing_extraSmall)),
+                    .clip(RoundedCornerShape(AppDimensions.spacing_extraSmall))
+                    .semantics { progressBarRangeInfo = ProgressBarRangeInfo(percent, 0f..1f) },
             )
             
             Spacer(modifier = Modifier.height(AppDimensions.spacing_extraSmall))

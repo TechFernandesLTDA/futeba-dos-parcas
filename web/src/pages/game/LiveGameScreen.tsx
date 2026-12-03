@@ -45,7 +45,7 @@ import {
 } from '@mui/icons-material';
 import { ScreenHeader } from '../../components/common/ScreenHeader';
 import { PageContainer } from '../../components/common/PageContainer';
-import { doc, collection, query, where, onSnapshot } from 'firebase/firestore';
+import { doc, collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import {
   deleteLiveGameEvent,
@@ -177,8 +177,45 @@ function getEventTypeLabel(t: ReturnType<typeof useTranslation>['t'], eventType:
   return t(`games.events.${eventType.toLowerCase()}`, { defaultValue: eventType });
 }
 
+// Limites generosos dos listeners (evitam leituras ilimitadas sem alterar o comportamento).
+const LIVE_EVENTS_LIMIT = 500;
+const LIVE_CONFIRMATIONS_LIMIT = 200;
+const LIVE_TEAMS_LIMIT = 50;
+
+function formatClock(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+// Relógio isolado: o setInterval de 1s re-renderiza apenas este chip, não a tela inteira.
+const GameTimer: React.FC<{ isRunning: boolean; startedAtMs?: number }> = React.memo(
+  function GameTimer({ isRunning, startedAtMs }) {
+    const [elapsedTime, setElapsedTime] = useState(0);
+
+    useEffect(() => {
+      if (!isRunning || !startedAtMs) return undefined;
+      const timer = setInterval(() => {
+        setElapsedTime(Math.floor((Date.now() - startedAtMs) / 1000));
+      }, 1000);
+      return () => clearInterval(timer);
+    }, [isRunning, startedAtMs]);
+
+    return (
+      <Chip
+        icon={<TimerIcon />}
+        label={formatClock(elapsedTime)}
+        color="error"
+        sx={{ fontWeight: 700 }}
+      />
+    );
+  },
+);
+
 export const LiveGameScreen: React.FC = () => {
   const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   useDocumentTitle(t('games.liveTitle'));
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
@@ -201,7 +238,6 @@ export const LiveGameScreen: React.FC = () => {
   const [confirmedPlayers, setConfirmedPlayers] = useState<ConfirmedPlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [elapsedTime, setElapsedTime] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
   const [addEventDialog, setAddEventDialog] = useState(false);
   const [selectedEventType, setSelectedEventType] = useState<GameEventType>('GOAL');
@@ -209,7 +245,6 @@ export const LiveGameScreen: React.FC = () => {
   const [selectedAssist, setSelectedAssist] = useState('');
   const [showStream, setShowStream] = useState(true);
 
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
   const isAdmin = user?.role === 'ADMIN';
   const canManage = canManageGame(game, uid, isAdmin);
   const isConfirmedPlayer = Boolean(uid && confirmedPlayers.some((player) => player.id === uid));
@@ -294,7 +329,7 @@ export const LiveGameScreen: React.FC = () => {
     // #2229: sem gameId não há o que carregar — encerra o loading e sinaliza
     // erro em vez de deixar o spinner girando indefinidamente.
     if (!gameId) {
-      setError(t('games.notFound'));
+      setError(tRef.current('games.notFound'));
       setLoading(false);
       return;
     }
@@ -313,7 +348,7 @@ export const LiveGameScreen: React.FC = () => {
           setError(null);
         } else {
           setGame(null);
-          setError(t('games.notFound'));
+          setError(tRef.current('games.notFound'));
         }
         setLoading(false);
       },
@@ -345,12 +380,16 @@ export const LiveGameScreen: React.FC = () => {
       setListenerError('score');
     }, (err) => {
       logger.error('Error in score listener:', err);
-      const message = t('games.live.errorLoadScore');
+      const message = tRef.current('games.live.errorLoadScore');
       setListenerError('score', message);
       showErrorRef.current(message);
     });
 
-    const eventsQuery = query(collection(db, 'game_events'), where('game_id', '==', gameId));
+    const eventsQuery = query(
+      collection(db, 'game_events'),
+      where('game_id', '==', gameId),
+      limit(LIVE_EVENTS_LIMIT),
+    );
     const unsubscribeEvents = onSnapshot(eventsQuery, (snapshot) => {
       const eventsData = snapshot.docs.map((d) => {
         const raw = d.data();
@@ -370,14 +409,15 @@ export const LiveGameScreen: React.FC = () => {
       setListenerError('events');
     }, (err) => {
       logger.error('Error in events listener:', err);
-      const message = t('games.live.errorLoadEvents');
+      const message = tRef.current('games.live.errorLoadEvents');
       setListenerError('events', message);
       showErrorRef.current(message);
     });
 
     const confirmationsQuery = query(
       collection(db, 'confirmations'),
-      where('game_id', '==', gameId)
+      where('game_id', '==', gameId),
+      limit(LIVE_CONFIRMATIONS_LIMIT),
     );
     const unsubscribeConfirmations = onSnapshot(confirmationsQuery, (snapshot) => {
       const players = snapshot.docs
@@ -395,7 +435,7 @@ export const LiveGameScreen: React.FC = () => {
       setListenerError('confirmations');
     }, (err) => {
       logger.error('Error in confirmations listener:', err);
-      const message = t('games.live.errorLoadPresence');
+      const message = tRef.current('games.live.errorLoadPresence');
       setListenerError('confirmations', message);
       showErrorRef.current(message);
     });
@@ -403,7 +443,11 @@ export const LiveGameScreen: React.FC = () => {
     // #3942: times da collection teams/{gameId} — fornece nomes para times 3 e 4
     // (não presentes nos campos team1Name/team2Name do doc games). Listener
     // realtime mantém os rótulos sincronizados conforme a formação muda.
-    const teamsQuery = query(collection(db, 'teams'), where('game_id', '==', gameId));
+    const teamsQuery = query(
+      collection(db, 'teams'),
+      where('game_id', '==', gameId),
+      limit(LIVE_TEAMS_LIMIT),
+    );
     const unsubscribeTeams = onSnapshot(teamsQuery, (snapshot) => {
       const mapped = snapshot.docs.reduce<Record<string, Team>>((acc, teamDoc) => {
         const raw = teamDoc.data();
@@ -428,7 +472,7 @@ export const LiveGameScreen: React.FC = () => {
       logger.error('Error in teams listener:', err);
       // Teams ausentes não bloqueiam o placar (fallback para nomes legados),
       // então apenas sinalizamos sem disparar toast para não ser ruidoso.
-      setListenerError('teams', t('games.live.errorLoadTeams', { defaultValue: 'Erro ao carregar times.' }));
+      setListenerError('teams', tRef.current('games.live.errorLoadTeams', { defaultValue: 'Erro ao carregar times.' }));
     });
 
     return () => {
@@ -438,30 +482,10 @@ export const LiveGameScreen: React.FC = () => {
       unsubscribeConfirmations();
       unsubscribeTeams();
     };
-  }, [gameId, listenerRetryKey, setListenerError, t]);
+  }, [gameId, listenerRetryKey, setListenerError]);
 
-  // Extrai o timestamp (number) para estabilizar a dep array do effect:
-  // `score?.startedAt` é uma instância de Date nova a cada snapshot, recriando
-  // o interval e gerando thrash. `getTime()` retorna number primitivo estável.
+  // Timestamp (number) estável para o <GameTimer> e para o minuto do evento.
   const startedAtMs = score?.startedAt?.getTime();
-  useEffect(() => {
-    if (isRunning && startedAtMs) {
-      timerRef.current = setInterval(() => {
-        setElapsedTime(Math.floor((Date.now() - startedAtMs) / 1000));
-      }, 1000);
-    }
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
-    };
-  }, [isRunning, startedAtMs]);
-
-  const formatTime = useCallback((seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  }, []);
 
   const playTone = useCallback((frequency: number, duration: number, type: OscillatorType = 'sine') => {
     if (!soundEnabled) return;
@@ -571,7 +595,9 @@ export const LiveGameScreen: React.FC = () => {
         playerId: selectedPlayer,
         playerName: player.name || t('profile.defaultPlayerName'),
         teamId: player.teamId,
-        minute: Math.floor(elapsedTime / 60),
+        minute: isRunning && startedAtMs
+          ? Math.max(0, Math.floor((Date.now() - startedAtMs) / 60000))
+          : 0,
         assistedById: assistant?.id ?? null,
         assistedByName: assistant?.name ?? null,
       });
@@ -690,12 +716,7 @@ export const LiveGameScreen: React.FC = () => {
             >
               {soundEnabled ? <SoundOnIcon /> : <SoundOffIcon />}
             </IconButton>
-            <Chip
-              icon={<TimerIcon />}
-              label={formatTime(elapsedTime)}
-              color="error"
-              sx={{ fontWeight: 700 }}
-            />
+            <GameTimer isRunning={isRunning} startedAtMs={startedAtMs} />
           </>
         }
       />

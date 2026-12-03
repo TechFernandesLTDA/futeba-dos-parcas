@@ -15,8 +15,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.futebadosparcas.domain.model.LeagueDivision
@@ -133,12 +137,14 @@ fun PlayerEvolutionCard(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
+                val clampedProgress = staticProgress.coerceIn(0f, 1f)
                 LinearProgressIndicator(
-                    progress = { staticProgress },
+                    progress = { clampedProgress },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
+                        .clip(RoundedCornerShape(4.dp))
+                        .semantics { progressBarRangeInfo = ProgressBarRangeInfo(clampedProgress, 0f..1f) },
                     color = onPrimaryColor,
                     trackColor = onPrimaryColor.copy(alpha = 0.3f)
                 )
@@ -368,7 +374,7 @@ fun MilestoneProgressCard(
     xpReward: Long,
     modifier: Modifier = Modifier
 ) {
-    val progress = if (target > 0) current.toFloat() / target else 0f
+    val progress = (if (target > 0) current.toFloat() / target else 0f).coerceIn(0f, 1f)
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -385,7 +391,9 @@ fun MilestoneProgressCard(
         ) {
             // Progress circle
             Box(
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier
+                    .size(48.dp)
+                    .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) },
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(
@@ -410,12 +418,16 @@ fun MilestoneProgressCard(
                     text = milestoneName,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "$current / $target - $description",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 

@@ -11,13 +11,9 @@ import com.futebadosparcas.domain.repository.GamificationRepository
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 
 /**
  * ViewModel da tela de Badges/Conquistas.
@@ -30,7 +26,8 @@ import kotlinx.coroutines.tasks.await
 class BadgesViewModel(
     private val gamificationRepository: GamificationRepository,
     private val authRepository: AuthRepository,
-    private val firestore: FirebaseFirestore
+    // TODO: dependência não usada; remover junto com o `firestore = get()` em ViewModelKoinModule.kt
+    @Suppress("UNUSED_PARAMETER") firestore: FirebaseFirestore
 ) : ViewModel() {
 
     companion object {
@@ -82,7 +79,11 @@ class BadgesViewModel(
 
                 // Buscar badges conquistadas pelo usuario
                 val userBadgesResult = gamificationRepository.getUserBadges(userId)
-                val userBadges = userBadgesResult.getOrElse { emptyList() }
+                val userBadges = userBadgesResult.getOrElse { error ->
+                    AppLogger.e(TAG, "Erro ao buscar badges do usuário", error)
+                    _uiState.value = BadgesUiState.Error("Erro ao carregar conquistas: ${error.message}")
+                    return@launch
+                }
 
                 if (userBadges.isEmpty()) {
                     _uiState.value = BadgesUiState.Empty
@@ -100,7 +101,8 @@ class BadgesViewModel(
                         id = userBadge.id,
                         userId = userBadge.userId,
                         badgeId = userBadge.badgeId,
-                        unlockedAt = userBadge.unlockedAt?.let { java.util.Date(it) }
+                        count = userBadge.unlockCount.coerceAtLeast(1),
+                        unlockedAt = userBadge.unlockedAt.takeIf { it > 0L }?.let { java.util.Date(it) }
                     )
                     BadgeWithData(userBadge = dataUserBadge, badge = badge)
                 }

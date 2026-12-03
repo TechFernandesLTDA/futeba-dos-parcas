@@ -53,7 +53,7 @@ import { getLevelBadgeImage, getLevelBadgeDescription, handleBadgeImageError } f
 import { getLocationsPath } from '../../../config/navItems';
 import { getXpProgress, getLevelEntry } from '../../../types/gamification';
 import { getEffectiveLevel, getExperiencePoints } from '../../../utils/xpAccounting';
-import { useGamificationColors } from '../../../hooks/useGamificationColors';
+import { useGamificationColors, useGamificationTextColors } from '../../../hooks/useGamificationColors';
 import { iconSizes } from '../../../theme/iconSizes';
 import { pageSpacing } from '../../../theme/pageTokens';
 import { useNavigate } from 'react-router-dom';
@@ -91,6 +91,7 @@ export function ProfileTab() {
   const navigate = useNavigate();
   const theme = useTheme();
   const gColors = useGamificationColors();
+  const gTextColors = useGamificationTextColors();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { showError, showSuccess } = useToast();
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
@@ -99,14 +100,21 @@ export function ProfileTab() {
   const { unlockedIds } = useBadges(user?.id);
 
   // Calcular progresso usando LevelTable (fonte única de verdade)
-  const xpData = (user ?? {}) as unknown as Record<string, unknown>;
-  const currentXp = getExperiencePoints(xpData);
-  const currentLevel = getEffectiveLevel(xpData, currentXp);
-  const levelProgress = getXpProgress(currentXp) * 100;
-  const currentEntry = getLevelEntry(currentLevel);
-  const nextEntry = currentLevel < 20 ? getLevelEntry(currentLevel + 1) : null;
-  const xpInLevel = currentXp - currentEntry.xpRequired;
-  const xpNeededForNext = nextEntry ? nextEntry.xpRequired - currentEntry.xpRequired : 0;
+  const { currentXp, currentLevel, levelProgress, currentEntry, xpInLevel, xpNeededForNext } = useMemo(() => {
+    const xpData = (user ?? {}) as unknown as Record<string, unknown>;
+    const xp = getExperiencePoints(xpData);
+    const level = getEffectiveLevel(xpData, xp);
+    const entry = getLevelEntry(level);
+    const next = level < 20 ? getLevelEntry(level + 1) : null;
+    return {
+      currentXp: xp,
+      currentLevel: level,
+      levelProgress: getXpProgress(xp) * 100,
+      currentEntry: entry,
+      xpInLevel: xp - entry.xpRequired,
+      xpNeededForNext: next ? next.xpRequired - entry.xpRequired : 0,
+    };
+  }, [user]);
   const levelColor = getLevelColor(currentLevel, theme);
   const isDarkTheme = theme.palette.mode === 'dark';
   const profileHeaderBackground = isDarkTheme
@@ -124,8 +132,11 @@ export function ProfileTab() {
   const profileLevelCardBorder = isDarkTheme
     ? alpha(theme.palette.common.white, 0.25)
     : alpha(theme.palette.primary.main, 0.16);
-  const nearLevelInsight = getNearLevelInsight(currentXp);
-  const nearBadgeInsights = getNearBadgeInsights(user as unknown as Record<string, unknown>, unlockedIds);
+  const nearLevelInsight = useMemo(() => getNearLevelInsight(currentXp), [currentXp]);
+  const nearBadgeInsights = useMemo(
+    () => getNearBadgeInsights(user as unknown as Record<string, unknown>, unlockedIds),
+    [user, unlockedIds],
+  );
 
   const [animatedProgress, setAnimatedProgress] = useState(0);
   useEffect(() => {
@@ -329,7 +340,7 @@ export function ProfileTab() {
               right: -6,
               width: 42,
               height: 42,
-              filter: `drop-shadow(0 2px 6px ${levelColor}80)`,
+              filter: `drop-shadow(0 2px 6px ${alpha(levelColor, 0.5)})`,
             }}
           >
             <Box
@@ -417,6 +428,7 @@ export function ProfileTab() {
               <LinearProgress
                 variant="determinate"
                 value={animatedProgress}
+                aria-label={t('profile.levelProgressAria')}
                 sx={{
                   height: 8,
                   borderRadius: 4,
@@ -526,7 +538,7 @@ export function ProfileTab() {
             }}
           >
             <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 2 }}>
-              <LocalFireDepartment sx={{ fontSize: iconSizes.xl, color: gColors.streak }} />
+              <LocalFireDepartment sx={{ fontSize: iconSizes.xl, color: gTextColors.streak }} />
               <Box>
                 <Typography variant="subtitle1" fontWeight="bold">
                   {t('profile.streakActive', { count: user?.currentStreak || 0 })}
@@ -598,7 +610,8 @@ export function ProfileTab() {
                 </Box>
                 <LinearProgress
                   variant="determinate"
-                  value={(pos.value / 5) * 100}
+                  value={Math.min(100, Math.max(0, (pos.value / 5) * 100))}
+                  aria-label={`${pos.label}: ${formatRating(pos.value)}`}
                   sx={{
                     height: 6,
                     borderRadius: 3,

@@ -12,14 +12,18 @@ import com.futebadosparcas.platform.firebase.FirebaseDataSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.toLocalDateTime
+import kotlin.math.ceil
 
 // Removido import desnecessário - coroutineScope ainda é usado no fetchUserDataParallel
 
@@ -53,8 +57,9 @@ class RankingRepositoryImpl(
         fun isExpired(): Boolean = Clock.System.now().toEpochMilliseconds() - cachedAt > USER_CACHE_TTL_MS
     }
 
-    // Cache LRU manual - compatível com KMP
+    // Cache LRU manual - compatível com KMP, protegido por Mutex em acessos suspensos
     private val userCache = mutableMapOf<String, CachedUser>()
+    private val userCacheMutex = Mutex()
 
     private fun putInCache(userId: String, user: User) {
         userCache[userId] = CachedUser(user)
@@ -83,7 +88,7 @@ class RankingRepositoryImpl(
             }
 
             val rankingData = results.getOrNull() ?: emptyList()
-            val userIds = rankingData.map { it.first }
+            val userIds = rankingData.map { it.first }.distinct()
 
             // Buscar dados dos usuários em paralelo
             val usersMap = fetchUserDataParallel(userIds)
@@ -157,7 +162,7 @@ class RankingRepositoryImpl(
             }
 
             val deltas = results.getOrNull() ?: emptyList()
-            val userIds = deltas.map { it.first }
+            val userIds = deltas.map { it.first }.distinct()
             val usersMap = fetchUserDataParallel(userIds)
 
             val entries = deltas.mapIndexed { index, (userId, value, games) ->
@@ -227,7 +232,11 @@ class RankingRepositoryImpl(
             val startDate = firstDayOfMonth.minus(months, DateTimeUnit.MONTH)
             val startTimestamp = startDate.atStartOfDayIn(zone).toEpochMilliseconds()
 
-            val logsResult = firebaseDataSource.getUserXpLogs(userId, 500)
+            val (logsResult, userResult) = coroutineScope {
+                val logsDeferred = async { firebaseDataSource.getUserXpLogs(userId, 500) }
+                val userDeferred = async { firebaseDataSource.getUserById(userId) }
+                logsDeferred.await() to userDeferred.await()
+            }
             if (logsResult.isFailure) {
                 return Result.failure(logsResult.exceptionOrNull() ?: Exception("Erro ao buscar logs de XP"))
             }
@@ -247,8 +256,6 @@ class RankingRepositoryImpl(
                 logsInMonth.sumOf { it.xpEarned }
             }
 
-            // Buscar usuário atual para XP total
-            val userResult = firebaseDataSource.getUserById(userId)
             if (userResult.isFailure) {
                 return Result.failure(userResult.exceptionOrNull() ?: Exception("Erro ao buscar dados do usuário"))
             }
@@ -284,8 +291,12 @@ class RankingRepositoryImpl(
         limit: Int
     ): Result<Map<RankingCategory, List<PlayerRankingItem>>> {
         return try {
-            val rankingResults = categories.map { category ->
-                category to (getRanking(category, limit).getOrNull() ?: emptyList())
+            val rankingResults = coroutineScope {
+                categories.map { category ->
+                    async {
+                        category to (getRanking(category, limit).getOrNull() ?: emptyList())
+                    }
+                }.awaitAll()
             }
 
             Result.success(rankingResults.toMap())
@@ -355,21 +366,24 @@ class RankingRepositoryImpl(
      * Apenas usuários não encontrados no cache são buscados no Firestore.
      */
     private suspend fun fetchUserDataParallel(userIds: List<String>): Map<String, User> {
-        if (userIds.isEmpty()) return emptyMap()
+        val uniqueIds = userIds.distinct()
+        if (uniqueIds.isEmpty()) return emptyMap()
 
         val result = mutableMapOf<String, User>()
         val idsToFetch = mutableListOf<String>()
 
-        // 1. Verificar cache primeiro
-        for (userId in userIds) {
-            val cached = userCache[userId]
-            if (cached != null && !cached.isExpired()) {
-                result[userId] = cached.user
-            } else {
-                if (cached?.isExpired() == true) {
-                    userCache.remove(userId)
+        // 1. Verificar cache primeiro sob Mutex
+        userCacheMutex.withLock {
+            for (userId in uniqueIds) {
+                val cached = userCache[userId]
+                if (cached != null && !cached.isExpired()) {
+                    result[userId] = cached.user
+                } else {
+                    if (cached?.isExpired() == true) {
+                        userCache.remove(userId)
+                    }
+                    idsToFetch.add(userId)
                 }
-                idsToFetch.add(userId)
             }
         }
 
@@ -393,9 +407,11 @@ class RankingRepositoryImpl(
 
                 val fetchedUsers = deferredResults.awaitAll().flatten()
 
-                // 4. Atualizar cache usando putInCache
-                fetchedUsers.forEach { user ->
-                    putInCache(user.id, user)
+                // 4. Atualizar cache usando putInCache sob Mutex
+                userCacheMutex.withLock {
+                    fetchedUsers.forEach { user ->
+                        putInCache(user.id, user)
+                    }
                 }
 
                 // 5. Combinar resultados
@@ -409,12 +425,17 @@ class RankingRepositoryImpl(
     }
 
     private fun getCurrentWeekKey(): String {
-        val zone = TimeZone.currentSystemDefault()
-        val today: LocalDate = Clock.System.now().toLocalDateTime(zone).date
-        // ISO week: usa primeira segunda-feira do ano como semana 1.
-        // Aproximação simples (cross-platform): dia do ano / 7 + 1.
-        val dayOfYear = today.dayOfYear
-        val weekNumber = ((dayOfYear - 1) / 7) + 1
+        // Alinhado com functions/src/game/helpers.ts getWeekKey (America/Sao_Paulo).
+        val brtZone = try {
+            TimeZone.of("America/Sao_Paulo")
+        } catch (_: Exception) {
+            TimeZone.currentSystemDefault()
+        }
+        val today: LocalDate = Clock.System.now().toLocalDateTime(brtZone).date
+        val firstDayOfYear = LocalDate(today.year, 1, 1)
+        val pastDaysOfYear = today.dayOfYear - 1
+        val firstDayJsDay = firstDayOfYear.dayOfWeek.isoDayNumber % 7
+        val weekNumber = ceil((pastDaysOfYear + firstDayJsDay + 1) / 7.0).toInt()
         return "${today.year}-W${weekNumber.toString().padStart(2, '0')}"
     }
 

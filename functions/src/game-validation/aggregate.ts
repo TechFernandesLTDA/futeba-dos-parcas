@@ -4,6 +4,7 @@ import {
   calculateGameValidationScore,
 } from "./score";
 import {toMillis} from "../utils/timestamp";
+import {brtDateKey} from "../xp/streaks";
 
 type FirestoreData = Record<string, unknown>;
 
@@ -49,16 +50,17 @@ function getScheduledDurationMinutes(game: object): number {
       minutes >= 0 &&
       minutes <= 59
     ) {
-      const startDate = new Date(start);
-      const endDate = new Date(start);
-      endDate.setHours(hours, minutes, 0, 0);
-      if (endDate.getTime() <= startDate.getTime()) {
-        endDate.setDate(endDate.getDate() + 1);
-      }
-      return Math.max(
-        1,
-        Math.round((endDate.getTime() - startDate.getTime()) / 60000),
-      );
+      // end_time é um relógio de parede BRT ("HH:mm"). Antes usava
+      // setHours (fuso do processo = UTC no Cloud Functions), errando a
+      // duração em 3h. O Brasil não tem horário de verão desde 2019, então
+      // o offset fixo -03:00 é exato para datas atuais.
+      const startDateKey = brtDateKey(new Date(start));
+      const hh = String(hours).padStart(2, "0");
+      const mm = String(minutes).padStart(2, "0");
+      let endMs = Date.parse(`${startDateKey}T${hh}:${mm}:00.000-03:00`);
+      if (Number.isNaN(endMs)) return DEFAULT_GAME_DURATION_MINUTES;
+      if (endMs <= start) endMs += 24 * 60 * 60 * 1000;
+      return Math.max(1, Math.round((endMs - start) / 60000));
     }
   }
 
@@ -101,52 +103,53 @@ export function buildGameValidationFromFirestore(
   input: BuildGameValidationFromFirestoreInput,
 ): GameValidationScoreResult {
   const confirmations = input.confirmations;
-  const checkedIn = confirmations.filter(
-    (confirmation) => confirmation.checked_in === true,
-  );
-  const manualPresence = confirmations.filter(
-    (confirmation) =>
-      confirmation.was_present === true &&
-      confirmation.checked_in !== true,
-  );
-  const suspiciousOverlap = confirmations.filter(
-    (confirmation) =>
+  let checkedInCount = 0;
+  let qrCheckinCount = 0;
+  let gpsCheckinCount = 0;
+  let manualPresenceCount = 0;
+  let suspiciousOverlapCount = 0;
+  let impossibleTravelCount = 0;
+  let lateCheckinCount = 0;
+  let lowConfidencePresenceCount = 0;
+  for (const confirmation of confirmations) {
+    if (confirmation.checked_in === true) {
+      checkedInCount += 1;
+      if (confirmation.check_in_method === "qr") qrCheckinCount += 1;
+      if (confirmation.check_in_method === "gps") gpsCheckinCount += 1;
+    } else if (confirmation.was_present === true) {
+      manualPresenceCount += 1;
+    }
+    if (
       confirmation.suspicious_overlap === true ||
-      confirmation.suspiciousOverlap === true,
-  );
-  const impossibleTravel = confirmations.filter(
-    (confirmation) =>
+      confirmation.suspiciousOverlap === true
+    ) suspiciousOverlapCount += 1;
+    if (
       confirmation.suspicious_impossible_travel === true ||
-      confirmation.suspiciousImpossibleTravel === true,
-  );
-  const lateCheckin = confirmations.filter(
-    (confirmation) =>
+      confirmation.suspiciousImpossibleTravel === true
+    ) impossibleTravelCount += 1;
+    if (
       confirmation.suspicious_late_checkin === true ||
-      confirmation.suspiciousLateCheckin === true,
-  );
-  const lowConfidencePresence = confirmations.filter(
-    (confirmation) =>
+      confirmation.suspiciousLateCheckin === true
+    ) lateCheckinCount += 1;
+    if (
       confirmation.presence_status === "LOW_CONFIDENCE" ||
-      confirmation.presence_status === "REVIEW_REQUIRED",
-  );
+      confirmation.presence_status === "REVIEW_REQUIRED"
+    ) lowConfidencePresenceCount += 1;
+  }
 
   return calculateGameValidationScore(
     {
       confirmedCount: confirmations.length,
-      checkedInCount: checkedIn.length,
-      qrCheckinCount: checkedIn.filter(
-        (confirmation) => confirmation.check_in_method === "qr",
-      ).length,
-      gpsCheckinCount: checkedIn.filter(
-        (confirmation) => confirmation.check_in_method === "gps",
-      ).length,
+      checkedInCount,
+      qrCheckinCount,
+      gpsCheckinCount,
       eventCount: input.eventCount ?? 0,
       scoreEventConsistent: input.scoreEventConsistent,
-      suspiciousOverlapCount: suspiciousOverlap.length,
-      impossibleTravelCount: impossibleTravel.length,
-      lateCheckinCount: lateCheckin.length,
-      manualPresenceCount: manualPresence.length,
-      lowConfidencePresenceCount: lowConfidencePresence.length,
+      suspiciousOverlapCount,
+      impossibleTravelCount,
+      lateCheckinCount,
+      manualPresenceCount,
+      lowConfidencePresenceCount,
       finishedTooEarly: didFinishTooEarly(input.game),
     },
     input.mode ?? "AUDIT_ONLY",

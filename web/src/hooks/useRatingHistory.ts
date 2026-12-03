@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { collection, query, orderBy, getDocs, limit } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { RatingHistoryEntry } from '../types/user';
@@ -9,10 +9,14 @@ export function useRatingHistory(userId: string | null | undefined) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
 
   useEffect(() => {
     if (!userId) {
       setHistory([]);
+      setError(null);
+      setLoading(false);
       return;
     }
 
@@ -30,16 +34,19 @@ export function useRatingHistory(userId: string | null | undefined) {
         const snapshot = await getDocs(q);
         if (cancelled) return;
 
-        const entries: RatingHistoryEntry[] = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-          calculatedAt: doc.data().calculatedAt?.toDate() || new Date(),
-        })) as RatingHistoryEntry[];
+        const entries: RatingHistoryEntry[] = snapshot.docs.map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            ...data,
+            calculatedAt: data.calculatedAt?.toDate() || new Date(),
+          } as RatingHistoryEntry;
+        });
 
         setHistory(entries);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : t('feedback.ratingHistory.loadError'));
+          setError(err instanceof Error ? err.message : tRef.current('feedback.ratingHistory.loadError'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -48,7 +55,7 @@ export function useRatingHistory(userId: string | null | undefined) {
 
     fetchHistory();
     return () => { cancelled = true; };
-  }, [userId, t]);
+  }, [userId]);
 
   return { history, loading, error };
 }

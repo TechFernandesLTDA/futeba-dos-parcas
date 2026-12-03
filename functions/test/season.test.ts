@@ -103,6 +103,15 @@ jest.mock("../src/constants", () => ({
   MVP_VOTE_WINDOW_HOURS: 24,
 }));
 
+jest.mock("../src/utils/with-scheduler-lock", () => ({
+  withSchedulerLock: jest.fn(
+    async (_id: string, _t: number, _l: string, fn: (ctx: {isLost: () => boolean}) => Promise<unknown>) => ({
+      acquired: true,
+      result: await fn({isLost: () => false}),
+    })
+  ),
+}));
+
 // Importar o módulo APÓS os mocks
 beforeAll(() => {
   jest.isolateModules(() => {

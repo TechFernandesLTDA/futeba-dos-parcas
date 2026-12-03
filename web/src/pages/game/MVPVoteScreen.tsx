@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import {
@@ -33,7 +33,7 @@ import {
   SentimentVeryDissatisfied as BolaMurchaIcon,
   PersonOff as PersonOffIcon,
 } from '@mui/icons-material';
-import { doc, collection, query, where, onSnapshot } from 'firebase/firestore';
+import { doc, collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import {
   concludeMvpVoting,
@@ -58,6 +58,9 @@ import { hasContradictoryVoteSelection } from './mvpVoteSemantics';
 
 const logger = createLogger('MVPVoteScreen');
 
+// Teto generoso de confirmações por jogo (não altera o comportamento em jogos reais).
+const CONFIRMATIONS_LIMIT = 200;
+
 export const MVPVoteScreen: React.FC = () => {
   const { t } = useTranslation();
   useDocumentTitle(t('page.title.mvpVote'));
@@ -70,10 +73,14 @@ export const MVPVoteScreen: React.FC = () => {
   const reduceMotion = useReducedMotion();
   const showErrorRef = useRef(showError);
   showErrorRef.current = showError;
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const [game, setGame] = useState<Game | null>(null);
   const [confirmations, setConfirmations] = useState<GameConfirmation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [mvpVote, setMvpVote] = useState<string>('');
   const [bestGkVote, setBestGkVote] = useState<string>('');
@@ -86,7 +93,12 @@ export const MVPVoteScreen: React.FC = () => {
   const [concluding, setConcluding] = useState(false);
 
   useEffect(() => {
-    if (!gameId) return;
+    // Sem gameId não há o que carregar — encerra o loading (cai em games.notFound).
+    if (!gameId) {
+      setLoading(false);
+      return undefined;
+    }
+    setLoadError(false);
 
     const gameRef = doc(db, 'games', gameId);
     const confirmationsRef = collection(db, 'confirmations');
@@ -104,11 +116,12 @@ export const MVPVoteScreen: React.FC = () => {
       setLoading(false);
     }, (err) => {
       logger.error('Error in MVP vote game listener:', err);
-      showErrorRef.current(t('feedback.mvp.loadGameError'));
+      showErrorRef.current(tRef.current('feedback.mvp.loadGameError'));
+      setLoadError(true);
       setLoading(false);
     });
 
-    const unsubscribeConfirmations = onSnapshot(query(confirmationsRef, where('game_id', '==', gameId)), (snapshot) => {
+    const unsubscribeConfirmations = onSnapshot(query(confirmationsRef, where('game_id', '==', gameId), limit(CONFIRMATIONS_LIMIT)), (snapshot) => {
       const confirmationsData = snapshot.docs
         .filter((doc) => doc.data().status === 'CONFIRMED')
         .map((doc) => {
@@ -123,14 +136,14 @@ export const MVPVoteScreen: React.FC = () => {
       setConfirmations(confirmationsData);
     }, (err) => {
       logger.error('Error in MVP vote confirmations listener:', err);
-      showErrorRef.current(t('feedback.mvp.loadConfirmationsError'));
+      showErrorRef.current(tRef.current('feedback.mvp.loadConfirmationsError'));
     });
 
     return () => {
       unsubscribeGame();
       unsubscribeConfirmations();
     };
-  }, [gameId, t]);
+  }, [gameId, retryCount]);
 
   useEffect(() => {
     if (!gameId || !currentUser?.uid) {
@@ -156,13 +169,13 @@ export const MVPVoteScreen: React.FC = () => {
       },
       (err) => {
         logger.error(`Error in own ${category} vote listener:`, err);
-        showErrorRef.current(t('mvp.ballotLoadError', { defaultValue: 'Erro ao carregar seu voto.' }));
+        showErrorRef.current(tRef.current('mvp.ballotLoadError', { defaultValue: 'Erro ao carregar seu voto.' }));
         setLoadedBallotCategories((current) => new Set(current).add(category));
       },
     ));
 
     return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
-  }, [currentUser?.uid, gameId, t]);
+  }, [currentUser?.uid, gameId]);
 
   useEffect(() => {
     if (ballotVotes.MVP) setMvpVote(ballotVotes.MVP);
@@ -208,6 +221,16 @@ export const MVPVoteScreen: React.FC = () => {
     (confirmation) => confirmation.userId === currentUser?.uid && confirmation.status === 'CONFIRMED'
   );
   const canVote = Boolean(myConfirmation);
+  const currentUid = currentUser?.uid;
+  // Candidatos filtrados uma única vez (antes: 4 filtros por render).
+  const otherCandidates = useMemo(
+    () => confirmations.filter((p) => p.userId !== currentUid),
+    [confirmations, currentUid],
+  );
+  const goalkeeperCandidates = useMemo(
+    () => otherCandidates.filter((p) => p.position === 'GOALKEEPER'),
+    [otherCandidates],
+  );
   const canManageVoting = Boolean(
     currentUser?.uid && game && (
       user?.role === 'ADMIN'
@@ -348,10 +371,25 @@ export const MVPVoteScreen: React.FC = () => {
   if (!game) {
     return (
       <PageContainer maxWidth="form">
-        <Alert severity="error">{t('games.notFound')}</Alert>
-        <Button startIcon={<BackIcon />} onClick={navigateBack} sx={{ mt: 2 }}>
-          {t('common.back')}
-        </Button>
+        <Alert severity="error">
+          {loadError ? t('feedback.mvp.loadGameError') : t('games.notFound')}
+        </Alert>
+        <Box sx={{ mt: 2, display: 'flex', gap: 1 }}>
+          <Button startIcon={<BackIcon />} onClick={navigateBack}>
+            {t('common.back')}
+          </Button>
+          {loadError && (
+            <Button
+              variant="contained"
+              onClick={() => {
+                setLoading(true);
+                setRetryCount((n) => n + 1);
+              }}
+            >
+              {t('common.retry')}
+            </Button>
+          )}
+        </Box>
       </PageContainer>
     );
   }
@@ -469,8 +507,7 @@ export const MVPVoteScreen: React.FC = () => {
                 sx={{ mt: 2 }}
               >
                 <List disablePadding aria-label={t('a11y.mvpCandidates')}>
-                  {confirmations
-                    .filter((p) => p.userId !== currentUser?.uid)
+                  {otherCandidates
                     .map((player) => {
                       const conflictsWithWorst = player.userId === worstPlayerVote;
                       return (
@@ -493,7 +530,7 @@ export const MVPVoteScreen: React.FC = () => {
                       sx={{
                         borderRadius: 2,
                         mb: 1,
-                        transition: (t) => t.transitions.create('all', { duration: t.transitions.duration.shorter }),
+                        transition: (t) => t.transitions.create(['transform', 'background-color', 'box-shadow'], { duration: t.transitions.duration.shorter }),
                         transform: mvpVote === player.userId ? 'scale(1.02)' : 'scale(1)',
                         bgcolor: mvpVote === player.userId ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
                         boxShadow: mvpVote === player.userId ? `0 0 0 1px ${alpha(theme.palette.primary.main, 0.4)}` : 'none',
@@ -512,10 +549,15 @@ export const MVPVoteScreen: React.FC = () => {
                           />
                         </ListItemAvatar>
                         <ListItemText
+                          sx={{ minWidth: 0 }}
                           primary={
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              {player.userName}
-                              <TeamBadge teamId={player.favoriteTeam} size={18} />
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                              <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {player.userName}
+                              </Box>
+                              <Box component="span" sx={{ display: 'inline-flex', flexShrink: 0 }}>
+                                <TeamBadge teamId={player.favoriteTeam} size={18} />
+                              </Box>
                             </Box>
                           }
                           secondary={conflictsWithWorst
@@ -548,8 +590,7 @@ export const MVPVoteScreen: React.FC = () => {
                   sx={{ mt: 2 }}
                 >
                   <List disablePadding aria-label={t('a11y.bestGoalkeeperCandidates')}>
-                    {confirmations
-                      .filter((p) => p.position === 'GOALKEEPER' && p.userId !== currentUser?.uid)
+                    {goalkeeperCandidates
                       .map((player) => {
                         const conflictsWithWorst = player.userId === worstPlayerVote;
                         return (
@@ -572,7 +613,7 @@ export const MVPVoteScreen: React.FC = () => {
                           sx={{
                             borderRadius: 2,
                             mb: 1,
-                            transition: (t) => t.transitions.create('all', { duration: t.transitions.duration.shorter }),
+                            transition: (t) => t.transitions.create(['transform', 'background-color', 'box-shadow'], { duration: t.transitions.duration.shorter }),
                             transform: bestGkVote === player.userId ? 'scale(1.02)' : 'scale(1)',
                             bgcolor: bestGkVote === player.userId ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
                             boxShadow: bestGkVote === player.userId ? `0 0 0 1px ${alpha(theme.palette.primary.main, 0.4)}` : 'none',
@@ -591,10 +632,15 @@ export const MVPVoteScreen: React.FC = () => {
                               />
                             </ListItemAvatar>
                             <ListItemText
+                              sx={{ minWidth: 0 }}
                               primary={
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                  {player.userName}
-                                  <TeamBadge teamId={player.favoriteTeam} size={18} />
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                                  <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {player.userName}
+                                  </Box>
+                                  <Box component="span" sx={{ display: 'inline-flex', flexShrink: 0 }}>
+                                    <TeamBadge teamId={player.favoriteTeam} size={18} />
+                                  </Box>
                                 </Box>
                               }
                               secondary={conflictsWithWorst ? t('mvp.conflictingCandidate') : undefined}
@@ -603,7 +649,7 @@ export const MVPVoteScreen: React.FC = () => {
                         </ListItem>
                         );
                       })}
-                    {confirmations.filter((p) => p.position === 'GOALKEEPER' && p.userId !== currentUser?.uid).length === 0 && (
+                    {goalkeeperCandidates.length === 0 && (
                       <EmptyState arte="banco_vazio" icon={<PersonOffIcon />} title={t('empty.noGoalkeeper')} description={t('empty.noGoalkeeperDesc')} animate={false} />
                     )}
                   </List>
@@ -643,8 +689,7 @@ export const MVPVoteScreen: React.FC = () => {
                   sx={{ mt: 2 }}
                 >
                   <List disablePadding aria-label={t('a11y.worstPlayerCandidates')}>
-                    {confirmations
-                      .filter((p) => p.userId !== currentUser?.uid)
+                    {otherCandidates
                       .map((player) => {
                         const conflictsWithPositive = (
                           player.userId === mvpVote || player.userId === bestGkVote
@@ -669,7 +714,7 @@ export const MVPVoteScreen: React.FC = () => {
                           sx={{
                             borderRadius: 2,
                             mb: 1,
-                            transition: (t) => t.transitions.create('all', { duration: t.transitions.duration.shorter }),
+                            transition: (t) => t.transitions.create(['transform', 'background-color', 'box-shadow'], { duration: t.transitions.duration.shorter }),
                             transform: worstPlayerVote === player.userId ? 'scale(1.02)' : 'scale(1)',
                             bgcolor: worstPlayerVote === player.userId ? alpha(theme.palette.error.main, 0.1) : 'transparent',
                             boxShadow: worstPlayerVote === player.userId ? `0 0 0 1px ${alpha(theme.palette.error.main, 0.4)}` : 'none',
@@ -688,10 +733,15 @@ export const MVPVoteScreen: React.FC = () => {
                               />
                             </ListItemAvatar>
                             <ListItemText
+                              sx={{ minWidth: 0 }}
                               primary={
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                  {player.userName}
-                                  <TeamBadge teamId={player.favoriteTeam} size={18} />
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                                  <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {player.userName}
+                                  </Box>
+                                  <Box component="span" sx={{ display: 'inline-flex', flexShrink: 0 }}>
+                                    <TeamBadge teamId={player.favoriteTeam} size={18} />
+                                  </Box>
                                 </Box>
                               }
                               secondary={conflictsWithPositive

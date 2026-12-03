@@ -1,5 +1,5 @@
 import { PageContainer } from '../../components/common/PageContainer';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import Grid from '@mui/material/Unstable_Grid2';
@@ -176,7 +176,14 @@ export const EvolutionScreen: React.FC = () => {
     };
   }, [targetUserId, reloadKey, t]);
 
-  const maxValue = Math.max(...evolutionData.map((d) => d.gamesPlayed), 1);
+  const maxValue = useMemo(
+    () => Math.max(...evolutionData.map((d) => d.gamesPlayed), 1),
+    [evolutionData],
+  );
+  const recentMonths = useMemo(
+    () => evolutionData.slice(0, 12).reverse(),
+    [evolutionData],
+  );
 
   return (
     <Box sx={{ pb: 4 }}>
@@ -296,6 +303,11 @@ export const EvolutionScreen: React.FC = () => {
                         </Typography>
                       </Box>
                       <Box
+                        role="progressbar"
+                        aria-label={t('statistics.winRate', { defaultValue: 'Taxa de vitória' })}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(Math.min(100, Math.max(0, summary.winRate)))}
                         sx={{
                           height: 8,
                           bgcolor: alpha(theme.palette.primary.main, 0.1),
@@ -306,7 +318,7 @@ export const EvolutionScreen: React.FC = () => {
                         <Box
                           sx={{
                             height: '100%',
-                            width: `${summary.winRate}%`,
+                            width: `${Math.min(100, Math.max(0, summary.winRate))}%`,
                             bgcolor: theme.palette.primary.main,
                             borderRadius: 4,
                           }}
@@ -357,7 +369,7 @@ export const EvolutionScreen: React.FC = () => {
                     />
                   ) : (
                     <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 150 }}>
-                      {evolutionData.slice(0, 12).reverse().map((data, _index) => (
+                      {recentMonths.map((data, _index) => (
                         <Box
                           key={data.month}
                           sx={{

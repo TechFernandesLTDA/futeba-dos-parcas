@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Chip, Typography, useTheme, alpha } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
@@ -49,7 +49,7 @@ function paletteColor(
   return (theme.palette as Record<TeamPaletteKey, { main: string }>)[key].main;
 }
 
-export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
+export const LiveScoreboard: React.FC<LiveScoreboardProps> = React.memo(({
   teamScores,
   isLive,
 }) => {
@@ -57,7 +57,10 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
   const theme = useTheme();
 
   // Resumo textual para a região aria-live (anuncia mudanças do placar).
-  const summary = teamScores.map((team) => `${team.name} ${team.score}`).join(', ');
+  const summary = useMemo(
+    () => teamScores.map((team) => `${team.name} ${team.score}`).join(', '),
+    [teamScores],
+  );
   const scoreboardAria = t('games.live.scoreboardAria', {
     defaultValue: 'Placar do jogo ao vivo',
   });
@@ -91,7 +94,9 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = ({
       </Box>
     </Box>
   );
-};
+});
+
+LiveScoreboard.displayName = 'LiveScoreboard';
 
 /**
  * Layout clássico de 2 times com separador "–" e destaque do líder.
@@ -126,7 +131,7 @@ const ClassicTwoTeamScore: React.FC<{
             fontWeight={team.isLeader ? 800 : 600}
             sx={{
               color: paletteColor(theme, team.paletteKey),
-              opacity: teamScores.some((other) => other.isLeader) && !team.isLeader ? 0.6 : 1,
+              opacity: teamScores.some((other) => other.isLeader) && !team.isLeader ? 0.78 : 1,
               lineHeight: 1,
               animation: 'scoreFlash 280ms ease-out',
               '@keyframes scoreFlash': {
@@ -172,7 +177,7 @@ const MultiTeamGrid: React.FC<{
             minWidth: 0,
             bgcolor: alpha(paletteColor(theme, team.paletteKey), 0.12),
             border: `1px solid ${alpha(paletteColor(theme, team.paletteKey), team.isLeader ? 0.55 : 0.25)}`,
-            opacity: hasAnyLeader && !team.isLeader ? 0.7 : 1,
+            opacity: hasAnyLeader && !team.isLeader ? 0.78 : 1,
             transition: theme.transitions.create(['opacity', 'border-color'], {
               duration: theme.transitions.duration.shorter,
             }),

@@ -29,17 +29,14 @@ class GamificationRepositoryImpl(
 
     override suspend fun updateStreak(userId: String, gameDate: String): Result<UserStreak> {
         return try {
-            // Buscar streak atual
-            val currentStreakResult = dataSource.getUserStreak(userId)
-            val currentStreak = currentStreakResult.getOrNull()
+            // Buscar streak atual (propaga erro para não sobrescrever streak com 1 em falha de rede)
+            val currentStreak = dataSource.getUserStreak(userId).getOrThrow()
 
             // Calcular novo streak
             val newStreak = calculateNewStreak(currentStreak, gameDate, userId)
 
-            // Salvar
-            dataSource.saveUserStreak(newStreak)
-
-            Result.success(newStreak)
+            // Salvar propagando erro do dataSource
+            dataSource.saveUserStreak(newStreak).map { newStreak }
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -104,14 +101,13 @@ class GamificationRepositoryImpl(
 
     override suspend fun awardBadge(userId: String, badgeId: String): Result<UserBadge> {
         return try {
-            // Buscar badges existentes do usuário
-            val existingBadgesResult = dataSource.getUserBadges(userId)
-            val existingBadges = existingBadgesResult.getOrNull() ?: emptyList()
+            // Buscar badges existentes do usuário (propaga falha de leitura)
+            val existingBadges = dataSource.getUserBadges(userId).getOrThrow()
 
             val existing = existingBadges.find { it.badgeId == badgeId }
 
             if (existing == null) {
-                // Criar novo badge
+                // Criar novo badge propagando falha do dataSource
                 val newBadge = UserBadge(
                     userId = userId,
                     badgeId = badgeId,
@@ -120,16 +116,14 @@ class GamificationRepositoryImpl(
                 )
 
                 dataSource.createUserBadge(newBadge)
-                Result.success(newBadge)
             } else {
-                // Incrementar contador
+                // Incrementar contador propagando falha do dataSource
                 val updatedBadge = existing.copy(
                     unlockCount = existing.unlockCount + 1,
                     unlockedAt = Clock.System.now().toEpochMilliseconds()
                 )
 
-                dataSource.updateUserBadge(updatedBadge)
-                Result.success(updatedBadge)
+                dataSource.updateUserBadge(updatedBadge).map { updatedBadge }
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -181,9 +175,8 @@ class GamificationRepositoryImpl(
         isMVP: Boolean
     ): Result<SeasonParticipation> {
         return try {
-            // Buscar participação existente
-            val existingResult = dataSource.getSeasonParticipation(seasonId, userId)
-            val existing = existingResult.getOrNull()
+            // Buscar participação existente (propaga falha de leitura)
+            val existing = dataSource.getSeasonParticipation(seasonId, userId).getOrThrow()
 
             val pointsGained = when {
                 won -> 3
@@ -220,8 +213,7 @@ class GamificationRepositoryImpl(
                 )
             }
 
-            dataSource.saveSeasonParticipation(participation)
-            Result.success(participation)
+            dataSource.saveSeasonParticipation(participation).map { participation }
         } catch (e: Exception) {
             Result.failure(e)
         }

@@ -49,6 +49,7 @@ export function useNextGame() {
         collection(db, 'confirmations'),
         where('user_id', '==', user.id),
         where('status', 'in', ['CONFIRMED', 'ON_THE_WAY', 'CHECKED_IN']),
+        orderBy('created_at', 'desc'),
         limit(50)
       );
 
@@ -62,8 +63,14 @@ export function useNextGame() {
         ...new Set(confirmationsSnapshot.docs.map((docSnap) => String(docSnap.data().game_id || '')).filter(Boolean)),
       ];
 
+      // Dedup: jogos já carregados via ownedSnapshot não precisam de getDoc extra.
+      const ownedIds = new Set(ownedSnapshot.docs.map((docSnap) => docSnap.id));
+      const idsToFetch = confirmedGameIds.filter((gameId) => !ownedIds.has(gameId));
+
+      // Obs.: getDoc por ID (e não where(documentId(), 'in', ...)) porque a rule
+      // de LIST de games é whitelist (visibility/owner/group) e negaria a query.
       const confirmedGames = await Promise.all(
-        confirmedGameIds.map(async (gameId) => {
+        idsToFetch.map(async (gameId) => {
           const gameSnap = await getDoc(doc(db, 'games', gameId));
           if (!gameSnap.exists()) return null;
           return toGame(gameSnap.id, gameSnap.data());

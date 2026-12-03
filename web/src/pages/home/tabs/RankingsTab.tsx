@@ -2,6 +2,7 @@ import { PageContainer } from '../../../components/common/PageContainer';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGamificationColors, useGamificationTextColors } from '../../../hooks/useGamificationColors';
+import { getPrimaryOnTint } from '../../../theme';
 import { createLogger } from '../../../utils/logger';
 
 const logger = createLogger('RankingsTab');
@@ -231,10 +232,7 @@ const PodiumSection: React.FC<{
   const gTextColors = useGamificationTextColors();
   const isXs = useMediaQuery(theme.breakpoints.down('sm'));
 
-  if (players.length === 0) return null;
-
-  const top3 = players.slice(0, 3);
-  const podiumConfig = [
+  const podiumConfig = useMemo(() => [
     {
       position: 1,
       label: '1º',
@@ -268,7 +266,11 @@ const PodiumSection: React.FC<{
       iconColor: gTextColors.bronze,
       textColor: gTextColors.bronze,
     },
-  ];
+  ], [gColors.bronze, gColors.gold, gColors.silver, gTextColors.bronze, gTextColors.gold, gTextColors.silver, isXs]);
+
+  if (players.length === 0) return null;
+
+  const top3 = players.slice(0, 3);
 
   const first = top3[0];
   const second = top3[1];
@@ -375,23 +377,31 @@ export function RankingsTab() {
 
   const { players, loading, error: errorState, refetch } = useLeague(user?.id, filters, { enabled: !seasonLoading });
 
-  // Position change tracking via localStorage (#1238)
+  const xpSortedPlayers = useMemo(
+    () => [...players].sort((a, b) => getPlayerXp(b) - getPlayerXp(a)),
+    [players],
+  );
+
+  // Position change tracking scoped by group via localStorage (#1238)
   useEffect(() => {
     if (loading || players.length === 0) return;
+
+    const groupScope = selectedGroupId ?? 'all';
+    const ligaStorageKey = `rankings_prev_positions_liga_${groupScope}`;
+    const xpStorageKey = `rankings_prev_positions_xp_${groupScope}`;
 
     let prevLiga: Record<string, number> = {};
     let prevXp: Record<string, number> = {};
     try {
-      prevLiga = JSON.parse(localStorage.getItem('rankings_prev_positions_liga') || '{}') as Record<string, number>;
-      prevXp = JSON.parse(localStorage.getItem('rankings_prev_positions_xp') || '{}') as Record<string, number>;
+      prevLiga = JSON.parse(localStorage.getItem(ligaStorageKey) || '{}') as Record<string, number>;
+      prevXp = JSON.parse(localStorage.getItem(xpStorageKey) || '{}') as Record<string, number>;
     } catch (error) {
       logger.warn('Failed to read rankings positions from localStorage:', error);
     }
     const currentLiga: Record<string, number> = {};
     players.forEach((p, i) => { currentLiga[p.userId] = i + 1; });
-    const xpSorted = [...players].sort((a, b) => getPlayerXp(b) - getPlayerXp(a));
     const currentXp: Record<string, number> = {};
-    xpSorted.forEach((p, i) => { currentXp[p.userId] = i + 1; });
+    xpSortedPlayers.forEach((p, i) => { currentXp[p.userId] = i + 1; });
     const ligaChanges: Record<string, number | null> = {};
     for (const [uid, pos] of Object.entries(currentLiga)) {
       const prev = prevLiga[uid];
@@ -403,25 +413,30 @@ export function RankingsTab() {
       xpChanges[uid] = prev !== undefined ? prev - pos : null;
     }
     try {
-      localStorage.setItem('rankings_prev_positions_liga', JSON.stringify(currentLiga));
-      localStorage.setItem('rankings_prev_positions_xp', JSON.stringify(currentXp));
+      localStorage.setItem(ligaStorageKey, JSON.stringify(currentLiga));
+      localStorage.setItem(xpStorageKey, JSON.stringify(currentXp));
     } catch (error) {
       logger.warn('Failed to save rankings positions to localStorage:', error);
     }
     setLigaPositionChanges(ligaChanges);
     setXpPositionChanges(xpChanges);
-  }, [players, loading]);
+  }, [players, xpSortedPlayers, loading, selectedGroupId]);
 
   const handleRefresh = useCallback(async () => {
     refetch();
   }, [refetch]);
 
-  // #2272: posição/jogador atual memoizados — findIndex/find rodavam a cada render.
-  const currentPlayer = useMemo(() => players.find(p => p.isCurrentUser), [players]);
-  const currentUserRank = useMemo(
-    () => players.findIndex(p => p.isCurrentUser) + 1,
-    [players],
+  const sortedPlayers = useMemo(
+    () => (tabValue === 1 ? xpSortedPlayers : players),
+    [players, xpSortedPlayers, tabValue],
   );
+
+  // #2272: posição/jogador atual derivados da lista ordenada ativa (Liga vs XP).
+  const currentUserRank = useMemo(
+    () => sortedPlayers.findIndex(p => p.isCurrentUser) + 1,
+    [sortedPlayers],
+  );
+  const currentPlayer = currentUserRank > 0 ? sortedPlayers[currentUserRank - 1] : undefined;
   const currentPlayerXp = currentPlayer ? getPlayerXp(currentPlayer) : 0;
   const currentPlayerLevel = currentPlayer ? getPlayerLevel(currentPlayer) : 0;
   const currentPlayerLevelColor = currentPlayer ? getLevelColor(currentPlayerLevel, theme) : theme.palette.primary.main;
@@ -429,16 +444,6 @@ export function RankingsTab() {
   const positionChanges = tabValue === 1 ? xpPositionChanges : ligaPositionChanges;
 
   const getPositionStyle = (position: number) => getPositionBadgeStyle(position, theme);
-
-  // Memoizado: recalcula apenas quando players ou tabValue mudam
-  const sortedPlayers = useMemo(() => {
-    if (tabValue === 1) {
-      // Ranking por XP global
-      return [...players].sort((a, b) => getPlayerXp(b) - getPlayerXp(a));
-    }
-    // Liga por pontos da temporada
-    return players;
-  }, [players, tabValue]);
 
   return (
     <Box sx={{ minHeight: '100%' }}>
@@ -448,8 +453,8 @@ export function RankingsTab() {
           <Tooltip title={t('common.refresh')}>
             <IconButton
               onClick={handleRefresh}
-              size="small"
               aria-label={t('ranking.refreshRankings')}
+              sx={{ minWidth: 44, minHeight: 44 }}
             >
               <RefreshIcon sx={{ animation: loading ? 'spin 1s linear infinite' : 'none', ...spinnerKeyframes }} />
             </IconButton>
@@ -551,7 +556,7 @@ export function RankingsTab() {
                       {t('ranking.myPosition')}
                     </Typography>
                     {showDemoData && <DemoDataChip data={currentPlayer} />}
-                    <Typography variant="h5" fontWeight={700} color="primary.main">
+                    <Typography variant="h5" fontWeight={700} sx={{ color: getPrimaryOnTint(theme) }}>
                       #{currentUserRank}
                     </Typography>
                   </Box>
@@ -589,7 +594,8 @@ export function RankingsTab() {
                     </Box>
                     <LinearProgress
                       variant="determinate"
-                      value={getXpProgress(currentPlayerXp) * 100}
+                      value={Math.min(100, Math.max(0, getXpProgress(currentPlayerXp) * 100))}
+                      aria-label={`${t('profile.level')} ${currentPlayerLevel}`}
                       sx={{
                         height: 6,
                         borderRadius: 3,
@@ -861,7 +867,6 @@ const RankingCard = React.memo(function RankingCard({
                 variant="body2"
                 fontWeight={600}
                 noWrap
-                sx={{ maxWidth: { xs: 80, sm: 140, md: 200 } }}
               >
                 {player.userName}
               </Typography>

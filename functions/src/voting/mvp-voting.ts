@@ -68,6 +68,8 @@ import {
 } from "../badges/user-badge-docs";
 
 import {db as getFirestore} from "../_db";
+import {txGetAll} from "../utils/firestore-batch";
+import {brtDateKey} from "../xp/streaks";
 
 // ==========================================
 // CONSTANTES
@@ -462,10 +464,30 @@ export const submitMvpVote =
             const voterConfRef = db
               .collection("confirmations")
               .doc(voterConfId);
-            const voterConfSnap =
-              await transaction.get(
-                voterConfRef
+            const votedConfId =
+              `${gameId}_${votedPlayerId}`;
+            const votedConfRef = db
+              .collection("confirmations")
+              .doc(votedConfId);
+            const ballotVoteRefs =
+              VALID_VOTE_CATEGORIES.map(
+                (ballotCategory) => db
+                  .collection("mvp_votes")
+                  .doc(
+                    `${gameId}_${voterId}` +
+                    `_${ballotCategory}`
+                  )
               );
+
+            const [
+              voterConfSnap,
+              votedConfSnap,
+              ...ballotVoteSnaps
+            ] = await txGetAll(transaction, [
+              voterConfRef,
+              votedConfRef,
+              ...ballotVoteRefs,
+            ]);
 
             if (!voterConfSnap.exists) {
               throw new HttpsError(
@@ -487,16 +509,6 @@ export const submitMvpVote =
               );
             }
 
-            const votedConfId =
-              `${gameId}_${votedPlayerId}`;
-            const votedConfRef = db
-              .collection("confirmations")
-              .doc(votedConfId);
-            const votedConfSnap =
-              await transaction.get(
-                votedConfRef
-              );
-
             if (
               !votedConfSnap.exists ||
               !isRawParticipationEligible(
@@ -515,20 +527,6 @@ export const submitMvpVote =
             const voteRef = db
               .collection("mvp_votes")
               .doc(voteId);
-            const ballotVoteRefs =
-              VALID_VOTE_CATEGORIES.map(
-                (ballotCategory) => db
-                  .collection("mvp_votes")
-                  .doc(
-                    `${gameId}_${voterId}` +
-                    `_${ballotCategory}`
-                  )
-              );
-            const ballotVoteSnaps = await Promise.all(
-              ballotVoteRefs.map(
-                (ref) => transaction.get(ref)
-              )
-            );
             const categoryIndex =
               VALID_VOTE_CATEGORIES.indexOf(category);
             const existingVote =
@@ -873,10 +871,56 @@ export const submitMvpVotes =
             const voterConfRef = db
               .collection("confirmations")
               .doc(voterConfId);
-            const voterConfSnap =
-              await transaction.get(
-                voterConfRef
+
+            const voteContexts = votes.map((vote) => {
+              const voteId =
+                `${gameId}_${voterId}` +
+                `_${vote.category}`;
+              return {
+                vote,
+                voteId,
+                votedConfRef: db
+                  .collection("confirmations")
+                  .doc(`${gameId}_${vote.votedPlayerId}`),
+                voteRef: db
+                  .collection("mvp_votes")
+                  .doc(voteId),
+              };
+            });
+            // Deduplica leituras quando o mesmo goleiro recebe MVP e BEST_GOALKEEPER
+            const uniqueVotedPlayerIds = Array.from(
+              new Set(votes.map((v) => v.votedPlayerId))
+            );
+            const uniqueVotedConfRefs = uniqueVotedPlayerIds.map((pid) =>
+              db.collection("confirmations").doc(`${gameId}_${pid}`)
+            );
+            const ballotVoteRefs =
+              VALID_VOTE_CATEGORIES.map(
+                (ballotCategory) => db
+                  .collection("mvp_votes")
+                  .doc(
+                    `${gameId}_${voterId}` +
+                    `_${ballotCategory}`
+                  )
               );
+
+            // Firestore exige todas as leituras antes da primeira escrita.
+            const allSnaps = await txGetAll(transaction, [
+              voterConfRef,
+              ...uniqueVotedConfRefs,
+              ...ballotVoteRefs,
+            ]);
+            const voterConfSnap = allSnaps[0];
+            const votedConfByPlayerId = new Map<
+              string,
+              FirebaseFirestore.DocumentSnapshot
+            >();
+            uniqueVotedPlayerIds.forEach((pid, idx) => {
+              votedConfByPlayerId.set(pid, allSnaps[1 + idx]);
+            });
+            const ballotVoteSnaps = allSnaps.slice(
+              1 + uniqueVotedPlayerIds.length
+            );
 
             if (!voterConfSnap.exists) {
               throw new HttpsError(
@@ -898,52 +942,12 @@ export const submitMvpVotes =
               );
             }
 
-            const voteContexts = votes.map((vote) => {
-              const voteId =
-                `${gameId}_${voterId}` +
-                `_${vote.category}`;
-              return {
-                vote,
-                voteId,
-                votedConfRef: db
-                  .collection("confirmations")
-                  .doc(`${gameId}_${vote.votedPlayerId}`),
-                voteRef: db
-                  .collection("mvp_votes")
-                  .doc(voteId),
-              };
-            });
-            const ballotVoteRefs =
-              VALID_VOTE_CATEGORIES.map(
-                (ballotCategory) => db
-                  .collection("mvp_votes")
-                  .doc(
-                    `${gameId}_${voterId}` +
-                    `_${ballotCategory}`
-                  )
+            voteContexts.forEach(({vote}) => {
+              const votedConfSnap = votedConfByPlayerId.get(
+                vote.votedPlayerId
               );
-
-            // Firestore exige todas as leituras antes da primeira escrita.
-            const [
-              votedConfSnaps,
-              ballotVoteSnaps,
-            ] = await Promise.all([
-              Promise.all(
-                voteContexts.map(
-                  ({votedConfRef}) =>
-                    transaction.get(votedConfRef)
-                )
-              ),
-              Promise.all(
-                ballotVoteRefs.map(
-                  (ref) => transaction.get(ref)
-                )
-              ),
-            ]);
-
-            voteContexts.forEach(({vote}, index) => {
-              const votedConfSnap = votedConfSnaps[index];
               if (
+                !votedConfSnap ||
                 !votedConfSnap.exists ||
                 !isRawParticipationEligible(
                   votedConfSnap.data()
@@ -1162,23 +1166,20 @@ export const concludeMvpVoting =
         const result =
           await db.runTransaction(
             async (transaction) => {
-              // 2.1: Buscar votos (dentro
-              // da transaction - evita TOCTOU)
-              const votesSnap =
-                await transaction.get(
-                  db.collection("mvp_votes")
-                    .where("game_id", "==", gameId)
-                );
-              const votes = votesSnap.docs.map(
-                (doc) => doc.data()
-              );
-
-              // 2.2: Ler e validar o jogo
+              // 2.1: Buscar votos e documento do jogo em paralelo (1 round-trip)
               const gameRef = db
                 .collection("games")
                 .doc(gameId);
-              const gameSnap =
-                await transaction.get(gameRef);
+              const [votesSnap, gameSnap] = await Promise.all([
+                transaction.get(
+                  db.collection("mvp_votes")
+                    .where("game_id", "==", gameId)
+                ),
+                transaction.get(gameRef),
+              ]);
+              const votes = votesSnap.docs.map(
+                (doc) => doc.data()
+              );
 
               if (!gameSnap.exists) {
                 throw new HttpsError(
@@ -1255,11 +1256,6 @@ export const concludeMvpVoting =
               }
 
               // 2.6: Buscar confirmações elegíveis antes da apuração.
-              // Mesmo sem votos, elas são necessárias para zerar o streak
-              // de MVP no instante canônico em que a votação é concluída.
-              // FIX XP/accounting: votos antigos de jogadores que só
-              // confirmaram, mas não compareceram, não podem gerar
-              // MVP/Bola Murcha nem delta de XP.
               const confirmationsRef = db
                 .collection("confirmations")
                 .where("game_id", "==", gameId)
@@ -1301,16 +1297,12 @@ export const concludeMvpVoting =
                 );
               }
 
-              // 2.8: Contar votos
-              const mvpCounts =
-                tallyVotes(validVotes, "MVP");
-              const bestGkCounts =
-                tallyVotes(
-                  validVotes,
-                  "BEST_GOALKEEPER"
-                );
-              const worstCounts =
-                tallyVotes(validVotes, "WORST");
+              // 2.8: Contar votos em passada única
+              const {
+                mvp: mvpCounts,
+                bestGk: bestGkCounts,
+                worst: worstCounts,
+              } = tallyAllCategories(validVotes);
 
               // 2.9: Resolver vencedores
               // (determinístico em empate)
@@ -1320,22 +1312,19 @@ export const concludeMvpVoting =
                 resolveWinner(bestGkCounts);
               const worstPlayerId =
                 resolveWinnerWithoutTie(worstCounts);
+              // tallies já está ordenado DESC — vencedor tem tallies[0].count
               const mvpWinnerVotes = mvpId ?
-                mvpCounts.find(
-                  (item) => item.playerId === mvpId
-                )?.count ?? 0 :
+                (mvpCounts[0]?.count ?? 0) :
                 0;
               const bestGkWinnerVotes = bestGkId ?
-                bestGkCounts.find(
-                  (item) => item.playerId === bestGkId
-                )?.count ?? 0 :
+                (bestGkCounts[0]?.count ?? 0) :
                 0;
               const worstWinnerVotes = worstPlayerId ?
-                worstCounts.find(
-                  (item) =>
-                    item.playerId === worstPlayerId
-                )?.count ?? 0 :
+                (worstCounts[0]?.count ?? 0) :
                 0;
+              const mvpTotalVotes = countTalliedVotes(mvpCounts);
+              const bestGkTotalVotes = countTalliedVotes(bestGkCounts);
+              const worstTotalVotes = countTalliedVotes(worstCounts);
               const team1Score =
                 Number(gameData.team1_score ?? 0);
               const team2Score =
@@ -1459,15 +1448,12 @@ export const concludeMvpVoting =
                   ignored_votes:
                     votes.length - validVotes.length,
                   mvp_votes: mvpWinnerVotes,
-                  mvp_total_votes:
-                    countTalliedVotes(mvpCounts),
+                  mvp_total_votes: mvpTotalVotes,
                   best_gk_votes: bestGkWinnerVotes,
-                  best_gk_total_votes:
-                    countTalliedVotes(bestGkCounts),
+                  best_gk_total_votes: bestGkTotalVotes,
                   worst_player_votes:
                     worstWinnerVotes,
-                  worst_player_total_votes:
-                    countTalliedVotes(worstCounts),
+                  worst_player_total_votes: worstTotalVotes,
                   worst_player_id:
                     worstPlayerId,
                   winner_team:
@@ -1497,12 +1483,9 @@ export const concludeMvpVoting =
                 bestGkId,
                 worstPlayerId,
                 totalVotes: validVotes.length,
-                mvpVotes:
-                  countTalliedVotes(mvpCounts),
-                bestGkVotes:
-                  countTalliedVotes(bestGkCounts),
-                worstVotes:
-                  countTalliedVotes(worstCounts),
+                mvpVotes: mvpTotalVotes,
+                bestGkVotes: bestGkTotalVotes,
+                worstVotes: worstTotalVotes,
                 xpRewardStatus,
               };
             }
@@ -1669,34 +1652,48 @@ export const concludeMvpVoting =
  * @return {VoteTally[]} Array de playerId
  *   e count ordenado por count DESC
  */
-function tallyVotes(
-  votes: admin.firestore.DocumentData[],
-  category: string
-): VoteTally[] {
-  const categoryVotes = votes.filter(
-    (v) => v.category === category
-  );
-
-  // Agrupar por jogador votado
-  const countMap = new Map<string, number>();
-  for (const vote of categoryVotes) {
-    const playerId = vote.voted_player_id;
-    if (playerId) {
-      countMap.set(
-        playerId,
-        (countMap.get(playerId) || 0) + 1
-      );
-    }
-  }
-
-  // Converter para array e ordenar (DESC)
+function toSortedTallies(countMap: Map<string, number>): VoteTally[] {
   const tallies: VoteTally[] = [];
   for (const [playerId, count] of countMap) {
     tallies.push({playerId, count});
   }
-
   tallies.sort((a, b) => b.count - a.count);
   return tallies;
+}
+
+/**
+ * Contabiliza votos das 3 categorias em uma única passada.
+ * @param {admin.firestore.DocumentData[]} votes Votos elegíveis.
+ * @return {object} Contagens ordenadas por categoria.
+ */
+function tallyAllCategories(
+  votes: admin.firestore.DocumentData[]
+): {mvp: VoteTally[]; bestGk: VoteTally[]; worst: VoteTally[]} {
+  const mvpMap = new Map<string, number>();
+  const bestGkMap = new Map<string, number>();
+  const worstMap = new Map<string, number>();
+
+  for (const vote of votes) {
+    const playerId = vote.voted_player_id;
+    if (!playerId) continue;
+    const target =
+      vote.category === "MVP" ?
+        mvpMap :
+        vote.category === "BEST_GOALKEEPER" ?
+          bestGkMap :
+          vote.category === "WORST" ?
+            worstMap :
+            null;
+    if (target) {
+      target.set(playerId, (target.get(playerId) || 0) + 1);
+    }
+  }
+
+  return {
+    mvp: toSortedTallies(mvpMap),
+    bestGk: toSortedTallies(bestGkMap),
+    worst: toSortedTallies(worstMap),
+  };
 }
 
 /**
@@ -1830,7 +1827,8 @@ export async function applyVotingXpDelta(
 
   try {
     await db.runTransaction(async (txn) => {
-      const logDoc = await txn.get(logRef);
+      // Leitura paralela dos marcadores de idempotência/dedup antes de ler o resto
+      const [logDoc, mainXpLog] = await txGetAll(txn, [logRef, mainXpLogRef]);
       if (logDoc.exists) {
         logger.info(
           `[VOTING_XP] Skipping ${reason} XP ` +
@@ -1840,7 +1838,6 @@ export async function applyVotingXpDelta(
         return;
       }
 
-      const mainXpLog = await txn.get(mainXpLogRef);
       const mainXpLogData = mainXpLog.data();
 
       if (reason === "MVP") {
@@ -1853,11 +1850,7 @@ export async function applyVotingXpDelta(
         }
       }
 
-      // #2992: guard simetrico ao de MVP. O trigger principal
-      // (onGameStatusUpdate) ja aplica a penalidade de Bola Murcha quando
-      // is_worst_player esta setado no instante da transicao para FINISHED,
-      // gravando xp_penalty < 0 / was_worst_player no log principal. Sem
-      // esta verificacao, o caminho de votacao pagaria -10 de novo (-20 total).
+      // #2992: guard simetrico ao de MVP.
       if (reason === "BOLA_MURCHA") {
         const mainXpPenalty =
           mainXpLogData?.xp_penalty as number | undefined;
@@ -1891,9 +1884,7 @@ export async function applyVotingXpDelta(
       const gameDoc: Game | undefined =
         isGameShape(rawGame) ? rawGame : undefined;
       const gameDate = getGameDate(gameDoc);
-      monthKey = gameDate.toLocaleDateString("en-CA", {
-        timeZone: "America/Sao_Paulo",
-      }).substring(0, 7);
+      monthKey = brtDateKey(gameDate).substring(0, 7);
       weekKey = getWeekKey(gameDate);
       const explicitSeasonId =
         typeof rawGame?.season_id === "string" ? rawGame.season_id.trim() : "";
@@ -1912,13 +1903,6 @@ export async function applyVotingXpDelta(
       }
 
       // FIX #3882: voto concluído APÓS o congelamento da temporada
-      // (checkSeasonEnd roda às 03:00 do dia 1º; a votação fica aberta até
-      // gameEnd + 24h). O incremento em season_participation abaixo não é
-      // relido pelo freeze (one-shot, idempotente por doc-id), então o
-      // mvp_count em season_final_standings ficaria errado para sempre.
-      // Aqui detectamos o standing já congelado e o corrigimos na MESMA
-      // transaction (leitura antes de qualquer write, como o Firestore
-      // exige). Doc id espelha o freeze: `${seasonId}_${safeUserId}`.
       let frozenStandingRef:
         admin.firestore.DocumentReference | null = null;
       if (reason === "MVP" && gameSeasonId) {
@@ -1932,11 +1916,6 @@ export async function applyVotingXpDelta(
         }
       }
 
-      // FIX #726: MVP bonus (voting reward) is applied OVER the
-      // MAX_XP_PER_GAME cap. The cap only limits game-performance XP
-      // (goals/assists/etc), not voting-based rewards. MVP is determined
-      // democratically by peers, not by stats that could be inflated.
-      // Bola Murcha (-10) is always applied regardless of cap.
       if (xpDelta > 0 && reason !== "MVP") {
         const existingXpLogsSnap = await txn.get(
           db.collection("xp_logs")
@@ -1971,7 +1950,11 @@ export async function applyVotingXpDelta(
         }
       }
 
-      const userDoc = await txn.get(userRef);
+      const statsRef = db.collection("statistics").doc(userId);
+      const [userDoc, statsDoc] = await txGetAll(
+        txn,
+        reason === "MVP" ? [userRef, statsRef] : [userRef]
+      );
       if (!userDoc.exists) {
         logger.warn(
           `[VOTING_XP] User ${userId} not found, ` +
@@ -1985,12 +1968,6 @@ export async function applyVotingXpDelta(
           ?.experience_points as number) || 0;
       const currentLevel =
         (userDoc.data()?.level as number) || 0;
-      // FIX #1575 + #2111: piso em MIN_XP_PER_GAME (-100) em vez de 0 pra Bola Murcha
-      // não ser absorvida silenciosamente quando o user tem menos XP que a
-      // penalidade. Math.max(0,...) zerava a penalidade — comportamento errado.
-      // FIX #2111: clamp the increment delta itself so the atomic
-      // FieldValue.increment doesn't bypass the floor. Read + write are within
-      // the same transaction → safe from race conditions.
       const clampedXpDelta = (currentXp + xpDelta < MIN_XP_PER_GAME) ?
         MIN_XP_PER_GAME - currentXp :
         xpDelta;
@@ -2000,9 +1977,7 @@ export async function applyVotingXpDelta(
       let newMilestones: string[] = [];
 
       if (reason === "MVP") {
-        const statsRef = db.collection("statistics").doc(userId);
-        const statsDoc = await txn.get(statsRef);
-        const statsData = statsDoc.data() || {};
+        const statsData = statsDoc?.data() || {};
         // #3588/#3596: concludeMvpVoting já persistiu contagem e streak na
         // transação canônica. Aqui os valores são somente entrada de milestone.
         const achievedMilestones = Array.isArray(
@@ -2024,19 +1999,19 @@ export async function applyVotingXpDelta(
         currentXp + totalGrantedXp
       );
 
-      // FIX #1993: usa getLevelForXp() canônico de xp/pipeline.ts
-      // em vez de recalcular level inline (evita drift por inconsistência).
       const newLevel = getLevelForXp(newXp);
       const sourceTotalVotes =
         typeof audit.totalVotes === "number" ? audit.totalVotes : null;
       const sourceCategoryVotes =
         typeof audit.categoryVotes === "number" ? audit.categoryVotes : null;
+      const gameGroupId =
+        typeof rawGame?.group_id === "string" && rawGame.group_id.trim() ?
+          rawGame.group_id.trim() :
+          null;
 
       // FIX #1990 + #3457: aplicar o delta na temporada do jogo.
       if (gameSeasonId) {
         const seasonPartId = `${gameSeasonId}_${userId}`;
-        // Fase 4: espelha o delta de XP/mvp do voto na visão
-        // segmentada by_gender.{gender} (campo plano = combinado).
         const gender = normalizeGameGender(
           (rawGame?.gender as string | undefined) ?? "MIXED"
         );
@@ -2045,18 +2020,16 @@ export async function applyVotingXpDelta(
           total_xp: inc(totalGrantedXp),
         };
         const seasonPartUpdate: Record<string, unknown> = {
-          // FIX #4053: user_id e points são obrigatórios para os leitores de
-          // season_participation. Sem user_id, o cleanup LGPD por user_id não
-          // acha o doc e o freeze (season/index.ts) pula a standing; sem
-          // points, o orderBy("points") do ranking exclui o doc (Firestore
-          // omite docs que não têm o campo do orderBy). increment(0) cria o
-          // campo sem alterar o valor.
           user_id: userId,
           season_id: gameSeasonId,
           total_xp: inc(totalGrantedXp),
           points: inc(0),
           updated_at: now,
         };
+        if (gameGroupId) {
+          seasonPartUpdate.group_id = gameGroupId;
+          seasonPartUpdate.group_ids = FieldValue.arrayUnion(gameGroupId);
+        }
         if (isMvp) {
           seasonPartUpdate.mvp_count = inc(1);
           genderUpdate.mvp_count = inc(1);
@@ -2069,8 +2042,7 @@ export async function applyVotingXpDelta(
         );
 
         // FIX #3882: temporada já congelada — corrige o mvp_count do
-        // standing final na mesma transaction (idempotente: a transaction
-        // inteira é guardada pelo logRef determinístico acima).
+        // standing final na mesma transaction
         if (isMvp && frozenStandingRef) {
           txn.set(
             frozenStandingRef,
@@ -2089,22 +2061,31 @@ export async function applyVotingXpDelta(
       if (weekKey && monthKey) {
         const weekDeltaId = `week_${weekKey}_${userId}`;
         const monthDeltaId = `month_${monthKey}_${userId}`;
-        const rankingFields: Record<string, unknown> = {
+        const baseRankingFields: Record<string, unknown> = {
+          user_id: userId,
           xp_added: FieldValue.increment(totalGrantedXp),
           updated_at: now,
         };
         if (isMvp) {
-          rankingFields.mvp_added =
+          baseRankingFields.mvp_added =
             FieldValue.increment(1);
         }
         txn.set(
           db.collection("ranking_deltas").doc(weekDeltaId),
-          rankingFields,
+          {
+            ...baseRankingFields,
+            period: "week",
+            period_key: weekKey,
+          },
           {merge: true}
         );
         txn.set(
           db.collection("ranking_deltas").doc(monthDeltaId),
-          rankingFields,
+          {
+            ...baseRankingFields,
+            period: "month",
+            period_key: monthKey,
+          },
           {merge: true}
         );
       }
@@ -2121,7 +2102,7 @@ export async function applyVotingXpDelta(
         xp_milestones: milestoneXp,
         xp_penalty: isMvp ? 0 : clampedXpDelta,
         milestones_unlocked: newMilestones,
-        game_status: "FINISHED",
+        game_status: "VOTING_AWARDED",
         was_mvp: isMvp,
         was_worst_player: reason === "BOLA_MURCHA",
         reason,

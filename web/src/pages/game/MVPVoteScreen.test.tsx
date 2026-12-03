@@ -35,6 +35,7 @@ vi.mock('firebase/firestore', () => ({
     collectionName,
   })),
   where: vi.fn(() => ({ kind: 'where' })),
+  limit: vi.fn((n: number) => ({ kind: 'limit', n })),
   query: vi.fn((ref: unknown) => ref),
   onSnapshot: vi.fn((
     ref: { collectionName: string; id?: string },

@@ -17,6 +17,7 @@ import {onDocumentCreated} from "firebase-functions/v2/firestore";
 import {logger} from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {db} from "../_db";
+import {batchGetDocs} from "../utils/firestore-batch";
 import {FUNCTION_REGION} from "../constants";
 
 interface GameTimeWindow {
@@ -121,28 +122,40 @@ export const onConfirmationCreated = onDocumentCreated(
       return true;
     });
 
-    const candidateGameSnaps = await Promise.all(
-      candidates.map((doc) =>
-        db().doc(`games/${doc.data().game_id as string}`).get()
-      )
+    // Deduplica game_id antes de buscar em lote via batchGetDocs.
+    const uniqueOtherGameIds = Array.from(
+      new Set(candidates.map((doc) => doc.data().game_id as string))
     );
-
-    const overlaps: string[] = [];
-    candidateGameSnaps.forEach((otherGameSnap, index) => {
-      const doc = candidates[index];
+    const candidateGameSnaps = await batchGetDocs(
+      db(),
+      uniqueOtherGameIds.map((gid) => db().doc(`games/${gid}`))
+    );
+    const windowByGameId = new Map<
+      string,
+      NonNullable<ReturnType<typeof getGameWindow>>
+    >();
+    candidateGameSnaps.forEach((otherGameSnap, idx) => {
       if (!otherGameSnap.exists) return;
       const otherWindow = getGameWindow(
         otherGameSnap.data() as Record<string, unknown>,
       );
-      if (!otherWindow) return;
+      if (otherWindow) {
+        windowByGameId.set(uniqueOtherGameIds[idx], otherWindow);
+      }
+    });
 
+    const overlaps: string[] = [];
+    for (const doc of candidates) {
+      const otherGameId = doc.data().game_id as string;
+      const otherWindow = windowByGameId.get(otherGameId);
+      if (!otherWindow) continue;
       if (
         window.start <= otherWindow.end &&
         otherWindow.start <= window.end
       ) {
         overlaps.push(doc.id);
       }
-    });
+    }
 
     if (overlaps.length === 0) return;
 

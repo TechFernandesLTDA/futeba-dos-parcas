@@ -57,22 +57,35 @@ object LeagueRatingCalculator {
 
         val gamesCount = recentGames.size
 
+        // Uma unica passada acumulando todos os agregados
+        var totalXp = 0L
+        var totalGoalDiff = 0L
+        var wins = 0
+        var mvps = 0
+        for (game in recentGames) {
+            totalXp += game.xpEarned
+            totalGoalDiff += game.goalDiff
+            if (game.won) wins++
+            if (game.wasMvp) mvps++
+        }
+
         // PPJ - Pontos (XP) por Jogo (max 500 = 100 pontos)
-        val avgXp = recentGames.map { it.xpEarned }.average()
-        val ppjScore = (avgXp / 500.0).coerceAtMost(1.0) * 100
+        val avgXp = totalXp.toDouble() / gamesCount
+        val ppjScore = (avgXp / 500.0).coerceIn(0.0, 1.0) * 100
 
         // WR - Win Rate (100% = 100 pontos)
-        val winRate = recentGames.count { it.won }.toDouble() / gamesCount * 100
+        val winRate = wins.toDouble() / gamesCount * 100
 
         // GD - Goal Difference medio (+3 = 100, -3 = 0)
-        val avgGD = recentGames.map { it.goalDiff }.average()
+        val avgGD = totalGoalDiff.toDouble() / gamesCount
         val gdScore = ((avgGD + 3) / 6.0).coerceIn(0.0, 1.0) * 100
 
         // MVP Rate (50% = 100 pontos, cap)
-        val mvpRate = recentGames.count { it.wasMvp }.toDouble() / gamesCount
-        val mvpScore = (mvpRate / 0.5).coerceAtMost(1.0) * 100
+        val mvpRate = mvps.toDouble() / gamesCount
+        val mvpScore = (mvpRate / 0.5).coerceIn(0.0, 1.0) * 100
 
-        return (ppjScore * 0.4) + (winRate * 0.3) + (gdScore * 0.2) + (mvpScore * 0.1)
+        val rating = (ppjScore * 0.4) + (winRate * 0.3) + (gdScore * 0.2) + (mvpScore * 0.1)
+        return if (rating.isNaN()) 0.0 else rating.coerceIn(0.0, 100.0)
     }
 
     /**

@@ -96,6 +96,18 @@ const LEGACY_DEFAULT_HOUR = 20;
 const GAME_CONFIRMATIONS_QUERY_LIMIT = 200;
 const GAME_EVENTS_QUERY_LIMIT = 500;
 
+// Intl.DateTimeFormat é caro de construir; singleton de módulo.
+const BRT_WALL_CLOCK_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: BRT_TIMEZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
+
 /**
  * Converte um horário-parede BRT para UTC sem depender do timezone do runtime.
  *
@@ -133,16 +145,7 @@ function buildDateFromBrtWallClock(
 
   const desiredUtcMs = Date.UTC(year, month - 1, day, hour, minute, 0, 0);
   let instantMs = desiredUtcMs;
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: BRT_TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
+  const formatter = BRT_WALL_CLOCK_FORMATTER;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const parts = formatter.formatToParts(new Date(instantMs));
@@ -239,9 +242,7 @@ async function fetchPastGameCandidates(
   cutoff: Date
 ): Promise<FirebaseFirestore.QueryDocumentSnapshot[]> {
   const cutoffTs = Timestamp.fromDate(cutoff);
-  const cutoffDateKey = cutoff.toLocaleDateString("en-CA", {
-    timeZone: BRT_TIMEZONE,
-  });
+  const cutoffDateKey = brtDateKey(cutoff);
 
   const baseQuery = db()
     .collection("games")
@@ -272,23 +273,26 @@ async function fetchPastGameCandidates(
     }
   }
 
-  return [...deduped.values()]
-    .filter((doc) => {
-      const startsAt = resolveGameStartDate(doc.data());
-      return startsAt !== null && startsAt.getTime() <= cutoff.getTime();
-    })
-    .sort((left, right) => {
-      const leftMs =
-        resolveGameStartDate(left.data())?.getTime() ?? Number.MAX_SAFE_INTEGER;
-      const rightMs =
-        resolveGameStartDate(right.data())?.getTime() ?? Number.MAX_SAFE_INTEGER;
-      return leftMs - rightMs;
-    });
+  // Decorate-sort-undecorate: resolveGameStartDate roda 1x por jogo (antes
+  // rodava 1x no filter + 2x por comparação do sort).
+  const decorated: Array<{
+    doc: FirebaseFirestore.QueryDocumentSnapshot;
+    startMs: number;
+  }> = [];
+  for (const doc of deduped.values()) {
+    const startsAt = resolveGameStartDate(doc.data());
+    if (startsAt !== null && startsAt.getTime() <= cutoff.getTime()) {
+      decorated.push({doc, startMs: startsAt.getTime()});
+    }
+  }
+  decorated.sort((left, right) => left.startMs - right.startMs);
+  return decorated.map(({doc}) => doc);
 }
 
 // FIX #4147: strip compartilhado que preserva FieldValue/Timestamp/GeoPoint
 // (a cópia local destrava sentinelas — ver utils/strip-undefined.ts).
 import {stripUndefinedValues} from "../utils/strip-undefined";
+import {brtDateKey} from "../xp/streaks";
 
 /**
  * Calcula o limite de expiração de jogos ativos.

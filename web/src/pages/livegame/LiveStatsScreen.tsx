@@ -28,7 +28,7 @@ import {
   Person as PersonIcon,
   Star as StarIcon,
 } from '@mui/icons-material';
-import { doc, getDoc, collection, query, where, orderBy, getDocs } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import { useToast } from '../../contexts/ToastContext';
 import { LoadingState } from '../../components/common/GameCard';
@@ -42,6 +42,9 @@ import { useTranslation } from 'react-i18next';
 import { useHideMobileTopBar } from '../../hooks/useMobileTopBarVisibility';
 
 const logger = createLogger('LiveStatsScreen');
+
+// Teto generoso de eventos por jogo (não altera o comportamento em jogos reais).
+const EVENTS_LIMIT = 500;
 
 interface GameEvent {
   id: string;
@@ -80,6 +83,8 @@ export const LiveStatsScreen: React.FC = () => {
   const { showError } = useToast();
   const showErrorRef = useRef(showError);
   showErrorRef.current = showError;
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const [tabValue, setTabValue] = useState(0);
   const [stats, setStats] = useState<LiveStats | null>(null);
@@ -95,7 +100,12 @@ export const LiveStatsScreen: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!gameId) return;
+    // Sem gameId não há o que carregar — encerra o loading e sinaliza erro.
+    if (!gameId) {
+      setError(tRef.current('games.notFound'));
+      setLoading(false);
+      return;
+    }
     let cancelled = false; // #2278: evita setState após unmount
 
     const fetchData = async () => {
@@ -112,7 +122,12 @@ export const LiveStatsScreen: React.FC = () => {
         }
 
         const eventsRef = collection(db, 'game_events');
-        const q = query(eventsRef, where('game_id', '==', gameId), orderBy('minute', 'asc'));
+        const q = query(
+          eventsRef,
+          where('game_id', '==', gameId),
+          orderBy('minute', 'asc'),
+          limit(EVENTS_LIMIT),
+        );
         const eventsSnap = await getDocs(q);
         const eventsData = eventsSnap.docs.map((d) => {
           const raw = d.data();
@@ -127,8 +142,8 @@ export const LiveStatsScreen: React.FC = () => {
       } catch (error) {
         logger.error('Error fetching stats:', error);
         if (!cancelled) {
-          setError(t('feedback.statistics.loadLiveError'));
-          showErrorRef.current(t('games.liveStats.loadError'));
+          setError(tRef.current('feedback.statistics.loadLiveError'));
+          showErrorRef.current(tRef.current('games.liveStats.loadError'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -139,7 +154,7 @@ export const LiveStatsScreen: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [gameId, retryCount, t]);
+  }, [gameId, retryCount]);
 
   const getEventLabel = (type: string): string => {
     switch (type) {
@@ -169,14 +184,6 @@ export const LiveStatsScreen: React.FC = () => {
     }
   };
 
-  if (error) {
-    return <ErrorState message={error} onRetry={handleRetry} />;
-  }
-
-  if (loading) {
-    return <LoadingState shimmerCount={4} itemType="CARD" />;
-  }
-
   return (
     <Box sx={{ pb: 4 }}>
       <Box
@@ -192,17 +199,24 @@ export const LiveStatsScreen: React.FC = () => {
           <IconButton onClick={navigateBack} aria-label={t('a11y.back')}>
             <BackIcon />
           </IconButton>
-          <Typography variant="h6" sx={{ ml: 1 }}>
+          <Typography variant="h6" component="h1" noWrap sx={{ ml: 1, minWidth: 0 }}>
             {t('games.liveStats.title')}
           </Typography>
         </Box>
+        {!error && !loading && (
         <Tabs value={tabValue} onChange={(_, v) => setTabValue(v)} variant="fullWidth" aria-label={t('a11y.liveStatsCategories')}>
           <Tab label={t('games.liveStats.tabScoreboard')} />
           <Tab label={t('games.liveStats.tabEvents')} />
           <Tab label={t('games.liveStats.tabPlayers')} />
         </Tabs>
+        )}
       </Box>
 
+      {error ? (
+        <ErrorState message={error} onRetry={handleRetry} />
+      ) : loading ? (
+        <LoadingState shimmerCount={4} itemType="CARD" />
+      ) : (
       <PageContainer maxWidth="dashboard">
         {tabValue === 0 && stats && (
           <>
@@ -238,7 +252,7 @@ export const LiveStatsScreen: React.FC = () => {
                   </Typography>
                   {stats.topScorerA ? (
                     <>
-                      <Typography variant="subtitle1" fontWeight={600}>
+                      <Typography variant="subtitle1" fontWeight={600} noWrap>
                         {stats.topScorerA.name}
                       </Typography>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -260,7 +274,7 @@ export const LiveStatsScreen: React.FC = () => {
                   </Typography>
                   {stats.topScorerB ? (
                     <>
-                      <Typography variant="subtitle1" fontWeight={600}>
+                      <Typography variant="subtitle1" fontWeight={600} noWrap>
                         {stats.topScorerB.name}
                       </Typography>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -297,9 +311,11 @@ export const LiveStatsScreen: React.FC = () => {
                       </ListItemAvatar>
                       <ListItemText
                         primary={event.playerName}
+                        primaryTypographyProps={{ noWrap: true }}
+                        sx={{ minWidth: 0 }}
                         secondary={`${getEventLabel(event.type)} • ${t(event.team === 'A' ? 'games.teamA' : 'games.teamB')}`}
                       />
-                      <Chip label={`${event.minute}'`} size="small" />
+                      <Chip label={`${event.minute}'`} size="small" sx={{ flexShrink: 0, ml: 1 }} />
                     </ListItem>
                   </Box>
                 ))
@@ -314,6 +330,7 @@ export const LiveStatsScreen: React.FC = () => {
           </Box>
         )}
       </PageContainer>
+      )}
     </Box>
   );
 };

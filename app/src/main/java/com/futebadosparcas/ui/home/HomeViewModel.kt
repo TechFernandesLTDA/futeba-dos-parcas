@@ -237,7 +237,6 @@ class HomeViewModel(
      * FASE 2: Carrega activities e statistics em paralelo, atualiza UI.
      */
     private suspend fun executePhase2(previousState: HomeUiState.Success): HomeUiState.Success {
-        delay(250) // Pequeno delay para não saturar renderer
         _loadingState.value = LoadingState.LoadingProgress(60, 100, "Carregando atividades...")
 
         val user = previousState.user
@@ -276,7 +275,6 @@ class HomeViewModel(
      * FASE 3: Carrega jogos públicos, challenges, badges e dados da liga.
      */
     private suspend fun executePhase3(previousState: HomeUiState.Success): HomeUiState.Success {
-        delay(300) // Outro delay para não saturar renderer
         _loadingState.value = LoadingState.LoadingProgress(80, 100, "Carregando mais...")
 
         val user = previousState.user
@@ -290,20 +288,27 @@ class HomeViewModel(
             val badgesDeferred = async { gamificationRepository.getRecentBadges(user.id, limit = 5) }
             val seasonDeferred = async { gamificationRepository.getActiveSeason() }
 
+            // Etapas dependentes encadeadas em paralelo (progresso dos desafios e divisão da liga)
+            val challengesWithProgressDeferred = async {
+                val challenges = runCatching { challengesDeferred.await() }.getOrNull()?.getOrDefault(emptyList()) ?: emptyList()
+                buildChallengesWithProgress(user.id, challenges)
+            }
+            val leagueDivisionDeferred = async {
+                val season = runCatching { seasonDeferred.await() }.getOrNull()?.getOrDefault(null)
+                resolveLeagueDivision(user.id, season)
+            }
+
             Phase3Data(
                 publicGames = runCatching { publicGamesDeferred.await() }.getOrNull()?.getOrDefault(emptyList()) ?: emptyList(),
                 streak = runCatching { streakDeferred.await() }.getOrNull()?.getOrNull(),
-                challenges = runCatching { challengesDeferred.await() }.getOrNull()?.getOrDefault(emptyList()) ?: emptyList(),
+                challenges = challengesWithProgressDeferred.await(),
                 badges = runCatching { badgesDeferred.await() }.getOrNull()?.getOrDefault(emptyList()) ?: emptyList(),
-                seasonResult = runCatching { seasonDeferred.await() }.getOrNull()?.getOrDefault(null)
+                leagueDivision = leagueDivisionDeferred.await()
             )
         }
 
-        // Buscar progresso dos desafios (depende de challenges)
-        val challengesWithProgress = buildChallengesWithProgress(user.id, phase3Data.challenges)
-
-        // Buscar divisao da liga (depende de season)
-        val leagueDivision = resolveLeagueDivision(user.id, phase3Data.seasonResult)
+        val challengesWithProgress = phase3Data.challenges
+        val leagueDivision = phase3Data.leagueDivision
 
         _loadingState.value = LoadingState.LoadingProgress(95, 100, "Finalizando...")
 
@@ -325,14 +330,19 @@ class HomeViewModel(
     private fun buildGamificationSummary(user: com.futebadosparcas.domain.model.User): GamificationSummary {
         val (progressXp, neededXp) = com.futebadosparcas.domain.model.LevelTable.getXpProgress(user.experiencePoints)
         val isMaxLevel = com.futebadosparcas.domain.model.LevelTable.isMaxLevel(user.level)
-        val percent = if (isMaxLevel) 100 else {
-            if (neededXp > 0L) (progressXp * 100L / neededXp).toInt() else 100
+        val rawPercent = if (isMaxLevel) {
+            100
+        } else if (neededXp > 0L) {
+            (progressXp * 100L / neededXp).toInt()
+        } else {
+            100
         }
+        val percent = rawPercent.coerceIn(0, 100)
 
         return GamificationSummary(
             level = user.level,
             levelName = com.futebadosparcas.domain.model.LevelTable.getLevelName(user.level),
-            nextLevelXp = neededXp - progressXp,
+            nextLevelXp = (neededXp - progressXp).coerceAtLeast(0L),
             nextLevelName = if (isMaxLevel) "" else com.futebadosparcas.domain.model.LevelTable.getLevelName(user.level + 1),
             progressPercent = percent,
             isMaxLevel = isMaxLevel,
@@ -493,7 +503,7 @@ sealed class LoadingState {
 private data class Phase3Data(
     val publicGames: List<Game>,
     val streak: com.futebadosparcas.domain.model.UserStreak?,
-    val challenges: List<WeeklyChallenge>,
+    val challenges: List<Pair<WeeklyChallenge, UserChallengeProgress?>>,
     val badges: List<UserBadge>,
-    val seasonResult: com.futebadosparcas.domain.model.Season?
+    val leagueDivision: LeagueDivision
 )

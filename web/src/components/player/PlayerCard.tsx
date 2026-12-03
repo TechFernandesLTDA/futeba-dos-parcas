@@ -855,7 +855,8 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({ userId, onClose }) => {
                 </Box>
                 <LinearProgress
                   variant="determinate"
-                  value={xpProgress * 100}
+                  value={Math.min(100, Math.max(0, xpProgress * 100))}
+                  aria-label={t('player.card.level')}
                   sx={{
                     height: { xs: 8, sm: 10 },
                     borderRadius: 999,

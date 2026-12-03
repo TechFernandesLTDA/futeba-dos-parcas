@@ -18,6 +18,9 @@ import { useToast } from '../contexts/ToastContext';
 
 const logger = createLogger('useLeague');
 
+/** Quantidade de docs do listener sentinela (topo do ranking) que dispara invalidação. */
+const LEAGUE_SENTINEL_LIMIT = 10;
+
 export type LeagueSortField =
   | 'experiencePoints'
   | 'points'
@@ -205,7 +208,10 @@ export const useLeague = (
       const listenerConstraints: QueryConstraint[] = [
         where('season_id', '==', filters.seasonId),
         orderBy(listenerOrderField, 'desc'),
-        limit(filters?.maxResults ?? 200)
+        // Listener "sentinela": só observa o topo do ranking para invalidar o
+        // cache. A lista completa vem da Cloud Function getLeaguePlayers; ler
+        // 200+ docs aqui só para descartar o snapshot inicial era desperdício.
+        limit(LEAGUE_SENTINEL_LIMIT)
       ];
       if (filters?.groupId) {
         listenerConstraints.push(where('group_id', '==', filters.groupId));
@@ -231,8 +237,14 @@ export const useLeague = (
       showErrorRef.current('Erro ao atualizar jogadores da liga em tempo real');
     };
     if (filters?.groupId) {
+      // Sentinela de entrada de novos membros (1 doc), em vez de ouvir a
+      // subcoleção inteira e invalidar a cada alteração de qualquer membro.
       unsubscribers.push(onSnapshot(
-        collection(db, 'groups', filters.groupId, 'members'),
+        query(
+          collection(db, 'groups', filters.groupId, 'members'),
+          orderBy('joined_at', 'desc'),
+          limit(1),
+        ),
         () => {
           setListenerError(null);
           if (isFirstMemberSnapshot) {
@@ -250,7 +262,7 @@ export const useLeague = (
     return () => {
       unsubscribers.forEach((unsubscribe) => unsubscribe());
     };
-  }, [queryClient, currentUserId, filters?.seasonId, filters?.groupId, filters?.maxResults, filters?.gender, enabled]);
+  }, [queryClient, currentUserId, filters?.seasonId, filters?.groupId, filters?.gender, enabled]);
 
   const error = listenerError || (queryError ? (queryError as Error).message : null);
   const totalCount = data?.pages[0]?.totalCount ?? players.length;

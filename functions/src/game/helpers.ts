@@ -26,6 +26,7 @@ import {
   UserStatistics,
 } from "../models";
 import {db} from "../_db";
+import {brtDateKey} from "../xp/streaks";
 
 
 // ==========================================
@@ -316,9 +317,7 @@ export function getWeekKey(d: Date): string {
   // consistência com o cron (timeZone: "America/Sao_Paulo").
   // Evita off-by-one quando a data UTC já virou o dia/mês/ano
   // mas BRT ainda não (ex: 01:00 UTC de 01/Fev = 22:00 BRT 31/Jan).
-  const brtStr = d.toLocaleDateString("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  });
+  const brtStr = brtDateKey(d);
   const [yearStr, monthStr, dayStr] = brtStr.split("-");
   const year = parseInt(yearStr, 10);
   const month = parseInt(monthStr, 10) - 1;
@@ -388,32 +387,46 @@ export function determineGameResults(
   // FIX #2526: modelo "ranking por placar" para N >= 2 times.
   // Maior placar = WIN, menor = LOSS, intermediários = DRAW.
   // Todos empatados = DRAW. Com 2 times reduz ao modelo clássico.
-  // Usa liveScore como preferência para resolver placar (compat
-  // reversa), fallback para team.score (N times ou ausência de
-  // liveScore).
   // #3942: liveScore.scores (mapa por teamId) é consultado primeiro,
-  // cobrindo times 3 e 4 que não cabem em team1/team2.
-  const resolveScore = (t: Team): number => {
-    if (liveScore?.scores && t.id in liveScore.scores) {
-      return liveScore.scores[t.id];
-    }
-    if (liveScore) {
-      if (t.id === liveScore.team1Id) return liveScore.team1Score;
-      if (t.id === liveScore.team2Id) return liveScore.team2Score;
-    }
-    return t.score;
-  };
+  // cobrindo times 3 e 4 que não cabem em team1/team2 (resolveTeamScore).
+  // max/min calculados em 1 loop (sem spread/Math.max(...array)).
+  const scores = new Array<number>(teams.length);
+  let maxScore = -Infinity;
+  let minScore = Infinity;
+  for (let i = 0; i < teams.length; i++) {
+    const sc = resolveTeamScore(teams[i], liveScore);
+    scores[i] = sc;
+    if (sc > maxScore) maxScore = sc;
+    if (sc < minScore) minScore = sc;
+  }
 
-  const allScores = teams.map((t) => resolveScore(t));
-  const maxScore = Math.max(...allScores);
-  const minScore = Math.min(...allScores);
-
-  for (const t of teams) {
-    results[t.id] = rankResultGlobal(
-      resolveScore(t), maxScore, minScore
+  for (let i = 0; i < teams.length; i++) {
+    results[teams[i].id] = rankResultGlobal(
+      scores[i], maxScore, minScore
     );
   }
   return results;
+}
+
+/**
+ * Resolve o placar de um time: `liveScore.scores[teamId]` primeiro (cobre
+ * times 3 e 4), depois team1/team2 do liveScore, por fim `team.score`.
+ * @param {Team} team Time.
+ * @param {LiveGameScore | null} liveScore Placar ao vivo (se houver).
+ * @return {number} Placar resolvido do time.
+ */
+export function resolveTeamScore(
+  team: Team,
+  liveScore: LiveGameScore | null
+): number {
+  if (liveScore) {
+    if (liveScore.scores && team.id in liveScore.scores) {
+      return liveScore.scores[team.id];
+    }
+    if (team.id === liveScore.team1Id) return liveScore.team1Score;
+    if (team.id === liveScore.team2Id) return liveScore.team2Score;
+  }
+  return team.score;
 }
 
 /**
@@ -436,26 +449,17 @@ export function getOpponentScore(
 
   // FIX #2526: para N >= 2 times, usar média (arredondada) dos
   // placares dos DEMAIS times. Com 2 times = placar do único
-  // oponente (idêntico ao comportamento antigo). Substitui a
-  // lógica antiga que só tratava 2 times e retornava -1 p/ N > 2.
+  // oponente (idêntico ao comportamento antigo).
   // #3942: liveScore.scores cobre times 3 e 4 também.
-  const resolveScore = (t: Team): number => {
-    if (liveScore?.scores && t.id in liveScore.scores) {
-      return liveScore.scores[t.id];
-    }
-    if (liveScore) {
-      if (t.id === liveScore.team1Id) return liveScore.team1Score;
-      if (t.id === liveScore.team2Id) return liveScore.team2Score;
-    }
-    return t.score;
-  };
-
-  const others = teams.filter((t) => t.id !== team.id);
-  if (others.length === 0) return -1;
-  return Math.round(
-    others.reduce((sum, t) => sum + resolveScore(t), 0) /
-      others.length
-  );
+  let sum = 0;
+  let count = 0;
+  for (const t of teams) {
+    if (t.id === team.id) continue;
+    sum += resolveTeamScore(t, liveScore);
+    count++;
+  }
+  if (count === 0) return -1;
+  return Math.round(sum / count);
 }
 
 // ==========================================
@@ -759,6 +763,9 @@ export function normalizeGameGender(raw: unknown): string {
  *   (opcional, para filtro por grupo no ranking).
  * @param {string} gameGender Categoria do jogo
  *   (MALE/FEMALE/MIXED). Default MIXED para jogos legados.
+ * @param {number} goalsConceded Gols sofridos pelo time do jogador no jogo
+ *   (default 0). Alimenta `goals_conceded` (plano e by_gender) para que o
+ *   congelamento de `season_final_standings` não grave sempre 0.
  */
 export function updateSeasonParticipation(
   batch: FirestoreSetWriter,
@@ -768,7 +775,8 @@ export function updateSeasonParticipation(
   conf: GameConfirmation,
   isMvp: boolean,
   groupId?: string | null,
-  gameGender?: string
+  gameGender?: string,
+  goalsConceded = 0
 ) {
   const partId = `${seasonId}_${uid}`;
   const gender = normalizeGameGender(gameGender);
@@ -781,6 +789,9 @@ export function updateSeasonParticipation(
   // sanitizado (piso 0 + teto MAX anti-cheat). Mantém consistência Fase 4b.
   const cappedGoals = clampStat(conf.goals, MAX_GOALS_PER_GAME);
   const cappedAssists = clampStat(conf.assists, MAX_ASSISTS_PER_GAME);
+  const safeGoalsConceded =
+    Number.isFinite(goalsConceded) && goalsConceded > 0 ?
+      Math.round(goalsConceded) : 0;
 
   // Factory de incrementos — gera instâncias NOVAS de FieldValue a
   // cada chamada para evitar aliasing do mesmo sentinel entre o
@@ -795,6 +806,7 @@ export function updateSeasonParticipation(
       losses: inc(result === "LOSS" ? 1 : 0),
       goals_scored: inc(cappedGoals),
       assists: inc(cappedAssists),
+      goals_conceded: inc(safeGoalsConceded),
       mvp_count: inc(isMvp ? 1 : 0),
     };
   };
