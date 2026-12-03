@@ -1,7 +1,44 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-02T03:17:16.122Z",
+  "generatedAt": "2026-12-03T16:26:13.456Z",
   "notes": [
+    {
+      "version": "1.48.0",
+      "buildNumber": 101,
+      "releaseDate": "2026-12-03",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Motor de XP, histórico de evolução e telas de conquistas ficaram mais rápidos, claros e consistentes com o servidor.",
+      "highlights": [
+        {
+          "icon": "trending_up",
+          "title": "Gráfico de evolução corrigido",
+          "description": "Os meses passam a aparecer na ordem cronológica certa e penalidades de XP são exibidas com destaque claro."
+        },
+        {
+          "icon": "bolt",
+          "title": "Rankings e conquistas mais fluidos",
+          "description": "Carregamento em paralelo e paginação otimizada reduzem travamentos na rolagem da Home e do ranking."
+        },
+        {
+          "icon": "accessibility",
+          "title": "Progresso e leitura acessíveis",
+          "description": "Barras de progresso anunciam o avanço real para leitores de tela e respeitam a opção de **Reduzir movimento**."
+        }
+      ],
+      "added": [],
+      "improved": [
+        "O resumo pós-jogo mostra um título adequado quando você não subiu de nível e exibe corretamente eventuais pontos negativos.",
+        "Rótulos curtos no gráfico de XP e nomes longos no cabeçalho evitam cortes estranhos e sobreposição com emblemas.",
+        "A retrospectiva semanal respeita automaticamente a configuração de reduzir movimento do aparelho."
+      ],
+      "fixed": [
+        "O ranking histórico passou a limpar o cache corretamente ao puxar para atualizar a lista.",
+        "Corrigido arredondamento de centavos em valores financeiros exibidos no resumo pós-jogo."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.47.0",
       "buildNumber": 100,

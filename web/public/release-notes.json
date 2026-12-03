@@ -1,7 +1,44 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-02T03:17:16.139Z",
+  "generatedAt": "2026-12-03T16:26:13.460Z",
   "notes": [
+    {
+      "version": "1.65.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-03",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Evolução de XP, rankings e telas pós-jogo ficaram mais rápidos, acessíveis e confiáveis no computador e no celular.",
+      "highlights": [
+        {
+          "icon": "bolt",
+          "title": "Rankings e perfil mais ágeis",
+          "description": "Consultas otimizadas e carregamento em etapas reduzem esperas nas abas de ranking, liga e retrospectiva."
+        },
+        {
+          "icon": "accessibility",
+          "title": "Leitura e toques melhores",
+          "description": "Contraste ajustado em divisões e placares, rótulos traduzidos e botões maiores no celular."
+        },
+        {
+          "icon": "verified_user",
+          "title": "Regras de XP protegidas",
+          "description": "Validações mais rígidas no servidor e no banco garantem pontuações, votos e recordes mais íntegros."
+        }
+      ],
+      "added": [],
+      "improved": [
+        "Aba de conquistas ganha ícone exclusivo e tradução completa para defesas de goleiro.",
+        "Gráficos de evolução, ranking semanal, seleção da semana e hall da fama exibem estados de carregamento, vazio e tentar novamente.",
+        "Contagem animada no perfil respeita a preferência **Reduzir movimento** do navegador."
+      ],
+      "fixed": [
+        "Nomes e posições no ranking não estouram mais a largura de telas estreitas e mantêm o contraste das cores do pódio.",
+        "Barras de progresso e avaliações pós-jogo exibem valores limitados corretamente sem quebrar leitores de tela."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.64.3",
       "buildNumber": null,
