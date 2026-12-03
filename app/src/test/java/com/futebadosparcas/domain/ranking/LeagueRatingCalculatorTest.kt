@@ -225,24 +225,24 @@ class LeagueRatingCalculatorTest {
         }
 
         @Test
-        @DisplayName("Prata deve ter threshold 0 para cair para Bronze")
-        fun `prata should have threshold 0 to drop to bronze`() {
+        @DisplayName("Prata deve ter threshold 30 para cair para Bronze")
+        fun `prata should have threshold 30 to drop to bronze`() {
             val threshold = LeagueRatingCalculator.getPreviousDivisionThreshold(LeagueDivision.PRATA)
-            assertEquals(0.0, threshold, 0.001)
-        }
-
-        @Test
-        @DisplayName("Ouro deve ter threshold 30 para cair para Prata")
-        fun `ouro should have threshold 30 to drop to prata`() {
-            val threshold = LeagueRatingCalculator.getPreviousDivisionThreshold(LeagueDivision.OURO)
             assertEquals(30.0, threshold, 0.001)
         }
 
         @Test
-        @DisplayName("Diamante deve ter threshold 50 para cair para Ouro")
-        fun `diamante should have threshold 50 to drop to ouro`() {
-            val threshold = LeagueRatingCalculator.getPreviousDivisionThreshold(LeagueDivision.DIAMANTE)
+        @DisplayName("Ouro deve ter threshold 50 para cair para Prata")
+        fun `ouro should have threshold 50 to drop to prata`() {
+            val threshold = LeagueRatingCalculator.getPreviousDivisionThreshold(LeagueDivision.OURO)
             assertEquals(50.0, threshold, 0.001)
+        }
+
+        @Test
+        @DisplayName("Diamante deve ter threshold 70 para cair para Ouro")
+        fun `diamante should have threshold 70 to drop to ouro`() {
+            val threshold = LeagueRatingCalculator.getPreviousDivisionThreshold(LeagueDivision.DIAMANTE)
+            assertEquals(70.0, threshold, 0.001)
         }
     }
 
