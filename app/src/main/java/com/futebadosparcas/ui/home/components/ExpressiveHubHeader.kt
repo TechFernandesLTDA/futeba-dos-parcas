@@ -29,9 +29,12 @@ import com.futebadosparcas.ui.adaptive.rememberAdaptiveSpacing
 import com.futebadosparcas.R
 import com.futebadosparcas.ui.theme.AppDimensions
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 @Composable
 fun ExpressiveHubHeader(
     user: com.futebadosparcas.domain.model.User,
@@ -46,7 +49,7 @@ fun ExpressiveHubHeader(
     val spacing = rememberAdaptiveSpacing()
 
     // VERSÃO ESTÁTICA para scroll suave - SEM animação
-    val animatedProgress = summary.progressPercent / 100f
+    val animatedProgress = (summary.progressPercent / 100f).coerceIn(0f, 1f)
 
     // Tamanhos adaptativos
     val photoSize = if (windowSizeClass.isCompact) 64.dp else 80.dp
@@ -157,7 +160,10 @@ private fun CompactHeaderLayout(
                     text = user.getDisplayName(),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Spacer(modifier = Modifier.width(AppDimensions.spacing_extraSmall))
                 TeamBadgeById(
@@ -364,16 +370,18 @@ private fun XpProgressSection(
         Spacer(modifier = Modifier.height(AppDimensions.spacing_small))
 
         // Barra de Progresso Customizada (Gradiente)
+        val clampedProgress = animatedProgress.coerceIn(0f, 1f)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(AppDimensions.spacing_medium)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surface)
+                .semantics { progressBarRangeInfo = ProgressBarRangeInfo(clampedProgress, 0f..1f) }
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(animatedProgress)
+                    .fillMaxWidth(clampedProgress)
                     .fillMaxHeight()
                     .clip(CircleShape)
                     .background(

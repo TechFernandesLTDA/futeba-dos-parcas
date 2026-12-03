@@ -218,7 +218,8 @@ class RankingViewModel(
                 val currentXp = user.experiencePoints
                 val currentLevel = user.level
                 val (xpProgress, xpNeeded) = LevelTable.getXpProgress(currentXp)
-                val progressPercentage = if (xpNeeded > 0L) xpProgress.toFloat() / xpNeeded else 1f
+                val progressPercentage = (if (xpNeeded > 0L) xpProgress.toFloat() / xpNeeded else 1f)
+                    .coerceIn(0f, 1f)
 
                 // Buscar milestones
                 val achievedMilestones = user.milestonesAchieved
@@ -229,21 +230,24 @@ class RankingViewModel(
                             null
                         }
                     }
-                    .toMutableList()
 
                 // Calcular proximos milestones
+                val achievedNames = achievedMilestones.map { it.name }
                 val nextMilestones = if (stats != null) {
-                    MilestoneChecker.getNextMilestones(stats, achievedMilestones.map { it.name })
+                    MilestoneChecker.getNextMilestones(stats, achievedNames)
+                        .asSequence()
+                        .take(5)
                         .map { milestone ->
                             val (current, target) = MilestoneChecker.getProgress(stats, milestone)
                             MilestoneProgress(
                                 milestone = milestone,
                                 current = current,
                                 target = target,
-                                percentage = if (target > 0) current.toFloat() / target else 0f
+                                percentage = (if (target > 0) current.toFloat() / target else 0f)
+                                    .coerceIn(0f, 1f)
                             )
                         }
-                        .take(5)
+                        .toList()
                 } else {
                     emptyList()
                 }

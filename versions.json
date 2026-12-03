@@ -2,17 +2,17 @@
   "$schema": "./scripts/versions.schema.json",
   "_comment": "Registro central de versoes — fonte unica de verdade. Atualizado por scripts/bump-version.js. Modelo: independente por plataforma. Ver specs/feat-2026-05-22-version-control-release-notes.md",
   "android": {
-    "version": "1.47.0",
-    "buildNumber": 100
+    "version": "1.48.0",
+    "buildNumber": 101
   },
   "web": {
-    "version": "1.64.3"
+    "version": "1.65.0"
   },
   "ios": {
-    "version": "1.12.0",
-    "buildNumber": 35
+    "version": "1.13.0",
+    "buildNumber": 36
   },
   "functions": {
-    "version": "1.19.2"
+    "version": "1.20.0"
   }
 }

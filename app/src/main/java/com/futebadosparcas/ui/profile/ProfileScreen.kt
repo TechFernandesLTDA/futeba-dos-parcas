@@ -23,6 +23,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -236,13 +240,13 @@ private fun ProfileContent(
     val stableUser = remember(user) { user }
     // Usa tamanho da lista + primeiro item como chave (mais leve que map)
     val stableBadges = remember(badges.size, badges.firstOrNull()?.badgeId) { badges }
-    val stableStatistics = remember(statistics?.totalGames) { statistics }
+    val stableStatistics = remember(statistics) { statistics }
 
     // Calcular valores estáticos uma vez (SEM animação)
-    val xpPercentage = remember(stableUser.id) {
+    val xpPercentage = remember(stableUser.id, stableUser.experiencePoints) {
         LevelHelper.getProgressPercentage(stableUser.experiencePoints)
     }
-    val currentXP = remember(stableUser.id) {
+    val currentXP = remember(stableUser.id, stableUser.experiencePoints) {
         LevelHelper.getProgressInCurrentLevel(stableUser.experiencePoints).first
     }
     val levelTitle = remember(stableUser.level) {
@@ -487,7 +491,10 @@ private fun ProfileHeader(
                     text = user.name,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Spacer(modifier = Modifier.width(AppDimensions.spacing_extraSmall))
                 TeamBadgeById(
@@ -597,12 +604,18 @@ private fun StaticLevelCard(
             Spacer(modifier = Modifier.height(AppDimensions.spacing_medium))
 
             // Barra de progresso ESTÁTICA
+            val xpProgressFraction = (xpPercentage / 100f).coerceIn(0f, 1f)
+            val xpProgressDescription = "${stringResource(R.string.level_journey_progress)} $xpPercentage%"
             LinearProgressIndicator(
-                progress = { xpPercentage / 100f },
+                progress = { xpProgressFraction },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(AppDimensions.spacing_small)
-                    .clip(RoundedCornerShape(AppDimensions.spacing_extraSmall)),
+                    .clip(RoundedCornerShape(AppDimensions.spacing_extraSmall))
+                    .semantics {
+                        contentDescription = xpProgressDescription
+                        progressBarRangeInfo = ProgressBarRangeInfo(xpProgressFraction, 0f..1f)
+                    },
                 color = GamificationColors.XpGreen,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
             )

@@ -52,6 +52,8 @@ import com.futebadosparcas.compose.resources.share
 import com.futebadosparcas.domain.model.*
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
 import com.futebadosparcas.ui.theme.DynamicThemeEngine
+import kotlin.math.abs
+import kotlin.math.roundToLong
 import org.jetbrains.compose.resources.stringResource
 
 // Log: removeu imports java.*, resources android, etc.
@@ -82,11 +84,14 @@ data class PostGameReport(
     val redCards: Int = 0
 )
 
-// Funcao local para formatar moeda (BRL)
+// Funcao local para formatar moeda (BRL) com arredondamento exato de centavos
 private fun formatCurrency(amount: Double): String {
-    val whole = amount.toLong()
-    val cents = ((amount - whole) * 100).toInt()
-    return "R$ $whole,${cents.toString().padStart(2, '0')}"
+    val totalCents = (amount * 100.0).roundToLong()
+    val sign = if (totalCents < 0) "-" else ""
+    val absCents = abs(totalCents)
+    val whole = absCents / 100
+    val cents = absCents % 100
+    return "R$ $sign$whole,${cents.toString().padStart(2, '0')}"
 }
 
 // Funcao local para formatar data (dd/MM/yyyy)
@@ -266,7 +271,7 @@ fun PostGameReportScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
-            items(presentPlayers, key = { it.userId }) { player ->
+            items(presentPlayers, key = { "present_${it.userId}" }, contentType = { "player_row" }) { player ->
                 ReportPlayerRow(
                     player = player,
                     icon = Icons.Filled.CheckCircle,
@@ -285,7 +290,7 @@ fun PostGameReportScreen(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
-                items(absentPlayers, key = { it.userId }) { player ->
+                items(absentPlayers, key = { "absent_${it.userId}" }, contentType = { "player_row" }) { player ->
                     ReportPlayerRow(
                         player = player,
                         icon = Icons.Filled.Cancel,
@@ -305,7 +310,7 @@ fun PostGameReportScreen(
                         color = MaterialTheme.colorScheme.tertiary
                     )
                 }
-                items(unpaidPlayers, key = { it.userId }) { player ->
+                items(unpaidPlayers, key = { "unpaid_${it.userId}" }, contentType = { "player_row" }) { player ->
                     ReportPlayerRow(
                         player = player,
                         icon = Icons.Outlined.AttachMoney,

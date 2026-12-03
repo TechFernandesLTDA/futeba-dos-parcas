@@ -505,10 +505,10 @@ export const LiveEventsScreen: React.FC = () => {
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
-          <IconButton onClick={navigateBack} aria-label={t('a11y.back')}>
+          <IconButton onClick={navigateBack} aria-label={t('a11y.back')} sx={{ minWidth: 44, minHeight: 44 }}>
             <BackIcon />
           </IconButton>
-          <Typography variant="h6" sx={{ ml: 1, flex: 1 }}>
+          <Typography component="h1" variant="h6" noWrap sx={{ ml: 1, flex: 1, minWidth: 0 }}>
             {t('games.live.gameEvents')}
           </Typography>
           {canManage && (
@@ -576,8 +576,10 @@ export const LiveEventsScreen: React.FC = () => {
                     </ListItemAvatar>
                     <ListItemText
                       primary={
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          {event.playerName}
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
+                          <Typography component="span" variant="body2" fontWeight={600} noWrap sx={{ minWidth: 0 }}>
+                            {event.playerName}
+                          </Typography>
                           <Chip
                             label={getEventLabel(event.type)}
                             size="small"
@@ -588,8 +590,9 @@ export const LiveEventsScreen: React.FC = () => {
                       secondary={event.teamId
                         ? (teamsById[event.teamId]?.name ?? event.teamId)
                         : t('games.live.unknownTeam', { defaultValue: 'Time não identificado' })}
+                      sx={{ minWidth: 0 }}
                     />
-                    <Chip label={`${event.minute}'`} variant="outlined" />
+                    <Chip label={`${event.minute}'`} variant="outlined" sx={{ flexShrink: 0, ml: 1 }} />
                   </ListItem>
                 </Card>
                 );

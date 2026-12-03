@@ -2,14 +2,20 @@ import {onDocumentUpdated} from "firebase-functions/v2/firestore";
 import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue} from "firebase-admin/firestore";
-import {FUNCTION_REGION} from "../constants";
+import {FUNCTION_REGION, MAX_CONCURRENT_OPS} from "../constants";
 import {sendNotificationToUser, NotificationType} from "../notifications/helpers";
 import {db} from "../_db";
+import {runWithConcurrency} from "../utils/firestore-batch";
 import {getLevelForXp} from "../xp/pipeline";
-import type {XpLog} from "../models";
+import type {LiveGameScore, XpLog} from "../models";
 import {toLiveScore} from "../game/helpers";
 import {resolveFinishedTeamScore} from "../group-league";
 import {buildUserBadgeAggregateDoc} from "./user-badge-docs";
+
+const BRT_WEEKDAY_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Sao_Paulo",
+  weekday: "short",
+});
 
 interface BadgeTrigger {
   badgeId: string;
@@ -25,9 +31,17 @@ interface BadgeTrigger {
   ) => Promise<boolean>;
 }
 
+type CarrascoGameEntry = {
+  gameDoc: admin.firestore.DocumentSnapshot;
+  teams: BadgeGameTeam[];
+};
+
 type BadgeCheckContext = {
   currentGameId?: string;
   currentTeams?: BadgeGameTeam[];
+  statsDoc?: admin.firestore.DocumentSnapshot;
+  streakDoc?: admin.firestore.DocumentSnapshot;
+  carrascoGameCache?: Map<string, Promise<CarrascoGameEntry>>;
 };
 
 type BadgeGameTeam = {
@@ -137,18 +151,22 @@ async function awardBadgeWithXp(
     };
 
     tx.set(badgeRef, badgeData);
-    tx.set(aggregateBadgeRef, buildUserBadgeAggregateDoc(userId, {
-      badgeId: trigger.badgeId,
-      name: trigger.name,
-      icon: trigger.icon,
-      description: trigger.description,
-      type: trigger.badgeId,
-      xpReward: trigger.xpReward,
-      earnedAt: badgeData.earned_at,
-      lastEarnedAt: badgeData.earned_at,
-      earned: true,
-      count: 1,
-    }), {merge: true});
+    tx.set(aggregateBadgeRef, {
+      ...buildUserBadgeAggregateDoc(userId, {
+        badgeId: trigger.badgeId,
+        name: trigger.name,
+        icon: trigger.icon,
+        description: trigger.description,
+        type: trigger.badgeId,
+        xpReward: trigger.xpReward,
+        earnedAt: badgeData.earned_at,
+        lastEarnedAt: badgeData.earned_at,
+        earned: true,
+        count: 1,
+      }),
+      // Evita push duplicado pelo trigger onBadgeAwarded (push é enviado abaixo)
+      suppress_push: true,
+    }, {merge: true});
     tx.update(userRef, {
       experience_points:
         FieldValue.increment(trigger.xpReward),
@@ -170,9 +188,12 @@ async function awardBadgeWithXp(
  */
 async function checkBadgeStreak7(
   userId: string,
-  userDoc?: admin.firestore.DocumentSnapshot
+  userDoc?: admin.firestore.DocumentSnapshot,
+  _confirmationsSnap?: admin.firestore.QuerySnapshot,
+  context?: BadgeCheckContext
 ): Promise<boolean> {
-  const streakDoc = await db().collection("user_streaks").doc(userId).get();
+  const streakDoc = context?.streakDoc ??
+    await db().collection("user_streaks").doc(userId).get();
   let streakData = streakDoc.exists ? streakDoc.data() : undefined;
   if (!streakData) {
     const streakSnap = await db()
@@ -190,13 +211,29 @@ async function checkBadgeStreak7(
   return streak >= 7;
 }
 
+async function getCachedStatsDoc(
+  userId: string,
+  context?: BadgeCheckContext
+): Promise<admin.firestore.DocumentSnapshot> {
+  if (context?.statsDoc) return context.statsDoc;
+  return db().collection("statistics").doc(userId).get();
+}
+
 /**
  * Verifica se usuario tem >= 10 vitorias nas estatisticas
  * @param {string} userId - UID do usuario
+ * @param {admin.firestore.DocumentSnapshot} [_userDoc] - Documento do usuario
+ * @param {admin.firestore.QuerySnapshot} [_confirmationsSnap] - Confirmations
+ * @param {BadgeCheckContext} [context] - Contexto pre-carregado
  * @return {Promise<boolean>} true se atingiu o threshold
  */
-async function checkBadgeStreak10Vitorias(userId: string): Promise<boolean> {
-  const statsDoc = await db().collection("statistics").doc(userId).get();
+async function checkBadgeStreak10Vitorias(
+  userId: string,
+  _userDoc?: admin.firestore.DocumentSnapshot,
+  _confirmationsSnap?: admin.firestore.QuerySnapshot,
+  context?: BadgeCheckContext
+): Promise<boolean> {
+  const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
   const data = statsDoc.data();
   const wins = (data?.gamesWon as number) || (data?.total_wins as number) || 0;
@@ -206,11 +243,18 @@ async function checkBadgeStreak10Vitorias(userId: string): Promise<boolean> {
 /**
  * Verifica se usuario tem >= 100 jogos no total
  * @param {string} userId - UID do usuario
- * @param {admin.firestore.DocumentSnapshot} [userDoc] - Documento do usuario pre-carregado (opcional)
+ * @param {admin.firestore.DocumentSnapshot} [_userDoc] - Documento do usuario
+ * @param {admin.firestore.QuerySnapshot} [_confirmationsSnap] - Confirmations
+ * @param {BadgeCheckContext} [context] - Contexto pre-carregado
  * @return {Promise<boolean>} true se atingiu o threshold
  */
-async function checkBadge100Jogos(userId: string): Promise<boolean> {
-  const statsDoc = await db().collection("statistics").doc(userId).get();
+async function checkBadge100Jogos(
+  userId: string,
+  _userDoc?: admin.firestore.DocumentSnapshot,
+  _confirmationsSnap?: admin.firestore.QuerySnapshot,
+  context?: BadgeCheckContext
+): Promise<boolean> {
+  const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
   const totalGames = (statsDoc.data()?.totalGames as number) || 0;
   return totalGames >= 100;
@@ -219,11 +263,18 @@ async function checkBadge100Jogos(userId: string): Promise<boolean> {
 /**
  * Verifica se usuario tem >= 1 MVP
  * @param {string} userId - UID do usuario
- * @param {admin.firestore.DocumentSnapshot} [userDoc] - Documento do usuario pre-carregado (opcional)
+ * @param {admin.firestore.DocumentSnapshot} [_userDoc] - Documento do usuario
+ * @param {admin.firestore.QuerySnapshot} [_confirmationsSnap] - Confirmations
+ * @param {BadgeCheckContext} [context] - Contexto pre-carregado
  * @return {Promise<boolean>} true se atingiu o threshold
  */
-async function checkBadgeMVP1(userId: string): Promise<boolean> {
-  const statsDoc = await db().collection("statistics").doc(userId).get();
+async function checkBadgeMVP1(
+  userId: string,
+  _userDoc?: admin.firestore.DocumentSnapshot,
+  _confirmationsSnap?: admin.firestore.QuerySnapshot,
+  context?: BadgeCheckContext
+): Promise<boolean> {
+  const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
   const mvpCount = (statsDoc.data()?.bestPlayerCount as number) || 0;
   return mvpCount >= 1;
@@ -232,11 +283,18 @@ async function checkBadgeMVP1(userId: string): Promise<boolean> {
 /**
  * Verifica se usuario tem >= 10 MVPs
  * @param {string} userId - UID do usuario
- * @param {admin.firestore.DocumentSnapshot} [userDoc] - Documento do usuario pre-carregado (opcional)
+ * @param {admin.firestore.DocumentSnapshot} [_userDoc] - Documento do usuario
+ * @param {admin.firestore.QuerySnapshot} [_confirmationsSnap] - Confirmations
+ * @param {BadgeCheckContext} [context] - Contexto pre-carregado
  * @return {Promise<boolean>} true se atingiu o threshold
  */
-async function checkBadgeMVP10(userId: string): Promise<boolean> {
-  const statsDoc = await db().collection("statistics").doc(userId).get();
+async function checkBadgeMVP10(
+  userId: string,
+  _userDoc?: admin.firestore.DocumentSnapshot,
+  _confirmationsSnap?: admin.firestore.QuerySnapshot,
+  context?: BadgeCheckContext
+): Promise<boolean> {
+  const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
   const mvpCount = (statsDoc.data()?.bestPlayerCount as number) || 0;
   return mvpCount >= 10;
@@ -245,11 +303,18 @@ async function checkBadgeMVP10(userId: string): Promise<boolean> {
 /**
  * Verifica se usuario tem >= 10 gols
  * @param {string} userId - UID do usuario
- * @param {admin.firestore.DocumentSnapshot} [userDoc] - Documento do usuario pre-carregado (opcional)
+ * @param {admin.firestore.DocumentSnapshot} [_userDoc] - Documento do usuario
+ * @param {admin.firestore.QuerySnapshot} [_confirmationsSnap] - Confirmations
+ * @param {BadgeCheckContext} [context] - Contexto pre-carregado
  * @return {Promise<boolean>} true se atingiu o threshold
  */
-async function checkBadgeGols10(userId: string): Promise<boolean> {
-  const statsDoc = await db().collection("statistics").doc(userId).get();
+async function checkBadgeGols10(
+  userId: string,
+  _userDoc?: admin.firestore.DocumentSnapshot,
+  _confirmationsSnap?: admin.firestore.QuerySnapshot,
+  context?: BadgeCheckContext
+): Promise<boolean> {
+  const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
   const goals = (statsDoc.data()?.totalGoals as number) || 0;
   return goals >= 10;
@@ -258,11 +323,18 @@ async function checkBadgeGols10(userId: string): Promise<boolean> {
 /**
  * Verifica se usuario tem >= 50 assistencias
  * @param {string} userId - UID do usuario
- * @param {admin.firestore.DocumentSnapshot} [userDoc] - Documento do usuario pre-carregado (opcional)
+ * @param {admin.firestore.DocumentSnapshot} [_userDoc] - Documento do usuario
+ * @param {admin.firestore.QuerySnapshot} [_confirmationsSnap] - Confirmations
+ * @param {BadgeCheckContext} [context] - Contexto pre-carregado
  * @return {Promise<boolean>} true se atingiu o threshold
  */
-async function checkBadgeAssistencias50(userId: string): Promise<boolean> {
-  const statsDoc = await db().collection("statistics").doc(userId).get();
+async function checkBadgeAssistencias50(
+  userId: string,
+  _userDoc?: admin.firestore.DocumentSnapshot,
+  _confirmationsSnap?: admin.firestore.QuerySnapshot,
+  context?: BadgeCheckContext
+): Promise<boolean> {
+  const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
   const assists = (statsDoc.data()?.totalAssists as number) || 0;
   return assists >= 50;
@@ -271,11 +343,18 @@ async function checkBadgeAssistencias50(userId: string): Promise<boolean> {
 /**
  * Verifica se usuario tem >= 50 vitorias
  * @param {string} userId - UID do usuario
- * @param {admin.firestore.DocumentSnapshot} [userDoc] - Documento do usuario pre-carregado (opcional)
+ * @param {admin.firestore.DocumentSnapshot} [_userDoc] - Documento do usuario
+ * @param {admin.firestore.QuerySnapshot} [_confirmationsSnap] - Confirmations
+ * @param {BadgeCheckContext} [context] - Contexto pre-carregado
  * @return {Promise<boolean>} true se atingiu o threshold
  */
-async function checkBadgeVitorias50(userId: string): Promise<boolean> {
-  const statsDoc = await db().collection("statistics").doc(userId).get();
+async function checkBadgeVitorias50(
+  userId: string,
+  _userDoc?: admin.firestore.DocumentSnapshot,
+  _confirmationsSnap?: admin.firestore.QuerySnapshot,
+  context?: BadgeCheckContext
+): Promise<boolean> {
+  const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
   const data = statsDoc.data();
   const wins = (data?.gamesWon as number) || (data?.total_wins as number) || 0;
@@ -333,8 +412,12 @@ async function checkBadgeReiDasQuartas(
   for (const doc of gamesSnap.docs) {
     const gameDate = doc.data().game_date || doc.data().date;
     if (!gameDate) continue;
-    const date = new Date(gameDate);
-    if (date.getDay() === 3) quartaCount++;
+    // Para strings YYYY-MM-DD, interpreta ao meio-dia UTC para evitar shift de dia em BRT
+    const date = typeof gameDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(gameDate) ?
+      new Date(`${gameDate}T12:00:00.000Z`) :
+      new Date(gameDate);
+    if (Number.isNaN(date.getTime())) continue;
+    if (BRT_WEEKDAY_FORMATTER.format(date) === "Wed") quartaCount++;
   }
 
   return quartaCount >= 10;
@@ -365,14 +448,13 @@ function resolveCanonicalFinishedTeamScore(
   index: number,
   teamCount: number,
   gameData?: admin.firestore.DocumentData,
-  liveScoreData?: admin.firestore.DocumentData,
+  liveScore?: LiveGameScore | null,
 ): number {
   const storedScore = getTeamScore(team);
   if (teamCount !== 2) {
     return storedScore;
   }
 
-  const liveScore = toLiveScore(liveScoreData);
   if (liveScore) {
     if (team.id === liveScore.team1Id || (!liveScore.team1Id && index === 0)) {
       return liveScore.team1Score;
@@ -458,22 +540,28 @@ function buildCarrascoHistoryGameIds(
   confirmationsSnap: admin.firestore.QuerySnapshot,
   currentGameId?: string,
 ): string[] {
-  return [...new Set(
-    confirmationsSnap.docs
-      .map((doc) => doc.data())
-      .sort((a, b) =>
-        getRecencyMs(
-          b.created_at ?? b.game_date ?? b.date
-        ) - getRecencyMs(
-          a.created_at ?? a.game_date ?? a.date
-        )
-      )
-      .map((data) => data.game_id as string)
-      .filter((gameId): gameId is string =>
-        Boolean(gameId) &&
-        gameId !== currentGameId,
-      ),
-  )].slice(0, CARRASCO_MAX_HISTORY_GAMES);
+  // Schwartzian transform: calcula getRecencyMs 1x por doc (evita O(N log N) parses no sort).
+  const sortable: Array<{gameId: string; recencyMs: number}> = [];
+  for (const doc of confirmationsSnap.docs) {
+    const data = doc.data();
+    const gameId = data.game_id as string | undefined;
+    if (!gameId || gameId === currentGameId) continue;
+    sortable.push({
+      gameId,
+      recencyMs: getRecencyMs(data.created_at ?? data.game_date ?? data.date),
+    });
+  }
+  sortable.sort((a, b) => b.recencyMs - a.recencyMs);
+
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const item of sortable) {
+    if (seen.has(item.gameId)) continue;
+    seen.add(item.gameId);
+    unique.push(item.gameId);
+    if (unique.length >= CARRASCO_MAX_HISTORY_GAMES) break;
+  }
+  return unique;
 }
 
 /**
@@ -488,6 +576,7 @@ function buildBadgeGameTeams(
   gameData?: admin.firestore.DocumentData,
   liveScoreData?: admin.firestore.DocumentData,
 ): BadgeGameTeam[] {
+  const liveScore = toLiveScore(liveScoreData);
   const rawTeams = teamsSnap.docs.map((teamDoc) => {
     const teamData = teamDoc.data();
     return {
@@ -508,7 +597,7 @@ function buildBadgeGameTeams(
       index,
       rawTeams.length,
       gameData,
-      liveScoreData,
+      liveScore,
     ),
   }));
 }
@@ -556,25 +645,35 @@ async function checkBadgeCarrasco(
   }
 
   const lossesByOpponent: Record<string, number> = {};
-  const gamesData = await Promise.all(
-    historyGameIds.map(async (gameId) => {
-      const [gameDoc, teamsSnap, liveScoreDoc] = await Promise.all([
-        db().collection("games").doc(gameId).get(),
-        db().collection("teams").where("game_id", "==", gameId).limit(GAME_TEAMS_QUERY_LIMIT).get(),
-        db().collection("live_scores").doc(gameId).get(),
-      ]);
-      return {
-        gameDoc,
-        teams: buildBadgeGameTeams(
-          teamsSnap,
-          gameDoc.exists ? gameDoc.data() : undefined,
-          liveScoreDoc.exists ? liveScoreDoc.data() : undefined,
-        ),
-      };
-    })
+  const gameCache = context?.carrascoGameCache ?? new Map<string, Promise<CarrascoGameEntry>>();
+  const fetchCarrascoGame = (gameId: string): Promise<CarrascoGameEntry> => {
+    const cached = gameCache.get(gameId);
+    if (cached) return cached;
+    const pending = Promise.all([
+      db().collection("games").doc(gameId).get(),
+      db().collection("teams").where("game_id", "==", gameId).limit(GAME_TEAMS_QUERY_LIMIT).get(),
+      db().collection("live_scores").doc(gameId).get(),
+    ]).then(([gameDoc, teamsSnap, liveScoreDoc]) => ({
+      gameDoc,
+      teams: buildBadgeGameTeams(
+        teamsSnap,
+        gameDoc.exists ? gameDoc.data() : undefined,
+        liveScoreDoc.exists ? liveScoreDoc.data() : undefined,
+      ),
+    }));
+    gameCache.set(gameId, pending);
+    return pending;
+  };
+
+  const settledGames = await runWithConcurrency(
+    historyGameIds,
+    MAX_CONCURRENT_OPS,
+    fetchCarrascoGame
   );
 
-  for (const {gameDoc, teams} of gamesData) {
+  for (const outcome of settledGames) {
+    if (outcome.status !== "fulfilled") continue;
+    const {gameDoc, teams} = outcome.value;
     if (!gameDoc.exists) continue;
     const game = gameDoc.data();
     if (!game || game.status !== "FINISHED") continue;
@@ -639,6 +738,19 @@ export const onGameFinishedCheckBadges = onDocumentUpdated(
     if (before.status === "FINISHED") return;
     if (after.status !== "FINISHED") return;
 
+    const rewardStatus = after.xp_reward_status as string | undefined;
+    if (
+      rewardStatus === "HELD_FOR_REVIEW" ||
+      rewardStatus === "REJECTED_BY_ADMIN" ||
+      rewardStatus === "INELIGIBLE_MIN_PLAYERS"
+    ) {
+      logger.info("[GAME_BADGES] Skipping badges due to xp_reward_status", {
+        gameId: event.params.gameId,
+        rewardStatus,
+      });
+      return;
+    }
+
     const gameId = event.params.gameId;
     logger.info("Checking badges after game finished", {gameId});
 
@@ -668,46 +780,68 @@ export const onGameFinishedCheckBadges = onDocumentUpdated(
         currentLiveScoreDoc.exists ? currentLiveScoreDoc.data() : undefined,
       );
 
-      const userIds = confSnap.docs.map((d) => d.data().user_id as string);
+      const userIds: string[] = [];
+      for (const doc of confSnap.docs) {
+        const data = doc.data();
+        if (data.suspicious_overlap === true) continue;
+        if (typeof data.user_id === "string" && data.user_id) {
+          userIds.push(data.user_id);
+        }
+      }
       const uniqueUserIds = [...new Set(userIds)];
+      const carrascoGameCache = new Map<string, Promise<CarrascoGameEntry>>();
 
-      // FIX #2196: pré-carrega os badges já conquistados de cada usuário em
-      // paralelo (1 leitura da subcollection por usuário em vez de N leituras
-      // individuais doc-a-doc no laço de triggers), eliminando o N+1.
-      await Promise.all(
-        uniqueUserIds.map(async (userId) => {
+      // Pré-carrega badges, userDoc, statistics e user_streaks 1x por jogador
+      // com concorrência limitada; só carrega histórico de 1000 confirmações se
+      // faltar `onipresente` ou `rei_das_quartas`.
+      await runWithConcurrency(
+        uniqueUserIds,
+        MAX_CONCURRENT_OPS,
+        async (userId) => {
           const badgesRef = db()
             .collection("users")
             .doc(userId)
             .collection("badges");
 
-          // FIX #2365: pré-carrega userDoc (1x por jogador) + todas as
-          // confirmações do usuário (1x por jogador) — evita que 7 badges
-          // façam N+1 individual no users/{uid} e 3 badges façam a mesma
-          // query de confirmations repetida.
-          const [earnedSnap, userDoc, allUserConfirmationsSnap] =
+          const [earnedSnap, userDoc, statsDoc, streakDoc] =
             await Promise.all([
               badgesRef.limit(USER_BADGES_QUERY_LIMIT).get(),
               db().collection("users").doc(userId).get(),
-              db()
-                .collection("confirmations")
-                .where("user_id", "==", userId)
-                .where("was_present", "==", true)
-                .limit(USER_CONFIRMATIONS_QUERY_LIMIT)
-                .get(),
+              db().collection("statistics").doc(userId).get(),
+              db().collection("user_streaks").doc(userId).get(),
             ]);
           const earnedIds = new Set(earnedSnap.docs.map((d) => d.id));
 
+          const needsHistoryScan =
+            !earnedIds.has("onipresente") || !earnedIds.has("rei_das_quartas");
+          const allUserConfirmationsSnap = needsHistoryScan ?
+            await db()
+              .collection("confirmations")
+              .where("user_id", "==", userId)
+              .where("was_present", "==", true)
+              .limit(USER_CONFIRMATIONS_QUERY_LIMIT)
+              .get() :
+            undefined;
+
           const earnedBadges: BadgeTrigger[] = [];
           const userRef = db().collection("users").doc(userId);
+          const context: BadgeCheckContext = {
+            currentGameId: gameId,
+            currentTeams,
+            statsDoc,
+            streakDoc,
+            carrascoGameCache,
+          };
           for (const trigger of BADGE_TRIGGERS) {
             try {
               if (earnedIds.has(trigger.badgeId)) continue;
 
-              const earned = await trigger.check(userId, userDoc, allUserConfirmationsSnap, {
-                currentGameId: gameId,
-                currentTeams,
-              });
+              const earned = await trigger.check(
+                userId,
+                userDoc,
+                allUserConfirmationsSnap,
+                context
+              );
               if (earned) {
                 const awarded = await awardBadgeWithXp(
                   userId,
@@ -742,7 +876,7 @@ export const onGameFinishedCheckBadges = onDocumentUpdated(
               }
             }
           }
-        })
+        }
       );
     } catch (err) {
       logger.error("Error in badge check", {gameId, err});

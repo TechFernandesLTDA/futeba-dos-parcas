@@ -97,7 +97,7 @@ export const GameCard: React.FC<GameCardProps> = React.memo(({
   const { t } = useTranslation();
   const cardRef = useRef<HTMLDivElement>(null);
   const statusConfig = getStatusChipColors(theme, game.status);
-  const progress = game.maxPlayers > 0 ? (game.playersCount / game.maxPlayers) * 100 : 0;
+  const progress = game.maxPlayers > 0 ? Math.min(100, Math.max(0, (game.playersCount / game.maxPlayers) * 100)) : 0;
   const isFull = game.playersCount >= game.maxPlayers;
   const countdown = game.status === 'SCHEDULED' ? getCountdown(game.date, game.time) : null;
   const expectedPayment = resolveExpectedPayment(game);
@@ -547,8 +547,8 @@ export const PlayerAvatar: React.FC<{
               position: 'absolute',
               bottom: -2,
               right: -2,
-              width: size * 0.4,
-              height: size * 0.4,
+              width: Math.max(16, Math.round(size * 0.42)),
+              height: Math.max(16, Math.round(size * 0.42)),
               borderRadius: '50%',
               bgcolor: 'primary.main',
               display: 'flex',
@@ -557,7 +557,15 @@ export const PlayerAvatar: React.FC<{
               border: `2px solid ${theme.palette.primary.contrastText}`,
             }}
           >
-            <Typography variant="caption" fontWeight={700} sx={{ color: theme.palette.primary.contrastText, fontSize: size * 0.25 }}>
+            <Typography
+              variant="caption"
+              fontWeight={700}
+              sx={{
+                color: theme.palette.primary.contrastText,
+                fontSize: Math.max(10, Math.round(size * 0.26)),
+                lineHeight: 1,
+              }}
+            >
               {level}
             </Typography>
           </Box>

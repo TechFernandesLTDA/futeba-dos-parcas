@@ -87,60 +87,60 @@ export const onLevelUp = onDocumentUpdated(
     const before = event.data?.before.data();
     const after = event.data?.after.data();
     if (!before || !after) return;
+
+    const beforeLevel = before.level || 0;
+    const afterLevel = after.level || 0;
+    if (afterLevel <= beforeLevel) return;
+
     if (!await claimNotificationEventOnce(`level_up:${event.id}`)) {
       return;
     }
 
     const userId = event.params.userId;
 
-    const beforeLevel = before.level || 0;
-    const afterLevel = after.level || 0;
-
     try {
-      if (afterLevel > beforeLevel) {
-        const levelEntry = LEVEL_TABLE.levels.find(
-          (entry) => entry.level === afterLevel
-        );
-        const levelName =
-          levelEntry?.name ||
-          "Nivel " + afterLevel;
+      const levelEntry = LEVEL_TABLE.levels.find(
+        (entry) => entry.level === afterLevel
+      );
+      const levelName =
+        levelEntry?.name ||
+        "Nivel " + afterLevel;
 
-        const imgBase =
-        "https://firebasestorage.googleapis.com";
-        const imgPath =
-        "/v0/b/futeba-dos-parcas.appspot.com" +
-        "/o/badges%2Flevel_up.png?alt=media";
-        const title =
-        ACHIEVEMENT_NOTIFICATIONS.LEVEL_UP.title["pt-BR"]();
-        const body =
-        ACHIEVEMENT_NOTIFICATIONS.LEVEL_UP.body["pt-BR"]({
-          levelName,
-        });
-        const notificationDocId =
-        `level_up_${userId}_${afterLevel}`;
+      const imgBase =
+      "https://firebasestorage.googleapis.com";
+      const imgPath =
+      "/v0/b/futeba-dos-parcas.appspot.com" +
+      "/o/badges%2Flevel_up.png?alt=media";
+      const title =
+      ACHIEVEMENT_NOTIFICATIONS.LEVEL_UP.title["pt-BR"]();
+      const body =
+      ACHIEVEMENT_NOTIFICATIONS.LEVEL_UP.body["pt-BR"]({
+        levelName,
+      });
+      const notificationDocId =
+      `level_up_${userId}_${afterLevel}`;
 
-        await saveNotificationToFirestore(
+      await saveNotificationToFirestore(
+        userId,
+        {
           userId,
-          {
-            userId,
-            title,
-            body,
-            type: NotificationType.LEVEL_UP,
-            action: "achievements",
-          },
-          notificationDocId
-        );
-
-        await sendNotificationToUser(userId, {
           title,
           body,
           type: NotificationType.LEVEL_UP,
-          imageUrl: imgBase + imgPath,
-          data: {
-            action: "achievements",
-          },
-        });
-      }
+          action: "achievements",
+        },
+        notificationDocId
+      );
+
+      await sendNotificationToUser(userId, {
+        title,
+        body,
+        type: NotificationType.LEVEL_UP,
+        imageUrl: imgBase + imgPath,
+        data: {
+          action: "achievements",
+        },
+      });
       await completeNotificationEvent(`level_up:${event.id}`);
     } catch (error) {
       await releaseNotificationEvent(`level_up:${event.id}`);
@@ -217,8 +217,9 @@ export const onBadgeAwarded = onDocumentCreated(
       const notificationDocId =
         `badge_awarded_${badgeDocId}`;
 
-      // Enviar notificação push
-      const notificationSent =
+      // Enviar notificação push (pula se caller inline já enviou para evitar duplicata)
+      const notificationSent = userBadge.suppress_push === true ?
+        false :
         await sendNotificationToUser(userId, {
           title,
           body,

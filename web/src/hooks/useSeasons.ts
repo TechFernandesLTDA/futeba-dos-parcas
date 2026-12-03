@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { collection, query, orderBy, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, limit } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { Season } from '../types/gamification';
 import { createLogger } from '../utils/logger';
@@ -13,7 +13,7 @@ export function useSeasons(options?: { enabled?: boolean }) {
     queryFn: async () => {
       try {
         const snap = await getDocs(
-          query(collection(db, 'seasons'), orderBy('start_date', 'desc'))
+          query(collection(db, 'seasons'), orderBy('start_date', 'desc'), limit(100))
         );
         return snap.docs.map((doc) => {
           const d = doc.data();

@@ -69,14 +69,14 @@ describe('RatingEvolutionChart', () => {
   it('mostra loading state', () => {
     mockLoading = true;
 
-    renderWithTheme(<RatingEvolutionChart userId="user-1" />);
-    expect(screen.getByText('Carregando histórico...')).toBeInTheDocument();
+    const { container } = renderWithTheme(<RatingEvolutionChart userId="user-1" />);
+    expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
   });
 
   it('mostra error state', () => {
     mockError = 'Falha ao carregar';
 
     renderWithTheme(<RatingEvolutionChart userId="user-1" />);
-    expect(screen.getByText('Erro: Falha ao carregar')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Falha ao carregar/);
   });
 });

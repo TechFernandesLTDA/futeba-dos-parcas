@@ -10,6 +10,19 @@ import {
 } from "../constants";
 import {sendNotificationToUsers, NotificationType} from "../notifications/helpers";
 import {mirrorBadgeToRoot} from "../badges/user-badge-docs";
+import {batchGetDocs} from "../utils/firestore-batch";
+import {withSchedulerLock} from "../utils/with-scheduler-lock";
+
+const BRT_PARTS_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
 
 const db = () => admin.firestore();
 const WEEKLY_GAMES_QUERY_LIMIT = 5000;
@@ -82,22 +95,22 @@ export function getWeekRange(weekKey: string): { start: Date; end: Date } {
  * @return {Date} Instante com campos UTC = horário-parede BRT.
  */
 export function nowInBrt(): Date {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).formatToParts(new Date());
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  // hour pode vir "24" em alguns ICU para meia-noite — normaliza.
-  const hour = get("hour") % 24;
-  return new Date(Date.UTC(
-    get("year"), get("month") - 1, get("day"), hour, get("minute"), get("second")
-  ));
+  const parts = BRT_PARTS_FORMATTER.formatToParts(new Date());
+  let year = 0;
+  let month = 0;
+  let day = 0;
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  for (const part of parts) {
+    if (part.type === "year") year = Number(part.value);
+    else if (part.type === "month") month = Number(part.value);
+    else if (part.type === "day") day = Number(part.value);
+    else if (part.type === "hour") hour = Number(part.value) % 24;
+    else if (part.type === "minute") minute = Number(part.value);
+    else if (part.type === "second") second = Number(part.value);
+  }
+  return new Date(Date.UTC(year, month - 1, day, hour, minute, second));
 }
 
 /**
@@ -240,14 +253,7 @@ export const processWeeklyRanking = onSchedule(
     memory: "512MiB",
   },
   async () => {
-    // FIX #2497: o cron dispara domingo 23:57 BRT == segunda 02:57 UTC. Com
-    // `new Date()` cru (UTC), getWeekKey/getWeekRange caíam na semana SEGUINTE
-    // → a semana recém-encerrada nunca recebia ranking (off-by-one de TZ).
-    // nowInBrt() retorna um Date com campos UTC = horário-parede BRT, base
-    // correta para a aritmética de semana (agora também em UTC, determinística).
-    // FIX #2842: como a semana comeca no domingo, o cron precisa rankear a
-    // semana que acabou no sabado anterior, nao a semana iniciada no domingo
-    // do disparo.
+    await withSchedulerLock("weekly_ranking", 540, "[WEEKLY_RANKING]", async () => {
     const now = nowInBrt();
     /* istanbul ignore next -- scheduled handler wiring; date selection is covered via getCompletedWeekKey(). */
     const weekKey = getCompletedWeekKey(now);
@@ -304,11 +310,22 @@ export const processWeeklyRanking = onSchedule(
     }
 
     for (const {confSnap, teamsSnap} of perGameSnaps) {
-      const teams = teamsSnap.docs.map((t) => ({
-        playerIds: (t.data().player_ids as string[]) || [],
-        score: (t.data().score as number) || 0,
-      }));
-      const teamScores = teams.map((t) => t.score);
+      const teamScoreByUserId = new Map<string, number>();
+      let maxScore = -Infinity;
+      let minScore = Infinity;
+      let teamCount = 0;
+
+      for (const t of teamsSnap.docs) {
+        const data = t.data();
+        const playerIds = (data.player_ids as string[]) || [];
+        const score = (data.score as number) || 0;
+        teamCount++;
+        if (score > maxScore) maxScore = score;
+        if (score < minScore) minScore = score;
+        for (const pid of playerIds) {
+          teamScoreByUserId.set(pid, score);
+        }
+      }
 
       for (const confDoc of confSnap.docs) {
         const c = confDoc.data();
@@ -337,23 +354,16 @@ export const processWeeklyRanking = onSchedule(
         // D5: Acumula presença, gols, assistências, defesas com anti-cheat, MVP e Bola Murcha
         applyConfirmationToWeeklyScore(s, c);
 
-        const userTeam = teams.find((t) =>
-          t.playerIds.includes(uid)
-        );
-
-        if (userTeam) {
-          if (teamScores.length >= 2) {
-            const maxScore = Math.max(...teamScores);
-            const minScore = Math.min(...teamScores);
-            if (userTeam.score === maxScore && maxScore !== minScore) {
-              s.wins += 1;
-              s.points += 2;
-            } else if (userTeam.score === minScore && maxScore !== minScore) {
-              s.losses += 1;
-            } else {
-              s.draws += 1;
-              s.points += 1;
-            }
+        const userTeamScore = teamScoreByUserId.get(uid);
+        if (userTeamScore !== undefined && teamCount >= 2) {
+          if (userTeamScore === maxScore && maxScore !== minScore) {
+            s.wins += 1;
+            s.points += 2;
+          } else if (userTeamScore === minScore && maxScore !== minScore) {
+            s.losses += 1;
+          } else {
+            s.draws += 1;
+            s.points += 1;
           }
         }
       }
@@ -409,11 +419,16 @@ export const processWeeklyRanking = onSchedule(
           const teamData = teamDoc.data();
           const rawPlayers = teamData?.players;
           if (!Array.isArray(rawPlayers) || rawPlayers.length === 0) continue;
-          const players = rawPlayers as Array<{ userId: string }>;
+          const players = rawPlayers as Array<{ userId?: string }>;
 
           let teamPoints = 0;
+          const seenPlayerIds = new Set<string>();
           for (const player of players) {
-            const playerScore = rankings.find((r) => r.userId === player.userId);
+            const pid = typeof player?.userId === "string" ? player.userId : "";
+            if (!pid || seenPlayerIds.has(pid)) continue;
+            seenPlayerIds.add(pid);
+            if (seenPlayerIds.size > 11) break;
+            const playerScore = scores[pid];
             if (playerScore) {
               teamPoints += playerScore.points;
             }
@@ -429,12 +444,11 @@ export const processWeeklyRanking = onSchedule(
       }
     }
 
-    // Busca os nomes dos donos em paralelo (apenas os que pontuaram —
-    // conjunto muito menor que a base inteira de usuários).
-    const ownerDocs = await Promise.all(
-      pointsByOwner.map((o) =>
-        db().collection("users").doc(o.userId).get()
-      )
+    // Busca os nomes dos donos em lote (apenas os que pontuaram).
+    const ownerDocs = await batchGetDocs(
+      db(),
+      pointsByOwner.map((o) => db().collection("users").doc(o.userId)),
+      ["name"]
     );
 
     for (const [index, ownerDoc] of ownerDocs.entries()) {
@@ -525,5 +539,6 @@ export const processWeeklyRanking = onSchedule(
         logger.error("Failed to send weekly ranking notification", {weekKey, err});
       }
     }
+    });
   }
 );

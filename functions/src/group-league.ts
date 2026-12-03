@@ -15,6 +15,7 @@ import {
   isParticipationEligible,
   toGameConfirmation,
 } from "./game/helpers";
+import {brtDateKey} from "./xp/streaks";
 
 const POINTS_WIN = 3;
 const POINTS_DRAW = 1;
@@ -55,11 +56,29 @@ export function opponentAverage(
   teamId: string,
   teamScores: Array<{ id: string; score: number }>,
 ): number {
-  const others = teamScores
-    .filter((t) => t.id !== teamId)
-    .map((t) => t.score);
-  if (others.length === 0) return 0;
-  return Math.round(others.reduce((a, b) => a + b, 0) / others.length);
+  let sum = 0;
+  let count = 0;
+  for (const t of teamScores) {
+    if (t.id === teamId) continue;
+    sum += t.score;
+    count += 1;
+  }
+  if (count === 0) return 0;
+  return Math.round(sum / count);
+}
+
+/**
+ * Soma e contagem dos placares de todos os times — permite calcular a
+ * média dos "demais times" em O(1) por jogador (sem find/filter/map).
+ * @param {GroupLeagueTeamSummary[]} teamSummaries Resumos dos times.
+ * @return {{sum: number, count: number}} Soma e contagem.
+ */
+function sumTeamScores(
+  teamSummaries: GroupLeagueTeamSummary[],
+): {sum: number; count: number} {
+  let sum = 0;
+  for (const team of teamSummaries) sum += team.score;
+  return {sum, count: teamSummaries.length};
 }
 
 type LeagueResult = "WIN" | "DRAW" | "LOSS";
@@ -135,9 +154,7 @@ export function deriveFallbackSeasonId(
   }
   // Sem data utilizável no jogo: usa o mês corrente em BRT (mesmo fuso
   // dos crons de season).
-  return now.toLocaleDateString("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  }).slice(0, 7);
+  return brtDateKey(now).slice(0, 7);
 }
 
 type GroupLeaguePayloadBuildResult = {
@@ -224,12 +241,20 @@ export function buildGroupLeaguePlayerResults(
     teamSummaries.map((summary) => [summary.team_id, summary.result]),
   );
 
+  // Pré-computa userId -> time (1ª ocorrência vence, como o antigo find()).
+  const teamByUserId = new Map<string, ProcessedTeam>();
+  for (const team of teams) {
+    for (const playerId of team.playerIds) {
+      if (!teamByUserId.has(playerId)) teamByUserId.set(playerId, team);
+    }
+  }
+
   return confirmations.flatMap((conf) => {
     if (!conf.userId) {
       return [];
     }
 
-    const playerTeam = teams.find((team) => team.playerIds.includes(conf.userId));
+    const playerTeam = teamByUserId.get(conf.userId);
     if (!playerTeam) {
       return [];
     }
@@ -420,7 +445,8 @@ async function buildNextMatchPayload(
  * @param {FirebaseFirestore.Transaction} tx Firestore transaction.
  * @param {FirebaseFirestore.DocumentReference} standingRef Standing document.
  * @param {GroupLeaguePlayerResult} playerResult Player result delta.
- * @param {GroupLeagueTeamSummary[]} teamSummaries Match team summaries.
+ * @param {Map<string, GroupLeagueTeamSummary>} summaryByTeamId Resumos.
+ * @param {{sum: number, count: number}} totals Soma/contagem dos placares.
  * @param {1 | -1} delta Direction to apply.
  * @param {string} seasonId Season id.
  * @param {string} groupId Group id.
@@ -429,22 +455,22 @@ function applyStandingDelta(
   tx: FirebaseFirestore.Transaction,
   standingRef: FirebaseFirestore.DocumentReference,
   playerResult: GroupLeaguePlayerResult,
-  teamSummaries: GroupLeagueTeamSummary[],
+  summaryByTeamId: Map<string, GroupLeagueTeamSummary>,
+  totals: {sum: number; count: number},
   delta: 1 | -1,
   seasonId: string,
   groupId: string,
 ): void {
   const pointsEarned = getPointsForResult(playerResult.result) * delta;
-  const myTeamScore =
-    (teamSummaries.find((team) => team.team_id === playerResult.team_id)?.score ?? 0) * delta;
+  const ownScore = summaryByTeamId.get(playerResult.team_id)?.score;
+  const myTeamScore = (ownScore ?? 0) * delta;
+  // Média arredondada dos DEMAIS times (mesma regra de opponentAverage),
+  // calculada em O(1) a partir de soma/contagem pré-computadas.
+  const isKnownTeam = ownScore !== undefined;
+  const othersCount = totals.count - (isKnownTeam ? 1 : 0);
+  const othersSum = totals.sum - (isKnownTeam ? ownScore : 0);
   const opponentScore =
-    opponentAverage(
-      playerResult.team_id,
-      teamSummaries.map((team) => ({
-        id: team.team_id,
-        score: team.score,
-      })),
-    ) * delta;
+    (othersCount === 0 ? 0 : Math.round(othersSum / othersCount)) * delta;
 
   tx.set(
     standingRef,
@@ -494,13 +520,19 @@ function revertStoredMatch(
     .doc(groupId)
     .collection("league_standings");
 
+  const summaryByTeamId = new Map(
+    teamSummaries.map((team) => [team.team_id, team] as const),
+  );
+  const totals = sumTeamScores(teamSummaries);
+
   for (const playerResult of playerResults) {
     const standingRef = standingsRef.doc(`${seasonId}_${playerResult.user_id}`);
     applyStandingDelta(
       tx,
       standingRef,
       playerResult,
-      teamSummaries,
+      summaryByTeamId,
+      totals,
       -1,
       seasonId,
       groupId,
@@ -508,6 +540,31 @@ function revertStoredMatch(
   }
 
   tx.delete(matchRef);
+}
+
+const LEAGUE_RELEVANT_GAME_FIELDS = [
+  "status",
+  "group_id",
+  "team1_score",
+  "team2_score",
+  "date",
+  "mvp_id",
+  "voting_status",
+] as const;
+
+/**
+ * Indica se algum campo do jogo que influencia a liga mudou.
+ * @param {Record<string, unknown>} before Jogo antes.
+ * @param {Record<string, unknown>} after Jogo depois.
+ * @return {boolean} True se a liga precisa ser reprocessada.
+ */
+function leagueRelevantFieldsChanged(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): boolean {
+  return LEAGUE_RELEVANT_GAME_FIELDS.some(
+    (field) => before[field] !== after[field],
+  );
 }
 
 export const onGameFinishedGroupLeague = onDocumentWritten(
@@ -523,6 +580,16 @@ export const onGameFinishedGroupLeague = onDocumentWritten(
     const before = event.data.before.data();
     const after = event.data.after.data();
     const gameId = event.params.gameId;
+
+    // Early-return: só reconstrói a liga quando um campo relevante mudou.
+    // `mvp_id`/`voting_status` entram na lista porque is_mvp das
+    // confirmações só é refletido nas standings quando a votação conclui
+    // (o doc do jogo é atualizado nesse momento). Qualquer outro write
+    // (xp_processing, voting_submitted_count++, activity_generated...)
+    // não altera a liga e disparava ~15-25 rebuilds por jogo.
+    if (before && after && !leagueRelevantFieldsChanged(before, after)) {
+      return;
+    }
 
     const beforeGroupId = (before?.group_id as string | undefined) || null;
     const afterGroupId = (after?.group_id as string | undefined) || null;
@@ -740,12 +807,17 @@ export const onGameFinishedGroupLeague = onDocumentWritten(
           .doc(matchPayload.groupId)
           .collection("league_standings");
 
+        const summaryByTeamId = new Map(
+          matchPayload.teamSummaries.map((team) => [team.team_id, team] as const),
+        );
+        const totals = sumTeamScores(matchPayload.teamSummaries);
         for (const playerResult of matchPayload.playerResults) {
           applyStandingDelta(
             tx,
             standingsRef.doc(`${targetSeasonId}_${playerResult.user_id}`),
             playerResult,
-            matchPayload.teamSummaries,
+            summaryByTeamId,
+            totals,
             1,
             targetSeasonId,
             matchPayload.groupId,

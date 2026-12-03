@@ -14,6 +14,7 @@ import com.futebadosparcas.domain.repository.GamificationRepository
 import com.futebadosparcas.domain.usecase.notification.ObserveUnreadCountUseCase
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import com.futebadosparcas.data.util.toObjectTolerant
 
 /**
@@ -199,19 +201,23 @@ class LeagueViewModel(
                         fetchMissingUsers(missingUserIds)
                     }
 
-                    // 3. Montar RankingItems
-                    val rankingItems = participations.mapNotNull { part ->
-                         _userCache[part.userId]?.let { user ->
-                             RankingItem(participation = part, user = user)
-                         }
+                    // 3. Montar RankingItems (fora da Main: lista de até 100 itens).
+                    // Usuários ausentes do cache NÃO são descartados: usa placeholder
+                    // (a UI exibe nome genérico), mantendo posição e pontuação visíveis.
+                    val rankingItems = withContext(Dispatchers.Default) {
+                        participations.map { part ->
+                            RankingItem(
+                                participation = part,
+                                user = _userCache[part.userId] ?: User(id = part.userId)
+                            )
+                        }
                     }
 
                     // 4. Identificar usuário atual
                     val currentUserId = authRepository.getCurrentUserId()
-                    val myParticipation = participations.find { it.userId == currentUserId }
-                    val myPosition = if (myParticipation != null) {
-                        participations.indexOf(myParticipation) + 1
-                    } else null
+                    val myIndex = participations.indexOfFirst { it.userId == currentUserId }
+                    val myParticipation = if (myIndex >= 0) participations[myIndex] else null
+                    val myPosition = if (myIndex >= 0) myIndex + 1 else null
 
                     // 5. Atualizar Estado
                     _uiState.value = LeagueUiState.Success(
@@ -252,8 +258,10 @@ class LeagueViewModel(
         // Firestore "in" query supporta max 10, então fazemos em chunks
         val chunks = missing.chunked(10)
 
-        // PERF FIX: Paralelizar queries em chunks (200-300ms → 50-100ms)
-        kotlinx.coroutines.coroutineScope {
+        // PERF FIX: Paralelizar queries em chunks; get()/await() são não-bloqueantes e a
+        // desserialização reflexiva (toObjectTolerant) roda em Dispatchers.Default, fora da Main.
+        withContext(Dispatchers.Default) {
+            kotlinx.coroutines.coroutineScope {
             val deferredChunks = chunks.map { chunk ->
                 async {
                     try {
@@ -299,6 +307,7 @@ class LeagueViewModel(
 
             // Aguardar todos os chunks em paralelo
             deferredChunks.awaitAll()
+            }
         }
 
         // Evitar crescimento ilimitado do cache (ConcurrentHashMap não tem removeEldestEntry)

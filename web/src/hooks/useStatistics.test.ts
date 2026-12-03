@@ -58,9 +58,9 @@ beforeEach(() => {
 });
 
 describe('useStatistics', () => {
-  it('userId indefinido: mantém loading=true e não consulta Firestore', async () => {
+  it('userId indefinido: retorna loading=false sem loop infinito e não consulta Firestore', async () => {
     const { result } = renderHook(() => useStatistics(undefined));
-    expect(result.current.loading).toBe(true);
+    expect(result.current.loading).toBe(false);
     await act(async () => {});
     expect(mockGetDoc).not.toHaveBeenCalled();
     expect(mockGetDocs).not.toHaveBeenCalled();

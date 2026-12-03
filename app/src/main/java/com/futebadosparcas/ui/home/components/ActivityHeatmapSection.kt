@@ -68,20 +68,20 @@ fun HeatmapGrid(
     weeksToShow: Int = 12,
     spacing: com.futebadosparcas.ui.adaptive.AdaptiveSpacing
 ) {
-    val today = java.time.LocalDate.now()
-    val daysToShow = weeksToShow * 7
+    val today = remember { java.time.LocalDate.now() }
 
     // Prepare data
     val activityCounts = remember(activities) {
-        val counts = mutableMapOf<java.time.LocalDate, Int>()
+        val counts = HashMap<java.time.LocalDate, Int>(activities.size.coerceAtLeast(8))
+        val zoneId = java.time.ZoneId.systemDefault()
         activities.forEach { activity ->
             activity.createdAt?.let { timestamp ->
                 try {
                     val localDate = java.time.Instant.ofEpochMilli(timestamp)
-                        .atZone(java.time.ZoneId.systemDefault())
+                        .atZone(zoneId)
                         .toLocalDate()
                     counts[localDate] = (counts[localDate] ?: 0) + 1
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     // Handle conversion error or legacy date
                 }
             }
@@ -96,7 +96,7 @@ fun HeatmapGrid(
         else -> AppDimensions.spacing_small
     }
 
-    val startDate = remember(weeksToShow) {
+    val startDate = remember(weeksToShow, today) {
         today.minusWeeks(weeksToShow.toLong()).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.SUNDAY))
     }
 
@@ -109,8 +109,7 @@ fun HeatmapGrid(
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 // Iterate days (rows)
                 for (day in 0 until 7) {
-                    // Calculate date for this cell
-                    val cellDate = startDate.plusWeeks(week.toLong()).plusDays(day.toLong())
+                    val cellDate = startDate.plusDays((week * 7 + day).toLong())
 
                     val count = activityCounts[cellDate] ?: 0
                     HeatmapCell(count = count, size = cellSize)

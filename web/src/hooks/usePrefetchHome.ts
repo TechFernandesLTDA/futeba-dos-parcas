@@ -72,12 +72,18 @@ export function usePrefetchHome() {
       }
     };
 
-    // Prefetch grupos recentes (apenas IDs, dados completos carregados sob demanda)
+    // Prefetch grupos recentes (hidrata cache quando setQueryData estiver disponível)
     const prefetchGroups = async () => {
       try {
         const userGroupsRef = collection(db, 'users', uid, 'groups');
         const q = query(userGroupsRef, orderBy('joined_at', 'desc'), limit(20));
-        await getDocs(q);
+        const snap = await getDocs(q);
+        if (!cancelled && typeof (queryClient as { setQueryData?: unknown }).setQueryData === 'function') {
+          queryClient.setQueryData(
+            ['user-group-ids', uid],
+            snap.docs.map((d) => d.id),
+          );
+        }
       } catch (err) {
         logger.warn('Prefetch groups failed:', err);
       }
@@ -93,7 +99,13 @@ export function usePrefetchHome() {
           orderBy('created_at', 'desc'),
           limit(5)
         );
-        await getDocs(q);
+        const snap = await getDocs(q);
+        if (!cancelled && typeof (queryClient as { setQueryData?: unknown }).setQueryData === 'function') {
+          queryClient.setQueryData(
+            ['recent-notifications', uid],
+            snap.docs.map((d) => ({ id: d.id, ...d.data() })),
+          );
+        }
       } catch (err) {
         logger.warn('Prefetch activities failed:', err);
       }

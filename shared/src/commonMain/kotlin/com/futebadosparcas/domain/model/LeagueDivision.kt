@@ -114,14 +114,18 @@ enum class LeagueDivision(
         }
 
         /**
-         * Retorna o threshold de rating para a divisao anterior.
+         * Retorna o threshold de rebaixamento da divisao: rating abaixo do qual
+         * o jogador cai para a divisao anterior (= rating minimo da propria divisao).
+         *
+         * Alinhado com functions/src/league.ts getPreviousDivisionThreshold:
+         * BRONZE -> 0.0, PRATA -> 30.0, OURO -> 50.0, DIAMANTE -> 70.0.
          */
         fun getPreviousDivisionThreshold(division: LeagueDivision): Double {
             return when (division) {
                 BRONZE -> 0.0
-                PRATA -> BRONZE.minRating
-                OURO -> PRATA.minRating
-                DIAMANTE -> OURO.minRating
+                PRATA -> PRATA.minRating
+                OURO -> OURO.minRating
+                DIAMANTE -> DIAMANTE.minRating
             }
         }
     }

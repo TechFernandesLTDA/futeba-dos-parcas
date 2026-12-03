@@ -8,6 +8,7 @@ import { getEffectiveLevel, getExperiencePoints } from '../utils/xpAccounting';
 import { getUsersByIds } from '../utils/userBatch';
 
 const logger = createLogger('usePlayers');
+const GROUP_MEMBERS_LIMIT = 200;
 
 export interface Player {
   id: string;
@@ -78,7 +79,7 @@ export const usePlayers = (groupId?: string) => {
         // Por isso a tela Players sempre vinha vazia. Agora lemos da
         // subcollection (consistente com useGroups e CF).
         const membersSnap = await getDocs(
-          collection(db, 'groups', groupId, 'members')
+          query(collection(db, 'groups', groupId, 'members'), limit(GROUP_MEMBERS_LIMIT))
         );
         if (cancelled) return;
         if (!membersSnap.empty) {
@@ -132,7 +133,7 @@ export const usePlayers = (groupId?: string) => {
 
           const playersData = Array.from(publicUsers.entries()).map(([userId, data]) => {
             const raw = data;
-            const xp = getExperiencePoints({ ...raw, ...data });
+            const xp = getExperiencePoints(data);
             const stats = normalizePlayerStats(
               {
                 ...(statsByUserId.get(userId) ?? {}),
@@ -147,7 +148,7 @@ export const usePlayers = (groupId?: string) => {
               email: (data.email as string) || '',
               photoUrl: (data.photoUrl as string) || raw.photo_url || '',
               favoriteTeam: (data.favoriteTeam as string) ?? raw.favorite_team ?? undefined,
-              level: getEffectiveLevel({ ...raw, ...data }, xp),
+              level: getEffectiveLevel(data, xp),
               xp,
               division: (data.division as string) || 'BRONZE',
               gamesPlayed: stats.totalGames,
@@ -263,7 +264,7 @@ export const usePlayerDetail = (userId?: string) => {
               email: (data.email as string) || '',
               photoUrl: (data.photoUrl as string) || raw.photo_url || '',
               favoriteTeam: (data.favoriteTeam as string) ?? raw.favorite_team ?? undefined,
-              level: getEffectiveLevel({ ...raw, ...data }, xp),
+              level: getEffectiveLevel(data, xp),
               xp,
               division: (data.division as string) || 'BRONZE',
               gamesPlayed: stats.totalGames,

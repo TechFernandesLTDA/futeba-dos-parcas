@@ -1,4 +1,4 @@
-import {MILESTONES} from "../xp/pipeline";
+import {MILESTONE_BY_NAME} from "../xp/pipeline";
 import {db} from "../_db";
 
 export interface UserBadgeDocInput {
@@ -104,9 +104,7 @@ export function buildMilestoneBadgeDoc(
   milestoneName: string,
   earnedAt: unknown
 ): UserBadgeDocInput {
-  const definition = MILESTONES.find(
-    (milestone) => milestone.name === milestoneName
-  );
+  const definition = MILESTONE_BY_NAME.get(milestoneName);
   const [category, thresholdRaw] = milestoneName.split("_");
   const threshold = Number(thresholdRaw);
   const label =

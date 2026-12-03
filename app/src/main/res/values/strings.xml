@@ -1209,6 +1209,7 @@ subir no ranking!</string>
     <string name="league_no_season">Nenhuma temporada ativa no momento.</string>
     <string name="league_season_message">Aguarde o início da próxima temporada para subir no ranking!</string>
     <string name="league_no_players">Nenhum jogador nesta divisão</string>
+    <string name="league_unknown_player">Jogador</string>
     <string name="league_period">Período</string>
     <string name="league_points">Pontos</string>
     <string name="league_games_played">Jogos</string>

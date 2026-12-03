@@ -114,57 +114,70 @@ class LeagueProgressionManager(
     ): LeagueProgressionResult {
         val oldDivision = currentState.division
 
+        // Guarda contra NaN/Infinity e rating fora da escala 0-100.
+        // Se o novo rating for invalido, mantem o rating atual (tambem saneado).
+        val safeRating = sanitizeRating(newLeagueRating, currentState.leagueRating)
+
+        // Protecao: apenas decrementa e zera progressos (early-return, sem checar thresholds)
+        if (currentState.protectionGames > 0) {
+            return LeagueProgressionResult(
+                newState = LeagueProgressionState(
+                    division = oldDivision,
+                    leagueRating = safeRating,
+                    promotionProgress = 0,
+                    relegationProgress = 0,
+                    protectionGames = currentState.protectionGames - 1
+                ),
+                previousDivision = oldDivision,
+                promoted = false,
+                relegated = false
+            )
+        }
+
         // Thresholds para a divisao atual
         val nextTierThreshold = LeagueRatingCalculator.getNextDivisionThreshold(oldDivision)
         val prevTierThreshold = LeagueRatingCalculator.getPreviousDivisionThreshold(oldDivision)
 
-        var currentProtection = currentState.protectionGames
-        var currentPromotionProgress = currentState.promotionProgress
-        var currentRelegationProgress = currentState.relegationProgress
+        var currentProtection = 0
+        var currentPromotionProgress = currentState.promotionProgress.coerceAtLeast(0)
+        var currentRelegationProgress = currentState.relegationProgress.coerceAtLeast(0)
 
         var promoted = false
         var relegated = false
         var newDivision = oldDivision
 
-        // Se estiver protegido, decrementa e nao altera progressos
-        if (currentProtection > 0) {
-            currentProtection--
-            currentPromotionProgress = 0
-            currentRelegationProgress = 0
+        // Checa Promocao
+        if (oldDivision != LeagueDivision.DIAMANTE && safeRating >= nextTierThreshold) {
+            currentPromotionProgress++
+            currentRelegationProgress = 0 // Reseta o oposto
+
+            if (currentPromotionProgress >= config.promotionGamesRequired) {
+                promoted = true
+                currentPromotionProgress = 0
+                currentProtection = config.protectionGames
+                newDivision = LeagueDivision.getNextDivision(oldDivision)
+            }
+        }
+        // Checa Rebaixamento
+        else if (oldDivision != LeagueDivision.BRONZE && safeRating < prevTierThreshold) {
+            currentRelegationProgress++
+            currentPromotionProgress = 0 // Reseta o oposto
+
+            if (currentRelegationProgress >= config.relegationGamesRequired) {
+                relegated = true
+                currentRelegationProgress = 0
+                currentProtection = config.protectionGames
+                newDivision = LeagueDivision.getPreviousDivision(oldDivision)
+            }
         } else {
-            // Checa Promocao
-            if (newLeagueRating >= nextTierThreshold && oldDivision != LeagueDivision.DIAMANTE) {
-                currentPromotionProgress++
-                currentRelegationProgress = 0 // Reseta o oposto
-
-                if (currentPromotionProgress >= config.promotionGamesRequired) {
-                    promoted = true
-                    currentPromotionProgress = 0
-                    currentProtection = config.protectionGames
-                    newDivision = LeagueDivision.getNextDivision(oldDivision)
-                }
-            }
-            // Checa Rebaixamento
-            else if (newLeagueRating < prevTierThreshold && oldDivision != LeagueDivision.BRONZE) {
-                currentRelegationProgress++
-                currentPromotionProgress = 0 // Reseta o oposto
-
-                if (currentRelegationProgress >= config.relegationGamesRequired) {
-                    relegated = true
-                    currentRelegationProgress = 0
-                    currentProtection = config.protectionGames
-                    newDivision = LeagueDivision.getPreviousDivision(oldDivision)
-                }
-            } else {
-                // Se saiu da zona de promocao/rebaixamento, reseta progressos
-                if (newLeagueRating < nextTierThreshold) currentPromotionProgress = 0
-                if (newLeagueRating >= prevTierThreshold) currentRelegationProgress = 0
-            }
+            // Se saiu da zona de promocao/rebaixamento, reseta progressos
+            if (safeRating < nextTierThreshold) currentPromotionProgress = 0
+            if (safeRating >= prevTierThreshold) currentRelegationProgress = 0
         }
 
         val newState = LeagueProgressionState(
             division = newDivision,
-            leagueRating = newLeagueRating,
+            leagueRating = safeRating,
             promotionProgress = currentPromotionProgress,
             relegationProgress = currentRelegationProgress,
             protectionGames = currentProtection
@@ -176,6 +189,15 @@ class LeagueProgressionManager(
             promoted = promoted,
             relegated = relegated
         )
+    }
+
+    /**
+     * Normaliza um rating para a escala 0-100. NaN/Infinity usam [fallback] (tambem saneado).
+     */
+    private fun sanitizeRating(value: Double, fallback: Double): Double {
+        val base = if (value.isNaN() || value.isInfinite()) fallback else value
+        if (base.isNaN() || base.isInfinite()) return 0.0
+        return base.coerceIn(0.0, 100.0)
     }
 
     /**
@@ -289,8 +311,8 @@ class LeagueProgressionManager(
      * @return Numero de jogos necessarios (0 se nao esta em zona de promocao)
      */
     fun gamesUntilPromotion(state: LeagueProgressionState): Int {
-        return if (isInPromotionZone(state)) {
-            config.promotionGamesRequired - state.promotionProgress
+        return if (isInPromotionZone(state) && !isProtected(state)) {
+            (config.promotionGamesRequired - state.promotionProgress).coerceAtLeast(0)
         } else {
             0
         }
@@ -304,7 +326,7 @@ class LeagueProgressionManager(
      */
     fun gamesUntilRelegation(state: LeagueProgressionState): Int {
         return if (isInRelegationZone(state) && !isProtected(state)) {
-            config.relegationGamesRequired - state.relegationProgress
+            (config.relegationGamesRequired - state.relegationProgress).coerceAtLeast(0)
         } else {
             0
         }

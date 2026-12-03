@@ -4,10 +4,14 @@ import { db } from '../services/firebase';
 import { snakeToCamel } from '../utils/firestoreHelpers';
 import { UserBadge, BadgeDefinition, BADGE_DEFINITIONS } from '../types/gamification';
 
-// #1330: cap deliberado na leitura de badges. Um usuário detém no máx 1 badge
-// por definição (BADGE_DEFINITIONS = 25); 50 dá folga p/ futuras badges sem
-// risco de perda silenciosa de dados. Evita query Firestore ilimitada.
-const BADGES_QUERY_LIMIT = 50;
+// #1330: cap deliberado na leitura de badges. BADGE_DEFINITIONS já passa de 50
+// badges estáticas e badges dinâmicas (mito_rodada_*, mvp_liga_*) acumulam;
+// 200 evita perda silenciosa de dados sem deixar a query ilimitada.
+const BADGES_QUERY_LIMIT = 200;
+
+// Instâncias estáveis para fallback (evita novas referências a cada render).
+const EMPTY_USER_BADGES: UserBadge[] = [];
+const EMPTY_UNLOCKED_IDS: Set<string> = new Set();
 
 // Busca badges desbloqueadas do usuário
 async function fetchUserBadges(userId: string): Promise<{
@@ -45,8 +49,8 @@ export const useBadges = (userId?: string) => {
   });
 
   const badges: BadgeDefinition[] = BADGE_DEFINITIONS;
-  const userBadges: UserBadge[] = data?.userBadges ?? [];
-  const unlockedIds: Set<string> = data?.unlockedIds ?? new Set();
+  const userBadges: UserBadge[] = data?.userBadges ?? EMPTY_USER_BADGES;
+  const unlockedIds: Set<string> = data?.unlockedIds ?? EMPTY_UNLOCKED_IDS;
   const error = queryError ? (queryError as Error).message : null;
 
   return { badges, userBadges, unlockedIds, loading, error };

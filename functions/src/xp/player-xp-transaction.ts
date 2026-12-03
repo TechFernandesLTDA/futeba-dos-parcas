@@ -13,10 +13,13 @@ import {
   MAX_GOALS_PER_GAME,
   MAX_ASSISTS_PER_GAME,
   MAX_SAVES_PER_GAME,
+  clampStat,
 } from "../constants";
 import {db} from "../_db";
+import {batchGetDocs, txGetAll} from "../utils/firestore-batch";
 import {
   getOpponentScore,
+  resolveTeamScore,
   updateRankingDeltas,
   updateSeasonParticipation,
 } from "../game/helpers";
@@ -75,20 +78,40 @@ export async function fetchXpIdempotencyState(
   after: Game,
   validConfirmations: GameConfirmation[]
 ): Promise<XpIdempotencyState> {
-  const xpLogReads = validConfirmations.map((c) =>
+  const xpLogRefs = validConfirmations.map((c) =>
     db()
       .collection("xp_logs")
       .doc(`game_${gameId}_user_${c.userId}`)
-      .get()
   );
-  const xpLogSnaps = await Promise.all(xpLogReads);
+  const mvpVotingUid =
+    typeof after.mvp_id === "string" &&
+    after.mvp_id.length > 0 ?
+      after.mvp_id : null;
+  const worstVotingUid =
+    typeof after.worst_player_id === "string" &&
+    after.worst_player_id.length > 0 ?
+      after.worst_player_id : null;
+
+  const allRefs = [...xpLogRefs];
+  const mvpIdx = mvpVotingUid ?
+    allRefs.push(
+      db().collection("xp_logs").doc(`mvp_${gameId}_${mvpVotingUid}`)
+    ) - 1 :
+    -1;
+  const worstIdx = worstVotingUid ?
+    allRefs.push(
+      db().collection("xp_logs").doc(`bola_murcha_${gameId}_${worstVotingUid}`)
+    ) - 1 :
+    -1;
+
+  const snaps = await batchGetDocs(db(), allRefs, ["user_id"]);
   const alreadyProcessedUserIds = new Set<string>();
-  xpLogSnaps.forEach((snap, idx) => {
-    if (snap.exists) {
+  for (let idx = 0; idx < xpLogRefs.length; idx++) {
+    if (snaps[idx]?.exists) {
       const uid = validConfirmations[idx]?.userId;
       if (uid) alreadyProcessedUserIds.add(uid);
     }
-  });
+  }
   if (alreadyProcessedUserIds.size > 0) {
     logger.info(
       "[XP_IDEMPOTENCY] Skipping " +
@@ -98,36 +121,10 @@ export async function fetchXpIdempotencyState(
     );
   }
 
-  const mvpVotingUid =
-    typeof after.mvp_id === "string" &&
-    after.mvp_id.length > 0 ?
-      after.mvp_id : null;
-  const worstVotingUid =
-    typeof after.worst_player_id === "string" &&
-    after.worst_player_id.length > 0 ?
-      after.worst_player_id : null;
-  const [mvpVotingLogSnap, worstVotingLogSnap] = await Promise.all([
-    mvpVotingUid ?
-      db()
-        .collection("xp_logs")
-        .doc(`mvp_${gameId}_${mvpVotingUid}`)
-        .get() :
-      Promise.resolve(
-        {exists: false} as FirebaseFirestore.DocumentSnapshot
-      ),
-    worstVotingUid ?
-      db()
-        .collection("xp_logs")
-        .doc(`bola_murcha_${gameId}_${worstVotingUid}`)
-        .get() :
-      Promise.resolve(
-        {exists: false} as FirebaseFirestore.DocumentSnapshot
-      ),
-  ]);
   const mvpVotingAlreadyPaid =
-    mvpVotingUid !== null && mvpVotingLogSnap.exists;
+    mvpIdx >= 0 && Boolean(snaps[mvpIdx]?.exists);
   const worstVotingAlreadyPaid =
-    worstVotingUid !== null && worstVotingLogSnap.exists;
+    worstIdx >= 0 && Boolean(snaps[worstIdx]?.exists);
   if (mvpVotingAlreadyPaid || worstVotingAlreadyPaid) {
     logger.info(
       "[XP_IDEMPOTENCY] Voting XP already " +
@@ -175,6 +172,9 @@ export async function processSinglePlayerXp(params: {
   monthKey: string;
   weekKey: string;
   now: FirebaseFirestore.FieldValue;
+  teamByUserId?: Map<string, Team>;
+  confirmedUserIds?: Set<string>;
+  opponentScoreByTeamId?: Map<string, number>;
 }): Promise<PlayerXpTransactionResult> {
   const {
     gameId,
@@ -197,36 +197,39 @@ export async function processSinglePlayerXp(params: {
     monthKey,
     weekKey,
     now,
+    teamByUserId,
+    confirmedUserIds,
+    opponentScoreByTeamId,
   } = params;
 
   const uid = conf.userId;
-  const team = teams.find(
-    (t) => t.playerIds.includes(uid)
-  );
+  const team = teamByUserId ?
+    teamByUserId.get(uid) :
+    teams.find((t) => t.playerIds.includes(uid));
   const result = team ?
     (teamResults[team.id] || "DRAW") :
     "DRAW";
 
-  const cappedGoals = Math.max(
-    0,
-    Math.min(conf.goals, MAX_GOALS_PER_GAME)
-  );
-  const cappedAssists = Math.max(
-    0,
-    Math.min(conf.assists, MAX_ASSISTS_PER_GAME)
-  );
-  const cappedSaves = Math.max(
-    0,
-    Math.min(conf.saves, MAX_SAVES_PER_GAME)
-  );
+  const cappedGoals = clampStat(conf.goals, MAX_GOALS_PER_GAME);
+  const cappedAssists = clampStat(conf.assists, MAX_ASSISTS_PER_GAME);
+  const cappedSaves = clampStat(conf.saves, MAX_SAVES_PER_GAME);
+  const sanitizedConf: GameConfirmation =
+    cappedGoals === conf.goals &&
+    cappedAssists === conf.assists &&
+    cappedSaves === conf.saves ?
+      conf :
+      {
+        ...conf,
+        goals: cappedGoals,
+        assists: cappedAssists,
+        saves: cappedSaves,
+      };
 
-  conf.goals = cappedGoals;
-  conf.assists = cappedAssists;
-  conf.saves = cappedSaves;
-
-  const isMvpAndConfirmed =
-    after.mvp_id === uid &&
+  const isConfirmedPlayer = confirmedUserIds ?
+    confirmedUserIds.has(uid) :
     validConfirmations.some((c) => c.userId === uid);
+  const isMvpAndConfirmed =
+    after.mvp_id === uid && isConfirmedPlayer;
 
   if (
     after.mvp_id === uid &&
@@ -242,11 +245,10 @@ export async function processSinglePlayerXp(params: {
   const isMvp = isMvpAndConfirmed;
 
   const isWorstAndConfirmed =
-    after.worst_player_id === uid &&
-    validConfirmations.some((c) => c.userId === uid);
+    after.worst_player_id === uid && isConfirmedPlayer;
 
   if (
-    conf.is_worst_player === true &&
+    sanitizedConf.is_worst_player === true &&
     !isWorstAndConfirmed
   ) {
     logger.error(
@@ -258,6 +260,12 @@ export async function processSinglePlayerXp(params: {
   }
 
   const isWorstPlayer = isWorstAndConfirmed;
+
+  // Pré-computa placar do oponente 1x por jogador (evita 3 chamadas repetidas)
+  const opScore = team && opponentScoreByTeamId?.has(team.id) ?
+    opponentScoreByTeamId.get(team.id)! :
+    getOpponentScore(team, liveScore, teams);
+  const myTeamScore = team ? resolveTeamScore(team, liveScore) : 0;
 
   // D2 + FIX #726: Separamos o cálculo de performance (presença, gols, assistências,
   // defesas, resultado, clean sheet) do bônus de MVP (+50) e da penalidade (-10).
@@ -278,20 +286,14 @@ export async function processSinglePlayerXp(params: {
   const mvpXp = (isMvp && !mvpVotingAlreadyPaid) ? settings.xp_mvp : 0;
 
   let cleanSheetXp = 0;
-  if (conf.position === "GOALKEEPER") {
-    const opponentScoreForXp =
-      getOpponentScore(
-        team, liveScore, teams
-      );
-    if (opponentScoreForXp === 0) {
-      cleanSheetXp = settings.xp_clean_sheet;
-      logger.info(
-        "[CLEAN_SHEET] " +
-        `Goalkeeper ${uid} ` +
-        `gets +${cleanSheetXp} ` +
-        "XP bonus"
-      );
-    }
+  if (sanitizedConf.position === "GOALKEEPER" && opScore === 0) {
+    cleanSheetXp = settings.xp_clean_sheet;
+    logger.info(
+      "[CLEAN_SHEET] " +
+      `Goalkeeper ${uid} ` +
+      `gets +${cleanSheetXp} ` +
+      "XP bonus"
+    );
   }
   performanceXpWithoutStreak += cleanSheetXp;
 
@@ -321,22 +323,33 @@ export async function processSinglePlayerXp(params: {
     const logRef = db()
       .collection("xp_logs")
       .doc(`game_${gameId}_user_${uid}`);
-    const streakQuery = db()
+    const canonicalStreakRef = db()
       .collection("user_streaks")
-      .where("user_id", "==", uid)
-      .limit(1);
+      .doc(uid);
 
     const [
       logSnap,
       userSnap,
       statsSnap,
-      streakSnap,
-    ] = await Promise.all([
-      tx.get(logRef),
-      tx.get(userRef),
-      tx.get(statsRef),
-      tx.get(streakQuery),
+      canonicalStreakSnap,
+    ] = await txGetAll(tx, [
+      logRef,
+      userRef,
+      statsRef,
+      canonicalStreakRef,
     ]);
+
+    let streakDoc: FirebaseFirestore.DocumentSnapshot | undefined =
+      canonicalStreakSnap.exists ? canonicalStreakSnap : undefined;
+    if (!streakDoc) {
+      const legacyStreakSnap = await tx.get(
+        db()
+          .collection("user_streaks")
+          .where("user_id", "==", uid)
+          .limit(1)
+      );
+      streakDoc = legacyStreakSnap.docs[0];
+    }
 
     if (logSnap.exists) {
       return {
@@ -369,9 +382,7 @@ export async function processSinglePlayerXp(params: {
     const shouldAdvanceMonthMarker =
       previousLastPlayedMonthKey == null ||
       previousLastPlayedMonthKey <= monthKey;
-    const streakDoc = streakSnap.docs[0];
-    const streakRef = streakDoc?.ref ||
-      db().collection("user_streaks").doc(uid);
+    const streakRef = streakDoc?.ref || canonicalStreakRef;
     const streakTemporalMarkersAhead =
       hasNewerParticipationStreakMarker(
         streakDoc?.data(),
@@ -392,7 +403,7 @@ export async function processSinglePlayerXp(params: {
     const bonusBreakdown =
       calculatePerGameBonusBreakdown(
         {
-          confirmation: conf,
+          confirmation: sanitizedConf,
           gameStartedAt: gameDate,
           gameDateKey,
           monthKey,
@@ -509,10 +520,9 @@ export async function processSinglePlayerXp(params: {
 
     // FIX #1575 + #2111: clamp do incremento atômico para respeitar MIN_XP_PER_GAME
     // sem absorver silenciosamente penalidades quando user tem XP baixo
-    const clampedPlayerXp = (currentXp + playerXp < MIN_XP_PER_GAME) ?
-      MIN_XP_PER_GAME - currentXp :
-      playerXp;
-    const finalXp = currentXp + clampedPlayerXp;
+    const rawFinalXp = currentXp + playerXp;
+    const finalXp = Math.max(MIN_XP_PER_GAME, rawFinalXp);
+    const clampedPlayerXp = finalXp - currentXp;
     const currentLevel = getLevelForXp(currentXp);
     const newLevel = getLevelForXp(finalXp);
 
@@ -679,18 +689,8 @@ export async function processSinglePlayerXp(params: {
       monthly_streak_tier:
         bonusBreakdown.monthlyStreakTier,
       game_result: result,
-      my_team_score: team ?
-        (liveScore ?
-          (team.id === liveScore.team1Id ?
-            liveScore.team1Score :
-            team.id === liveScore.team2Id ?
-              liveScore.team2Score :
-              team.score) :
-          team.score) :
-        0,
-      opponent_score: getOpponentScore(
-        team, liveScore, teams
-      ),
+      my_team_score: myTeamScore,
+      opponent_score: opScore,
       game_status: "FINISHED",
       milestones_unlocked:
         cappedMilestones.appliedMilestones,
@@ -714,7 +714,7 @@ export async function processSinglePlayerXp(params: {
     updateRankingDeltas(
       tx,
       uid,
-      conf,
+      sanitizedConf,
       result,
       playerXp,
       isMvp,
@@ -728,23 +728,21 @@ export async function processSinglePlayerXp(params: {
         uid,
         activeSeason,
         result,
-        conf,
+        sanitizedConf,
         isMvp,
         gameData.group_id,
-        gameData.gender
+        gameData.gender,
+        opScore >= 0 ? opScore : 0
       );
     }
 
-    const opScore = getOpponentScore(
-      team, liveScore, teams
-    );
     const badgesToAward =
       getAllBadgesToAward({
         confirmation: {
-          goals: conf.goals,
-          assists: conf.assists,
-          saves: conf.saves,
-          position: conf.position,
+          goals: sanitizedConf.goals,
+          assists: sanitizedConf.assists,
+          saves: sanitizedConf.saves,
+          position: sanitizedConf.position,
           isMvp,
           isWorstPlayer,
         },
@@ -772,7 +770,7 @@ export async function processSinglePlayerXp(params: {
       tx.set(badgeRef, {
         user_id: uid,
         badge_id: badge,
-        last_earned_at: FieldValue.serverTimestamp(),
+        last_earned_at: now,
         count: FieldValue.increment(1),
       }, {merge: true});
     }

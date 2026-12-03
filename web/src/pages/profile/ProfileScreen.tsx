@@ -72,6 +72,16 @@ function useCountUp(target: number, duration = 800) {
   const [value, setValue] = useState(0);
 
   useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || target <= 0 || duration <= 0) {
+      setValue(target);
+      return;
+    }
+
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -164,7 +174,11 @@ export const ProfileScreen: React.FC = () => {
         backAriaLabel={t('common.back')}
         actions={
           isOwnProfile ? (
-            <IconButton onClick={() => navigate('/profile/edit')} aria-label={t('profile.editProfile')}>
+            <IconButton
+              onClick={() => navigate('/profile/edit')}
+              aria-label={t('profile.editProfile')}
+              sx={{ minWidth: 44, minHeight: 44 }}
+            >
               <EditIcon />
             </IconButton>
           ) : undefined
@@ -186,6 +200,7 @@ export const ProfileScreen: React.FC = () => {
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
                       <Typography
+                        component="h1"
                         variant="h5"
                         fontWeight={700}
                         sx={{
@@ -381,7 +396,8 @@ export const ProfileScreen: React.FC = () => {
                         </Typography>
                         <LinearProgress
                           variant="determinate"
-                          value={(profile.reputationOverallAvg / 5) * 100}
+                          value={Math.min(100, Math.max(0, (profile.reputationOverallAvg / 5) * 100))}
+                          aria-label={t('profile.reputation.overall')}
                           color="success"
                           sx={{ height: 6, borderRadius: 3, mt: 0.5 }}
                         />
@@ -412,7 +428,8 @@ export const ProfileScreen: React.FC = () => {
                               <Typography variant="body2">{item.label}</Typography>
                               <LinearProgress
                                 variant="determinate"
-                                value={(item.value / 5) * 100}
+                                value={Math.min(100, Math.max(0, (item.value / 5) * 100))}
+                                aria-label={item.label}
                                 sx={{ height: 6, borderRadius: 3, mt: 0.5 }}
                               />
                             </Box>
@@ -457,7 +474,8 @@ export const ProfileScreen: React.FC = () => {
                           </Typography>
                           <LinearProgress
                             variant="determinate"
-                            value={rating > 0 ? (rating / 5) * 100 : 0}
+                            value={rating > 0 ? Math.min(100, Math.max(0, (rating / 5) * 100)) : 0}
+                            aria-label={label}
                             sx={{ height: 6, borderRadius: 3, mt: 0.5 }}
                           />
                         </Paper>

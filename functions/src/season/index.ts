@@ -8,6 +8,9 @@ import {
   FUNCTION_REGION,
 } from "../constants";
 import {db} from "../_db";
+import {withSelect} from "../utils/firestore-batch";
+import {withSchedulerLock} from "../utils/with-scheduler-lock";
+import {brtDateKey} from "../xp/streaks";
 
 const EXPIRED_SEASONS_QUERY_LIMIT = 100;
 
@@ -23,7 +26,8 @@ const EXPIRED_SEASONS_QUERY_LIMIT = 100;
 export async function fetchDocsByFieldPaginated(
   collectionName: string,
   field: string,
-  value: unknown
+  value: unknown,
+  selectFields?: string[]
 ): Promise<admin.firestore.QueryDocumentSnapshot[]> {
   const docs:
     admin.firestore.QueryDocumentSnapshot[] = [];
@@ -37,6 +41,10 @@ export async function fetchDocsByFieldPaginated(
       .where(field, "==", value)
       .orderBy(FieldPath.documentId())
       .limit(FIRESTORE_PAGINATION_LIMIT);
+
+    if (selectFields && selectFields.length > 0) {
+      query = withSelect(query, ...selectFields);
+    }
 
     if (lastDoc) {
       query = query.startAfter(lastDoc);
@@ -150,19 +158,14 @@ export const checkSeasonEnd = onSchedule(
     timeoutSeconds: 540,
   },
   async () => {
+    await withSchedulerLock("season_check_end", 540, "[SEASON]", async () => {
     logger.info(
       "[SEASON] Checking for seasons to close..."
     );
 
     const now = new Date();
-    // FIX #790: usar timezone do Brasil (UTC-3) para gerar todayStr.
-    // .toISOString() retorna data UTC — query fechava season 1 dia atrasado
-    // (03:00 BRT = 06:00 UTC → todayStr UTC ainda é dia anterior).
-    // Cron já roda em America/Sao_Paulo (timeZone acima), data deve coincidir.
-    // "en-CA" locale produz formato YYYY-MM-DD nativo.
-    const todayStr = now.toLocaleDateString("en-CA", {
-      timeZone: "America/Sao_Paulo",
-    });
+    // FIX #790: usar timezone do Brasil (UTC-3) via singleton brtDateKey.
+    const todayStr = brtDateKey(now);
     // Encontrar seasons ativas que passaram do end_date
     // Note: Datas armazenadas como strings YYYY-MM-DD
 
@@ -264,27 +267,20 @@ export const checkSeasonEnd = onSchedule(
       // commitado em um batch anterior à finalização das standings,
       // deixando a season parcialmente fechada e irrecuperável.
 
-      // 1. Snapshot Final Standings PRIMEIRO
-      // PERF: Chunked para evitar timeout
-      const participationDocs =
-        await fetchDocsByFieldPaginated(
+      // 1. Snapshot Final Standings PRIMEIRO (reads paralelos + projeção frozen_at)
+      const [participationDocs, existingStandingsDocs] = await Promise.all([
+        fetchDocsByFieldPaginated(
           "season_participation",
           "season_id",
           seasonId
-        );
-
-      // FIX #1290: preservar frozen_at original em re-runs idempotentes.
-      // Como o ID é determinístico (#1281) e o set() faz overwrite total,
-      // um re-run (timeout no meio dos chunks ou erro transitório antes de
-      // is_active=false) reescrevia frozen_at com o timestamp da re-execução,
-      // perdendo a data real de congelamento da temporada. Lemos os standings
-      // já gravados (uma query season-scoped) e reaproveitamos o frozen_at.
-      const existingStandingsDocs =
-        await fetchDocsByFieldPaginated(
+        ),
+        fetchDocsByFieldPaginated(
           "season_final_standings",
           "season_id",
-          seasonId
-        );
+          seasonId,
+          ["frozen_at"]
+        ),
+      ]);
       const existingFrozenAt =
         new Map<string, Timestamp>();
       for (const d of existingStandingsDocs || []) {
@@ -355,7 +351,13 @@ export const checkSeasonEnd = onSchedule(
             const standingRef = db()
               .collection("season_final_standings")
               .doc(standingId);
-            batch.set(standingRef, {
+            const goalsScored = (p.goals_scored as number) ?? 0;
+            const goalsConceded = (p.goals_conceded as number) ?? 0;
+            const goalDifference =
+              typeof p.goal_difference === "number" ?
+                p.goal_difference :
+                goalsScored - goalsConceded;
+            const standingPayload: Record<string, unknown> = {
               season_id: seasonId,
               user_id: rawUserId,
               final_division: p.division ?? "BRONZE",
@@ -365,16 +367,20 @@ export const checkSeasonEnd = onSchedule(
               draws: p.draws ?? 0,
               losses: p.losses ?? 0,
               games_played: p.games_played ?? 0,
-              goals_scored: p.goals_scored ?? 0,
-              goals_conceded: p.goals_conceded ?? 0,
-              goal_difference: p.goal_difference ?? 0,
+              goals_scored: goalsScored,
+              goals_conceded: goalsConceded,
+              goal_difference: goalDifference,
               mvp_count: p.mvp_count ?? 0,
               // FIX #1290: mantém o frozen_at original se já existe;
               // só usa serverTimestamp() na primeira gravação.
               frozen_at:
                 existingFrozenAt.get(standingId) ??
                 FieldValue.serverTimestamp(),
-            });
+            };
+            if (p.by_gender && typeof p.by_gender === "object") {
+              standingPayload.by_gender = p.by_gender;
+            }
+            batch.set(standingRef, standingPayload);
             operationCount++;
             if (operationCount >= BATCH_LIMIT) {
               await commitBatch();
@@ -574,6 +580,7 @@ export const checkSeasonEnd = onSchedule(
         "be processed in the next scheduled run."
       );
     }
+    });
   }
 );
 

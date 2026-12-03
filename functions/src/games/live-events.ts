@@ -669,12 +669,33 @@ export const submitLiveGameEvent = onCall<
         // de 500 eventos, o que deixaria a finalização presa sem feedback. Ao
         // rejeitar novos eventos no limite, o gestor precisa deletar eventos
         // antes de continuar, evitando o deadlock.
-        const eventCountSnap = await tx.get(
-          db().collection("game_events")
-            .where("game_id", "==", payload.gameId)
-            .limit(501)
-        );
-        if (eventCountSnap.size >= 500) {
+        //
+        // O total vem do contador denormalizado `live_events_count` em
+        // live_scores/{gameId} (já lido nesta transação; escrito só pelo
+        // Admin SDK — rules de client bloqueiam live_scores e game_events).
+        // Fica em live_scores, e não em games/, para não disparar os
+        // triggers de games/{gameId} a cada evento (ver teste "sem atualizar
+        // games"). Quando o campo não existe (jogos anteriores ao contador
+        // ou live_scores ainda inexistente) cai no scan limitado a 501 docs
+        // e semeia o contador abaixo.
+        const storedEventCount = liveScoreSnap.data()?.live_events_count;
+        const hasEventCounter =
+          liveScoreSnap.exists &&
+          typeof storedEventCount === "number" &&
+          Number.isFinite(storedEventCount) &&
+          storedEventCount >= 0;
+        let currentEventCount: number;
+        if (hasEventCounter) {
+          currentEventCount = storedEventCount as number;
+        } else {
+          const eventCountSnap = await tx.get(
+            db().collection("game_events")
+              .where("game_id", "==", payload.gameId)
+              .limit(501)
+          );
+          currentEventCount = eventCountSnap.size;
+        }
+        if (currentEventCount >= 500) {
           throw new HttpsError(
             "resource-exhausted",
             "Limite de 500 eventos por jogo atingido. Finalize o jogo ou remova eventos antigos.",
@@ -788,6 +809,14 @@ export const submitLiveGameEvent = onCall<
             scoreTeamId,
           ),
         );
+        // Contador denormalizado atualizado na MESMA transação: incremento
+        // atômico quando já existe; semeia com o total escaneado + 1 quando
+        // ausente (fallback seguro).
+        const eventCountWrite = {
+          live_events_count: hasEventCounter ?
+            FieldValue.increment(1) :
+            (Number.isFinite(currentEventCount) ? currentEventCount : 0) + 1,
+        };
 
         if (payload.eventType === "GOAL" && scoreTeamId) {
           scoresMap.set(
@@ -796,14 +825,19 @@ export const submitLiveGameEvent = onCall<
           );
           tx.set(
             liveScoreRef,
-            buildLiveScoreWrite(
-              payload.gameId,
-              game.owner_id,
-              scoresMap,
-              liveScoreData,
-            ),
+            {
+              ...buildLiveScoreWrite(
+                payload.gameId,
+                game.owner_id,
+                scoresMap,
+                liveScoreData,
+              ),
+              ...eventCountWrite,
+            },
             {merge: true},
           );
+        } else if (liveScoreSnap.exists) {
+          tx.set(liveScoreRef, eventCountWrite, {merge: true});
         }
 
         const playerDelta: EventDelta = {
@@ -1144,6 +1178,20 @@ export const deleteLiveGameEvent = onCall<
         }
 
         tx.delete(eventRef);
+        // Contador denormalizado (ver submitLiveGameEvent): só decrementa se
+        // já existir e for > 0; ausente => o próximo submit reescaneia.
+        const storedEventCount = liveScoreData.live_events_count;
+        if (
+          liveScoreSnap.exists &&
+          typeof storedEventCount === "number" &&
+          storedEventCount > 0
+        ) {
+          tx.set(
+            liveScoreRef,
+            {live_events_count: FieldValue.increment(-1)},
+            {merge: true},
+          );
+        }
 
         const team1Score = team1Id ?
           (scoresMap.get(team1Id) ?? readCounter(liveScoreData, "team1_score")) :

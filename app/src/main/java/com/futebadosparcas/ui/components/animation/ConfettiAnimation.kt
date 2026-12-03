@@ -157,8 +157,8 @@ fun ConfettiAnimation(
     val density = LocalDensity.current
     val progress = remember { Animatable(0f) }
 
-    // Gera partículas baseadas no tipo
-    val particles = remember(type, particleCount) {
+    // Gera partículas baseadas no tipo e paleta de cores
+    val particles = remember(type, particleCount, colors) {
         generateParticles(type, particleCount, colors)
     }
 

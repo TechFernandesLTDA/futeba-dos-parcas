@@ -55,7 +55,8 @@ export const StatisticsScreen: React.FC = () => {
   const navigateBack = useNavigateBack();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const tabValue = parseInt(searchParams.get('tab') || '0');
+  const parsedTab = Number.parseInt(searchParams.get('tab') || '0', 10);
+  const tabValue = Number.isInteger(parsedTab) && parsedTab >= 0 && parsedTab <= 2 ? parsedTab : 0;
 
   const { stats, loading, error, retry } = useStatistics(user?.id);
 
@@ -93,10 +94,10 @@ export const StatisticsScreen: React.FC = () => {
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', px: 1, py: 0.5 }}>
-          <IconButton onClick={navigateBack} aria-label={t('common.back')}>
+          <IconButton onClick={navigateBack} aria-label={t('common.back')} sx={{ minWidth: 44, minHeight: 44 }}>
             <BackIcon />
           </IconButton>
-          <Typography component="h1" variant="h6" sx={{ ml: 1 }}>
+          <Typography component="h1" variant="h6" noWrap sx={{ ml: 1 }}>
             {t('statistics.title')}
           </Typography>
         </Box>

@@ -507,7 +507,6 @@ describe("submitMvpVotes - submissão em lote", () => {
         {exists: true, data: () => makeFinishedGame()},
         {exists: true, data: () => ({status: "CONFIRMED", user_id: "voter1"})},
         {exists: true, data: () => ({status: "CONFIRMED", user_id: "goalkeeper1"})},
-        {exists: true, data: () => ({status: "CONFIRMED", user_id: "goalkeeper1"})},
         {exists: false, data: () => null},
         {exists: false, data: () => null},
         {exists: false, data: () => null},

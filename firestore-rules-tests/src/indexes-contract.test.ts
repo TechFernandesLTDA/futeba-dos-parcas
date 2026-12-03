@@ -163,6 +163,74 @@ describe("firestore.indexes.json — contratos operacionais", () => {
     }
   });
 
+  it("contém os índices adicionados para XP, ranking deltas, badges, gênero, jogos e notificações", () => {
+    const requiredSignatures = [
+      ["xp_logs", "COLLECTION", "user_id:ASCENDING", "source:ASCENDING", "created_at:DESCENDING"].join("|"),
+      ["xp_logs", "COLLECTION", "user_id:ASCENDING", "game_status:ASCENDING", "source:ASCENDING", "created_at:DESCENDING"].join("|"),
+      ["ranking_deltas", "COLLECTION", "period:ASCENDING", "period_key:ASCENDING", "goals_added:DESCENDING"].join("|"),
+      ["ranking_deltas", "COLLECTION", "period:ASCENDING", "period_key:ASCENDING", "assists_added:DESCENDING"].join("|"),
+      ["ranking_deltas", "COLLECTION", "period:ASCENDING", "period_key:ASCENDING", "saves_added:DESCENDING"].join("|"),
+      ["ranking_deltas", "COLLECTION", "period:ASCENDING", "period_key:ASCENDING", "wins_added:DESCENDING"].join("|"),
+      ["ranking_deltas", "COLLECTION", "period:ASCENDING", "period_key:ASCENDING", "mvp_added:DESCENDING"].join("|"),
+      ["user_badges", "COLLECTION", "user_id:ASCENDING", "unlocked_at:DESCENDING"].join("|"),
+      ["season_participation", "COLLECTION", "season_id:ASCENDING", "by_gender.MALE.points:DESCENDING"].join("|"),
+      ["season_participation", "COLLECTION", "season_id:ASCENDING", "group_id:ASCENDING", "by_gender.MALE.points:DESCENDING"].join("|"),
+      ["season_participation", "COLLECTION", "season_id:ASCENDING", "by_gender.FEMALE.points:DESCENDING"].join("|"),
+      ["season_participation", "COLLECTION", "season_id:ASCENDING", "group_id:ASCENDING", "by_gender.FEMALE.points:DESCENDING"].join("|"),
+      ["season_participation", "COLLECTION", "season_id:ASCENDING", "by_gender.MIXED.points:DESCENDING"].join("|"),
+      ["season_participation", "COLLECTION", "season_id:ASCENDING", "group_id:ASCENDING", "by_gender.MIXED.points:DESCENDING"].join("|"),
+      ["games", "COLLECTION", "visibility:ASCENDING", "location_name:ASCENDING"].join("|"),
+      ["games", "COLLECTION", "owner_id:ASCENDING", "status:ASCENDING", "date:DESCENDING"].join("|"),
+      ["games", "COLLECTION", "field_id:ASCENDING", "date:DESCENDING"].join("|"),
+      ["groups", "COLLECTION", "is_public:ASCENDING", "name:ASCENDING"].join("|"),
+      ["notifications", "COLLECTION", "user_id:ASCENDING", "created_at:ASCENDING"].join("|"),
+    ];
+    const actualSignatures = new Set(config.indexes.map(indexSignature));
+
+    for (const signature of requiredSignatures) {
+      expect(actualSignatures.has(signature), signature).toBe(true);
+    }
+  });
+
+  it("remove índices órfãos comprovados de payments, statistics, invites e games", () => {
+    const removedSignatures = [
+      ["payments", "COLLECTION", "user_id:ASCENDING", "created_at:DESCENDING"].join("|"),
+      ["statistics", "COLLECTION", "group_id:ASCENDING", "player_id:ASCENDING"].join("|"),
+      ["statistics", "COLLECTION", "group_id:ASCENDING", "games_played:DESCENDING"].join("|"),
+      ["statistics", "COLLECTION", "group_id:ASCENDING", "goals:DESCENDING"].join("|"),
+      ["invites", "COLLECTION", "code:ASCENDING", "used:ASCENDING"].join("|"),
+      ["games", "COLLECTION", "confirmed_players:CONTAINS", "status:ASCENDING", "date:ASCENDING"].join("|"),
+      ["games", "COLLECTION", "xp_processing_error:ASCENDING", "updated_at:DESCENDING"].join("|"),
+    ];
+    const actualSignatures = new Set(config.indexes.map(indexSignature));
+
+    for (const signature of removedSignatures) {
+      expect(actualSignatures.has(signature), signature).toBe(false);
+    }
+  });
+
+  it("desativa indexação single-field para campos pesados de cache/payload", () => {
+    for (const [collectionGroup, fieldPath] of [
+      ["cache_leaderboard", "rankings"],
+      ["chunks", "players"],
+      ["weekly-rankings", "rankings"],
+      ["error_logs", "stack"],
+      ["live_scores", "scores"],
+      ["games", "validation_signals_summary"],
+      ["games", "validation_reasons"],
+      ["games", "vote_result_reactions"],
+      ["audit_logs", "changes"],
+    ]) {
+      const override = config.fieldOverrides.find(
+        (candidate) =>
+          candidate.collectionGroup === collectionGroup &&
+          candidate.fieldPath === fieldPath,
+      );
+      expect(override, `${collectionGroup}.${fieldPath}`).toBeDefined();
+      expect(override?.indexes).toEqual([]);
+    }
+  });
+
   it("não contém índices compostos duplicados", () => {
     const signatures = config.indexes.map(indexSignature);
     expect(new Set(signatures).size).toBe(signatures.length);

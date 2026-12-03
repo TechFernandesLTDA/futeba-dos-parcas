@@ -220,6 +220,26 @@ export const onStatisticsWrittenForAutoRatings = onDocumentWritten(
     const ratings = calculateAutoRatingsFromStats(data);
     if (ratings.sampleSize < 1) return;
 
+    // Não reescreve users/{uid} quando os campos de entrada dos ratings
+    // (totalGames/Goals/Assists/Saves, gamesWon, cartões) não mudaram —
+    // ex.: resets de currentMvpStreak na conclusão da votação, que
+    // cascateavam writes em users/ para todos os jogadores.
+    const beforeData = event.data?.before?.exists ?
+      event.data.before.data() :
+      undefined;
+    if (beforeData) {
+      const prev = calculateAutoRatingsFromStats(beforeData);
+      if (
+        prev.sampleSize === ratings.sampleSize &&
+        prev.striker === ratings.striker &&
+        prev.mid === ratings.mid &&
+        prev.defender === ratings.defender &&
+        prev.gk === ratings.gk
+      ) {
+        return;
+      }
+    }
+
     const writeResult =
       await persistAutoRatings(
         userId,

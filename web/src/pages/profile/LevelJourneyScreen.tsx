@@ -261,10 +261,10 @@ export const LevelJourneyScreen: React.FC = () => {
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
-          <IconButton onClick={navigateBack} aria-label={t('common.back')}>
+          <IconButton onClick={navigateBack} aria-label={t('common.back')} sx={{ minWidth: 44, minHeight: 44 }}>
             <BackIcon />
           </IconButton>
-          <Typography variant="h6" sx={{ ml: 1 }}>
+          <Typography component="h1" variant="h6" noWrap sx={{ ml: 1 }}>
             {t('profile.starRoad')}
           </Typography>
         </Box>
@@ -351,6 +351,11 @@ export const LevelJourneyScreen: React.FC = () => {
                       </Typography>
                     </Box>
                     <Box
+                      role="progressbar"
+                      aria-label={t('profile.levelLabel', { level: currentLevel })}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(Math.min(100, Math.max(0, progress * 100)))}
                       sx={{
                         height: 10,
                         bgcolor: alpha(color, 0.1),
@@ -361,7 +366,7 @@ export const LevelJourneyScreen: React.FC = () => {
                       <Box
                         sx={{
                           height: '100%',
-                          width: `${progress * 100}%`,
+                          width: `${Math.min(100, Math.max(0, progress * 100))}%`,
                           background: `linear-gradient(90deg, ${color}, ${alpha(color, 0.7)})`,
                           borderRadius: 5,
                           transition: (t) => t.transitions.create('width', { duration: 500 }),
@@ -376,7 +381,11 @@ export const LevelJourneyScreen: React.FC = () => {
                 )}
                 {nearLevelInsight && (
                   <Box sx={{ mt: 2, p: 1.5, borderRadius: 2, bgcolor: alpha(theme.palette.warning.main, 0.08) }}>
-                    <Typography variant="subtitle2" fontWeight={700} color="warning.main">
+                    <Typography
+                      variant="subtitle2"
+                      fontWeight={700}
+                      sx={{ color: theme.palette.mode === 'dark' ? 'warning.main' : 'warning.dark' }}
+                    >
                       {t('level.nearLevelTitle')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">

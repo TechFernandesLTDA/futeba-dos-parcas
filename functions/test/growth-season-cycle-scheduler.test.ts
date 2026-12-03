@@ -273,7 +273,7 @@ describe("growth/season-cycle schedulers", () => {
       mvp_user_id: null,
       mvp_user_name: "MVP sem uid",
     });
-    expect(store.has("users/undefined/badges/mvp_liga_2026-07")).toBe(false);
+    expect(store.has("users/undefined/badges/mvp_liga_group-1_2026-07")).toBe(false);
     expect(loggerError).not.toHaveBeenCalled();
   });
 });

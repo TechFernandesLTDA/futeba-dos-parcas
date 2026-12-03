@@ -15,6 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -83,7 +86,10 @@ fun PostGameDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.post_game_leveled_up),
+                        text = stringResource(
+                            if (summary.leveledUp) R.string.post_game_leveled_up
+                            else R.string.post_game_max_effort
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -114,8 +120,9 @@ fun PostGameDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val formattedStaticXp = if (staticXp >= 0L) "+$staticXp" else "$staticXp"
                         Text(
-                            text = "+$staticXp",
+                            text = formattedStaticXp,
                             style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimary
@@ -226,7 +233,7 @@ private fun XpBreakdownSection(breakdown: Map<String, Long>) {
             )
 
             breakdown.forEach { (label, xp) ->
-                if (xp > 0) {
+                if (xp != 0L) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -238,11 +245,17 @@ private fun XpBreakdownSection(breakdown: Map<String, Long>) {
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        val xpText = if (xp > 0L) "+$xp XP" else "$xp XP"
+                        val xpColor = if (xp > 0L) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
                         Text(
-                            text = "+$xp XP",
+                            text = xpText,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.tertiary
+                            color = xpColor
                         )
                     }
                 }
@@ -312,12 +325,14 @@ private fun LevelProgressSection(
         Spacer(modifier = Modifier.height(12.dp))
 
         // Barra de progresso
+        val clampedProgress = progress.coerceIn(0f, 1f)
         LinearProgressIndicator(
-            progress = { progress },
+            progress = { clampedProgress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(8.dp)
-                .clip(RoundedCornerShape(4.dp)),
+                .clip(RoundedCornerShape(4.dp))
+                .semantics { progressBarRangeInfo = ProgressBarRangeInfo(clampedProgress, 0f..1f) },
             color = MaterialTheme.colorScheme.primary,
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )

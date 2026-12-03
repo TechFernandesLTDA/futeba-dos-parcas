@@ -67,12 +67,12 @@ class RankingPagingManager(
         val period: RankingPeriod,
         val page: Int
     ) {
-        fun asString() = "${category.name}_${period.name}_$page"
+        fun asString() = "${category.name}:${period.name}:$page"
 
         companion object {
             fun fromString(key: String): PageKey? {
-                val parts = key.split("_")
-                if (parts.size < 3) return null
+                val parts = key.split(":")
+                if (parts.size != 3) return null
 
                 val category = try {
                     RankingCategory.valueOf(parts[0])
@@ -136,12 +136,12 @@ class RankingPagingManager(
         val cacheKey = key.asString()
         cache[cacheKey] = page
 
-        // LRU manual: remover entrada mais antiga se exceder MAX_CACHE_SIZE
-        if (cache.size > MAX_CACHE_SIZE) {
-            val oldestKey = cache.entries.minByOrNull { it.value.timestamp }?.key
-            if (oldestKey != null) {
-                cache.remove(oldestKey)
-            }
+        // LRU manual por total de itens em cache (mantém no máximo 1 página se página > limite)
+        var totalItems = cache.values.sumOf { it.items.size }
+        while (totalItems > MAX_CACHE_SIZE && cache.size > 1) {
+            val oldestEntry = cache.entries.minByOrNull { it.value.timestamp } ?: break
+            cache.remove(oldestEntry.key)
+            totalItems -= oldestEntry.value.items.size
         }
     }
 
@@ -256,7 +256,7 @@ class RankingPagingManager(
     ): PagingState {
         // Limpar cache para essa categoria/periodo dentro do mutex
         loadMutex.withLock {
-            val prefix = "${category.name}_${period.name}_"
+            val prefix = "${category.name}:${period.name}:"
             val keysToRemove = cache.keys.filter { it.startsWith(prefix) }
             keysToRemove.forEach { cache.remove(it) }
         }
@@ -305,7 +305,7 @@ class RankingPagingManager(
      * Operacao thread-safe via loadMutex.
      */
     suspend fun invalidateCategory(category: RankingCategory) = loadMutex.withLock {
-        val prefix = "${category.name}_"
+        val prefix = "${category.name}:"
         val keys = cache.keys.filter { it.startsWith(prefix) }
         keys.forEach { cache.remove(it) }
     }
@@ -315,7 +315,7 @@ class RankingPagingManager(
      * Operacao thread-safe via loadMutex.
      */
     suspend fun invalidate(category: RankingCategory, period: RankingPeriod) = loadMutex.withLock {
-        val prefix = "${category.name}_${period.name}_"
+        val prefix = "${category.name}:${period.name}:"
         val keys = cache.keys.filter { it.startsWith(prefix) }
         keys.forEach { cache.remove(it) }
     }
@@ -340,11 +340,11 @@ class RankingPagingManager(
     /**
      * Obtém estatísticas do cache.
      */
-    fun getCacheStats(): CacheStats {
+    suspend fun getCacheStats(): CacheStats = loadMutex.withLock {
         val validEntries = cache.values.count { isCacheValid(it) }
         val expiredEntries = cache.size - validEntries
 
-        return CacheStats(
+        CacheStats(
             totalEntries = cache.size,
             validEntries = validEntries,
             expiredEntries = expiredEntries,

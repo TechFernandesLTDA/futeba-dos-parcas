@@ -168,6 +168,7 @@ describe("Index — exports chamados pelos clientes", () => {
 describe("Index — Funcoes do index.ts", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockDocGet.mockReset();
     mockRunTransaction.mockReset();
     mockBatchCommit.mockResolvedValue([]);
     mockDocUpdate.mockResolvedValue(undefined);

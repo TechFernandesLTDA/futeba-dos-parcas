@@ -11,6 +11,9 @@ import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.FirebaseFirestore
 import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.firestore.firestore
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -51,7 +54,12 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun createXpLog(xpLog: XpLog): Result<XpLog> {
         return try {
-            val docRef = firestore.collection(COLLECTION_XP_LOGS).document
+            val collection = firestore.collection(COLLECTION_XP_LOGS)
+            val docRef = if (xpLog.gameId.isNotBlank()) {
+                collection.document("game_${xpLog.gameId}_user_${xpLog.userId}")
+            } else {
+                collection.document
+            }
             val xpLogData = mapOf(
                 "id" to docRef.id,
                 "user_id" to xpLog.userId,
@@ -67,8 +75,10 @@ internal class FirebaseGamificationDataSource(
                 "xp_saves" to xpLog.xpSaves,
                 "xp_result" to xpLog.xpResult,
                 "xp_mvp" to xpLog.xpMvp,
+                "xp_clean_sheet" to xpLog.xpCleanSheet,
                 "xp_milestones" to xpLog.xpMilestones,
                 "xp_streak" to xpLog.xpStreak,
+                "xp_penalty" to xpLog.xpPenalty,
                 "goals" to xpLog.goals,
                 "assists" to xpLog.assists,
                 "saves" to xpLog.saves,
@@ -77,7 +87,7 @@ internal class FirebaseGamificationDataSource(
                 "milestones_unlocked" to xpLog.milestonesUnlocked,
                 "created_at" to FieldValue.serverTimestamp
             )
-            docRef.set(xpLogData)
+            docRef.set(xpLogData, merge = true)
             Result.success(xpLog.copy(id = docRef.id))
         } catch (e: Exception) {
             Result.failure(e)
@@ -150,13 +160,14 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun getRankingDeltas(periodName: String, periodKey: String, deltaField: String, minGames: Int, limit: Int): Result<List<Triple<String, Long, Int>>> {
         return try {
+            val fetchLimit = if (minGames > 0) (limit * 3).coerceAtMost(100) else limit
             val snapshot = firestore.collection("ranking_deltas")
                 .where { "period" equalTo periodName }.where { "period_key" equalTo periodKey }
-                .orderBy(deltaField, Direction.DESCENDING).limit(limit).get()
+                .orderBy(deltaField, Direction.DESCENDING).limit(fetchLimit).get()
             Result.success(snapshot.documents.mapNotNull { doc ->
                 val userId = doc.tryGet<String>("user_id") ?: return@mapNotNull null
                 Triple(userId, doc.tryGet<Long>(deltaField) ?: 0L, doc.tryGet<Long>("games_added")?.toInt() ?: 0)
-            }.filter { (_, _, g) -> g >= minGames })
+            }.filter { (_, _, g) -> g >= minGames }.take(limit))
         } catch (e: Exception) {
             PlatformLogger.e(TAG, "Erro ao buscar ranking deltas", e)
             Result.failure(e)
@@ -166,12 +177,19 @@ internal class FirebaseGamificationDataSource(
     suspend fun getUsersStatistics(userIds: List<String>): Result<Map<String, Statistics>> {
         return try {
             if (userIds.isEmpty()) return Result.success(emptyMap())
-            val map = mutableMapOf<String, Statistics>()
-            userIds.chunked(10).forEach { chunk ->
-                firestore.collection(COLLECTION_STATISTICS).where { FieldPath.documentId inArray chunk }.get()
-                    .documents.forEach { doc -> doc.toRankingStatisticsOrNull()?.let { map[doc.id] = it } }
+            val distinctIds = userIds.distinct()
+            val statsPairs = coroutineScope {
+                distinctIds.chunked(10).map { chunk ->
+                    async {
+                        firestore.collection(COLLECTION_STATISTICS)
+                            .where { FieldPath.documentId inArray chunk }
+                            .get()
+                            .documents
+                            .mapNotNull { doc -> doc.toRankingStatisticsOrNull()?.let { doc.id to it } }
+                    }
+                }.awaitAll().flatten()
             }
-            Result.success(map)
+            Result.success(statsPairs.toMap())
         } catch (e: Exception) {
             PlatformLogger.e(TAG, "Erro ao buscar estatísticas em batch", e)
             Result.failure(e)
@@ -193,16 +211,21 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun getUserStreak(userId: String): Result<UserStreak?> {
         return try {
-            val snapshot = firestore.collection("user_streaks").where { "user_id" equalTo userId }.get()
+            val pointDoc = firestore.collection("user_streaks").document(userId).get()
+            if (pointDoc.exists) {
+                return Result.success(pointDoc.toUserStreakOrNull())
+            }
+            val snapshot = firestore.collection("user_streaks")
+                .where { "user_id" equalTo userId }
+                .limit(1)
+                .get()
             Result.success(snapshot.documents.firstOrNull()?.toUserStreakOrNull())
         } catch (e: Exception) { Result.failure(e) }
     }
 
     suspend fun saveUserStreak(streak: UserStreak): Result<Unit> {
         return try {
-            val existing = firestore.collection("user_streaks").where { "user_id" equalTo streak.userId }.get()
-            val docId = existing.documents.firstOrNull()?.id ?: firestore.collection("user_streaks").document.id
-            firestore.collection("user_streaks").document(docId).set(streak)
+            firestore.collection("user_streaks").document(streak.userId).set(streak, merge = true)
             Result.success(Unit)
         } catch (e: Exception) { Result.failure(e) }
     }
@@ -211,13 +234,13 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun getAvailableBadges(): Result<List<BadgeDefinition>> {
         return try {
-            Result.success(firestore.collection("badges").get().documents.mapNotNull { it.toBadgeDefinitionOrNull() })
+            Result.success(firestore.collection("badges").limit(200).get().documents.mapNotNull { it.toBadgeDefinitionOrNull() })
         } catch (e: Exception) { Result.failure(e) }
     }
 
     suspend fun getUserBadges(userId: String): Result<List<UserBadge>> {
         return try {
-            Result.success(firestore.collection("user_badges").where { "user_id" equalTo userId }.get().documents.mapNotNull { it.toUserBadgeOrNull() })
+            Result.success(firestore.collection("user_badges").where { "user_id" equalTo userId }.limit(200).get().documents.mapNotNull { it.toUserBadgeOrNull() })
         } catch (e: Exception) { Result.failure(e) }
     }
 
@@ -255,20 +278,14 @@ internal class FirebaseGamificationDataSource(
             val season = if (doc.exists) {
                 doc.toSeasonOrNull()
             } else {
+                // Temporada ativa é criada no servidor; cliente retorna projeção em memória sem escrita lateral.
                 val startMillis = kotlinx.datetime.LocalDateTime(year, month, 1, 0, 0, 0).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
                 val ny = if (month == 12) year + 1 else year; val nm = if (month == 12) 1 else month + 1
                 val endMillis = kotlinx.datetime.LocalDateTime(ny, nm, 1, 0, 0, 0).toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds() - 1
                 val portugueseMonths = listOf("Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
                     "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro")
                 val seasonName = "${portugueseMonths[month - 1]} $year"
-                val newSeason = Season(id = seasonId, name = seasonName, startDate = startMillis, endDate = endMillis, isActive = true)
-                firestore.collection("seasons").document(seasonId).set(mapOf(
-                    "id" to newSeason.id, "name" to newSeason.name,
-                    "start_date" to Timestamp(startMillis / 1000, 0),
-                    "end_date" to Timestamp(endMillis / 1000, 0),
-                    "is_active" to true, "created_at" to FieldValue.serverTimestamp
-                ))
-                newSeason
+                Season(id = seasonId, name = seasonName, startDate = startMillis, endDate = endMillis, isActive = true)
             }
             Result.success(season)
         } catch (e: Exception) { Result.failure(e) }
@@ -276,7 +293,7 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun getAllSeasons(): Result<List<Season>> {
         return try {
-            val seasons = firestore.collection("seasons").get().documents.mapNotNull { it.toSeasonOrNull() }
+            val seasons = firestore.collection("seasons").limit(50).get().documents.mapNotNull { it.toSeasonOrNull() }
                 .sortedWith(compareByDescending<Season> { it.endDate }.thenByDescending { it.startDate }.thenByDescending { it.id })
             Result.success(seasons)
         } catch (e: Exception) { Result.failure(e) }
@@ -310,18 +327,24 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun getSeasonParticipation(seasonId: String, userId: String): Result<SeasonParticipation?> {
         return try {
+            val pointDoc = firestore.collection("season_participation")
+                .document("${seasonId}_${userId}")
+                .get()
+            if (pointDoc.exists) {
+                return Result.success(pointDoc.toSeasonParticipationOrNull())
+            }
             val snapshot = firestore.collection("season_participation")
-                .where { "season_id" equalTo seasonId }.where { "user_id" equalTo userId }.get()
+                .where { "season_id" equalTo seasonId }.where { "user_id" equalTo userId }
+                .limit(1)
+                .get()
             Result.success(snapshot.documents.firstOrNull()?.toSeasonParticipationOrNull())
         } catch (e: Exception) { Result.failure(e) }
     }
 
     suspend fun saveSeasonParticipation(participation: SeasonParticipation): Result<Unit> {
         return try {
-            val existing = firestore.collection("season_participation")
-                .where { "season_id" equalTo participation.seasonId }.where { "user_id" equalTo participation.userId }.get()
-            val docId = existing.documents.firstOrNull()?.id ?: firestore.collection("season_participation").document.id
-            firestore.collection("season_participation").document(docId).set(participation)
+            val docId = "${participation.seasonId}_${participation.userId}"
+            firestore.collection("season_participation").document(docId).set(participation, merge = true)
             Result.success(Unit)
         } catch (e: Exception) { Result.failure(e) }
     }
@@ -348,12 +371,19 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun getChallengesProgress(userId: String, challengeIds: List<String>): Result<List<UserChallengeProgress>> {
         return try {
-            if (challengeIds.isEmpty()) return Result.success(emptyList())
-            val allProgress = mutableListOf<UserChallengeProgress>()
-            challengeIds.chunked(10).forEach { chunk ->
-                allProgress.addAll(firestore.collection("challenge_progress")
-                    .where { "user_id" equalTo userId }.where { "challenge_id" inArray chunk }.get()
-                    .documents.mapNotNull { it.toUserChallengeProgressOrNull() })
+            val distinctIds = challengeIds.distinct()
+            if (distinctIds.isEmpty()) return Result.success(emptyList())
+            val allProgress = coroutineScope {
+                distinctIds.chunked(10).map { chunk ->
+                    async {
+                        firestore.collection("challenge_progress")
+                            .where { "user_id" equalTo userId }
+                            .where { "challenge_id" inArray chunk }
+                            .get()
+                            .documents
+                            .mapNotNull { it.toUserChallengeProgressOrNull() }
+                    }
+                }.awaitAll().flatten()
             }
             Result.success(allProgress)
         } catch (e: Exception) { Result.failure(e) }

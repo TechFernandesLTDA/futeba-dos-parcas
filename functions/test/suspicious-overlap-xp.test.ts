@@ -330,6 +330,9 @@ describe("FIX #2797 — onGameStatusUpdate exclui suspicious_overlap do XP", () 
               xp_processed: false,
               xp_processing: false,
               owner_id: "owner1",
+              group_id: "group1",
+              xp_reward_review_decision: "APPROVED",
+              xp_reward_reviewed_by: "admin-test",
             }),
           }),
           update: jest.fn(),
@@ -359,24 +362,11 @@ describe("FIX #2797 — onGameStatusUpdate exclui suspicious_overlap do XP", () 
     // 1. owner validation: db().collection("users").doc(owner_id).get()
     // 2. live_scores doc (via doc(gameId).get())
     // 3. app_settings doc
-    // 4. game doc (games collection)
-    // 5+ xp_log idempotency reads (todos exists: false)
+    // 4+ xp_log idempotency reads (todos exists: false)
     mockDocGet
       .mockResolvedValueOnce({ exists: true, data: () => ({ uid: "owner1" }) }) // owner
       .mockResolvedValueOnce({ exists: false })  // live_scores
       .mockResolvedValueOnce({ exists: false })  // app_settings
-      .mockResolvedValueOnce({                   // game doc
-        exists: true,
-        data: () => ({
-          status: "FINISHED",
-          owner_id: "owner1",
-          group_id: "group1",
-          mvp_id: null,
-          worst_player_id: null,
-          xp_reward_review_decision: "APPROVED",
-          xp_reward_reviewed_by: "admin-test",
-        }),
-      })
       // xp_log idempotency reads — nenhum processado
       .mockResolvedValue({ exists: false });
   });
@@ -437,6 +427,9 @@ describe("FIX #2797 — onGameStatusUpdate exclui suspicious_overlap do XP", () 
               xp_processed: false,
               xp_processing: false,
               owner_id: "owner1",
+              group_id: "group1",
+              xp_reward_review_decision: "APPROVED",
+              xp_reward_reviewed_by: "admin-test",
             }),
           }),
           update: jest.fn(),
@@ -469,18 +462,6 @@ describe("FIX #2797 — onGameStatusUpdate exclui suspicious_overlap do XP", () 
       .mockResolvedValueOnce({ exists: true, data: () => ({ uid: "owner1" }) })
       .mockResolvedValueOnce({ exists: false })
       .mockResolvedValueOnce({ exists: false })
-      .mockResolvedValueOnce({
-        exists: true,
-        data: () => ({
-          status: "FINISHED",
-          owner_id: "owner1",
-          group_id: "group1",
-          mvp_id: null,
-          worst_player_id: null,
-          xp_reward_review_decision: "APPROVED",
-          xp_reward_reviewed_by: "admin-test",
-        }),
-      })
       .mockResolvedValue({ exists: false });
 
     await onGameStatusUpdate(makeFinishedEvent() as any);
@@ -508,6 +489,9 @@ describe("FIX #2797 — onGameStatusUpdate exclui suspicious_overlap do XP", () 
               xp_processed: false,
               xp_processing: false,
               owner_id: "owner1",
+              group_id: "group1",
+              xp_reward_review_decision: "APPROVED",
+              xp_reward_reviewed_by: "admin-test",
             }),
           }),
           update: jest.fn(),
@@ -551,18 +535,6 @@ describe("FIX #2797 — onGameStatusUpdate exclui suspicious_overlap do XP", () 
       .mockResolvedValueOnce({ exists: true, data: () => ({ uid: "owner1" }) })
       .mockResolvedValueOnce({ exists: false })
       .mockResolvedValueOnce({ exists: false })
-      .mockResolvedValueOnce({
-        exists: true,
-        data: () => ({
-          status: "FINISHED",
-          owner_id: "owner1",
-          group_id: "group1",
-          mvp_id: null,
-          worst_player_id: null,
-          xp_reward_review_decision: "APPROVED",
-          xp_reward_reviewed_by: "admin-test",
-        }),
-      })
       .mockResolvedValue({ exists: false });
 
     await onGameStatusUpdate(makeFinishedEvent() as any);

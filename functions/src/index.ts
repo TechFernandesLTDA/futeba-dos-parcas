@@ -10,7 +10,9 @@ import {
   FIRESTORE_BATCH_SAFE_LIMIT,
   FUNCTION_REGION,
 } from "./constants";
+import {randomUUID} from "crypto";
 import {db} from "./_db";
+import {withSelect} from "./utils/firestore-batch";
 import {hardDeleteGroupCascade} from "./groups/group-cascade";
 import {handleGameStatusUpdate} from "./xp/on-game-status-update";
 
@@ -86,7 +88,6 @@ export {
 } from "./game/helpers";
 
 // PERF_001: Lazy imports para otimizar cold start
-let leagueCalcImported = false;
 
 interface LeagueCalculationsModule {
   calculateLeagueRating: (recentGames: Array<{
@@ -113,18 +114,23 @@ interface LeagueCalculationsModule {
   RELEGATION_GAMES_REQUIRED: number;
 }
 
-let leagueCalcs: LeagueCalculationsModule | null = null;
+// Cacheia a PROMISE (não um boolean setado após o await): invocações
+// concorrentes em cold start compartilham o mesmo import().
+let leagueCalcsPromise: Promise<LeagueCalculationsModule> | null = null;
 
 /**
  * Lazy load do módulo de cálculos de liga.
  * @return {Promise<LeagueCalculationsModule>} Módulo de liga.
  */
-async function getLeagueCalculations(): Promise<LeagueCalculationsModule> {
-  if (!leagueCalcImported) {
-    leagueCalcs = await import("./league.js");
-    leagueCalcImported = true;
+function getLeagueCalculations(): Promise<LeagueCalculationsModule> {
+  if (!leagueCalcsPromise) {
+    leagueCalcsPromise = import("./league.js").catch((err) => {
+      // Não cacheia falha: permite novo try na próxima invocação.
+      leagueCalcsPromise = null;
+      throw err;
+    });
   }
-  return leagueCalcs!;
+  return leagueCalcsPromise;
 }
 
 admin.initializeApp();
@@ -201,6 +207,32 @@ export const recalculateLeagueRating =
         return;
       }
 
+      // CRITICAL: Evitar loop infinito - só
+      // recalcular se games_played mudou
+      // Se league_rating/division/recent_games
+      // mudaram, significa que NÓS atualizamos.
+      // PERF: checado ANTES de ler users/{userId} — a maioria das
+      // escritas em season_participation (pontos, MVP, nosso próprio
+      // write-back) não muda games_played e não precisa da leitura.
+      const gamesPlayedBefore =
+        before?.games_played || 0;
+      const gamesPlayedAfter =
+        after?.games_played || 0;
+
+      if (
+        gamesPlayedBefore === gamesPlayedAfter
+      ) {
+        // Nenhum novo jogo foi adicionado,
+        // provavelmente foi nossa própria
+        // atualização
+        logger.info(
+          "Skipping recalculation for " +
+          `${partId} - no new games ` +
+          `(${gamesPlayedAfter} games)`
+        );
+        return;
+      }
+
       // 2. Validate user exists in users
       const userDoc = await db()
         .collection("users")
@@ -221,29 +253,6 @@ export const recalculateLeagueRating =
         `Processing for user ${userId}`
       );
 
-      // CRITICAL: Evitar loop infinito - só
-      // recalcular se games_played mudou
-      // Se league_rating/division/recent_games
-      // mudaram, significa que NÓS atualizamos
-      const gamesPlayedBefore =
-        before?.games_played || 0;
-      const gamesPlayedAfter =
-        after?.games_played || 0;
-
-      if (
-        gamesPlayedBefore === gamesPlayedAfter
-      ) {
-        // Nenhum novo jogo foi adicionado,
-        // provavelmente foi nossa própria
-        // atualização
-        logger.info(
-          "Skipping recalculation for " +
-          `${partId} - no new games ` +
-          `(${gamesPlayedAfter} games)`
-        );
-        return;
-      }
-
       logger.info(
         "Recalculating rating for " +
         `${partId}: ${gamesPlayedBefore} ` +
@@ -256,6 +265,9 @@ export const recalculateLeagueRating =
       const partRef = db()
         .collection("season_participation")
         .doc(partId);
+      // Fencing token: só quem detém este token pode commitar o resultado
+      // ou liberar o lock (evita lost update após takeover por TTL).
+      const leagueLockToken = randomUUID();
       const lockResult =
         await db().runTransaction(
           async (tx) => {
@@ -296,6 +308,7 @@ export const recalculateLeagueRating =
               league_processing: true,
               league_processing_at:
                 FieldValue.serverTimestamp(),
+              league_lock_token: leagueLockToken,
             });
             return {
               shouldProcess: true,
@@ -320,13 +333,15 @@ export const recalculateLeagueRating =
       }
 
       try {
-        // Buscar últimos 10 xp_logs deste usuário — filtra game_status=FINISHED
-        // defensivamente: xp_logs de jogos cancelados não devem existir,
-        // mas o filtro evita contaminação por dados legados ou migrações (#954)
+        // Buscar últimos 10 xp_logs DE JOGO deste usuário. Filtra por
+        // source=="game_finished" (e não game_status): logs de bônus de
+        // votação (mvp_voting_concluded) e de convite não são partidas e,
+        // antes, eram contados como jogo 0x0 derrubando o league_rating.
+        // Índice: xp_logs (user_id ASC, source ASC, created_at DESC).
         const xpLogsSnap = await db()
           .collection("xp_logs")
           .where("user_id", "==", userId)
-          .where("game_status", "==", "FINISHED")
+          .where("source", "==", "game_finished")
           .orderBy("created_at", "desc")
           .limit(10)
           // PERF: projection — só os campos usados no cálculo de rating
@@ -376,56 +391,62 @@ export const recalculateLeagueRating =
         const leagueRating = leagueModule
           .calculateLeagueRating(recentGames);
 
-        // Buscar estado atual de promoção/
-        // rebaixamento
-        const currentDivision =
-          after.division || "BRONZE";
-        const currentPromotionProgress =
-          after.promotion_progress || 0;
-        const currentRelegationProgress =
-          after.relegation_progress || 0;
-        const currentProtectionGames =
-          after.protection_games || 0;
+        // #1741 + Fencing token: Re-lê partRef dentro da transação para evitar
+        // lost updates e valida que este worker ainda detém leagueLockToken.
+        const commitResult = await db().runTransaction(async (tx) => {
+          const freshSnap = await tx.get(partRef);
+          const fresh = freshSnap.data();
+          if (!fresh) {
+            return {committed: false as const, state: null};
+          }
+          if (
+            fresh.league_lock_token &&
+            fresh.league_lock_token !== leagueLockToken
+          ) {
+            logger.warn(
+              `[LEAGUE] ${partId}: fencing token mismatch ` +
+              "(lock taken over) - skipping commit."
+            );
+            return {committed: false as const, state: null};
+          }
 
-        // Calcular novo estado com lógica de
-        // promoção/rebaixamento
-        const newLeagueState = leagueModule
-          .calculateLeaguePromotion(
-            {
-              division: currentDivision,
-              promotionProgress:
-                currentPromotionProgress,
-              relegationProgress:
-                currentRelegationProgress,
-              protectionGames:
-                currentProtectionGames,
-            },
-            leagueRating
-          );
+          const currentDivision = fresh.division || after.division || "BRONZE";
+          const currentPromotionProgress =
+            fresh.promotion_progress ?? after.promotion_progress ?? 0;
+          const currentRelegationProgress =
+            fresh.relegation_progress ?? after.relegation_progress ?? 0;
+          const currentProtectionGames =
+            fresh.protection_games ?? after.protection_games ?? 0;
 
-        // #1741: Atomic result write + lock release via transaction.
-        // Garante que resultado e liberação do lock são commitados
-        // juntos — previne estado parcial se instância crashar entre
-        // escrita do resultado e liberação do lock.
-        await db().runTransaction(async (tx) => {
+          const newLeagueState = leagueModule
+            .calculateLeaguePromotion(
+              {
+                division: currentDivision,
+                promotionProgress: currentPromotionProgress,
+                relegationProgress: currentRelegationProgress,
+                protectionGames: currentProtectionGames,
+              },
+              leagueRating
+            );
+
           tx.update(partRef, {
             league_rating: leagueRating,
-            division:
-              newLeagueState.division,
-            promotion_progress:
-              newLeagueState.promotionProgress,
-            relegation_progress:
-              newLeagueState
-                .relegationProgress,
-            protection_games:
-              newLeagueState.protectionGames,
+            division: newLeagueState.division,
+            promotion_progress: newLeagueState.promotionProgress,
+            relegation_progress: newLeagueState.relegationProgress,
+            protection_games: newLeagueState.protectionGames,
             recent_games: recentGames,
-            league_processing:
-              FieldValue.delete(),
-            league_processing_at:
-              FieldValue.delete(),
+            league_processing: FieldValue.delete(),
+            league_processing_at: FieldValue.delete(),
+            league_lock_token: FieldValue.delete(),
           });
+          return {committed: true as const, state: newLeagueState};
         });
+
+        if (!commitResult.committed || !commitResult.state) {
+          return;
+        }
+        const newLeagueState = commitResult.state;
 
         const promoReq = leagueModule
           .PROMOTION_GAMES_REQUIRED;
@@ -457,13 +478,22 @@ export const recalculateLeagueRating =
           `para ${partId}:`,
           e
         );
-        // Liberar lock em caso de erro para
-        // permitir retry limpo
-        await partRef.update({
-          league_processing:
-            FieldValue.delete(),
-          league_processing_at:
-            FieldValue.delete(),
+        // Liberar lock apenas se ainda detivermos o fencing token
+        await db().runTransaction(async (tx) => {
+          const freshSnap = await tx.get(partRef);
+          const fresh = freshSnap.data();
+          if (!fresh) return;
+          if (
+            fresh.league_lock_token &&
+            fresh.league_lock_token !== leagueLockToken
+          ) {
+            return;
+          }
+          tx.update(partRef, {
+            league_processing: FieldValue.delete(),
+            league_processing_at: FieldValue.delete(),
+            league_lock_token: FieldValue.delete(),
+          });
         }).catch((cleanupErr) => {
           logger.error(
             "[LEAGUE] Falha ao liberar lock " +
@@ -504,8 +534,9 @@ async function collectAllMatching(
     admin.firestore.QueryDocumentSnapshot | undefined;
   let totalFound = 0;
 
+  const projectedQuery = withSelect(baseQuery);
   while (true) {
-    let query = baseQuery.limit(450);
+    let query = projectedQuery.limit(450);
     if (lastDoc) {
       query = query.startAfter(lastDoc);
     }

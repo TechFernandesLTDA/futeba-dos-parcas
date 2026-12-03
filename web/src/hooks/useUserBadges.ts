@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -27,7 +27,7 @@ export function useUserBadges(userId?: string) {
     queryFn: async () => {
       if (!uid) return [];
       const ref = collection(db, 'users', uid, 'badges');
-      const q = query(ref, orderBy('earned_at', 'desc'));
+      const q = query(ref, orderBy('earned_at', 'desc'), limit(200));
       const snap = await getDocs(q);
       return snap.docs.map((d) => {
         const data = d.data();

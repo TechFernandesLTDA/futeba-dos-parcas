@@ -34,6 +34,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -152,12 +157,13 @@ private fun LevelJourneyContent(
     onLevelClick: (Int) -> Unit
 ) {
     val listState = rememberLazyListState()
-    val progress = LevelHelper.getProgressInCurrentLevel(totalXP)
+    val progress = remember(totalXP) { LevelHelper.getProgressInCurrentLevel(totalXP) }
     val currentXP = progress.first
     val neededXP = progress.second
-    val percentage = LevelHelper.getProgressPercentage(totalXP)
-    val isMaxLevel = LevelHelper.isMaxLevel(currentLevel)
-    val maxLevel = LevelHelper.getMaxLevel()
+    val percentage = remember(totalXP) { LevelHelper.getProgressPercentage(totalXP) }
+    val isMaxLevel = remember(currentLevel) { LevelHelper.isMaxLevel(currentLevel) }
+    val maxLevel = remember { LevelHelper.getMaxLevel() }
+    val allLevels = remember(maxLevel) { (0..maxLevel).toList() }
 
     LazyColumn(
         state = listState,
@@ -166,7 +172,7 @@ private fun LevelJourneyContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Card do Nível Atual
-        item {
+        item(key = "current_level", contentType = "current_level") {
             CurrentLevelCard(
                 level = currentLevel,
                 totalXP = totalXP,
@@ -179,12 +185,12 @@ private fun LevelJourneyContent(
         }
 
         // Seção de Como Ganhar XP
-        item {
+        item(key = "xp_guide", contentType = "xp_guide") {
             XpGuideSection()
         }
 
         // Divider com título
-        item {
+        item(key = "journey_divider", contentType = "divider") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -209,8 +215,11 @@ private fun LevelJourneyContent(
         }
 
         // Lista de todos os níveis
-        val allLevels = (0..maxLevel).toList()
-        itemsIndexed(allLevels) { _, level ->
+        itemsIndexed(
+            items = allLevels,
+            key = { _, level -> "level_$level" },
+            contentType = { _, _ -> "level_item" }
+        ) { _, level ->
             LevelJourneyItem(
                 level = level,
                 currentLevel = currentLevel,
@@ -221,7 +230,7 @@ private fun LevelJourneyContent(
         }
 
         // Espaço final
-        item { Spacer(modifier = Modifier.height(16.dp)) }
+        item(key = "footer_spacer", contentType = "spacer") { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 
@@ -238,9 +247,16 @@ private fun CurrentLevelCard(
     isMaxLevel: Boolean,
     onClick: () -> Unit
 ) {
-    val levelName = LevelHelper.getLevelTitle(level)
-    val levelPhrase = LevelHelper.getLevelPhrase(level)
-    val nextLevelName = LevelHelper.getLevelTitle(level + 1)
+    val levelName = remember(level) { LevelHelper.getLevelTitle(level) }
+    val levelPhrase = remember(level) { LevelHelper.getLevelPhrase(level) }
+    val nextLevelName = remember(level) { LevelHelper.getLevelTitle(level + 1) }
+    val nextLevelXp = remember(level) { LevelHelper.getXPForLevel(level + 1) }
+    val progressFraction = if (isMaxLevel || neededXP <= 0L) {
+        if (isMaxLevel) 1f else 0f
+    } else {
+        (currentXP.toFloat() / neededXP.toFloat()).coerceIn(0f, 1f)
+    }
+    val progressLabel = stringResource(R.string.level_journey_progress)
 
     // Animação da rotação ao expandir/colapsar
     var expanded by remember { mutableStateOf(false) }
@@ -347,11 +363,15 @@ private fun CurrentLevelCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 LinearProgressIndicator(
-                    progress = { percentage / 100f },
+                    progress = { progressFraction },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(16.dp)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .clip(RoundedCornerShape(8.dp))
+                        .semantics {
+                            contentDescription = "$progressLabel $percentage%"
+                            progressBarRangeInfo = ProgressBarRangeInfo(progressFraction, 0f..1f)
+                        },
                     color = GamificationColors.XpGreen,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
@@ -363,13 +383,13 @@ private fun CurrentLevelCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "$currentXP XP",
+                        text = "$totalXP XP",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     if (!isMaxLevel) {
                         Text(
-                            text = "${LevelHelper.getXPForLevel(level + 1)} XP",
+                            text = "$nextLevelXp XP",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
                         )
@@ -438,7 +458,7 @@ private fun CurrentLevelCard(
 
             // XP restante
             if (!isMaxLevel) {
-                val remaining = LevelHelper.getXPForLevel(level + 1) - totalXP
+                val remaining = nextLevelXp - totalXP
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
@@ -516,9 +536,8 @@ private fun LevelJourneyItem(
 ) {
     val isUnlocked = level <= currentLevel
     val isCurrent = level == currentLevel
-    val levelName = LevelHelper.getLevelTitle(level)
-    val levelPhrase = LevelHelper.getLevelPhrase(level)
-    val xpRequired = LevelHelper.getXPForLevel(level)
+    val levelName = remember(level) { LevelHelper.getLevelTitle(level) }
+    val xpRequired = remember(level) { LevelHelper.getXPForLevel(level) }
 
     val cardColor = when {
         isCurrent -> MaterialTheme.colorScheme.primaryContainer
@@ -726,7 +745,8 @@ private fun XpGuideSection() {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { expanded = !expanded }
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button) { expanded = !expanded }
             ) {
                 Icon(
                     imageVector = Icons.Default.Star,

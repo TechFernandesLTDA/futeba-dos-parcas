@@ -22,8 +22,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -302,12 +306,14 @@ private fun LevelHeader(
                     )
                 }
 
+                val clampedProgress = progressPercentage.coerceIn(0f, 1f)
                 LinearProgressIndicator(
-                    progress = { progressPercentage },
+                    progress = { clampedProgress },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp)),
+                        .clip(RoundedCornerShape(4.dp))
+                        .semantics { progressBarRangeInfo = ProgressBarRangeInfo(clampedProgress, 0f..1f) },
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f),
                 )
@@ -434,7 +440,18 @@ private fun XpEvolutionChart(
         return
     }
 
-    val sortedData = remember(data) { data.entries.sortedBy { it.key } }
+    val sortedData = remember(data) {
+        data.entries.sortedWith(compareBy { entry ->
+            val parts = entry.key.split("/")
+            if (parts.size == 2) {
+                val month = parts[0].toIntOrNull() ?: 0
+                val year = parts[1].toIntOrNull() ?: 0
+                year * 100 + month
+            } else {
+                0
+            }
+        })
+    }
     val maxValue = remember(sortedData) { sortedData.maxOfOrNull { it.value } ?: 1L }
 
     Column(modifier = modifier) {
@@ -448,11 +465,11 @@ private fun XpEvolutionChart(
 
             val barWidth = size.width / sortedData.size.coerceAtLeast(1) * 0.6f
             val spacing = size.width / sortedData.size.coerceAtLeast(1)
-            val heightScale = size.height / maxValue.toFloat()
+            val heightScale = if (maxValue > 0L) size.height / maxValue.toFloat() else 0f
 
             sortedData.forEachIndexed { index, entry ->
                 val x = index * spacing + (spacing - barWidth) / 2
-                val barHeight = entry.value * heightScale
+                val barHeight = (entry.value.coerceAtLeast(0L) * heightScale)
 
                 drawRoundRect(
                     brush = Brush.verticalGradient(
@@ -473,12 +490,18 @@ private fun XpEvolutionChart(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             sortedData.forEach { entry ->
+                val label = entry.key.split("/").let { parts ->
+                    if (parts.size == 2) "${parts[0]}/${parts[1].takeLast(2)}"
+                    else entry.key.take(5)
+                }
                 Text(
-                    text = entry.key.take(3),
+                    text = label,
                     style = MaterialTheme.typography.labelSmall,
                     color = onSurfaceVariant,
                     modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -523,7 +546,7 @@ private fun XpHistoryCard(xpHistory: List<XpLog>) {
 @Composable
 private fun XpHistoryItem(log: XpLog) {
     val currentLocale = LocalConfiguration.current.locales[0]
-    val dateFormat = SimpleDateFormat("dd/MM HH:mm", currentLocale)
+    val dateFormat = remember(currentLocale) { SimpleDateFormat("dd/MM HH:mm", currentLocale) }
 
     Row(
         modifier = Modifier
@@ -544,20 +567,30 @@ private fun XpHistoryItem(log: XpLog) {
                 text = getXpLogDescription(log),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = log.createdAt?.let { dateFormat.format(Date(it)) } ?: "--",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
+        val xpFormatted = if (log.xpEarned >= 0) "+${log.xpEarned} XP" else "${log.xpEarned} XP"
+        val xpColor = if (log.xpEarned >= 0) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.error
+        }
         Text(
-            text = "+${log.xpEarned} XP",
+            text = xpFormatted,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = xpColor
         )
     }
 }
@@ -669,16 +702,20 @@ private fun MilestoneProgressCard(milestone: MilestoneProgress) {
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
             }
 
+            val clampedPercentage = milestone.percentage.coerceIn(0f, 1f)
             LinearProgressIndicator(
-                progress = { milestone.percentage },
+                progress = { clampedPercentage },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
+                    .clip(RoundedCornerShape(3.dp))
+                    .semantics { progressBarRangeInfo = ProgressBarRangeInfo(clampedPercentage, 0f..1f) },
                 color = getMilestoneColor(milestone.milestone),
                 trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
@@ -693,7 +730,7 @@ private fun MilestoneProgressCard(milestone: MilestoneProgress) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${(milestone.percentage * 100).toInt()}%",
+                    text = "${(clampedPercentage * 100).toInt()}%",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
                     color = getMilestoneColor(milestone.milestone)

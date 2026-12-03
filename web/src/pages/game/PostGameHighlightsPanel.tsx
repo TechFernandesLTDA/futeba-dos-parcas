@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Avatar,
@@ -70,6 +70,10 @@ export const PostGameHighlightsPanel: React.FC<PostGameHighlightsPanelProps> = (
   const { t } = useTranslation();
   const theme = useTheme();
   const { showSuccess, showError } = useToast();
+  const tRef = useRef(t);
+  const showErrorRef = useRef(showError);
+  tRef.current = t;
+  showErrorRef.current = showError;
   const [highlightReactions, setHighlightReactions] = useState<ReactionsMap>({});
 
   const highlights = useMemo(
@@ -86,13 +90,13 @@ export const PostGameHighlightsPanel: React.FC<PostGameHighlightsPanelProps> = (
       },
       (err) => {
         setHighlightReactions({});
-        showError(t('reactions.loadError'));
+        showErrorRef.current(tRef.current('reactions.loadError'));
         logger.error('Error loading post-game highlight reactions:', err);
       },
     );
 
     return () => unsubscribe();
-  }, [game.id, showError, t]);
+  }, [game.id]);
 
   const momentLabel = useMemo(() => {
     const moment = highlights.moment;

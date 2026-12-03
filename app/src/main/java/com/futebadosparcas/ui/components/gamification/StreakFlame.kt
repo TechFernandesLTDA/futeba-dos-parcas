@@ -33,6 +33,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -65,9 +69,17 @@ enum class FlameLevel(
     INFERNO(10, R.string.streak_level_inferno, GamificationColors.Level4, 12, 1.0f),
     LEGENDARY(20, R.string.streak_level_legendary, GamificationColors.Level5, 15, 1.2f);
 
+    /**
+     * Cores seguras para gradientes: `Brush.*Gradient` exige >= 2 cores, e [NONE]
+     * possui apenas uma. Duplica a cor quando necessário.
+     */
+    val gradientColors: List<Color> =
+        if (colors.size >= 2) colors else List(2) { colors.first() }
+
     companion object {
+        /** `entries` está em ordem crescente de [minStreak]; `lastOrNull` evita alocar lista invertida. */
         fun fromStreak(streak: Int): FlameLevel {
-            return entries.reversed().firstOrNull { streak >= it.minStreak } ?: NONE
+            return entries.lastOrNull { streak >= it.minStreak } ?: NONE
         }
     }
 }
@@ -136,9 +148,11 @@ fun StreakFlame(
             modifier = Modifier.size(size),
             contentAlignment = Alignment.Center
         ) {
+            // Paths e Brushes reutilizados entre frames (evita alocações a 60fps)
+            val drawCache = remember(level) { FlameDrawCache(level) }
             Canvas(modifier = Modifier.size(size)) {
                 drawFlame(
-                    level = level,
+                    cache = drawCache,
                     flicker = flicker,
                     coreScale = coreScale
                 )
@@ -202,7 +216,7 @@ private fun InactiveFlame(
  * Desenha a chama no canvas.
  */
 private fun DrawScope.drawFlame(
-    level: FlameLevel,
+    cache: FlameDrawCache,
     flicker: Float,
     coreScale: Float
 ) {
@@ -215,26 +229,20 @@ private fun DrawScope.drawFlame(
         centerX = centerX,
         centerY = centerY,
         radius = baseRadius * (1.1f + flicker * 0.1f),
-        flicker = flicker
+        flicker = flicker,
+        path = cache.glowPath
     )
-
-    val glowBrush = Brush.verticalGradient(
-        colors = level.colors.map { it.copy(alpha = 0.3f) }
-    )
-    drawPath(path = glowPath, brush = glowBrush)
+    drawPath(path = glowPath, brush = cache.glowBrush)
 
     // Camada principal
     val mainPath = createFlamePath(
         centerX = centerX,
         centerY = centerY,
         radius = baseRadius * (1f + flicker * 0.05f),
-        flicker = flicker
+        flicker = flicker,
+        path = cache.mainPath
     )
-
-    val mainBrush = Brush.verticalGradient(
-        colors = level.colors
-    )
-    drawPath(path = mainPath, brush = mainBrush)
+    drawPath(path = mainPath, brush = cache.mainBrush)
 
     // Core brilhante
     val coreRadius = baseRadius * 0.4f * coreScale
@@ -256,15 +264,30 @@ private fun DrawScope.drawFlame(
 }
 
 /**
+ * Objetos de desenho reutilizáveis da chama (por nível): 2 Paths e 2 Brushes.
+ * Brushes de gradiente não dependem do tamanho do canvas (o shader é criado no draw).
+ */
+private class FlameDrawCache(level: FlameLevel) {
+    val glowPath = Path()
+    val mainPath = Path()
+    val glowBrush: Brush = Brush.verticalGradient(
+        colors = level.gradientColors.map { it.copy(alpha = 0.3f) }
+    )
+    val mainBrush: Brush = Brush.verticalGradient(colors = level.gradientColors)
+}
+
+/**
  * Cria o path da forma de chama.
  */
 private fun createFlamePath(
     centerX: Float,
     centerY: Float,
     radius: Float,
-    flicker: Float
+    flicker: Float,
+    path: Path = Path()
 ): Path {
-    return Path().apply {
+    return path.apply {
+        rewind()
         // Ponto inferior (base da chama)
         val bottomY = centerY + radius * 0.8f
 
@@ -424,8 +447,9 @@ fun StreakCard(
         // Barra de progresso para próximo nível
         val nextLevel = FlameLevel.entries.firstOrNull { it.minStreak > currentStreak }
         if (nextLevel != null) {
-            val progress = (currentStreak - level.minStreak).toFloat() /
-                          (nextLevel.minStreak - level.minStreak).toFloat()
+            val levelSpan = (nextLevel.minStreak - level.minStreak).coerceAtLeast(1)
+            val progress = ((currentStreak - level.minStreak).toFloat() / levelSpan.toFloat())
+                .coerceIn(0f, 1f)
 
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -448,6 +472,9 @@ fun StreakCard(
                         .width(120.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .semantics(mergeDescendants = true) {
+                            progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                        }
                 ) {
                     Box(
                         modifier = Modifier
@@ -455,7 +482,7 @@ fun StreakCard(
                             .width(120.dp * progress)
                             .clip(RoundedCornerShape(2.dp))
                             .background(
-                                brush = Brush.horizontalGradient(level.colors)
+                                brush = Brush.horizontalGradient(level.gradientColors)
                             )
                     )
                 }
@@ -534,9 +561,14 @@ fun StreakLevelUpAnimation(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // graphicsLayer: escala na fase de draw, sem re-medir/re-layout a cada frame
             StreakFlame(
                 streak = newLevel.minStreak,
-                size = (80 * scale.value).dp,
+                modifier = Modifier.graphicsLayer {
+                    scaleX = scale.value
+                    scaleY = scale.value
+                },
+                size = 80.dp,
                 showLabel = false
             )
 

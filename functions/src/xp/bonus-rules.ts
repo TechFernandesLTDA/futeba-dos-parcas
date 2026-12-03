@@ -4,9 +4,18 @@ import type {
   GamificationSettings,
 } from "../models";
 import {DEFAULT_SETTINGS} from "./pipeline";
+import {brtDateKey, parseDateKeyAsUtc} from "./streaks";
 
-const BRT_TIMEZONE = "America/Sao_Paulo";
+// Mantém o export histórico (outros módulos importam de "./bonus-rules").
+export {brtDateKey};
+
 const FIRST_GAME_OF_MONTH_TIER = 1;
+const DAY_MS = 86400000;
+const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const EARLY_CONFIRMATION_WINDOW_MS = 48 * HOUR_MS;
+const ON_TIME_CHECKIN_WINDOW_MS = 10 * MINUTE_MS;
+const MONTH_KEY_REGEX = /^\d{4}-\d{2}$/;
 
 type FirestoreTimestampLike = {
   toDate?: () => Date;
@@ -172,21 +181,8 @@ export function toDate(
   return null;
 }
 
-export function brtDateKey(date: Date): string {
-  return date.toLocaleDateString("en-CA", {
-    timeZone: BRT_TIMEZONE,
-  });
-}
-
 export function brtMonthKey(date: Date): string {
   return brtDateKey(date).slice(0, 7);
-}
-
-function parseDateKeyAsUtc(dateKey?: string | null): Date | null {
-  if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
-    return null;
-  }
-  return new Date(`${dateKey}T00:00:00.000Z`);
 }
 
 function monthDiff(
@@ -195,8 +191,8 @@ function monthDiff(
 ): number | null {
   if (
     !previousMonth ||
-    !/^\d{4}-\d{2}$/.test(previousMonth) ||
-    !/^\d{4}-\d{2}$/.test(currentMonth)
+    !MONTH_KEY_REGEX.test(previousMonth) ||
+    !MONTH_KEY_REGEX.test(currentMonth)
   ) {
     return null;
   }
@@ -216,7 +212,7 @@ function dayDiffFromDateKeys(
   const current = parseDateKeyAsUtc(currentDateKey);
   if (!prev || !current) return null;
   return Math.round(
-    (current.getTime() - prev.getTime()) / 86400000,
+    (current.getTime() - prev.getTime()) / DAY_MS,
   );
 }
 
@@ -224,13 +220,36 @@ function normalizeActionMap(
   raw: unknown,
 ): Record<string, number> {
   if (!raw || typeof raw !== "object") return {};
-  return Object.entries(raw as Record<string, unknown>)
-    .reduce<Record<string, number>>((acc, [key, value]) => {
-      if (typeof value === "number" && Number.isFinite(value)) {
-        acc[key] = value;
-      }
-      return acc;
-    }, {});
+  const source = raw as Record<string, unknown>;
+  const out: Record<string, number> = {};
+  for (const key of Object.keys(source)) {
+    const value = source[key];
+    if (typeof value === "number" && Number.isFinite(value)) {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+/**
+ * Limita um override de configuração a [min, max]. Valores não numéricos
+ * ou não finitos caem no fallback (default já válido).
+ * @param {unknown} value Valor vindo do Firestore.
+ * @param {number} fallback Valor padrão seguro.
+ * @param {number} min Mínimo permitido.
+ * @param {number} max Máximo permitido.
+ * @return {number} Valor seguro dentro dos limites.
+ */
+function clampSetting(
+  value: unknown,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return Math.max(min, Math.min(fallback, max));
+  }
+  return Math.max(min, Math.min(value, max));
 }
 
 function readString(
@@ -289,7 +308,7 @@ export function normalizeGamificationSettings(
   const retentionOverrides =
     normalizeActionMap(raw?.retentionBonuses);
 
-  return {
+  const normalized: GamificationSettings = {
     ...settings,
     xp_per_goal:
       actionOverrides.GOAL ?? settings.xp_per_goal,
@@ -371,31 +390,85 @@ export function normalizeGamificationSettings(
     behaviorBonuses: behaviorOverrides,
     retentionBonuses: retentionOverrides,
   };
+
+  // Hardening: overrides de app_settings/gamification (editáveis via
+  // Firestore) não podem produzir XP negativo/extremo nem thresholds
+  // inválidos. Defaults (shared/xp-constants.json) ficam dentro dos limites.
+  const d = DEFAULT_SETTINGS;
+  normalized.xp_presence =
+    clampSetting(normalized.xp_presence, d.xp_presence, 0, 50);
+  normalized.xp_per_goal =
+    clampSetting(normalized.xp_per_goal, d.xp_per_goal, 0, 100);
+  normalized.xp_per_assist =
+    clampSetting(normalized.xp_per_assist, d.xp_per_assist, 0, 100);
+  normalized.xp_per_save =
+    clampSetting(normalized.xp_per_save, d.xp_per_save, 0, 50);
+  normalized.xp_win =
+    clampSetting(normalized.xp_win, d.xp_win, 0, 100);
+  normalized.xp_draw =
+    clampSetting(normalized.xp_draw, d.xp_draw, 0, 50);
+  normalized.xp_mvp =
+    clampSetting(normalized.xp_mvp, d.xp_mvp, 0, 150);
+  normalized.comeback_14d_threshold_days = clampSetting(
+    normalized.comeback_14d_threshold_days,
+    d.comeback_14d_threshold_days, 1, Number.MAX_SAFE_INTEGER,
+  );
+  normalized.comeback_30d_threshold_days = clampSetting(
+    normalized.comeback_30d_threshold_days,
+    d.comeback_30d_threshold_days, 1, Number.MAX_SAFE_INTEGER,
+  );
+  normalized.xp_event_recorder_min_events = clampSetting(
+    normalized.xp_event_recorder_min_events,
+    d.xp_event_recorder_min_events, 1, Number.MAX_SAFE_INTEGER,
+  );
+  normalized.xp_event_recorder_max_xp = clampSetting(
+    normalized.xp_event_recorder_max_xp,
+    d.xp_event_recorder_max_xp, 0, 100,
+  );
+  return normalized;
 }
+
+type EventOrder = {
+  minute: number;
+  createdAtMs: number;
+  docId: string;
+  playerId: string;
+  index: number;
+};
 
 function resolveEventOrder(
   raw: Record<string, unknown>,
   docId: string | undefined,
   index: number,
   playerId: string,
-): string {
+): EventOrder {
   const minute = readNumber(raw, "minute");
   const createdAt = toDate(raw.created_at ?? raw.createdAt);
-  const minuteKey =
-    minute != null ?
-      minute.toString().padStart(6, "0") :
-      "999999";
-  const createdAtKey =
-    createdAt ?
-      createdAt.getTime().toString().padStart(16, "0") :
-      "9999999999999999";
-  return [
-    minuteKey,
-    createdAtKey,
-    docId ?? "",
+  return {
+    // Eventos sem minuto/data ordenam por último (antes: "999999"/"999...").
+    minute: minute != null ? minute : Infinity,
+    createdAtMs: createdAt ? createdAt.getTime() : Infinity,
+    docId: docId ?? "",
     playerId,
-    index.toString().padStart(6, "0"),
-  ].join("|");
+    index,
+  };
+}
+
+/**
+ * Compara a ordem estruturada de dois eventos
+ * (minuto, createdAt, docId, playerId, índice) sem alocar strings.
+ * @param {EventOrder} a Evento A.
+ * @param {EventOrder} b Evento B.
+ * @return {number} <0 se A vem antes de B, >0 se depois, 0 se igual.
+ */
+function compareEventOrder(a: EventOrder, b: EventOrder): number {
+  if (a.minute !== b.minute) return a.minute < b.minute ? -1 : 1;
+  if (a.createdAtMs !== b.createdAtMs) {
+    return a.createdAtMs < b.createdAtMs ? -1 : 1;
+  }
+  if (a.docId !== b.docId) return a.docId < b.docId ? -1 : 1;
+  if (a.playerId !== b.playerId) return a.playerId < b.playerId ? -1 : 1;
+  return a.index - b.index;
 }
 
 function hasExplicitZeroFairPlayEvidence(
@@ -446,26 +519,23 @@ export function buildDerivedEventStats(
   settings: GamificationSettings,
   validConfirmations: GameConfirmation[],
 ): DerivedEventStats {
-  const validConfirmationsByUser = new Map(
-    validConfirmations.map((confirmation) => [
-      confirmation.userId,
-      confirmation,
-    ]),
-  );
+  const validConfirmationsByUser =
+    new Map<string, GameConfirmation>();
   const recorderEventCounts = new Map<string, number>();
   const goalkeeperGoalScorers = new Set<string>();
-  const fairPlayEligible = new Set(
-    validConfirmations
-      .filter(hasExplicitZeroFairPlayEvidence)
-      .map((confirmation) => confirmation.userId),
-  );
+  const fairPlayEligible = new Set<string>();
   const topScorers = new Set<string>();
   const hatTrickScorers = new Set<string>();
   let bestGoals = 0;
   let firstGoalScorerId: string | null = null;
-  let firstGoalOrder: string | null = null;
+  let firstGoalOrder: EventOrder | null = null;
 
+  // 1 passada: índice por usuário, fair play, hat-trick e top scorers.
   for (const confirmation of validConfirmations) {
+    validConfirmationsByUser.set(confirmation.userId, confirmation);
+    if (hasExplicitZeroFairPlayEvidence(confirmation)) {
+      fairPlayEligible.add(confirmation.userId);
+    }
     if (confirmation.goals >= 3) {
       hatTrickScorers.add(confirmation.userId);
     }
@@ -481,7 +551,8 @@ export function buildDerivedEventStats(
     }
   }
 
-  for (const [index, doc] of gameEvents.entries()) {
+  for (let index = 0; index < gameEvents.length; index++) {
+    const doc = gameEvents[index];
     const raw = doc.data() ?? {};
     const type = readString(raw, "event_type", "type");
     const playerId = readString(raw, "player_id", "playerId");
@@ -516,7 +587,7 @@ export function buildDerivedEventStats(
       );
       if (
         firstGoalOrder == null ||
-        order.localeCompare(firstGoalOrder) < 0
+        compareEventOrder(order, firstGoalOrder) < 0
       ) {
         firstGoalOrder = order;
         firstGoalScorerId = playerId;
@@ -541,17 +612,19 @@ export function buildDerivedEventStats(
     }
   }
 
+  // Filtro in-place (sem copiar o Map): remove quem não atingiu o mínimo.
+  const minEvents = settings.xp_event_recorder_min_events;
+  for (const [recorderId, count] of recorderEventCounts) {
+    if (count < minEvents) recorderEventCounts.delete(recorderId);
+  }
+
   return {
     topScorers,
     firstGoalScorerId,
     hatTrickScorers,
     goalkeeperGoalScorers,
     fairPlayEligible,
-    recorderEventCounts: new Map(
-      [...recorderEventCounts.entries()].filter(([, count]) =>
-        count >= settings.xp_event_recorder_min_events,
-      ),
-    ),
+    recorderEventCounts,
   };
 }
 
@@ -758,12 +831,12 @@ export function calculatePerGameBonusBreakdown(
       0;
   const earlyConfirmation =
     confirmedAt &&
-    confirmedAt.getTime() <= startsAtMs - (48 * 60 * 60 * 1000) ?
+    confirmedAt.getTime() <= startsAtMs - EARLY_CONFIRMATION_WINDOW_MS ?
       settings.xp_early_confirmation :
       0;
   const onTimeCheckin =
     checkedInAt &&
-    checkedInAt.getTime() <= startsAtMs + (10 * 60 * 1000) ?
+    checkedInAt.getTime() <= startsAtMs + ON_TIME_CHECKIN_WINDOW_MS ?
       settings.xp_on_time_checkin :
       0;
   const lastMinuteSaver = readBoolean(
@@ -831,8 +904,10 @@ export function reconcileXpLogBreakdown(
   targetXp: number,
 ): XpLogBreakdownFields {
   const next = {...breakdown};
-  const currentTotal = Object.values(next)
-    .reduce((sum, value) => sum + value, 0);
+  let currentTotal = 0;
+  for (const key in next) {
+    currentTotal += next[key as keyof XpLogBreakdownFields];
+  }
   if (currentTotal === targetXp) {
     return next;
   }
@@ -843,6 +918,7 @@ export function reconcileXpLogBreakdown(
   }
 
   let overflow = currentTotal - targetXp;
+  let reconciledTotal = currentTotal;
   for (const key of XP_LOG_RECONCILE_ORDER) {
     if (overflow <= 0) break;
     const current = next[key];
@@ -850,17 +926,15 @@ export function reconcileXpLogBreakdown(
     const reduction = Math.min(current, overflow);
     next[key] = current - reduction;
     overflow -= reduction;
+    reconciledTotal -= reduction;
   }
 
   if (overflow > 0) {
-    next.xp_participation = Math.max(
-      0,
-      next.xp_participation - overflow,
-    );
+    const before = next.xp_participation;
+    next.xp_participation = Math.max(0, before - overflow);
+    reconciledTotal += next.xp_participation - before;
   }
 
-  const reconciledTotal = Object.values(next)
-    .reduce((sum, value) => sum + value, 0);
   if (reconciledTotal !== targetXp) {
     next.xp_participation += targetXp - reconciledTotal;
   }

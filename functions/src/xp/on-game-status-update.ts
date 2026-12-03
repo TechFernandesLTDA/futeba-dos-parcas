@@ -5,12 +5,14 @@ import {db} from "../_db";
 import {
   determineGameResults,
   getGameDate,
+  getOpponentScore,
   getWeekKey,
   toGameConfirmation,
   toLiveScore,
   toTeam,
 } from "../game/helpers";
-import type {Game} from "../models";
+import type {Game, Team} from "../models";
+import {runWithConcurrency} from "../utils/firestore-batch";
 import {isGameShape} from "../validation/guards";
 import {
   buildDerivedEventStats,
@@ -18,7 +20,7 @@ import {
   normalizeGamificationSettings,
 } from "./bonus-rules";
 import {
-  acquireGameXpProcessingLock,
+  acquireGameXpProcessingLockWithToken,
   filterAndClampConfirmations,
   validateFetchedGameAndSoftGate,
   validateGameSecurityAndShouldProcess,
@@ -32,7 +34,7 @@ import {
   finalizeGameXpAndSideEffects,
 } from "./post-game-effects";
 import {brtDateKey} from "./streaks";
-import {MIN_PLAYERS_FOR_XP} from "../constants";
+import {MAX_CONCURRENT_OPS, MIN_PLAYERS_FOR_XP} from "../constants";
 
 const GAME_CONFIRMATIONS_QUERY_LIMIT = 200;
 const GAME_TEAMS_QUERY_LIMIT = 100;
@@ -77,8 +79,12 @@ export async function handleGameStatusUpdate(
   if (!shouldProcess) return;
 
   const gameRef = event.data.after.ref;
-  const locked = await acquireGameXpProcessingLock(gameId, gameRef);
-  if (!locked) return;
+  const lockResult = await acquireGameXpProcessingLockWithToken(
+    gameId,
+    gameRef
+  );
+  if (!lockResult.locked) return;
+  const lockToken = lockResult.lockToken;
 
   logger.info(`Processing Game ${gameId} for XP...`);
 
@@ -128,9 +134,9 @@ export async function handleGameStatusUpdate(
         .where("is_active", "==", true)
         .limit(1)
         .get(),
-      db().collection("games")
-        .doc(gameId)
-        .get(),
+      lockResult.gameData ?
+        Promise.resolve(null) :
+        db().collection("games").doc(gameId).get(),
       db().collection("game_events")
         .where("game_id", "==", gameId)
         .limit(500)
@@ -141,7 +147,8 @@ export async function handleGameStatusUpdate(
     const confirmations = confirmationsSnap.docs
       .map((d) => toGameConfirmation(d.data()));
 
-    const gameData = gameSnap.data() as Game | undefined;
+    const gameData = lockResult.gameData ??
+      (gameSnap?.data() as Game | undefined);
     const gateCheck = await validateFetchedGameAndSoftGate({
       gameId,
       gameData,
@@ -166,7 +173,6 @@ export async function handleGameStatusUpdate(
     const activeSeason = seasonSnap && !seasonSnap.empty ?
       seasonSnap.docs[0].id :
       null;
-    const gameDoc = gameSnap.data() as Game | undefined;
 
     const settings = normalizeGamificationSettings(
       settingsSnap.exists ? settingsSnap.data() : undefined,
@@ -195,11 +201,22 @@ export async function handleGameStatusUpdate(
         xp_processed_at: FieldValue.serverTimestamp(),
         xp_reward_status: "INELIGIBLE_MIN_PLAYERS",
         xp_reward_hold_reasons: ["MIN_PLAYERS"],
+        xp_lock_token: FieldValue.delete(),
+        xp_lock_expires_at: FieldValue.delete(),
       });
       return;
     }
 
     const teamResults = determineGameResults(teams, liveScore);
+    const teamByUserId = new Map<string, Team>();
+    const opponentScoreByTeamId = new Map<string, number>();
+    for (const t of teams) {
+      opponentScoreByTeamId.set(t.id, getOpponentScore(t, liveScore, teams));
+      for (const pid of t.playerIds) {
+        teamByUserId.set(pid, t);
+      }
+    }
+    const confirmedUserIds = new Set(validConfirmations.map((c) => c.userId));
 
     const {
       alreadyProcessedUserIds,
@@ -212,21 +229,19 @@ export async function handleGameStatusUpdate(
     );
 
     const now = FieldValue.serverTimestamp();
-    const gameDate = getGameDate(gameDoc);
+    const gameDate = getGameDate(gameData);
     const gameDateKey = brtDateKey(gameDate);
     const monthKey = gameDateKey.substring(0, 7);
     const weekKey = getWeekKey(gameDate);
 
-    const streakNotificationPromises: Promise<void>[] = [];
+    const pendingConfirmations = validConfirmations.filter(
+      (c) => !alreadyProcessedUserIds.has(c.userId)
+    );
 
-    for (const conf of validConfirmations) {
-      const uid = conf.userId;
-
-      if (alreadyProcessedUserIds.has(uid)) {
-        continue;
-      }
-
-      const transactionResult = await processSinglePlayerXp({
+    const settled = await runWithConcurrency(
+      pendingConfirmations,
+      MAX_CONCURRENT_OPS,
+      (conf) => processSinglePlayerXp({
         gameId,
         conf,
         validConfirmations,
@@ -247,23 +262,66 @@ export async function handleGameStatusUpdate(
         monthKey,
         weekKey,
         now,
-      });
+        teamByUserId,
+        confirmedUserIds,
+        opponentScoreByTeamId,
+      })
+    );
 
-      if (transactionResult.alreadyProcessed) {
-        logger.info(
-          "[XP_IDEMPOTENCY] Player " +
-          `${uid} already processed for ` +
-          `game ${gameId} inside transaction`
-        );
-      } else {
-        streakNotificationPromises.push(
-          buildPlayerPostGameNotificationTask(
-            gameId,
-            uid,
-            transactionResult
-          )
-        );
+    const streakNotificationPromises: Promise<void>[] = [];
+    const permanentFailedUserIds: string[] = [];
+    let firstTransientError: unknown = null;
+
+    for (let i = 0; i < settled.length; i++) {
+      const outcome = settled[i];
+      const uid = pendingConfirmations[i].userId;
+      if (outcome.status === "fulfilled") {
+        const transactionResult = outcome.value;
+        if (transactionResult.alreadyProcessed) {
+          logger.info(
+            "[XP_IDEMPOTENCY] Player " +
+            `${uid} already processed for ` +
+            `game ${gameId} inside transaction`
+          );
+        } else {
+          streakNotificationPromises.push(
+            buildPlayerPostGameNotificationTask(
+              gameId,
+              uid,
+              transactionResult
+            )
+          );
+        }
+        continue;
       }
+
+      const reason = outcome.reason;
+      const errMsg = reason instanceof Error ? reason.message : String(reason);
+      const isPermanentMissingUser = errMsg.includes("não encontrado");
+      if (isPermanentMissingUser) {
+        permanentFailedUserIds.push(uid);
+        logger.error(
+          `[XP_DLQ] Permanent player failure for game=${gameId}, uid=${uid}`,
+          reason
+        );
+        await db().collection("dead_letter_queue")
+          .doc(`xp_${gameId}_${uid}`)
+          .set({
+            type: "XP_PLAYER_PROCESSING",
+            game_id: gameId,
+            user_id: uid,
+            reason: errMsg,
+            resolved: false,
+            created_at: FieldValue.serverTimestamp(),
+          }, {merge: true})
+          .catch((dlqErr) => logger.error("[XP_DLQ] Failed writing DLQ", dlqErr));
+      } else if (!firstTransientError) {
+        firstTransientError = reason;
+      }
+    }
+
+    if (firstTransientError) {
+      throw firstTransientError;
     }
 
     await finalizeGameXpAndSideEffects({
@@ -273,6 +331,10 @@ export async function handleGameStatusUpdate(
       activeSeason,
       now,
       streakNotificationPromises,
+      lockToken,
+      failedUserIds: permanentFailedUserIds.length > 0 ?
+        permanentFailedUserIds :
+        undefined,
     });
   } catch (error) {
     logger.error(
@@ -283,6 +345,8 @@ export async function handleGameStatusUpdate(
       xp_processing: false,
       xp_processing_error:
         "Internal processing error. Reference: game_" + gameId,
+      xp_lock_token: FieldValue.delete(),
+      xp_lock_expires_at: FieldValue.delete(),
     });
     throw error;
   }

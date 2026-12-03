@@ -112,6 +112,8 @@ export const VoteResultScreen: React.FC = () => {
   const { currentUser } = useAuth();
   const showErrorRef = useRef(showError);
   showErrorRef.current = showError;
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const [voteResult, setVoteResult] = useState<VoteResult | null>(null);
   const [gameResult, setGameResult] = useState<GameResult | null>(null);
@@ -158,7 +160,12 @@ export const VoteResultScreen: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!gameId) return undefined;
+    // Sem gameId não há o que carregar — encerra o loading e sinaliza erro.
+    if (!gameId) {
+      setError(tRef.current('games.notFound'));
+      setLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     let snapshotVersion = 0;
 
@@ -166,7 +173,7 @@ export const VoteResultScreen: React.FC = () => {
       doc(db, 'games', gameId),
       (snapshot) => {
         if (!snapshot.exists()) {
-          setError(t('games.notFound'));
+          setError(tRef.current('games.notFound'));
           setLoading(false);
           return;
         }
@@ -196,7 +203,7 @@ export const VoteResultScreen: React.FC = () => {
               const profile = awardUsersById.get(userId) as RawVoteUserDoc | undefined;
               return {
                 userId,
-                userName: profile?.name || t('players.defaultName'),
+                userName: profile?.name || tRef.current('players.defaultName'),
                 userPhoto: profile?.photoUrl,
                 votes,
               };
@@ -217,36 +224,35 @@ export const VoteResultScreen: React.FC = () => {
           .catch((err) => {
             if (cancelled || version !== snapshotVersion) return;
             logger.error('Error resolving vote result users:', err);
-            setError(t('feedback.games.voteResultError'));
+            setError(tRef.current('feedback.games.voteResultError'));
             setLoading(false);
           });
       },
       (err) => {
         logger.error('Error listening authoritative vote result:', err);
-        setError(t('feedback.games.voteResultError'));
+        setError(tRef.current('feedback.games.voteResultError'));
         setLoading(false);
-        showErrorRef.current(t('mvp.voteResultError'));
+        showErrorRef.current(tRef.current('mvp.voteResultError'));
       },
     );
     return () => {
       cancelled = true;
       unsubscribe();
     };
-  }, [gameId, retryCount, t]);
+  }, [gameId, retryCount]);
 
-  if (error) {
-    return <ErrorState message={error} onRetry={handleRetry} />;
-  }
-
-  if (loading) {
-    return <LoadingState shimmerCount={4} itemType="CARD" />;
-  }
+  const warningTextColor = theme.palette.mode === 'light' ? 'warning.dark' : 'warning.main';
 
   return (
     <Box sx={{ pb: 4 }}>
       {/* #2174: header padronizado via ScreenHeader */}
       <ScreenHeader title={t('page.title.voteResult')} onBack={navigateBack} />
 
+      {error ? (
+        <ErrorState message={error} onRetry={handleRetry} />
+      ) : loading ? (
+        <LoadingState shimmerCount={4} itemType="CARD" />
+      ) : (
       <PageContainer maxWidth="detail">
         <div ref={contentRef}>
         {gameResult && (
@@ -282,14 +288,14 @@ export const VoteResultScreen: React.FC = () => {
           <Card sx={{ mb: 2, bgcolor: alpha(theme.palette.warning.main, 0.05) }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Avatar sx={{ bgcolor: theme.palette.warning.main, width: 56, height: 56 }}>
+                <Avatar sx={{ bgcolor: theme.palette.warning.main, width: 56, height: 56, flexShrink: 0 }}>
                   <TrophyIcon />
                 </Avatar>
-                <Box sx={{ flex: 1 }}>
-                  <Typography variant="caption" color="warning.main" fontWeight={600}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="caption" color={warningTextColor} fontWeight={600}>
                     {t('mvp.bestPlayerCaption')}
                   </Typography>
-                  <Typography variant="h6">{voteResult.mvp.userName}</Typography>
+                  <Typography variant="h6" noWrap>{voteResult.mvp.userName}</Typography>
                   <Typography variant="caption" color="text.secondary">
                     {t('mvp.votesCount', { count: voteResult.mvp.votes })}
                   </Typography>
@@ -308,14 +314,14 @@ export const VoteResultScreen: React.FC = () => {
           <Card sx={{ mb: 2, bgcolor: alpha(theme.palette.info.main, 0.05) }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Avatar sx={{ bgcolor: theme.palette.info.main, width: 56, height: 56 }}>
+                <Avatar sx={{ bgcolor: theme.palette.info.main, width: 56, height: 56, flexShrink: 0 }}>
                   <StarIcon />
                 </Avatar>
-                <Box sx={{ flex: 1 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="caption" color="info.main" fontWeight={600}>
                     {t('mvp.bestGoalkeeper')}
                   </Typography>
-                  <Typography variant="h6">{voteResult.bestGoalkeeper.userName}</Typography>
+                  <Typography variant="h6" noWrap>{voteResult.bestGoalkeeper.userName}</Typography>
                   <Typography variant="caption" color="text.secondary">
                     {t('mvp.votesCount', { count: voteResult.bestGoalkeeper.votes })}
                   </Typography>
@@ -334,14 +340,14 @@ export const VoteResultScreen: React.FC = () => {
           <Card sx={{ mb: 2, bgcolor: alpha(theme.palette.error.main, 0.05) }}>
             <CardContent>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <Avatar sx={{ bgcolor: theme.palette.error.main, width: 56, height: 56 }}>
+                <Avatar sx={{ bgcolor: theme.palette.error.main, width: 56, height: 56, flexShrink: 0 }}>
                   <ThumbDownIcon />
                 </Avatar>
-                <Box sx={{ flex: 1 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="caption" color="error.main" fontWeight={600}>
                     {t('mvp.worstPlayer')}
                   </Typography>
-                  <Typography variant="h6">{voteResult.bolaMurcha.userName}</Typography>
+                  <Typography variant="h6" noWrap>{voteResult.bolaMurcha.userName}</Typography>
                   <Typography variant="caption" color="text.secondary">
                     {t('mvp.votesCount', { count: voteResult.bolaMurcha.votes })}
                   </Typography>
@@ -414,6 +420,7 @@ export const VoteResultScreen: React.FC = () => {
           </Button>
         </Box>
       </PageContainer>
+      )}
     </Box>
   );
 };

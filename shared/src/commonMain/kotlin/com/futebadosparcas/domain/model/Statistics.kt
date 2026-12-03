@@ -185,6 +185,8 @@ data class XpLog(
     @SerialName("xp_on_time_checkin") val xpOnTimeCheckin: Int = 0,
     @SerialName("xp_last_minute_saver") val xpLastMinuteSaver: Int = 0,
     @SerialName("xp_waitlist_promoted") val xpWaitlistPromoted: Int = 0,
+    @SerialName("xp_clean_sheet") val xpCleanSheet: Int = 0,
+    @SerialName("xp_penalty") val xpPenalty: Int = 0,
 
     // Dados do jogo
     val goals: Int = 0,

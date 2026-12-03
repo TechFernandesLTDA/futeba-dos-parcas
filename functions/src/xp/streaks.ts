@@ -8,6 +8,14 @@ import type {GamificationSettings} from "../models";
 // longest_streak = 1). 8 = 7 + 1 de tolerância (mesma janela do
 // SmartReminderHelper; decisão registrada em specs/DECISIONS.md).
 const STREAK_KEEP_GAP_DAYS = 8;
+export const DAY_MS = 86400000;
+const DATE_KEY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+// Singleton: construir Intl.DateTimeFormat é caro (ICU) e brtDateKey roda
+// por jogador/evento. "en-CA" produz yyyy-MM-dd.
+const BRT_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+});
 
 /**
  * Formata a data do jogo na chave yyyy-MM-dd em America/Sao_Paulo.
@@ -15,9 +23,9 @@ const STREAK_KEEP_GAP_DAYS = 8;
  * @return {string} Chave local BRT.
  */
 export function brtDateKey(date: Date): string {
-  return date.toLocaleDateString("en-CA", {
-    timeZone: "America/Sao_Paulo",
-  });
+  // Paridade com toLocaleDateString: Date inválida não lança, vira texto.
+  if (Number.isNaN(date.getTime())) return "Invalid Date";
+  return BRT_DATE_FORMATTER.format(date);
 }
 
 /**
@@ -26,7 +34,7 @@ export function brtDateKey(date: Date): string {
  * @return {Date | null} Data normalizada ou null.
  */
 export function parseDateKeyAsUtc(dateKey?: unknown): Date | null {
-  if (typeof dateKey !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+  if (typeof dateKey !== "string" || !DATE_KEY_REGEX.test(dateKey)) {
     return null;
   }
   const parsed = new Date(`${dateKey}T00:00:00.000Z`);
@@ -80,7 +88,7 @@ export function calculateNextParticipationStreak(
   const currentDate = parseDateKeyAsUtc(gameDateKey);
   const gapDays = lastDate && currentDate ?
     Math.round(
-      (currentDate.getTime() - lastDate.getTime()) / 86400000
+      (currentDate.getTime() - lastDate.getTime()) / DAY_MS
     ) :
     null;
   const keepsStreak =
@@ -139,13 +147,15 @@ export function hasNewerParticipationStreakMarker(
       typeof raw?.lastGameDate === "string" ?
         raw.lastGameDate :
         undefined;
-  const lastDate = parseDateKeyAsUtc(lastGameDate);
-  const currentDate = parseDateKeyAsUtc(gameDateKey);
-  return !!(
-    lastDate &&
-    currentDate &&
-    lastDate.getTime() > currentDate.getTime()
-  );
+  // yyyy-MM-dd é ordenável lexicograficamente: dispensa parse de Date.
+  if (
+    !lastGameDate ||
+    !DATE_KEY_REGEX.test(lastGameDate) ||
+    !DATE_KEY_REGEX.test(gameDateKey)
+  ) {
+    return false;
+  }
+  return lastGameDate > gameDateKey;
 }
 
 /**

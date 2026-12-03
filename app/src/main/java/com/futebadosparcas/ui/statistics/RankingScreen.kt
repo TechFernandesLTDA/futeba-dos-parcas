@@ -9,7 +9,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -24,12 +26,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import coil3.asImage
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -175,22 +179,32 @@ private fun RankingHeader(
         Spacer(modifier = Modifier.height(16.dp))
 
         // Category Pills (Row 1)
-        Row(
+        LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            RankingCategory.entries.take(4).forEach { category ->
+            items(
+                items = RankingCategory.entries,
+                key = { it.name },
+                contentType = { "categoryChip" }
+            ) { category ->
                 FilterChip(
                     selected = category == selectedCategory,
                     onClick = { onCategorySelected(category) },
-                    label = { Text(getCategoryLabel(category), fontSize = MaterialTheme.typography.bodyMedium.fontSize, maxLines = 2) },
+                    label = {
+                        Text(
+                            getCategoryLabel(category),
+                            fontSize = MaterialTheme.typography.bodyMedium.fontSize,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.onPrimary,
                         selectedLabelColor = MaterialTheme.colorScheme.primary,
                         containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
                         labelColor = MaterialTheme.colorScheme.onPrimary
                     ),
-                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp)
                 )
             }
@@ -210,7 +224,9 @@ private fun RankingHeader(
                         Text(
                             getPeriodLabel(period),
                             fontSize = MaterialTheme.typography.labelSmall.fontSize,
-                            fontWeight = if (period == selectedPeriod) FontWeight.Bold else FontWeight.Normal
+                            fontWeight = if (period == selectedPeriod) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     },
                     colors = SuggestionChipDefaults.suggestionChipColors(
@@ -264,7 +280,7 @@ private fun RankingList(
         ) {
             // Card com a posição do usuário (se não estiver no top 3)
             if (myPosition > 3 && myPosition > 0) {
-                item {
+                item(key = "my_position", contentType = "myPosition") {
                     MyPositionCard(
                         position = myPosition,
                         category = category,
@@ -274,14 +290,15 @@ private fun RankingList(
             }
 
             // Pódio dos top 3
-            item {
-                PodiumSection(rankings.take(3), category)
+            item(key = "podium", contentType = "podium") {
+                PodiumSection(rankings.take(3), category, onPlayerClick)
             }
 
             // Restante da lista
             itemsIndexed(
                 items = rankings.drop(3),
-                key = { _, item -> item.userId }
+                key = { _, item -> item.userId },
+                contentType = { _, _ -> "rankingItem" }
             ) { index, player ->
                 RankingItem(
                     rank = index + 4,
@@ -296,13 +313,16 @@ private fun RankingList(
 }
 
 @Composable
-private fun PodiumSection(topPlayers: List<PlayerRankingItem>, category: RankingCategory) {
+private fun PodiumSection(
+    topPlayers: List<PlayerRankingItem>,
+    category: RankingCategory,
+    onPlayerClick: (String) -> Unit
+) {
     if (topPlayers.isEmpty()) return
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
             .heightIn(min = 180.dp),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
@@ -328,7 +348,9 @@ private fun PodiumSection(topPlayers: List<PlayerRankingItem>, category: Ranking
                         rank = 2,
                         badgeColor = GamificationColors.Silver,
                         category = category,
-                        scale = 0.85f
+                        scale = 0.85f,
+                        onClick = { onPlayerClick(topPlayers[1].userId) },
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -339,7 +361,9 @@ private fun PodiumSection(topPlayers: List<PlayerRankingItem>, category: Ranking
                         rank = 1,
                         badgeColor = GamificationColors.Gold,
                         category = category,
-                        scale = 1f
+                        scale = 1f,
+                        onClick = { onPlayerClick(topPlayers[0].userId) },
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -350,7 +374,9 @@ private fun PodiumSection(topPlayers: List<PlayerRankingItem>, category: Ranking
                         rank = 3,
                         badgeColor = GamificationColors.Bronze,
                         category = category,
-                        scale = 0.75f
+                        scale = 0.75f,
+                        onClick = { onPlayerClick(topPlayers[2].userId) },
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -364,7 +390,9 @@ private fun PodiumPlayer(
     rank: Int,
     badgeColor: Color,
     category: RankingCategory,
-    scale: Float
+    scale: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val baseSize = 70.dp * scale
     val badgeSize = 24.dp * scale
@@ -372,7 +400,11 @@ private fun PodiumPlayer(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(90.dp)
+        modifier = modifier
+            .widthIn(min = 72.dp)
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
     ) {
         // Medal badge
         Box(
@@ -414,7 +446,8 @@ private fun PodiumPlayer(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f, fill = false)
             )
             Spacer(modifier = Modifier.width(4.dp))
             TeamBadgeById(
@@ -433,7 +466,10 @@ private fun PodiumPlayer(
             text = "${player.value} ${getCategoryUnit(category)}",
             fontSize = MaterialTheme.typography.bodyMedium.fontSize,
             fontWeight = FontWeight.Bold,
-            color = badgeColor
+            color = badgeColor,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -460,8 +496,7 @@ private fun RankingItem(
 
     Surface(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = backgroundColor,
         tonalElevation = if (isCurrentUser) 4.dp else 1.dp,
@@ -500,7 +535,8 @@ private fun RankingItem(
                         fontWeight = if (isCurrentUser) FontWeight.Bold else FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
 
                     TeamBadgeById(
@@ -513,10 +549,11 @@ private fun RankingItem(
                     }
                 }
 
-                // Full name se diferente do apelido
-                if (!player.nickname.isNullOrEmpty() && player.playerName != player.nickname) {
+                // Apelido se diferente do nome
+                val nickname = player.nickname
+                if (!nickname.isNullOrEmpty() && player.playerName != nickname) {
                     Text(
-                        text = player.playerName,
+                        text = nickname,
                         fontSize = MaterialTheme.typography.labelSmall.fontSize,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -536,8 +573,12 @@ private fun RankingItem(
                     )
 
                     if (player.average > 0) {
+                        val locale = Locale.getDefault()
+                        val averageText = remember(player.average, locale) {
+                            String.format(locale, "%.2f", player.average)
+                        }
                         Text(
-                            text = stringResource(R.string.ranking_average, String.format("%.2f", player.average)),
+                            text = stringResource(R.string.ranking_average, averageText),
                             fontSize = MaterialTheme.typography.labelSmall.fontSize,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -609,6 +650,20 @@ private fun PlayerAvatar(
 ) {
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
+    val placeholderImage = remember(resources, context.theme) {
+        androidx.core.content.res.ResourcesCompat.getDrawable(
+            resources,
+            R.drawable.ic_person,
+            context.theme
+        )?.asImage()
+    }
+    val imageRequest = remember(photoUrl, placeholderImage, context) {
+        ImageRequest.Builder(context)
+            .data(photoUrl)
+            .error(placeholderImage)
+            .placeholder(placeholderImage)
+            .build()
+    }
 
     Box(
         modifier = Modifier
@@ -618,17 +673,8 @@ private fun PlayerAvatar(
         contentAlignment = Alignment.Center
     ) {
         if (!photoUrl.isNullOrBlank()) {
-            val placeholderImage = androidx.core.content.res.ResourcesCompat.getDrawable(
-                resources,
-                R.drawable.ic_person,
-                context.theme
-            )?.asImage()
             AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(photoUrl)
-                    .error(placeholderImage)
-                    .placeholder(placeholderImage)
-                    .build(),
+                model = imageRequest,
                 contentDescription = stringResource(R.string.player_avatar_cd, playerName),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
@@ -654,7 +700,7 @@ private fun LevelBadge(level: Int, size: String = "normal") {
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.height(if (size == "small") 18.dp else 20.dp)
+        modifier = Modifier.heightIn(min = if (size == "small") 18.dp else 20.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = padding, vertical = 1.dp),
@@ -684,12 +730,11 @@ private fun MyPositionCard(
 ) {
     // Find the current user's data
     val currentUserId = rememberCurrentUserId()
-    val userData = rankings.firstOrNull { it.userId == currentUserId }
+    val userData = remember(rankings, currentUserId) { rankings.firstOrNull { it.userId == currentUserId } }
 
     Card(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
@@ -712,7 +757,7 @@ private fun MyPositionCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Person,
-                    contentDescription = stringResource(R.string.your_position),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(20.dp)
                 )

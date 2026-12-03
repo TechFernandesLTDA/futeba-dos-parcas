@@ -37,6 +37,15 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.48.0][android-1.48.0] - 2026-12-03
+
+#### Mudado
+- Endurecidos modelos e repositórios KMP em `LevelTable`, `LeagueDivision`, `LeagueProgressionManager`, `LeagueRatingCalculator`, `MilestoneChecker`, `RankingPagingManager`, `GamificationRepositoryImpl`, `RankingRepositoryImpl`, `StatisticsRepositoryImpl` e `FirebaseGamificationDataSource`.
+- Otimizadas telas Compose `BadgesScreen`, `MVPVoteScreen`, `HomeViewModel`, `ActivityHeatmapSection`, `ChallengesSection`, `ExpressiveHubHeader`, `RecentBadgesCarousel`, `LeagueScreen`, `LevelJourneyScreen`, `ProfileScreen`, `EvolutionScreen`, `PlayerEvolutionCard`, `PostGameDialog`, `RankingScreen`, `RankingViewModel`, `StatisticsScreen` e `WeeklyRecapScreen`.
+
+#### Corrigido
+- Adicionada suíte `XpHardeningContractTest` validando busca binária de nível, thresholds da liga alinhados ao backend e eviction LRU em `RankingPagingManager`.
+
 ### [1.47.0][android-1.47.0] - 2026-12-02
 
 #### Adicionado
@@ -574,6 +583,15 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.65.0][web-1.65.0] - 2026-12-03
+
+#### Mudado
+- Limitadas e otimizadas consultas Firestore em `useBadges`, `useDreamTeam`, `useGames`, `useGroupLeague`, `useHeadToHead`, `useLeague`, `useNextGame`, `usePlayers`, `usePostGameReputation`, `usePrefetchHome`, `useRatingHistory`, `useSeasons`, `useSocialFeed`, `useStatistics` e `useUserBadges`.
+- Aplicados memos, refs estáveis e limites de query nas telas `BadgesScreen`, `LiveGameScreen`, `LiveScoreboard`, `MVPVoteScreen`, `PostGameHighlightsPanel`, `PostGameReputationPanel`, `VoteResultScreen`, `HomeScreen`, `HomeTab`, `ProfileTab`, `RankingsTab`, `LeagueScreen`, `LiveEventsScreen`, `LiveStatsScreen`, `LevelJourneyScreen`, `ProfileScreen`, `RankingScreen`, `WeeklyRankingScreen`, `EvolutionScreen`, `HeadToHeadScreen`, `StatisticsScreen` e `WeeklyRecapScreen`.
+
+#### Corrigido
+- Ajustados contratos de acessibilidade, contraste WCAG (`getDivisionTextColor`, `getPrimaryOnTint`), `aria-label` i18n e alvos táteis >= 44px em componentes Web.
 
 ### [1.64.3][web-1.64.3] - 2026-12-01
 
@@ -2566,6 +2584,12 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.13.0][ios-1.13.0] - 2026-12-03
+
+#### Mudado
+- Endurecidos `LevelTable`, `LeagueDivision`, `LeagueProgressionManager`, `LeagueRatingCalculator`, `MilestoneChecker`, `RankingPagingManager`, `GamificationRepositoryImpl`, `RankingRepositoryImpl`, `StatisticsRepositoryImpl` e `FirebaseGamificationDataSource`.
+- Otimizadas listas e formatação monetária em `composeApp` (`PostGameReportScreen.kt` e `RouteOverviewScreens.kt`).
+
 ### [1.12.0][ios-1.12.0] - 2026-12-02
 
 #### Adicionado
@@ -2729,6 +2753,17 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.20.0][functions-1.20.0] - 2026-12-03
+
+#### Mudado
+- Adicionados utilitários `functions/src/utils/firestore-batch.ts` (`batchGetDocs`, `txGetAll`, `withSelect`, `runWithConcurrency`) e `functions/src/utils/with-scheduler-lock.ts` (`withSchedulerLock`) com token de fencing para schedulers de limpeza, streaks e temporadas.
+- Otimizados `player-xp-transaction`, `game-validation-gate`, `on-game-status-update`, `bonus-rules`, `streaks`, `pipeline`, `game-badges`, `league`, `group-league`, `leaderboard-cache`, `auto-ratings` e `achievement-notifications` com pré-prefetch em lote, busca binária em `LEVELS`, singletons `Intl.DateTimeFormat` em BRT e diff de campos relevantes.
+- Separado `game_status: "INVITE_AWARDED"` e status dedicado de votação em `xp_logs` para não contaminar a janela de cálculo do League Rating.
+
+#### Segurança
+- Endurecido `firestore.rules` com verificação via `affectedKeys()` em `fieldUnchanged`, proteção anti-injeção de campos de servidor na criação de jogos, imutabilidade pós-`FINISHED`, proteção de campos camelCase/snake_case em `users`, validação transacional cruzada via `getAfter` em `users/groups`, limite de 11 jogadores em `dream_team` e bloqueio de deleção em `season_participation`, `user_streaks` e `user_badges`.
+- Reestruturado `firestore.indexes.json` (188 índices, 19 `fieldOverrides`) removendo 7 índices órfãos, adicionando 20 índices para `ranking_deltas`, `season_participation` por gênero, `xp_logs`, `games`, `user_badges`, `groups` e `notifications`, e desindexando payloads de escrita intensa (`cache_leaderboard`, `chunks.players`, `weekly-rankings`, `live_scores.scores`, `validation_*`, `audit_logs.changes`).
 
 ### [1.19.2][functions-1.19.2] - 2026-12-01
 
@@ -3699,6 +3734,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.48.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.48.0.md
 [android-1.47.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.47.0.md
 [android-1.46.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.2.md
 [android-1.46.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.1.md
@@ -3740,6 +3776,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.65.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.65.0.md
 [web-1.64.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.3.md
 [web-1.64.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.2.md
 [web-1.64.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.1.md
@@ -3925,6 +3962,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.13.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.13.0.md
 [ios-1.12.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.12.0.md
 [ios-1.11.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.3.md
 [ios-1.11.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.2.md
@@ -3939,6 +3977,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.20.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.20.0.md
 [functions-1.19.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.2.md
 [functions-1.19.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.1.md
 [functions-1.19.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.0.md

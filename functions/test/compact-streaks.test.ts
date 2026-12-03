@@ -53,6 +53,15 @@ jest.mock("../src/_db", () => ({
   db: () => mockDb(),
 }));
 
+jest.mock("../src/utils/with-scheduler-lock", () => ({
+  withSchedulerLock: jest.fn(
+    async (_id: string, _ttl: number, _label: string, fn: any) => ({
+      acquired: true,
+      result: await fn({isLost: () => false}),
+    })
+  ),
+}));
+
 import {maintainStreaksData} from "../src/maintenance/compact-streaks";
 
 describe("maintainStreaksData pagination", () => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, limit, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { submitPostGameReputation } from '../services/cloudFunctions';
 import { useAuth } from '../contexts/AuthContext';
@@ -68,6 +68,7 @@ export function usePostGameReputation(gameId: string | null, enabled: boolean) {
   useEffect(() => {
     if (!enabled || !gameId || !currentUserId) {
       setReviews([]);
+      setError(null);
       setLoading(false);
       return undefined;
     }
@@ -79,6 +80,7 @@ export function usePostGameReputation(gameId: string | null, enabled: boolean) {
       collection(db, 'post_game_reputation'),
       where('game_id', '==', gameId),
       where('reviewer_id', '==', currentUserId),
+      limit(60),
     );
 
     const unsubscribe = onSnapshot(

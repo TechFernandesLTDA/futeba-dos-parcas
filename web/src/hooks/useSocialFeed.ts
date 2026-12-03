@@ -66,7 +66,9 @@ export function useSocialFeed() {
     staleTime: 60_000,
     queryFn: async (): Promise<SocialFeedPost[]> => {
       const chunks = chunkIds(groupIds);
-      const hiddenSnap = await getDocs(collection(db, 'users', currentUserId!, 'hidden_feed_posts'));
+      const hiddenSnap = await getDocs(
+        query(collection(db, 'users', currentUserId!, 'hidden_feed_posts'), limit(200)),
+      );
       const hiddenKeys = new Set(hiddenSnap.docs.map((docSnap) => docSnap.id));
       const results = await Promise.allSettled(
         chunks.map(async (chunk) => {

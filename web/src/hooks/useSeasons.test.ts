@@ -23,6 +23,7 @@ vi.mock('firebase/firestore', () => ({
   collection: (...args: any[]) => mockCollection(...args),
   query: vi.fn((...args: any[]) => args),
   orderBy: vi.fn((...args: any[]) => args),
+  limit: vi.fn((...args: any[]) => args),
   getDocs: (...args: any[]) => mockGetDocs(...args),
   Timestamp: class TimestampMock {},
 }));

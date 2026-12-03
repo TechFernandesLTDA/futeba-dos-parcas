@@ -67,6 +67,7 @@ jest.mock("firebase-admin", () => {
     serverTimestamp: jest.fn(() => ({ _type: "ServerTimestamp" })),
     arrayUnion: jest.fn((...args: any[]) => ({ _type: "ArrayUnion", elements: args })),
     increment: jest.fn((n: number) => ({ _type: "Increment", value: n })),
+    delete: jest.fn(() => ({ _type: "Delete" })),
   };
 
   const mockTimestamp = {
@@ -194,6 +195,16 @@ jest.mock("../src/middleware/rate-limiter", () => ({
 jest.mock("firebase-admin/firestore", () => ({
   FieldValue: {
     serverTimestamp: jest.fn(() => ({ _type: "ServerTimestamp" })),
+    delete: jest.fn(() => ({ _type: "Delete" })),
+    increment: jest.fn((n: number) => ({ _type: "Increment", value: n })),
+    arrayUnion: jest.fn((...args: any[]) => ({ _type: "ArrayUnion", elements: args })),
+  },
+  Timestamp: {
+    fromMillis: jest.fn((ms: number) => ({
+      toMillis: () => ms,
+      toDate: () => new Date(ms),
+      _type: "Timestamp",
+    })),
   },
 }));
 

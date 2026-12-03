@@ -77,6 +77,7 @@ vi.mock('firebase/firestore', () => ({
   })),
   collection: vi.fn((_db: unknown, name: string) => ({ kind: 'collection', name })),
   where: vi.fn(() => ({ kind: 'where' })),
+  limit: vi.fn((n: number) => ({ kind: 'limit', n })),
   query: vi.fn((ref: unknown) => ref),
   Timestamp: class Timestamp {
     constructor(public seconds = 0, public nanoseconds = 0) {}

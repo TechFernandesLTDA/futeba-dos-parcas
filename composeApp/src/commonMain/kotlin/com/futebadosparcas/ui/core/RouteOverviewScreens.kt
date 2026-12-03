@@ -172,7 +172,11 @@ fun RankingRouteScreen(
                         }
                     }
                 } else {
-                    items(ranking, key = { it.userId }) { item ->
+                    items(
+                        items = ranking,
+                        key = { it.userId },
+                        contentType = { "ranking_item" }
+                    ) { item ->
                         OverviewCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -189,12 +193,16 @@ fun RankingRouteScreen(
                                     Text(
                                         text = item.nickname ?: item.playerName,
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${item.gamesPlayed} jogos",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 Text(
@@ -304,7 +312,11 @@ fun BadgesRouteScreen(
                         }
                     }
                 } else {
-                    items(collection.earned, key = { "earned_${it.definition.id}" }) { earned ->
+                    items(
+                        items = collection.earned,
+                        key = { "earned_${it.definition.id}" },
+                        contentType = { "earned_badge" }
+                    ) { earned ->
                         BadgeRow(
                             badge = earned.definition,
                             trailing = if (earned.count > 1) {
@@ -320,7 +332,11 @@ fun BadgesRouteScreen(
                     item {
                         BadgeSectionTitle(stringResource(Res.string.badges_route_locked_section))
                     }
-                    items(collection.locked, key = { "locked_${it.id}" }) { badge ->
+                    items(
+                        items = collection.locked,
+                        key = { "locked_${it.id}" },
+                        contentType = { "locked_badge" }
+                    ) { badge ->
                         BadgeRow(
                             badge = badge,
                             trailing = badge.rarity.displayName,
@@ -862,9 +878,9 @@ private fun CashboxMetric(label: String, value: String) {
 }
 
 private fun formatCurrency(amount: Double): String {
-    val signal = if (amount < 0) "-" else ""
-    val normalized = kotlin.math.abs(amount)
-    val whole = normalized.toLong()
-    val cents = ((normalized - whole) * 100).toInt().coerceIn(0, 99)
-    return "$signal R$ $whole,${cents.toString().padStart(2, '0')}"
+    val totalCents = kotlin.math.round(kotlin.math.abs(amount) * 100.0).toLong()
+    val signal = if (amount < 0 && totalCents > 0L) "-" else ""
+    val whole = totalCents / 100L
+    val cents = (totalCents % 100L).toInt()
+    return "${signal}R$ $whole,${cents.toString().padStart(2, '0')}"
 }

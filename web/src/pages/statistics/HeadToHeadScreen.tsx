@@ -1,6 +1,6 @@
 import Grid from '@mui/material/Unstable_Grid2';
 import { PageContainer } from '../../components/common/PageContainer';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import {
   Box,
@@ -51,6 +51,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { buildFriendlyComparisonSummary, type FriendlyComparisonLabels } from '../../utils/friendlyComparison';
 import { getLeaguePlayers } from '../../services/cloudFunctions';
 import { useHideMobileTopBar } from '../../hooks/useMobileTopBarVisibility';
+import { getPrimaryOnTint } from '../../theme';
 
 const logger = createLogger('HeadToHeadScreen');
 
@@ -108,7 +109,7 @@ export const HeadToHeadScreen: React.FC = () => {
     staleTime: 30 * 1000,
   });
 
-  const { stats, loading, error } = useHeadToHead(player1?.id, player2?.id, period);
+  const { stats, loading, error, refetch } = useHeadToHead(player1?.id, player2?.id, period);
 
   const handleSelectPlayer = useCallback(
     (player: PlayerSearchResult) => {
@@ -132,7 +133,7 @@ export const HeadToHeadScreen: React.FC = () => {
   );
 
   const canCompare = !!player1 && !!player2 && player1.id !== player2.id;
-  const friendlyLabels: FriendlyComparisonLabels = {
+  const friendlyLabels = useMemo<FriendlyComparisonLabels>(() => ({
     title: t('headToHead.friendly.title'),
     games: t('headToHead.games'),
     opponents: t('headToHead.opponents'),
@@ -146,11 +147,14 @@ export const HeadToHeadScreen: React.FC = () => {
     balancedHeadline: t('headToHead.friendly.balancedHeadline'),
     winsHeadline: (playerName) => t('headToHead.friendly.winsHeadline', { player: playerName }),
     goalsHeadline: (playerName) => t('headToHead.friendly.goalsHeadline', { player: playerName }),
-  };
-  const friendlyComparison =
-    player1 && player2 && stats
-      ? buildFriendlyComparisonSummary(player1.name, player2.name, stats, friendlyLabels)
-      : null;
+  }), [t]);
+  const friendlyComparison = useMemo(
+    () =>
+      player1 && player2 && stats
+        ? buildFriendlyComparisonSummary(player1.name, player2.name, stats, friendlyLabels)
+        : null,
+    [player1, player2, stats, friendlyLabels],
+  );
 
   const handleShareFriendlyComparison = useCallback(async () => {
     if (!friendlyComparison) return;
@@ -348,7 +352,7 @@ export const HeadToHeadScreen: React.FC = () => {
         )}
 
         {canCompare && error && (
-          <ErrorState message={error} />
+          <ErrorState message={error} onRetry={() => { void refetch(); }} />
         )}
 
         {canCompare && stats && stats.totalGames === 0 && (
@@ -372,9 +376,9 @@ export const HeadToHeadScreen: React.FC = () => {
               >
                 <CardContent>
                   <Stack spacing={2}>
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
-                      <Box>
-                        <Typography variant="overline" color="primary.main" fontWeight={700}>
+                    <Box sx={{ display: 'flex', flexWrap: { xs: 'wrap', sm: 'nowrap' }, alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="overline" fontWeight={700} sx={{ color: getPrimaryOnTint(theme) }}>
                           {t('headToHead.friendly.eyebrow')}
                         </Typography>
                         <Typography variant="h6" fontWeight={800}>
@@ -615,7 +619,7 @@ const PlayerSlot: React.FC<{
         <Typography variant="body2" fontWeight={600} noWrap sx={{ mt: 0.5 }}>
           {player.name}
         </Typography>
-        <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'center', mt: 0.5 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'center', mt: 0.5 }}>
           <Button size="small" variant="outlined" onClick={onSelect} sx={{ fontSize: theme.typography.caption.fontSize, textTransform: 'none', minHeight: 44 }}>
             Trocar
           </Button>
@@ -754,7 +758,7 @@ const FriendlyMetric: React.FC<{
   </Box>
 );
 
-const MatchTimelineItem: React.FC<{
+const MatchTimelineItemBase: React.FC<{
   match: HeadToHeadMatch;
   player1Name: string;
   player2Name: string;
@@ -816,3 +820,5 @@ const MatchTimelineItem: React.FC<{
     </Box>
   );
 };
+
+const MatchTimelineItem = React.memo(MatchTimelineItemBase);

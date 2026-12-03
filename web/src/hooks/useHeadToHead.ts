@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   collection,
@@ -101,6 +102,7 @@ export interface HeadToHeadStats {
 }
 
 const CONFIRMATIONS_PAGE_SIZE = 500;
+const MAX_CONFIRMATIONS_PAGES = 10;
 
 export function resolveTeamResult(teamId: string, teams: TeamDoc[]): HeadToHeadResult {
   const team = teams.find((entry) => entry.id === teamId);
@@ -155,8 +157,9 @@ export async function fetchConfirmedConfirmationDocs(userId: string) {
   const docs: QueryDocumentSnapshot<DocumentData>[] = [];
   let lastDoc: QueryDocumentSnapshot<DocumentData> | null = null;
   let hasMore = true;
+  let page = 0;
 
-  while (hasMore) {
+  while (hasMore && page < MAX_CONFIRMATIONS_PAGES) {
     const constraints = [
       where('user_id', '==', userId),
       where('status', '==', 'CONFIRMED'),
@@ -170,6 +173,7 @@ export async function fetchConfirmedConfirmationDocs(userId: string) {
     ));
 
     docs.push(...snapshot.docs);
+    page++;
 
     hasMore = snapshot.docs.length === CONFIRMATIONS_PAGE_SIZE;
     lastDoc = hasMore ? snapshot.docs[snapshot.docs.length - 1] : null;
@@ -178,12 +182,12 @@ export async function fetchConfirmedConfirmationDocs(userId: string) {
   return docs;
 }
 
-async function fetchHeadToHead(
-  player1Id: string,
-  player2Id: string,
-  period: HeadToHeadPeriod
-): Promise<HeadToHeadStats> {
-  const emptyStats: HeadToHeadStats = {
+interface RawHeadToHeadMatch extends HeadToHeadMatch {
+  dateTime?: { toDate?: () => Date };
+}
+
+function createEmptyHeadToHeadStats(): HeadToHeadStats {
+  return {
     totalGames: 0,
     gamesAgainst: 0,
     gamesTogether: 0,
@@ -203,6 +207,81 @@ async function fetchHeadToHead(
     p2WinRate: 0,
     matches: [],
   };
+}
+
+function summarizeHeadToHeadMatches(
+  rawMatches: RawHeadToHeadMatch[],
+  period: HeadToHeadPeriod
+): HeadToHeadStats {
+  const stats = createEmptyHeadToHeadStats();
+  const filtered: HeadToHeadMatch[] = [];
+
+  for (const item of rawMatches) {
+    if (!isGameWithinHeadToHeadPeriod({ date: item.date, dateTime: item.dateTime }, period)) {
+      continue;
+    }
+
+    const match: HeadToHeadMatch = {
+      gameId: item.gameId,
+      date: item.date,
+      team1Name: item.team1Name,
+      team2Name: item.team2Name,
+      team1Score: item.team1Score,
+      team2Score: item.team2Score,
+      p1TeamName: item.p1TeamName,
+      p2TeamName: item.p2TeamName,
+      p1Goals: item.p1Goals,
+      p1Assists: item.p1Assists,
+      p2Goals: item.p2Goals,
+      p2Assists: item.p2Assists,
+      p1Won: item.p1Won,
+      p2Won: item.p2Won,
+      draw: item.draw,
+      sameTeam: item.sameTeam,
+      p1Mvp: item.p1Mvp,
+      p2Mvp: item.p2Mvp,
+      groupName: item.groupName,
+    };
+    filtered.push(match);
+    stats.totalGames++;
+    stats.p1TotalGoals += match.p1Goals;
+    stats.p2TotalGoals += match.p2Goals;
+    stats.p1TotalAssists += match.p1Assists;
+    stats.p2TotalAssists += match.p2Assists;
+    if (match.p1Mvp) stats.p1MvpCount++;
+    if (match.p2Mvp) stats.p2MvpCount++;
+
+    if (match.sameTeam) {
+      stats.gamesTogether++;
+      if (match.draw) {
+        stats.drawsTogether++;
+      } else if (match.p1Won) {
+        stats.p1WinsTogether++;
+        stats.p2WinsTogether++;
+      }
+    } else {
+      stats.gamesAgainst++;
+      if (match.draw) {
+        stats.drawsAgainst++;
+      } else if (match.p1Won) {
+        stats.p1WinsAgainst++;
+      } else if (match.p2Won) {
+        stats.p2WinsAgainst++;
+      }
+    }
+  }
+
+  stats.matches = filtered;
+  const { p1WinRate, p2WinRate } = calculateHeadToHeadWinRates(stats);
+  stats.p1WinRate = p1WinRate;
+  stats.p2WinRate = p2WinRate;
+  return stats;
+}
+
+async function fetchRawHeadToHeadMatches(
+  player1Id: string,
+  player2Id: string
+): Promise<RawHeadToHeadMatch[]> {
 
   const [p1ConfDocs, p2ConfDocs] = await Promise.all([
     fetchConfirmedConfirmationDocs(player1Id),
@@ -214,7 +293,7 @@ async function fetchHeadToHead(
 
   const sharedGameIds = [...p1GameIds].filter((id) => p2GameIds.has(id));
 
-  if (sharedGameIds.length === 0) return emptyStats;
+  if (sharedGameIds.length === 0) return [];
 
   const gameChunks: string[][] = [];
   for (let i = 0; i < sharedGameIds.length; i += 10) {
@@ -253,10 +332,10 @@ async function fetchHeadToHead(
   }
 
   const finishedGameIds = [...gameDocsMap.entries()]
-    .filter(([, g]) => g.status === 'FINISHED' && isGameWithinHeadToHeadPeriod(g, period))
+    .filter(([, g]) => g.status === 'FINISHED')
     .map(([id]) => id);
 
-  if (finishedGameIds.length === 0) return emptyStats;
+  if (finishedGameIds.length === 0) return [];
 
   const teamChunks: string[][] = [];
   for (let i = 0; i < finishedGameIds.length; i += 10) {
@@ -335,8 +414,7 @@ async function fetchHeadToHead(
     }
   }
 
-  const stats = { ...emptyStats };
-  const matches: HeadToHeadMatch[] = [];
+  const rawMatches: RawHeadToHeadMatch[] = [];
 
   for (const gameId of finishedGameIds) {
     const game = gameDocsMap.get(gameId);
@@ -359,9 +437,10 @@ async function fetchHeadToHead(
       teams
     );
 
-    const match: HeadToHeadMatch = {
+    rawMatches.push({
       gameId,
       date: game.date,
+      dateTime: game.dateTime,
       team1Name: game.team1Name,
       team2Name: game.team2Name,
       team1Score: game.team1Score,
@@ -379,60 +458,31 @@ async function fetchHeadToHead(
       p1Mvp: p1Conf.isMvp,
       p2Mvp: p2Conf.isMvp,
       groupName: game.groupName,
-    };
-
-    matches.push(match);
-    stats.totalGames++;
-    stats.p1TotalGoals += p1Conf.goals;
-    stats.p2TotalGoals += p2Conf.goals;
-    stats.p1TotalAssists += p1Conf.assists;
-    stats.p2TotalAssists += p2Conf.assists;
-    if (p1Conf.isMvp) stats.p1MvpCount++;
-    if (p2Conf.isMvp) stats.p2MvpCount++;
-
-    if (sameTeam) {
-      stats.gamesTogether++;
-      if (match.draw) {
-        stats.drawsTogether++;
-      } else if (p1Result === 'WIN') {
-        stats.p1WinsTogether++;
-        stats.p2WinsTogether++;
-      }
-    } else {
-      stats.gamesAgainst++;
-      if (match.draw) {
-        stats.drawsAgainst++;
-      } else if (p1Result === 'WIN') {
-        stats.p1WinsAgainst++;
-      } else if (p2Result === 'WIN') {
-        stats.p2WinsAgainst++;
-      }
-    }
+    });
   }
 
-  matches.sort((a, b) => b.date.localeCompare(a.date));
-  stats.matches = matches;
-
-  const { p1WinRate, p2WinRate } = calculateHeadToHeadWinRates(stats);
-  stats.p1WinRate = p1WinRate;
-  stats.p2WinRate = p2WinRate;
-
-  return stats;
+  rawMatches.sort((a, b) => b.date.localeCompare(a.date));
+  return rawMatches;
 }
 
 export function useHeadToHead(player1Id?: string, player2Id?: string, period: HeadToHeadPeriod = 'all') {
   const enabled = !!player1Id && !!player2Id && player1Id !== player2Id;
 
-  const { data, isLoading, error, refetch } = useQuery<HeadToHeadStats, Error>({
-    queryKey: ['headToHead', player1Id, player2Id, period],
-    queryFn: () => fetchHeadToHead(player1Id!, player2Id!, period),
+  const { data: rawMatches, isLoading, error, refetch } = useQuery<RawHeadToHeadMatch[], Error>({
+    queryKey: ['headToHead', player1Id, player2Id],
+    queryFn: () => fetchRawHeadToHeadMatches(player1Id!, player2Id!),
     enabled,
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
   });
 
+  const stats = useMemo(
+    () => (rawMatches ? summarizeHeadToHeadMatches(rawMatches, period) : null),
+    [rawMatches, period],
+  );
+
   return {
-    stats: data || null,
+    stats,
     loading: isLoading,
     error: error ? error.message : null,
     refetch,

@@ -69,6 +69,9 @@ import {
   FUNCTION_REGION,
 } from "../constants";
 import {db} from "../_db";
+import {batchGetDocs} from "../utils/firestore-batch";
+import {withSchedulerLock} from "../utils/with-scheduler-lock";
+import {brtDateKey, DAY_MS} from "../xp/streaks";
 import {FieldValue, FieldPath} from "firebase-admin/firestore";
 
 
@@ -104,68 +107,72 @@ export const maintainStreaksData = onSchedule(
     retryCount: 1,
   },
   async (_event) => {
-    logger.info(
-      "[STREAK_MAINTENANCE] Iniciando " +
-      "manutencao de streaks..."
-    );
+    await withSchedulerLock(
+      "maintain_streaks",
+      540,
+      "[STREAK_MAINTENANCE]",
+      async () => {
+        logger.info(
+          "[STREAK_MAINTENANCE] Iniciando " +
+          "manutencao de streaks..."
+        );
 
-    try {
-      let maxStreak = 0;
-      let totalStreak = 0;
-      let activeStreaks = 0;
-      let expiredStreaks = 0;
-      let invalidDocuments = 0;
-      let totalDocs = 0;
-      const now = new Date();
-      // FIX #4150: a janela que MANTÉM a sequência é de 8 dias (pelada
-      // semanal); mostrar "3 jogos seguidos" para alguém que joga há 15
-      // dias é sequência morta. Compactação alinhada: inatividade >
-      // janela + 1 reseta.
-      const STREAK_DEAD_AFTER_MS = 9 * 24 * 60 * 60 * 1000;
-      const deadThreshold = new Date(
-        now.getTime() - STREAK_DEAD_AFTER_MS
-      );
+        try {
+          let maxStreak = 0;
+          let totalStreak = 0;
+          let activeStreaks = 0;
+          let expiredStreaks = 0;
+          let invalidDocuments = 0;
+          let totalDocs = 0;
+          const now = new Date();
+          // FIX #4150: a janela que MANTÉM a sequência é de 8 dias (pelada
+          // semanal); mostrar "3 jogos seguidos" para alguém que joga há 15
+          // dias é sequência morta. Compactação alinhada: inatividade >
+          // janela + 1 reseta.
+          const STREAK_DEAD_AFTER_MS = 9 * DAY_MS;
+          const deadThreshold = new Date(
+            now.getTime() - STREAK_DEAD_AFTER_MS
+          );
 
-      let batch = db().batch();
-      let batchOps = 0;
-      let lastDoc: admin.firestore.QueryDocumentSnapshot | null = null;
+          let batch = db().batch();
+          let batchOps = 0;
+          let lastDoc: admin.firestore.QueryDocumentSnapshot | null = null;
 
-      while (true) {
-        let query: admin.firestore.Query = db()
-          .collection("user_streaks")
-          .where("current_streak", ">", 0)
-          .orderBy("current_streak")
-          .orderBy(FieldPath.documentId())
-          .limit(5000);
+          while (true) {
+            let query: admin.firestore.Query = db()
+              .collection("user_streaks")
+              .where("current_streak", ">", 0)
+              .orderBy("current_streak")
+              .orderBy(FieldPath.documentId())
+              .limit(5000);
 
-        if (lastDoc) {
-          query = query.startAfter(lastDoc);
-        }
+            if (lastDoc) {
+              query = query.startAfter(lastDoc);
+            }
 
-        const pageSnap = await query.get();
-        if (pageSnap.empty) break;
+            const pageSnap = await query.get();
+            if (pageSnap.empty) break;
 
-        const pageDocs = pageSnap.docs;
-        totalDocs += pageDocs.length;
+            const pageDocs = pageSnap.docs;
+            totalDocs += pageDocs.length;
 
-        const pageUserIds = pageDocs
-          .map((doc) => doc.data().user_id)
-          .filter((id): id is string => !!id);
-        const uniquePageUserIds = [...new Set(pageUserIds)];
-        const pageExistingUsers = new Set<string>();
+            const pageUserIds = pageDocs
+              .map((doc) => doc.data().user_id)
+              .filter((id): id is string => !!id);
+            const uniquePageUserIds = [...new Set(pageUserIds)];
+            const pageExistingUsers = new Set<string>();
 
-        for (
-          let i = 0;
-          i < uniquePageUserIds.length;
-          i += 10
-        ) {
-          const chunk = uniquePageUserIds.slice(i, i + 10);
-          const snap = await db()
-            .collection("users")
-            .where(FieldPath.documentId(), "in", chunk)
-            .get();
-          snap.docs.forEach((d) => pageExistingUsers.add(d.id));
-        }
+            if (uniquePageUserIds.length > 0) {
+              const userRefs = uniquePageUserIds.map((id) =>
+                db().collection("users").doc(id)
+              );
+              const userSnaps = await batchGetDocs(db(), userRefs, []);
+              for (const snap of userSnaps) {
+                if (snap.exists) {
+                  pageExistingUsers.add(snap.id);
+                }
+              }
+            }
 
         for (const streakDoc of pageDocs) {
           const data = streakDoc.data();
@@ -289,9 +296,7 @@ export const maintainStreaksData = onSchedule(
       );
 
       // FASE 5: Registrar no Firestore
-      const dateKey = new Date()
-        .toISOString()
-        .split("T")[0];
+      const dateKey = brtDateKey(new Date());
       await db()
         .collection("maintenance_logs")
         .doc(`streaks_${dateKey}`)
@@ -318,9 +323,7 @@ export const maintainStreaksData = onSchedule(
       );
 
       // Registrar falha
-      const dateKey = new Date()
-        .toISOString()
-        .split("T")[0];
+      const dateKey = brtDateKey(new Date());
       await db()
         .collection("maintenance_logs")
         .doc(`streaks_${dateKey}`)
@@ -335,6 +338,8 @@ export const maintainStreaksData = onSchedule(
 
       throw error;
     }
+      }
+    );
   }
 );
 

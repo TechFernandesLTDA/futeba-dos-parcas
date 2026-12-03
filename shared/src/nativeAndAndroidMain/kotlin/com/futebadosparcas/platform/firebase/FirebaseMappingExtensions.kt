@@ -27,6 +27,20 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.safeLong(field: Str
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.safeInt(field: String): Int? = safeLong(field)?.toInt()
 
+/**
+ * Leitura tolerante de numeros (Double/Long/Int/String). Retorna null para ausente,
+ * NaN/Infinity ou valor nao numerico.
+ */
+internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.safeDouble(field: String): Double? {
+    val value = getScalar(field)
+    val parsed = when (value) {
+        is Number -> value.toDouble()
+        is String -> value.toDoubleOrNull()
+        else -> null
+    }
+    return parsed?.takeIf { !it.isNaN() && !it.isInfinite() }
+}
+
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserOrNull(): User? {
     if (!exists) return null
     return User(
@@ -237,8 +251,8 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toXpLogOrNull(): Xp
         xpEarned = safeLong("xp_earned") ?: safeLong("xpEarned") ?: 0L,
         xpBefore = safeLong("xp_before") ?: safeLong("xpBefore") ?: 0L,
         xpAfter = safeLong("xp_after") ?: safeLong("xpAfter") ?: 0L,
-        levelBefore = safeInt("level_before") ?: safeInt("levelBefore") ?: 1,
-        levelAfter = safeInt("level_after") ?: safeInt("levelAfter") ?: 1,
+        levelBefore = safeInt("level_before") ?: safeInt("levelBefore") ?: 0,
+        levelAfter = safeInt("level_after") ?: safeInt("levelAfter") ?: 0,
         xpParticipation = safeInt("xp_participation") ?: 0, xpGoals = safeInt("xp_goals") ?: 0,
         xpAssists = safeInt("xp_assists") ?: 0, xpSaves = safeInt("xp_saves") ?: 0,
         xpResult = safeInt("xp_result") ?: 0, xpMvp = safeInt("xp_mvp") ?: 0,
@@ -262,6 +276,8 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toXpLogOrNull(): Xp
         xpOnTimeCheckin = safeInt("xp_on_time_checkin") ?: 0,
         xpLastMinuteSaver = safeInt("xp_last_minute_saver") ?: 0,
         xpWaitlistPromoted = safeInt("xp_waitlist_promoted") ?: 0,
+        xpCleanSheet = safeInt("xp_clean_sheet") ?: safeInt("xpCleanSheet") ?: 0,
+        xpPenalty = safeInt("xp_penalty") ?: safeInt("xpPenalty") ?: 0,
         goals = safeInt("goals") ?: 0, assists = safeInt("assists") ?: 0, saves = safeInt("saves") ?: 0,
         wasMvp = tryGet<Boolean>("was_mvp") ?: tryGet<Boolean>("wasMvp") ?: false,
         gameResult = tryGet<String>("game_result") ?: tryGet<String>("gameResult") ?: "",
@@ -404,28 +420,12 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toPaymentOrNull(): 
     )
 }
 
-internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toRankingStatisticsOrNull(): Statistics? {
-    if (!exists) return null
-    return Statistics(
-        id = id, userId = tryGet<String>("user_id") ?: tryGet<String>("userId") ?: "",
-        totalGames = tryGet<Long>("totalGames")?.toInt() ?: tryGet<Long>("total_games")?.toInt() ?: 0,
-        totalGoals = tryGet<Long>("totalGoals")?.toInt() ?: tryGet<Long>("total_goals")?.toInt() ?: 0,
-        totalAssists = tryGet<Long>("totalAssists")?.toInt() ?: tryGet<Long>("total_assists")?.toInt() ?: 0,
-        totalSaves = tryGet<Long>("totalSaves")?.toInt() ?: tryGet<Long>("total_saves")?.toInt() ?: 0,
-        totalWins = tryGet<Long>("totalWins")?.toInt() ?: tryGet<Long>("total_wins")?.toInt() ?: 0,
-        totalDraws = tryGet<Long>("totalDraws")?.toInt() ?: tryGet<Long>("total_draws")?.toInt() ?: 0,
-        totalLosses = tryGet<Long>("totalLosses")?.toInt() ?: tryGet<Long>("total_losses")?.toInt() ?: 0,
-        mvpCount = tryGet<Long>("mvpCount")?.toInt() ?: tryGet<Long>("mvp_count")?.toInt() ?: 0,
-        bestGkCount = tryGet<Long>("bestGkCount")?.toInt() ?: tryGet<Long>("best_gk_count")?.toInt() ?: 0,
-        worstPlayerCount = tryGet<Long>("worstPlayerCount")?.toInt() ?: tryGet<Long>("worst_player_count")?.toInt() ?: 0,
-        currentStreak = tryGet<Long>("currentStreak")?.toInt() ?: tryGet<Long>("current_streak")?.toInt() ?: 0,
-        bestStreak = tryGet<Long>("bestStreak")?.toInt() ?: tryGet<Long>("best_streak")?.toInt() ?: 0,
-        yellowCards = tryGet<Long>("yellowCards")?.toInt() ?: tryGet<Long>("yellow_cards")?.toInt() ?: 0,
-        redCards = tryGet<Long>("redCards")?.toInt() ?: tryGet<Long>("red_cards")?.toInt() ?: 0,
-        lastGameDate = safeLong("last_game_date") ?: safeLong("lastGameDate"),
-        updatedAt = safeLong("updated_at") ?: safeLong("updatedAt")
-    )
-}
+/**
+ * Estatisticas para rankings. Reaproveita [toStatisticsOrNull], que ja aceita camelCase
+ * (Cloud Functions) e snake_case (legado) com leitura tolerante; userId cai para o id do doc.
+ */
+internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toRankingStatisticsOrNull(): Statistics? =
+    toStatisticsOrNull()
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserStreakOrNull(): UserStreak? {
     if (!exists) return null
@@ -504,7 +504,8 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toSeasonParticipati
     return SeasonParticipation(
         id = id, seasonId = tryGet<String>("season_id") ?: "", userId = tryGet<String>("user_id") ?: "",
         division = tryGet<String>("division") ?: LeagueDivision.BRONZE.name,
-        leagueRating = tryGet<Long>("league_rating")?.toInt() ?: 1000,
+        // league_rating pode vir como Double (functions) ou Long; escala 0-100, default 0.
+        leagueRating = safeDouble("league_rating")?.let { kotlin.math.round(it).toInt() }?.coerceIn(0, 100) ?: 0,
         points = stat("points") { tryGet<Long>("points")?.toInt() ?: 0 },
         gamesPlayed = stat("games_played") { tryGet<Long>("games_played")?.toInt() ?: 0 },
         wins = stat("wins") { tryGet<Long>("wins")?.toInt() ?: 0 },

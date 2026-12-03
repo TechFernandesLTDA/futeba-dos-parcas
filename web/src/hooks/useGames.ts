@@ -38,6 +38,8 @@ import { trackEvent } from '../utils/analytics';
 const logger = createLogger('useGames');
 
 const MIN_GROUP_MEMBERS_TO_CREATE_GAME = 5;
+/** Cap do elenco lido por jogo (listener de confirmations). */
+const CONFIRMATIONS_ROSTER_LIMIT = 300;
 function shouldCancelRideOnPresenceCancellation(raw: Record<string, unknown>) {
   if (raw.status === 'CANCELLED') return false;
   return !(
@@ -511,6 +513,7 @@ export function useGameDetail(gameId: string | null) {
       collection(db, 'confirmations'),
       where('game_id', '==', gameId),
       where('user_id', '==', currentUserId),
+      limit(1),
     );
 
     return onSnapshot(
@@ -537,15 +540,25 @@ export function useGameDetail(gameId: string | null) {
     ),
   );
 
+  // Ref para o fallback de erro: evita ter `ownConfirmation` nas deps do
+  // listener do elenco (recriava a leitura de TODO o roster a cada mudança da
+  // confirmação do próprio usuário, ex.: pagamento/check-in).
+  const ownConfirmationRef = useRef(ownConfirmation);
+  ownConfirmationRef.current = ownConfirmation;
+
+  // Sem permissão para ler o elenco: expõe apenas a confirmação própria.
   useEffect(() => {
-    if (!canReadAllConfirmations || !gameId) {
-      setConfirmations(ownConfirmation ? [ownConfirmation] : []);
-      return;
-    }
+    if (canReadAllConfirmations && gameId) return;
+    setConfirmations(ownConfirmation ? [ownConfirmation] : []);
+  }, [canReadAllConfirmations, gameId, ownConfirmation]);
+
+  useEffect(() => {
+    if (!canReadAllConfirmations || !gameId) return;
 
     const confirmationsQuery = query(
       collection(db, 'confirmations'),
       where('game_id', '==', gameId),
+      limit(CONFIRMATIONS_ROSTER_LIMIT),
     );
 
     return onSnapshot(
@@ -560,11 +573,12 @@ export function useGameDetail(gameId: string | null) {
         // O documento do jogo continua utilizável mesmo quando o elenco não
         // pode ser carregado. Não promover erro auxiliar a falha fatal da tela.
         logger.warn('Error in confirmations roster listener:', err);
-        setConfirmations(ownConfirmation ? [ownConfirmation] : []);
+        const own = ownConfirmationRef.current;
+        setConfirmations(own ? [own] : []);
         setConfirmationsError(getFirestoreErrorMessage(err));
       },
     );
-  }, [canReadAllConfirmations, gameId, ownConfirmation]);
+  }, [canReadAllConfirmations, gameId]);
 
   return { game, confirmations, loading, error, confirmationsError };
 }

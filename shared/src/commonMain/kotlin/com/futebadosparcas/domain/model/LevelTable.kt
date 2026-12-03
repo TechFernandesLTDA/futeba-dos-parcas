@@ -92,16 +92,31 @@ object LevelTable {
     )
 
     /**
-     * Níveis configurados (podem ser atualizados em runtime).
+     * Snapshot imutável e indexado dos níveis em uso.
+     *
+     * Mantém o array de XP para busca binária e um mapa level -> definição
+     * para lookup O(1). Substituído atomicamente em configure()/reset().
+     */
+    private class Snapshot(val levels: List<LevelDefinition>) {
+        val xpThresholds: LongArray = LongArray(levels.size) { levels[it].xpRequired }
+        val byLevel: Map<Int, LevelDefinition> = levels.associateBy { it.level }
+        val maxLevel: Int = levels.maxOfOrNull { it.level } ?: 0
+        val lastXp: Long = levels.lastOrNull()?.xpRequired ?: 0L
+    }
+
+    private val defaultSnapshot = Snapshot(defaultLevels)
+
+    /**
+     * Snapshot atual (configurado ou padrão).
      */
     @Volatile
-    private var configuredLevels: List<LevelDefinition>? = null
+    private var snapshot: Snapshot = defaultSnapshot
 
     /**
      * Retorna a lista de níveis atualmente em uso.
      */
     val levels: List<LevelDefinition>
-        get() = configuredLevels ?: defaultLevels
+        get() = snapshot.levels
 
     /**
      * Configura os níveis a partir de uma fonte externa.
@@ -123,7 +138,7 @@ object LevelTable {
             }
         }
 
-        configuredLevels = sorted
+        snapshot = Snapshot(sorted)
         return true
     }
 
@@ -154,43 +169,66 @@ object LevelTable {
      * Reseta para os valores padrão.
      */
     fun reset() {
-        configuredLevels = null
+        snapshot = defaultSnapshot
     }
 
     /**
-     * Retorna o nível para uma quantidade de XP.
+     * Retorna o nível para uma quantidade de XP (busca binária, O(log n)).
      */
     fun getLevelForXp(xp: Long): Int {
-        return levels.lastOrNull { xp >= it.xpRequired }?.level ?: 0
+        val snap = snapshot
+        val thresholds = snap.xpThresholds
+        var low = 0
+        var high = thresholds.size - 1
+        var found = -1
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            if (xp >= thresholds[mid]) {
+                found = mid
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        return if (found >= 0) snap.levels[found].level else 0
     }
 
     /**
      * Retorna o XP necessário para um nível.
      */
     fun getXpForLevel(level: Int): Long {
-        return levels.find { it.level == level }?.xpRequired ?: 0L
+        return snapshot.byLevel[level]?.xpRequired ?: 0L
     }
 
     /**
      * Retorna o XP necessário para o próximo nível.
+     * No nível máximo retorna o XP do último nível.
      */
     fun getXpForNextLevel(currentLevel: Int): Long {
-        val nextLevel = levels.find { it.level == currentLevel + 1 }
-        return nextLevel?.xpRequired ?: levels.last().xpRequired
+        val snap = snapshot
+        return snap.byLevel[currentLevel + 1]?.xpRequired ?: snap.lastXp
     }
 
     /**
      * Retorna o progresso de XP dentro do nível atual.
      *
+     * No nível máximo (xp >= XP do último nível) retorna Pair(1, 1), ou seja,
+     * progresso de 100%, sem valores acima do total.
+     *
      * @return Pair(XP progresso atual, XP total necessário para o próximo nível)
      */
     fun getXpProgress(xp: Long): Pair<Long, Long> {
+        val snap = snapshot
         val currentLevel = getLevelForXp(xp)
-        val currentLevelXp = getXpForLevel(currentLevel)
-        val nextLevelXp = getXpForNextLevel(currentLevel)
-        val progressXp = xp - currentLevelXp
-        val neededXp = nextLevelXp - currentLevelXp
-        return Pair(progressXp, if (neededXp > 0) neededXp else 1L)
+        val currentLevelXp = snap.byLevel[currentLevel]?.xpRequired ?: 0L
+        val nextLevelXp = snap.byLevel[currentLevel + 1]?.xpRequired
+        if (nextLevelXp == null || nextLevelXp <= currentLevelXp) {
+            // Nível máximo: progresso completo
+            return Pair(1L, 1L)
+        }
+        val needed = nextLevelXp - currentLevelXp
+        val progress = (xp - currentLevelXp).coerceIn(0L, needed)
+        return Pair(progress, needed)
     }
 
     /**
@@ -198,39 +236,38 @@ object LevelTable {
      */
     fun getProgressPercent(xp: Long): Int {
         val (progress, needed) = getXpProgress(xp)
-        return if (needed > 0) {
-            ((progress.toFloat() / needed) * 100).toInt().coerceIn(0, 100)
-        } else {
-            100 // Nível máximo
-        }
+        if (needed <= 0L) return 100
+        // Divisão em Long evita NaN/overflow de ponto flutuante
+        val percent = if (progress >= needed) 100L else (progress * 100L) / needed
+        return percent.coerceIn(0L, 100L).toInt()
     }
 
     /**
      * Retorna o nome do nível.
      */
     fun getLevelName(level: Int): String {
-        return levels.find { it.level == level }?.name ?: "Desconhecido"
+        return snapshot.byLevel[level]?.name ?: "Desconhecido"
     }
 
     /**
      * Retorna a frase inspiradora do nível.
      */
     fun getLevelPhrase(level: Int): String {
-        return levels.find { it.level == level }?.phrase ?: ""
+        return snapshot.byLevel[level]?.phrase ?: ""
     }
 
     /**
      * Retorna a definição completa do nível.
      */
     fun getLevelDefinition(level: Int): LevelDefinition? {
-        return levels.find { it.level == level }
+        return snapshot.byLevel[level]
     }
 
     /**
-     * Retorna o nível máximo disponível.
+     * Retorna o nível máximo disponível (em cache, atualizado em configure()/reset()).
      */
     val maxLevel: Int
-        get() = levels.maxOfOrNull { it.level } ?: 0
+        get() = snapshot.maxLevel
 
     /**
      * Verifica se o jogador atingiu o nível máximo.

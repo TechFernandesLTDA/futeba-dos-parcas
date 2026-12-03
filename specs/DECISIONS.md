@@ -2599,3 +2599,13 @@ Decisão:
 - `isValidLevel` sobe o teto de `10` para `20` (alinhado com `shared/xp-constants.json`), `error_logs.stack` exige `is string`, `users/{userId}/blocked` usa `isOwner(userId)` e `storage.rules` restringe leitura de `/temp_fields/{userId}/{fileName}` a `isOwner(userId) || isAdmin()`.
 - Removidos 2 índices compostos redundantes em `firestore.indexes.json` (`177 -> 175`), preservando `games (group_id ASC, date ASC)` (contrato financeiro mensal) e os 2 índices `season_participation` sem `user_id` (`useLeague`, `FirebaseGamificationDataSource`, `LeagueService`).
 - `FirstStepsChecklist` recebe `maxVisible?: number` opcional preservando compatibilidade quando omitido.
+
+## 2026-12-02: Hardening do motor de XP (spec `perf-2026-12-02-xp-engine-hardening`)
+
+Decisão: consolidar otimizações, correções de layout e reestruturações de banco do motor de XP em uma só iniciativa, sem alterar a fórmula de XP.
+
+- Leituras em lote (`getAll`) e concorrência limitada no pipeline de XP; triggers passam a filtrar por diff de campos.
+- Locks com token de fencing; `xp_logs` de votação/convite deixam de usar `game_status: "FINISHED"` (contaminavam o League Rating).
+- `firestore.rules`: `fieldUnchanged` passa a bloquear `FieldValue.delete()`; `games` protege campos de servidor; coleções derivadas só via Admin SDK.
+- Índices faltantes adicionados; órfãos removidos; `fieldOverrides` em campos de alta escrita.
+- Risco aceito: clientes antigos que escreviam campos agora bloqueados passam a receber `permission-denied`.

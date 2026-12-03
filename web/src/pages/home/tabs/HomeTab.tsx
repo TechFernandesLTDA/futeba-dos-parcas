@@ -63,7 +63,7 @@ import { iconSizes } from '../../../theme/iconSizes';
 import { Arte } from '../../../components/artes/Arte';
 import { pageSpacing } from '../../../theme/pageTokens';
 import { sxPresets } from '../../../theme/sxPresets';
-import { useGamificationColors } from '../../../hooks/useGamificationColors';
+import { useGamificationColors, useGamificationTextColors } from '../../../hooks/useGamificationColors';
 import { useConfirmPresence } from '../../../hooks/useGames';
 import { useNextGame } from '../../../hooks/useNextGame';
 import { getUsersByIds } from '../../../utils/userBatch';
@@ -232,11 +232,11 @@ function NextGameWidget() {
         sx={[sxPresets.softOutlinedCard('primary'), { mb: pageSpacing.sectionSpacing }]}
       >
         <CardContent sx={{ py: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
             <Box sx={{ width: 72, flexShrink: 0 }}>
               <Arte id="prancheta_vazia" animar={false} />
             </Box>
-            <Box sx={{ flex: 1 }}>
+            <Box sx={{ flex: '1 1 140px', minWidth: 0 }}>
               <Typography variant="subtitle2" fontWeight={600}>
                 {t('games.noGameScheduled')}
               </Typography>
@@ -270,9 +270,9 @@ function NextGameWidget() {
       >
         <CardActionArea onClick={() => navigate(`/game/${nextGame.id}`)}>
           <CardContent sx={{ py: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <LiveTv sx={{ fontSize: iconSizes.xl, color: theme.palette.error.main }} />
-              <Box sx={{ flex: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+              <LiveTv sx={{ fontSize: iconSizes.xl, color: theme.palette.error.main, flexShrink: 0 }} />
+              <Box sx={{ flex: '1 1 140px', minWidth: 0 }}>
                 <Typography variant="subtitle2" fontWeight={600}>
                   {t('games.liveNow')}
                 </Typography>
@@ -395,7 +395,7 @@ function NextGameWidget() {
               >
                 <Typography
                   variant="body2"
-                  color="warning.main"
+                  sx={{ color: theme.palette.mode === 'dark' ? theme.palette.warning.light : theme.palette.warning.dark }}
                   fontWeight={600}
                 >
                   {t('games.waitlistPosition', { position: waitlistEntry.queuePosition })}
@@ -453,14 +453,14 @@ function MiniRankingWidget({ groups }: { groups: Group[] }) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const gColors = useGamificationColors();
+  const gTextColors = useGamificationTextColors();
 
   // Com mais de um grupo, a pessoa escolhe qual ranking ver (antes era sempre groups[0]).
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const primaryGroup = groups?.find((g) => g.id === selectedGroupId) ?? groups?.[0];
   const { seasonId, loading: seasonLoading } = useActiveSeason({ enabled: !!user?.id && !!primaryGroup?.id });
 
-  const { data: players = [], isLoading: rankingLoading } = useQuery<LeaguePlayer[]>({
+  const { data: players = [], isLoading: rankingLoading, isError: rankingError, refetch: refetchRanking } = useQuery<LeaguePlayer[]>({
     queryKey: ['miniRanking', user?.id, primaryGroup?.id, seasonId],
     queryFn: async () => {
       if (!primaryGroup?.id || !seasonId) return [];
@@ -480,10 +480,14 @@ function MiniRankingWidget({ groups }: { groups: Group[] }) {
       const snapshot = await getDocs(q);
       if (snapshot.empty) return [];
 
-      const userIds = snapshot.docs.map((d) => {
-        const raw = d.data();
-        return raw.user_id || (snakeToCamel(raw) as Record<string, unknown>).userId || d.id;
-      }) as string[];
+      // snakeToCamel uma única vez por doc (antes era feito 2x).
+      const rows = snapshot.docs.map((docSnapshot) => {
+        const raw = docSnapshot.data();
+        const data = snakeToCamel(raw) as Record<string, unknown>;
+        const uid = (raw.user_id || data.userId || docSnapshot.id) as string;
+        return { docSnapshot, raw, data, uid };
+      });
+      const userIds = rows.map((r) => r.uid);
 
       const uniqueIds = [...new Set(userIds)];
 
@@ -497,10 +501,7 @@ function MiniRankingWidget({ groups }: { groups: Group[] }) {
           });
       });
 
-      return snapshot.docs.map((docSnapshot) => {
-        const raw = docSnapshot.data();
-        const data = snakeToCamel(raw) as Record<string, unknown>;
-        const uid = (data.userId || raw.user_id || docSnapshot.id) as string;
+      return rows.map(({ docSnapshot, raw, data, uid }) => {
         const userData = usersMap.get(uid) || { name: 'Jogador', photoUrl: null, favoriteTeam: undefined };
         return {
           id: docSnapshot.id,
@@ -573,7 +574,7 @@ function MiniRankingWidget({ groups }: { groups: Group[] }) {
         <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
             <Typography variant="subtitle2" fontWeight={700} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              <EmojiEvents sx={{ fontSize: iconSizes.md, color: gColors.gold }} />
+              <EmojiEvents sx={{ fontSize: iconSizes.md, color: gTextColors.gold }} />
               {t('ranking.title')}
             </Typography>
             <Link
@@ -611,6 +612,17 @@ function MiniRankingWidget({ groups }: { groups: Group[] }) {
                 <Skeleton variant="text" width={40} sx={{ ml: 'auto' }} />
               </Box>
             ))
+          ) : rankingError ? (
+            <Alert
+              severity="error"
+              action={
+                <Button color="inherit" size="small" onClick={() => { void refetchRanking(); }}>
+                  {t('common.retry')}
+                </Button>
+              }
+            >
+              {t('ranking.loadError')}
+            </Alert>
           ) : players.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 1.5 }}>
               <SportsSoccer sx={{ fontSize: iconSizes.xl, color: 'text.disabled', mb: 0.5 }} />
@@ -650,7 +662,7 @@ function MiniRankingWidget({ groups }: { groups: Group[] }) {
                           <EmojiEvents
                             sx={{
                               fontSize: iconSizes.xs,
-                              color: gColors.gold,
+                              color: gTextColors.gold,
                               position: 'absolute',
                               top: -6,
                               right: -6,
@@ -663,7 +675,7 @@ function MiniRankingWidget({ groups }: { groups: Group[] }) {
                       primary={player.userName}
                       primaryTypographyProps={{ variant: 'body2', fontWeight: 500, noWrap: true }}
                     />
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 1, flexShrink: 0 }}>
                       <Typography variant="body2" fontWeight={700} color="primary">
                         {player.points}
                       </Typography>
@@ -808,6 +820,8 @@ export function HomeTab() {
 
   const [activities, setActivities] = useState<Activity[]>([]);
   const [activitiesLoading, setActivitiesLoading] = useState(true);
+  const [activitiesError, setActivitiesError] = useState(false);
+  const [activitiesRetryKey, setActivitiesRetryKey] = useState(0);
   const { showError } = useToast();
   const showErrorRef = useRef(showError);
   showErrorRef.current = showError;
@@ -819,7 +833,14 @@ export function HomeTab() {
   const [isPlayerCardOpen, setIsPlayerCardOpen] = useState(false);
   const queryClient = useQueryClient();
 
-  const handleRefresh = useCallback(async () => { await queryClient.invalidateQueries(); }, [queryClient]);
+  // Escopado às queries desta tela (antes invalidava o cache do app inteiro).
+  const handleRefresh = useCallback(async () => {
+    await Promise.all(
+      ['nextGame', 'miniRanking', 'confirmation', 'games', 'groups', 'activeSeason'].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ),
+    );
+  }, [queryClient]);
 
   // ─── Checklist de Primeiros Passos (Fase 1) ──────────────────────────────────
   const {
@@ -882,10 +903,16 @@ export function HomeTab() {
   const isNewUser = (user?.totalGames ?? 0) === 0 && (groups?.length ?? 0) === 0;
 
   const currentXp = user?.experiencePoints || 0;
-  const currentLevel = getLevelForXp(currentXp);
-  const levelEntry = getLevelEntry(currentLevel);
-  const progress = getXpProgress(currentXp);
-  const xpRemaining = getXpRemaining(currentXp);
+  const { currentLevel, levelEntry, progress, xpRemaining, nextLevelName } = useMemo(() => {
+    const level = getLevelForXp(currentXp);
+    return {
+      currentLevel: level,
+      levelEntry: getLevelEntry(level),
+      progress: getXpProgress(currentXp),
+      xpRemaining: getXpRemaining(currentXp),
+      nextLevelName: level < 20 ? getLevelEntry(level + 1).name : '',
+    };
+  }, [currentXp]);
   const levelColor = currentLevel >= 19 ? gColors.gold
     : currentLevel >= 16 ? theme.palette.error.main
     : currentLevel >= 13 ? gColors.mvp
@@ -895,6 +922,15 @@ export function HomeTab() {
     : currentLevel >= 3 ? gColors.silver
     : gColors.bronze;
 
+  const heroStats = useMemo(
+    () => [
+              { value: user?.totalGames || 0, label: t('profile.games'), icon: <SportsSoccer aria-hidden="true" sx={{ fontSize: iconSizes.sm, opacity: 0.9 }} />, color: alpha(theme.palette.common.white, 0.15), navigateTo: '/?tab=1' },
+              { value: user?.totalGoals || 0, label: t('profile.goals'), icon: <SportsScore aria-hidden="true" sx={{ fontSize: iconSizes.sm, opacity: 0.9 }} />, color: alpha(theme.palette.success.light, 0.25), navigateTo: '/statistics' },
+              { value: user?.mvpCount || 0, label: t('profile.mvp'), icon: <EmojiEvents aria-hidden="true" sx={{ fontSize: iconSizes.sm, opacity: 0.9 }} />, color: alpha(gColors.gold, 0.25), navigateTo: '/statistics' },
+    ],
+    [user?.totalGames, user?.totalGoals, user?.mvpCount, t, theme, gColors.gold],
+  );
+
   useEffect(() => {
     const uid = user?.id;
     if (!uid) {
@@ -903,6 +939,7 @@ export function HomeTab() {
     }
 
     let cancelled = false;
+    setActivitiesError(false);
 
     const notificationsRef = collection(db, 'notifications');
     const q = query(
@@ -937,6 +974,7 @@ export function HomeTab() {
         });
         if (!cancelled) {
           setActivities(data);
+          setActivitiesError(false);
           setActivitiesLoading(false);
         }
       },
@@ -944,6 +982,7 @@ export function HomeTab() {
         if (cancelled) return;
         logger.error('Error in recent activities listener:', err);
         showErrorRef.current(tRef.current('ranking.loadActivitiesError'));
+        setActivitiesError(true);
         setActivitiesLoading(false);
       },
     );
@@ -952,7 +991,30 @@ export function HomeTab() {
       cancelled = true;
       unsubscribe();
     };
-  }, [user?.id]);
+  }, [user?.id, activitiesRetryKey]);
+
+  const activitiesFeed = activitiesError && activities.length === 0 ? (
+    <Alert
+      severity="error"
+      sx={{ mb: 2 }}
+      action={
+        <Button
+          color="inherit"
+          size="small"
+          onClick={() => {
+            setActivitiesLoading(true);
+            setActivitiesRetryKey((k) => k + 1);
+          }}
+        >
+          {t('common.retry')}
+        </Button>
+      }
+    >
+      {t('ranking.loadActivitiesError')}
+    </Alert>
+  ) : (
+    <RecentActivityFeed activities={activities} loading={activitiesLoading} />
+  );
 
   // ====== Main Render ======
 
@@ -1011,7 +1073,7 @@ export function HomeTab() {
                   justifyContent: 'center',
                   border: '2px solid',
                   borderColor: 'background.paper',
-                  boxShadow: `0 0 8px ${levelColor}80`,
+                  boxShadow: `0 0 8px ${alpha(levelColor, 0.5)}`,
                   cursor: 'pointer',
                   appearance: 'none',
                   p: 0,
@@ -1093,17 +1155,13 @@ export function HomeTab() {
             />
             {currentLevel < 20 && (
               <Typography variant="caption" sx={{ opacity: 0.7, mt: 0.5, display: 'block' }}>
-                 {t('profile.xpToNextLevel', { xp: xpRemaining.toLocaleString(navigator.language || 'pt-BR'), levelName: getLevelEntry(currentLevel + 1).name })}
+                 {t('profile.xpToNextLevel', { xp: xpRemaining.toLocaleString(navigator.language || 'pt-BR'), levelName: nextLevelName })}
               </Typography>
             )}
           </Box>
 
           <Box sx={{ display: 'flex', gap: 2 }}>
-            {[
-              { value: user?.totalGames || 0, label: t('profile.games'), icon: <SportsSoccer aria-hidden="true" sx={{ fontSize: iconSizes.sm, opacity: 0.9 }} />, color: alpha(theme.palette.common.white, 0.15), navigateTo: '/?tab=1' },
-              { value: user?.totalGoals || 0, label: t('profile.goals'), icon: <SportsScore aria-hidden="true" sx={{ fontSize: iconSizes.sm, opacity: 0.9 }} />, color: alpha(theme.palette.success.light, 0.25), navigateTo: '/statistics' },
-              { value: user?.mvpCount || 0, label: t('profile.mvp'), icon: <EmojiEvents aria-hidden="true" sx={{ fontSize: iconSizes.sm, opacity: 0.9 }} />, color: alpha(gColors.gold, 0.25), navigateTo: '/statistics' },
-            ].map((stat) => (
+            {heroStats.map((stat) => (
               <ButtonBase
                 key={stat.label}
                 aria-label={t('home.viewStat', { stat: stat.label })}
@@ -1222,7 +1280,7 @@ export function HomeTab() {
             </Box>
 
             <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
-              <RecentActivityFeed activities={activities} loading={activitiesLoading} />
+              {activitiesFeed}
             </Box>
           </Grid>
         </Grid>
@@ -1255,7 +1313,7 @@ export function HomeTab() {
 
           <Divider sx={{ mx: -2, my: 2.5, borderColor: 'divider' }} />
 
-          <RecentActivityFeed activities={activities} loading={activitiesLoading} />
+          {activitiesFeed}
         </>
       )}
       {isPlayerCardOpen && (

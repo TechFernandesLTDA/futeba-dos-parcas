@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNavigateBack } from "../../hooks/useNavigateBack";
 import {
@@ -25,6 +25,7 @@ import { useGamificationColors } from "../../hooks/useGamificationColors";
 import { PageContainer } from "../../components/common/PageContainer";
 import { ScreenHeader } from "../../components/common/ScreenHeader";
 import { EmptyState } from "../../components/common/EmptyState";
+import { ErrorState } from "../../components/common/ErrorState";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useTranslation } from "react-i18next";
 
@@ -35,9 +36,12 @@ export const WeeklyRankingScreen: React.FC = () => {
   const goBack = useNavigateBack();
   const theme = useTheme();
   const gColors = useGamificationColors();
-  const { data, isLoading } = useWeeklyRanking();
+  const { data, isLoading, error, refetch } = useWeeklyRanking();
 
-  const MEDAL_COLORS = [gColors.gold, gColors.silver, gColors.bronze];
+  const MEDAL_COLORS = useMemo(
+    () => [gColors.gold, gColors.silver, gColors.bronze],
+    [gColors.gold, gColors.silver, gColors.bronze],
+  );
 
   return (
     <PageContainer maxWidth="list">
@@ -67,7 +71,14 @@ export const WeeklyRankingScreen: React.FC = () => {
         </Stack>
       )}
 
-      {!isLoading && (!data || !data.rankings || data.rankings.length === 0) && (
+      {!isLoading && error && !data && (
+        <ErrorState
+          message={error instanceof Error ? error.message : t("common.error")}
+          onRetry={() => refetch()}
+        />
+      )}
+
+      {!isLoading && !error && (!data || !data.rankings || data.rankings.length === 0) && (
         <EmptyState
           arte="podio"
           icon={<TrophyIcon />}

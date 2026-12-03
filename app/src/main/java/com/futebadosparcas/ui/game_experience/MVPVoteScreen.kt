@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -239,7 +240,8 @@ private fun VotingContent(
         ) {
             items(
                 items = candidates,
-                key = { it.id }
+                key = { it.id.ifEmpty { it.userId } },
+                contentType = { "candidate" }
             ) { candidate ->
                 CandidateCard(
                     candidate = candidate,
@@ -261,12 +263,29 @@ private fun CandidateCard(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val displayName = remember(candidate) { candidate.getDisplayName() }
+    val imageRequest = remember(candidate.userPhoto, context) {
+        ImageRequest.Builder(context)
+            .data(candidate.userPhoto)
+            .placeholder(R.drawable.ic_person)
+            .error(R.drawable.ic_person)
+            .build()
+    }
+    val posEnum = remember(candidate.position) {
+        try {
+            PlayerPosition.valueOf(candidate.position)
+        } catch (e: Exception) {
+            PlayerPosition.LINE
+        }
+    }
+
     Card(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.85f),
+            .heightIn(min = 165.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -275,19 +294,15 @@ private fun CandidateCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             // Avatar
             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(candidate.userPhoto)
-                    .placeholder(R.drawable.ic_person)
-                    .error(R.drawable.ic_person)
-                    .build(),
-                contentDescription = stringResource(R.string.player_photo, candidate.getDisplayName()),
+                model = imageRequest,
+                contentDescription = stringResource(R.string.player_photo, displayName),
                 modifier = Modifier
                     .size(80.dp)
                     .clip(CircleShape),
@@ -299,12 +314,14 @@ private fun CandidateCard(
             // Player Name
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = candidate.getDisplayName(),
+                    text = displayName,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 TeamBadgeById(
@@ -316,12 +333,6 @@ private fun CandidateCard(
             Spacer(modifier = Modifier.height(4.dp))
 
             // Position
-            val posEnum = try {
-                PlayerPosition.valueOf(candidate.position)
-            } catch (e: Exception) {
-                PlayerPosition.LINE
-            }
-
             Text(
                 text = stringResource(
                     if (posEnum == PlayerPosition.GOALKEEPER) R.string.goalkeeper else R.string.field_player

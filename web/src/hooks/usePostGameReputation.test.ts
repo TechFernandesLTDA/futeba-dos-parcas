@@ -39,6 +39,7 @@ vi.mock('firebase/firestore', () => {
     collection: (...args: any[]) => mockCollection(...args),
     query: vi.fn((base: unknown, ...constraints: unknown[]) => ({ base, constraints })),
     where: (...args: any[]) => mockWhere(...args),
+    limit: vi.fn((n: number) => ({ limit: n })),
     onSnapshot: (...args: any[]) => mockOnSnapshot(...args),
     Timestamp: MockTimestamp,
     initializeFirestore: vi.fn(() => ({})),

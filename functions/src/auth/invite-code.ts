@@ -555,7 +555,7 @@ export const onUserCreatedProcessInvite = onDocumentCreated(
           was_clean_sheet: false,
           was_worst_player: false,
           game_result: "APP_INVITE",
-          game_status: "FINISHED",
+          game_status: "INVITE_AWARDED",
           my_team_score: 0,
           opponent_score: 0,
           milestones_unlocked: ["APP_INVITE_ACCEPTED"],

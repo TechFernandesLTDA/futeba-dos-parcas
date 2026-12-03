@@ -31,10 +31,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -159,7 +165,7 @@ private fun BadgesSuccessContent(
         // Header com progresso
         BadgeProgressHeader(
             totalUnlocked = state.totalUnlocked,
-            totalAvailable = 25 // Total de BadgeType disponíveis (11 originais + 14 web parity)
+            totalAvailable = BadgeType.entries.size
         )
 
         // Filtros por categoria
@@ -210,14 +216,12 @@ private fun BadgeProgressHeader(
     totalUnlocked: Int,
     totalAvailable: Int
 ) {
-    val percentage = if (totalAvailable > 0) {
-        (totalUnlocked.toFloat() / totalAvailable * 100).toInt()
-    } else 0
-
-    // Valor estático pré-calculado para otimização de scroll
+    // Valor estático pré-calculado (clamp evita >100% / NaN quando unlocked > available)
     val staticProgress = if (totalAvailable > 0) {
-        totalUnlocked.toFloat() / totalAvailable
+        (totalUnlocked.toFloat() / totalAvailable).coerceIn(0f, 1f)
     } else 0f
+    val percentage = (staticProgress * 100).toInt()
+    val progressDescription = "${stringResource(R.string.badges_progress)}: $totalUnlocked/$totalAvailable"
 
     Card(
         modifier = Modifier
@@ -246,7 +250,11 @@ private fun BadgeProgressHeader(
 
             // Progresso circular
             Box(
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = progressDescription
+                    progressBarRangeInfo = ProgressBarRangeInfo(staticProgress, 0f..1f)
+                }
             ) {
                 CircularProgressIndicator(
                     progress = { staticProgress },
@@ -342,7 +350,11 @@ private fun BadgesGrid(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(badges, key = { it.badge.id }) { badgeWithData ->
+        items(
+            items = badges,
+            key = { "${it.userBadge.id}_${it.badge.id}" },
+            contentType = { "badge" }
+        ) { badgeWithData ->
             BadgeCard(
                 badgeWithData = badgeWithData,
                 onClick = { onBadgeClick(badgeWithData) }
@@ -365,8 +377,8 @@ private fun BadgeCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.85f)
-            .clickable(onClick = onClick),
+            .heightIn(min = 200.dp)
+            .clickable(role = Role.Button, onClick = onClick),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -375,7 +387,7 @@ private fun BadgeCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
@@ -428,14 +440,14 @@ private fun BadgeCard(
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.height(36.dp)
+                modifier = Modifier.heightIn(min = 36.dp)
             )
 
             // Count (se > 1)
             if (badgeWithData.userBadge.count > 1) {
                 BadgeCountChip(count = badgeWithData.userBadge.count)
             } else {
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.heightIn(min = 24.dp))
             }
         }
     }
@@ -479,7 +491,7 @@ private fun BadgeCountChip(count: Int) {
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.tertiaryContainer,
-        modifier = Modifier.height(24.dp)
+        modifier = Modifier.heightIn(min = 24.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -670,13 +682,15 @@ private fun BadgeDetailDialog(
  */
 @Composable
 private fun BadgesLoadingState() {
+    // UMA única infiniteTransition compartilhada por todos os shimmers
+    val translate = rememberShimmerTranslate()
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
         // Header shimmer
-        BadgeProgressHeaderShimmer()
+        BadgeProgressHeaderShimmer(translate = translate)
 
         // Tabs shimmer
         Spacer(modifier = Modifier.height(8.dp))
@@ -689,10 +703,60 @@ private fun BadgesLoadingState() {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(6, key = { "shimmer_$it" }) {
-                BadgeCardShimmer()
+            items(6, key = { "shimmer_$it" }, contentType = { "shimmer" }) {
+                BadgeCardShimmer(translate = translate)
             }
         }
+    }
+}
+
+/**
+ * Translação compartilhada do shimmer (uma única infiniteTransition).
+ * Retorna State para ser lido apenas na fase de desenho (sem recomposição por frame).
+ */
+@Composable
+private fun rememberShimmerTranslate(): State<Float> {
+    val reducedMotion = rememberReduceMotion()
+    if (reducedMotion) {
+        return remember { mutableFloatStateOf(500f) }
+    }
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    return transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1000f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = MotionDuration.Long,
+                easing = MotionEasing.Standard
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer_translate"
+    )
+}
+
+/**
+ * Fundo shimmer desenhado na fase de draw a partir da translação compartilhada.
+ */
+@Composable
+private fun Modifier.shimmerBackground(translate: State<Float>): Modifier {
+    val base = MaterialTheme.colorScheme.surfaceVariant
+    val shimmerColors = remember(base) {
+        listOf(
+            base.copy(alpha = 0.9f),
+            base.copy(alpha = 0.5f),
+            base.copy(alpha = 0.9f)
+        )
+    }
+    return drawBehind {
+        val t = translate.value
+        drawRect(
+            Brush.linearGradient(
+                colors = shimmerColors,
+                start = Offset(t - 1000f, t - 1000f),
+                end = Offset(t, t)
+            )
+        )
     }
 }
 
@@ -700,38 +764,7 @@ private fun BadgesLoadingState() {
  * Shimmer do header de progresso
  */
 @Composable
-private fun BadgeProgressHeaderShimmer() {
-    val reducedMotion = rememberReduceMotion()
-    val shimmerColors = listOf(
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
-    )
-
-    val translate = if (reducedMotion) {
-        500f
-    } else {
-        val transition = rememberInfiniteTransition(label = "shimmer")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1000f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = MotionDuration.Long,
-                    easing = MotionEasing.Standard
-                ),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "shimmer_translate"
-        ).value
-    }
-
-    val brush = Brush.linearGradient(
-        colors = shimmerColors,
-        start = Offset(translate - 1000f, translate - 1000f),
-        end = Offset(translate, translate)
-    )
-
+private fun BadgeProgressHeaderShimmer(translate: State<Float>) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -742,7 +775,7 @@ private fun BadgeProgressHeaderShimmer() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(200.dp)
-                .background(brush)
+                .shimmerBackground(translate)
         )
     }
 }
@@ -751,48 +784,18 @@ private fun BadgeProgressHeaderShimmer() {
  * Shimmer do card de badge
  */
 @Composable
-private fun BadgeCardShimmer() {
-    val reducedMotion = rememberReduceMotion()
-    val shimmerColors = listOf(
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
-    )
-
-    val translate = if (reducedMotion) {
-        500f
-    } else {
-        val transition = rememberInfiniteTransition(label = "shimmer")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1000f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(
-                    durationMillis = MotionDuration.Long,
-                    easing = MotionEasing.Standard
-                ),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "shimmer_translate"
-        ).value
-    }
-
-    val brush = Brush.linearGradient(
-        colors = shimmerColors,
-        start = Offset(translate - 1000f, translate - 1000f),
-        end = Offset(translate, translate)
-    )
-
+private fun BadgeCardShimmer(translate: State<Float>) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.85f),
+            .heightIn(min = 200.dp),
         shape = MaterialTheme.shapes.large
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(brush)
+                .fillMaxWidth()
+                .height(200.dp)
+                .shimmerBackground(translate)
         )
     }
 }

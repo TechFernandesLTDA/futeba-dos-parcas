@@ -3,7 +3,6 @@ package com.futebadosparcas.ui.statistics
 import com.futebadosparcas.ui.theme.AppDimensions
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,13 +21,11 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +34,6 @@ import androidx.compose.ui.unit.sp
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
 import com.futebadosparcas.domain.model.PlayerRankingItem
 import com.futebadosparcas.ui.components.modern.EmptyState
 import com.futebadosparcas.ui.components.modern.ErrorState
@@ -73,7 +69,7 @@ fun StatisticsScreen(
 
     StatisticsContent(
         uiState = uiState,
-        onRefresh = { viewModel.loadStatistics() },
+        onRefresh = { viewModel.loadStatistics(forceRefresh = true) },
         onNavigateToRanking = onNavigateToRanking,
         onNavigateToEvolution = onNavigateToEvolution,
         onNavigateToLeague = onNavigateToLeague,
@@ -98,7 +94,9 @@ private fun StatisticsContent(
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding()
     ) {
         when (uiState) {
             is StatisticsUiState.Loading -> {
@@ -359,7 +357,7 @@ private fun NavigationButtons(
         ) {
             Icon(
                 imageVector = Icons.Default.EmojiEvents,
-                contentDescription = stringResource(R.string.statistics_league),
+                contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(AppDimensions.spacing_small))
@@ -377,7 +375,7 @@ private fun NavigationButtons(
             ) {
                 Icon(
                     imageVector = Icons.Default.Leaderboard,
-                    contentDescription = stringResource(R.string.statistics_rankings_general),
+                    contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(AppDimensions.spacing_small))
@@ -390,7 +388,7 @@ private fun NavigationButtons(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                    contentDescription = stringResource(R.string.statistics_evolution),
+                    contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(AppDimensions.spacing_small))
@@ -489,7 +487,7 @@ private fun StatItem(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = label,
+            contentDescription = null,
             tint = iconTint,
             modifier = Modifier.size(32.dp)
         )
@@ -570,98 +568,72 @@ private fun GoalEvolutionChart(
         return
     }
 
-    val sortedData = remember(data) { data.entries.sortedBy { it.key } }
-    val maxValue = remember(sortedData) { sortedData.maxOfOrNull { it.value } ?: 1 }
+    // Mantém a ordem cronológica do map (LinkedHashMap) — ordenar por chave quebra "1/2026" vs "11/2025".
+    val sortedData = remember(data) { data.entries.toList() }
+    val maxValue = remember(sortedData) { (sortedData.maxOfOrNull { it.value } ?: 1).coerceAtLeast(1) }
+    val density = LocalDensity.current
+    val areaBrush = remember(primaryColor) {
+        Brush.verticalGradient(
+            colors = listOf(primaryColor.copy(alpha = 0.3f), primaryColor.copy(alpha = 0.05f))
+        )
+    }
+    val lineStroke = remember(density) {
+        Stroke(width = with(density) { 3.dp.toPx() }, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    }
 
     Column(modifier = modifier) {
         // Gráfico
-        Canvas(
+        Spacer(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(150.dp)
                 .padding(vertical = AppDimensions.spacing_small)
-        ) {
-            if (sortedData.isEmpty()) return@Canvas
+                .drawWithCache {
+                    val spacing = size.width / (sortedData.size - 1).coerceAtLeast(1)
+                    val heightScale = size.height / maxValue.toFloat()
+                    val points = sortedData.mapIndexed { index, entry ->
+                        Offset(index * spacing, size.height - (entry.value * heightScale))
+                    }
+                    val areaPath = Path().apply {
+                        moveTo(0f, size.height)
+                        points.forEach { lineTo(it.x, it.y) }
+                        lineTo(size.width, size.height)
+                        close()
+                    }
+                    val linePath = Path().apply {
+                        points.forEachIndexed { index, point ->
+                            if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+                        }
+                    }
+                    val gridStroke = 1.dp.toPx()
+                    val outerRadius = 5.dp.toPx()
+                    val innerRadius = 3.dp.toPx()
+                    val gridColor = onSurfaceVariant.copy(alpha = 0.2f)
 
-            val spacing = size.width / (sortedData.size - 1).coerceAtLeast(1)
-            val heightScale = size.height / maxValue.toFloat()
-
-            // Desenhar grade horizontal
-            val gridLines = 4
-            repeat(gridLines) { i ->
-                val y = size.height * i / (gridLines - 1)
-                drawLine(
-                    color = onSurfaceVariant.copy(alpha = 0.2f),
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
-
-            // Desenhar área preenchida (gradiente)
-            val path = Path().apply {
-                moveTo(0f, size.height)
-                sortedData.forEachIndexed { index, entry ->
-                    val x = index * spacing
-                    val y = size.height - (entry.value * heightScale)
-                    if (index == 0) {
-                        lineTo(x, y)
-                    } else {
-                        lineTo(x, y)
+                    onDrawBehind {
+                        // Grade horizontal
+                        val gridLines = 4
+                        repeat(gridLines) { i ->
+                            val y = size.height * i / (gridLines - 1)
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(0f, y),
+                                end = Offset(size.width, y),
+                                strokeWidth = gridStroke
+                            )
+                        }
+                        // Área preenchida (gradiente)
+                        drawPath(path = areaPath, brush = areaBrush)
+                        // Linha
+                        drawPath(path = linePath, color = primaryColor, style = lineStroke)
+                        // Pontos
+                        points.forEach { point ->
+                            drawCircle(color = primaryColor, radius = outerRadius, center = point)
+                            drawCircle(color = surfaceColor, radius = innerRadius, center = point)
+                        }
                     }
                 }
-                lineTo(size.width, size.height)
-                close()
-            }
-
-            drawPath(
-                path = path,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        primaryColor.copy(alpha = 0.3f),
-                        primaryColor.copy(alpha = 0.05f)
-                    )
-                )
-            )
-
-            // Desenhar linha
-            val linePath = Path()
-            sortedData.forEachIndexed { index, entry ->
-                val x = index * spacing
-                val y = size.height - (entry.value * heightScale)
-                if (index == 0) {
-                    linePath.moveTo(x, y)
-                } else {
-                    linePath.lineTo(x, y)
-                }
-            }
-
-            drawPath(
-                path = linePath,
-                color = primaryColor,
-                style = Stroke(
-                    width = 3.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
-            )
-
-            // Desenhar pontos
-            sortedData.forEachIndexed { index, entry ->
-                val x = index * spacing
-                val y = size.height - (entry.value * heightScale)
-                drawCircle(
-                    color = primaryColor,
-                    radius = 5.dp.toPx(),
-                    center = Offset(x, y)
-                )
-                drawCircle(
-                    color = surfaceColor,  // Adapta ao tema dark/light
-                    radius = 3.dp.toPx(),
-                    center = Offset(x, y)
-                )
-            }
-        }
+        )
 
         // Labels de data (eixo X)
         Row(
@@ -705,7 +677,7 @@ private fun RankingSection(
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = title,
+                contentDescription = null,
                 tint = iconTint,
                 modifier = Modifier.size(24.dp)
             )
@@ -713,7 +685,10 @@ private fun RankingSection(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
 
@@ -740,6 +715,13 @@ private fun RankingItem(
     onPlayerClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val gamesLabel = stringResource(R.string.statistics_jogos)
+    val averageLabel = stringResource(R.string.statistics_average)
+    val locale = java.util.Locale.getDefault()
+    val statsLine = remember(item.gamesPlayed, item.average, gamesLabel, averageLabel, locale) {
+        "${item.gamesPlayed} $gamesLabel • $averageLabel: ${String.format(locale, "%.1f", item.average)}"
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -784,31 +766,14 @@ private fun RankingItem(
                 }
             }
 
-            // Avatar do jogador
-            CachedProfileImage(
-                photoUrl = item.photoUrl,
-                userName = item.playerName,
-                size = 48.dp
-            )
-
-            // Badge de nível (now as sibling, not nested)
-            Box(
-                modifier = Modifier.size(48.dp)
-            ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current)
-                        .data(item.photoUrl)
-                        .build(),
-                    contentDescription = stringResource(R.string.statistics_avatar, item.playerName),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                    placeholder = painterResource(R.drawable.ic_launcher_foreground),
-                    error = painterResource(R.drawable.ic_launcher_foreground)
+            // Avatar do jogador com badge de nível
+            Box(modifier = Modifier.size(48.dp)) {
+                CachedProfileImage(
+                    photoUrl = item.photoUrl,
+                    userName = item.playerName,
+                    size = 48.dp
                 )
 
-                // Badge de nível
                 AsyncImage(
                     model = LevelBadgeHelper.getBadgeForLevel(item.level),
                     contentDescription = stringResource(R.string.statistics_level_badge, item.level),
@@ -832,9 +797,11 @@ private fun RankingItem(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${item.gamesPlayed} ${stringResource(R.string.statistics_jogos)} • ${stringResource(R.string.statistics_average)}: ${"%.1f".format(item.average)}",
+                    text = statsLine,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 

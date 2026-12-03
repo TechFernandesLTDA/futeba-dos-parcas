@@ -205,21 +205,21 @@ class LeagueDivisionTest {
         }
 
         @Test
-        @DisplayName("Prata threshold para cair é 0")
-        fun `prata threshold to demote is 0`() {
-            assertEquals(0.0, LeagueDivision.getPreviousDivisionThreshold(LeagueDivision.PRATA), 0.001)
+        @DisplayName("Prata threshold para cair é 30")
+        fun `prata threshold to demote is 30`() {
+            assertEquals(30.0, LeagueDivision.getPreviousDivisionThreshold(LeagueDivision.PRATA), 0.001)
         }
 
         @Test
-        @DisplayName("Ouro threshold para cair é 30")
-        fun `ouro threshold to demote is 30`() {
-            assertEquals(30.0, LeagueDivision.getPreviousDivisionThreshold(LeagueDivision.OURO), 0.001)
+        @DisplayName("Ouro threshold para cair é 50")
+        fun `ouro threshold to demote is 50`() {
+            assertEquals(50.0, LeagueDivision.getPreviousDivisionThreshold(LeagueDivision.OURO), 0.001)
         }
 
         @Test
-        @DisplayName("Diamante threshold para cair é 50")
-        fun `diamante threshold to demote is 50`() {
-            assertEquals(50.0, LeagueDivision.getPreviousDivisionThreshold(LeagueDivision.DIAMANTE), 0.001)
+        @DisplayName("Diamante threshold para cair é 70")
+        fun `diamante threshold to demote is 70`() {
+            assertEquals(70.0, LeagueDivision.getPreviousDivisionThreshold(LeagueDivision.DIAMANTE), 0.001)
         }
     }
 
