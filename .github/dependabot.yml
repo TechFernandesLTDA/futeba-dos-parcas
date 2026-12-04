@@ -8,6 +8,8 @@ version: 2
 updates:
 - package-ecosystem: gradle
   directory: /
+  exclude-paths:
+  - "archive/**"
   schedule:
     interval: monthly
     time: 09:00
@@ -134,6 +136,8 @@ updates:
   - *id001
 - package-ecosystem: npm
   directory: /
+  exclude-paths:
+  - "archive/**"
   schedule:
     interval: monthly
     time: 09:00
