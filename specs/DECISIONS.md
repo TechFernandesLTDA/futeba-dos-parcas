@@ -2609,3 +2609,12 @@ Decisão: consolidar otimizações, correções de layout e reestruturações de
 - `firestore.rules`: `fieldUnchanged` passa a bloquear `FieldValue.delete()`; `games` protege campos de servidor; coleções derivadas só via Admin SDK.
 - Índices faltantes adicionados; órfãos removidos; `fieldOverrides` em campos de alta escrita.
 - Risco aceito: clientes antigos que escreviam campos agora bloqueados passam a receber `permission-denied`.
+
+## 2026-12-06: 20 Melhorias para Quadras e Motor Multi-Fonte de Enriquecimento (spec `feat-2026-12-06-locations-20-improvements-enrichment`)
+
+Contexto: auditoria das 243 quadras em produção mostrou 100% sem `place_id`/`opening_hours_by_day`/`rain_policy`, 69% sem coordenadas, 53% sem subcoleção `fields`, 90% sem `amenities` e 34% sem `cep`.
+
+Decisão:
+- Estender `Location` e `Field` de forma retrocompatível (Functions, `firestore.rules`, `firestore.indexes.json`, KMP `shared/`, Web e Android) com as 20 melhorias estruturais (horários por dia, preços dinâmicos, política de chuva, piso/cobertura agregados, ratings por dimensão, confiabilidade de GPS, score 0–100 de completude, blackouts, correções da comunidade, QR Code fixo, demanda local e deduplicação Haversine).
+- Desindexar `locations.external_data` (`fieldOverrides` com `indexes: []`) para comportar `field_provenance` detalhada por campo sem amplificação de escrita.
+- Construir `multi_source_enricher.py` + `apply-enrichment-r10.ts` não-destrutivo cruzando datasets curados, Maps evidence, OSM/Overpass, ViaCEP/BrasilAPI, sites oficiais (JSON-LD + citação literal) e telemetria interna de produção (`games`, `confirmations`, `reviews`), respeitando campos preenchidos/travados por donos.

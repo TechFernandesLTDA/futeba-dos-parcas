@@ -148,10 +148,76 @@ export interface Location {
   lastGameAt?: Date | null;
   lastActivityAt?: Date | null;
   locationStatsUpdatedAt?: Date | null;
-  
+
+  // 20 improvements operational & enrichment fields
+  openingHoursByDay?: OpeningHoursByDay;
+  rainPolicy?: RainPolicy;
+  allowedFootwear?: AllowedFootwear[];
+  ballProvided?: boolean;
+  bibsProvided?: boolean;
+  activeFieldSurfaces?: string[];
+  hasCoveredField?: boolean;
+  minPricingRuleCents?: number | null;
+  profileCompletenessScore?: number;
+  profileCompletenessMissing?: string[];
+  isPartnerVerified?: boolean;
+  ratingPitch?: number | null;
+  ratingLighting?: number | null;
+  ratingFacilities?: number | null;
+  ratingService?: number | null;
+  gpsCheckinReliability?: number | null;
+  recommendedCheckinMethod?: 'GPS' | 'QR' | 'MANUAL';
+  photoCategories?: Record<string, string[]>;
+  operationalStatus?: string;
+
   createdAt?: Date;
   updatedAt?: Date;
   updatedBy?: string;
+}
+
+export type RainPolicy = 'COVERED' | 'FREE_RESCHEDULE' | 'CREDIT' | 'NO_REFUND';
+
+export type AllowedFootwear = 'SOCIETY' | 'FUTSAL' | 'CLEATS' | 'ANY';
+
+export type WeekdayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+export interface DaySchedule {
+  open: string;
+  close: string;
+  closed?: boolean;
+}
+
+export type OpeningHoursByDay = Partial<Record<WeekdayKey, DaySchedule>>;
+
+export interface FieldPricingRule {
+  label: string;
+  hourlyPriceCents: number;
+  appliesTo: 'AVULSO' | 'MENSALISTA' | 'PRIME' | 'WEEKEND' | 'COMBO';
+  days?: number[];
+  startTime?: string;
+  endTime?: string;
+}
+
+export interface LocationBlackout {
+  id?: string;
+  locationId: string;
+  fieldId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  reason?: string;
+  createdBy: string;
+}
+
+export interface LocationCorrectionReport {
+  id?: string;
+  locationId: string;
+  reporterUserId: string;
+  fieldKey: string;
+  suggestedValue: string;
+  notes?: string | null;
+  hasCheckinEvidence: boolean;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
 }
 
 export interface Field {
@@ -172,6 +238,7 @@ export interface Field {
   minBookingMinutes?: number;
   rules?: string;
   amenities?: string[];
+  pricingRules?: FieldPricingRule[];
   createdAt?: Date;
   updatedAt?: Date;
 }

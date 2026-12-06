@@ -108,6 +108,27 @@ data class Location(
     @SerialName("last_activity_at") val lastActivityAt: Long? = null,
     @SerialName("location_stats_updated_at") val locationStatsUpdatedAt: Long? = null,
 
+    // Novos atributos operacionais e de qualidade (20 melhorias)
+    @SerialName("whatsapp") val whatsapp: String? = null,
+    @SerialName("opening_hours_by_day") val openingHoursByDay: Map<String, DaySchedule> = emptyMap(),
+    @SerialName("rain_policy") val rainPolicy: String? = null,
+    @SerialName("allowed_footwear") val allowedFootwear: List<String> = emptyList(),
+    @SerialName("ball_provided") val ballProvided: Boolean? = null,
+    @SerialName("bibs_provided") val bibsProvided: Boolean? = null,
+    @SerialName("active_field_surfaces") val activeFieldSurfaces: List<String> = emptyList(),
+    @SerialName("has_covered_field") val hasCoveredField: Boolean = false,
+    @SerialName("min_pricing_rule_cents") val minPricingRuleCents: Long? = null,
+    @SerialName("profile_completeness_score") val profileCompletenessScore: Int? = null,
+    @SerialName("profile_completeness_missing") val profileCompletenessMissing: List<String> = emptyList(),
+    @SerialName("is_partner_verified") val isPartnerVerified: Boolean = false,
+    @SerialName("rating_pitch") val ratingPitch: Double? = null,
+    @SerialName("rating_lighting") val ratingLighting: Double? = null,
+    @SerialName("rating_facilities") val ratingFacilities: Double? = null,
+    @SerialName("rating_service") val ratingService: Double? = null,
+    @SerialName("gps_checkin_reliability") val gpsCheckinReliability: Double? = null,
+    @SerialName("recommended_checkin_method") val recommendedCheckinMethod: String? = null,
+    @SerialName("photo_categories") val photoCategories: Map<String, List<String>> = emptyMap(),
+
     // Auditoria
     val createdAt: Long? = null,
     val updatedAt: Long? = null
@@ -179,7 +200,8 @@ data class Field(
     // Detalhes da quadra
     val surface: String? = null, // Grama Sintética, Natural, Taco...
     val isCovered: Boolean = false,
-    val dimensions: String? = null // "30x15m"
+    val dimensions: String? = null, // "30x15m"
+    @SerialName("pricing_rules") val pricingRules: List<FieldPricingRule> = emptyList()
 ) {
     fun getTypeEnum(): FieldType = try {
         FieldType.valueOf(type) // Try exact match first
@@ -258,4 +280,27 @@ data class LocationMigrationData(
     val closingTime: String? = null, // "HH:mm"
     val modalities: List<String> = emptyList(), // For default fields creation
     val numFieldsEstimation: Int = 1
+)
+
+/**
+ * Horario de funcionamento por dia da semana (`mon`..`sun`).
+ */
+@Serializable
+data class DaySchedule(
+    val open: String = "08:00",
+    val close: String = "23:00",
+    val closed: Boolean = false
+)
+
+/**
+ * Regra de preco dinamica por quadra (avulso, mensalista, prime, fim de semana, combo).
+ */
+@Serializable
+data class FieldPricingRule(
+    val label: String = "",
+    @SerialName("hourly_price_cents") val hourlyPriceCents: Long = 0L,
+    @SerialName("applies_to") val appliesTo: String = "AVULSO",
+    val days: List<Int> = emptyList(),
+    @SerialName("start_time") val startTime: String? = null,
+    @SerialName("end_time") val endTime: String? = null
 )

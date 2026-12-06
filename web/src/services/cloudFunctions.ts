@@ -905,3 +905,96 @@ export const syncFieldOwnerClaim = httpsCallable<
   void,
   { success: boolean; synced: boolean; role: string; message: string }
 >(functions, 'syncFieldOwnerClaim');
+
+// ==========================================
+// 20 MELHORIAS DE QUADRAS & ENRIQUECIMENTO
+// ==========================================
+
+export interface DuplicateLocationCandidate {
+  id: string;
+  name: string;
+  city: string;
+  state: string;
+  distanceMeters: number | null;
+  score: number;
+  reasons: string[];
+}
+
+export const findDuplicateLocations = httpsCallable<
+  {
+    name: string;
+    city?: string;
+    latitude?: number;
+    longitude?: number;
+    phone?: string;
+    placeId?: string;
+    radiusMeters?: number;
+  },
+  { duplicates: DuplicateLocationCandidate[] }
+>(functions, 'findDuplicateLocations');
+
+export const submitLocationCorrection = httpsCallable<
+  {
+    locationId: string;
+    fieldKey: string;
+    suggestedValue: string;
+    notes?: string;
+  },
+  {
+    reportId: string;
+    locationId: string;
+    hasCheckinEvidence: boolean;
+    status: 'PENDING';
+  }
+>(functions, 'submitLocationCorrection');
+
+export const manageLocationBlackout = httpsCallable<
+  {
+    action: 'CREATE' | 'DELETE';
+    locationId: string;
+    blackoutId?: string;
+    fieldId?: string;
+    date?: string;
+    startTime?: string;
+    endTime?: string;
+    reason?: string;
+  },
+  {
+    created?: boolean;
+    deleted?: boolean;
+    blackoutId: string;
+    locationId?: string;
+    fieldId?: string;
+    date?: string;
+    startTime?: string;
+    endTime?: string;
+  }
+>(functions, 'manageLocationBlackout');
+
+export interface LocationLocalDemandResponse {
+  locationId: string;
+  city: string;
+  windowDays: number;
+  gamesAtLocation: number;
+  totalGamesInCity: number;
+  distinctGroupsCount: number;
+  repeatGroupsCount: number;
+  repeatGroupsRate: number;
+  peakHours: Record<string, number>;
+}
+
+export const getLocationLocalDemand = httpsCallable<
+  { locationId: string; windowDays?: number },
+  LocationLocalDemandResponse
+>(functions, 'getLocationLocalDemand');
+
+export const getLocationCheckinQrPayload = httpsCallable<
+  { locationId: string },
+  {
+    locationId: string;
+    locationName: string;
+    qrPayload: string;
+    webUrl: string;
+    generatedAtIso: string;
+  }
+>(functions, 'getLocationCheckinQrPayload');

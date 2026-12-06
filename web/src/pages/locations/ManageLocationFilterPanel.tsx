@@ -18,6 +18,7 @@ import {
   LocationPublicationStatus,
   LocationSubscriptionStatus,
 } from '../../types/location';
+import { SURFACE_LABELS } from '../../utils/locationEnhancements';
 import {
   LocationBooleanFilter,
   LocationDueFilter,
@@ -259,8 +260,55 @@ export const ManageLocationFilterPanel: React.FC<FilterPanelProps> = ({
           onChange={(e) => onChange({ ownerFilter: e.target.value })}
           placeholder={t('locations.manageFilters.ownerPlaceholder')}
         />
+        <TextField
+          select
+          size="small"
+          label={t('locations.manageFilters.openNow')}
+          value={filters.openNowFilter || 'ALL'}
+          onChange={(e) => onChange({ openNowFilter: e.target.value as LocationBooleanFilter })}
+        >
+          {booleanOptions(t('locations.manageFilters.all'))}
+        </TextField>
+        <TextField
+          select
+          size="small"
+          label={t('locations.manageFilters.covered')}
+          value={filters.coveredFilter || 'ALL'}
+          onChange={(e) => onChange({ coveredFilter: e.target.value as LocationBooleanFilter })}
+        >
+          {booleanOptions(t('locations.manageFilters.all'))}
+        </TextField>
         {extraControls}
       </Stack>
+
+      <Box>
+        <Typography variant="overline" color="text.secondary">
+          {t('locations.manageFilters.surfaces')}
+        </Typography>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
+          {Object.entries(SURFACE_LABELS).map(([surfaceKey, label]) => {
+            const active = (filters.surfaceFilters || []).includes(surfaceKey);
+            return (
+              <Chip
+                key={surfaceKey}
+                label={label}
+                size="small"
+                color={active ? 'primary' : 'default'}
+                variant={active ? 'filled' : 'outlined'}
+                onClick={() =>
+                  onChange({
+                    surfaceFilters: active
+                      ? (filters.surfaceFilters || []).filter((item) => item !== surfaceKey)
+                      : [...(filters.surfaceFilters || []), surfaceKey],
+                  })
+                }
+                aria-pressed={active}
+                sx={{ minHeight: { xs: 44, md: 32 } }}
+              />
+            );
+          })}
+        </Box>
+      </Box>
 
       <Box>
         <Typography variant="overline" color="text.secondary">

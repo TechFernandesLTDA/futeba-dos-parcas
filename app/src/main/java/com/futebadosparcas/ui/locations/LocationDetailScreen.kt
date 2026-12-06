@@ -1,5 +1,6 @@
 package com.futebadosparcas.ui.locations
 
+import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.core.Spring
@@ -29,12 +30,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.domain.model.Field
 import com.futebadosparcas.domain.model.FieldType
 import com.futebadosparcas.domain.model.Location
 import com.futebadosparcas.domain.model.User
+import com.futebadosparcas.domain.util.LocationCompletenessCalculator
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.FieldImage
 import com.futebadosparcas.ui.components.LocationHeaderImage
@@ -255,6 +258,112 @@ fun LocationDetailScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // --- Resumo de Qualidade, Verificacao e WhatsApp ---
+                val currentLocation = (uiState as? LocationDetailUiState.Success)?.location
+                if (currentLocation != null) {
+                    val completeness = remember(currentLocation) {
+                        LocationCompletenessCalculator.evaluate(
+                            com.futebadosparcas.domain.model.Location(
+                                id = currentLocation.id,
+                                name = currentLocation.name,
+                                description = currentLocation.description,
+                                address = currentLocation.address,
+                                cep = currentLocation.cep,
+                                city = currentLocation.city,
+                                state = currentLocation.state,
+                                latitude = currentLocation.latitude,
+                                longitude = currentLocation.longitude,
+                                phone = currentLocation.phone,
+                                whatsapp = currentLocation.whatsapp,
+                                website = currentLocation.website,
+                                instagram = currentLocation.instagram,
+                                openingTime = currentLocation.openingTime,
+                                closingTime = currentLocation.closingTime,
+                                photoUrl = currentLocation.photoUrl,
+                                amenities = currentLocation.amenities,
+                                hasActiveFields = currentLocation.hasActiveFields,
+                                fieldCount = currentLocation.fieldCount,
+                                minHourlyPriceCents = currentLocation.minHourlyPriceCents
+                            )
+                        )
+                    }
+                    val displayScore = currentLocation.profileCompletenessScore ?: completeness.score
+                    val isPartnerVerified = currentLocation.isPartnerVerified ||
+                        (currentLocation.isVerified && currentLocation.isActive && displayScore >= 85)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (isPartnerVerified) "Parceiro Verificado · $displayScore%" else "Completude da ficha: $displayScore%",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (isPartnerVerified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (currentLocation.hasCoveredField) {
+                                    AssistChip(
+                                        onClick = {},
+                                        label = {
+                                            Text(
+                                                "Quadra coberta",
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                            LinearProgressIndicator(
+                                progress = { (displayScore.coerceIn(0, 100)) / 100f },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            currentLocation.rainPolicy?.takeIf { it.isNotBlank() }?.let { policy ->
+                                Text(
+                                    text = "Política de chuva: $policy",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            val rawWhatsapp = currentLocation.whatsapp?.takeIf { it.isNotBlank() }
+                                ?: currentLocation.phone?.takeIf { it.isNotBlank() }
+                            if (rawWhatsapp != null) {
+                                val waDigits = rawWhatsapp.filter { it.isDigit() }.let { d ->
+                                    if (!d.startsWith("55") && d.length in 10..11) "55$d" else d
+                                }
+                                if (waDigits.length >= 10) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val text = Uri.encode("Olá! Vi a quadra ${currentLocation.name} no Futeba dos Parças e quero consultar horários.")
+                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waDigits?text=$text"))
+                                            context.startActivity(intent)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Text("Consultar no WhatsApp")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // --- Basic Info ---
                 Text(stringResource(R.string.location_detail_basic_info), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 

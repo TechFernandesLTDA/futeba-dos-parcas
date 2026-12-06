@@ -231,7 +231,55 @@ data class Location(
     // Quem fez a última atualização (#6 - Validação Firebase)
     @get:PropertyName("updated_by")
     @set:PropertyName("updated_by")
-    var updatedBy: String? = null
+    var updatedBy: String? = null,
+
+    // Novos atributos operacionais e de qualidade (20 melhorias)
+    val whatsapp: String? = null,
+    @get:PropertyName("rain_policy")
+    @set:PropertyName("rain_policy")
+    var rainPolicy: String? = null,
+    @get:PropertyName("allowed_footwear")
+    @set:PropertyName("allowed_footwear")
+    var allowedFootwear: List<String> = emptyList(),
+    @get:PropertyName("ball_provided")
+    @set:PropertyName("ball_provided")
+    var ballProvided: Boolean? = null,
+    @get:PropertyName("bibs_provided")
+    @set:PropertyName("bibs_provided")
+    var bibsProvided: Boolean? = null,
+    @get:PropertyName("active_field_surfaces")
+    @set:PropertyName("active_field_surfaces")
+    var activeFieldSurfaces: List<String> = emptyList(),
+    @get:PropertyName("has_covered_field")
+    @set:PropertyName("has_covered_field")
+    var hasCoveredField: Boolean = false,
+    @get:PropertyName("profile_completeness_score")
+    @set:PropertyName("profile_completeness_score")
+    var profileCompletenessScore: Int? = null,
+    @get:PropertyName("profile_completeness_missing")
+    @set:PropertyName("profile_completeness_missing")
+    var profileCompletenessMissing: List<String> = emptyList(),
+    @get:PropertyName("is_partner_verified")
+    @set:PropertyName("is_partner_verified")
+    var isPartnerVerified: Boolean = false,
+    @get:PropertyName("rating_pitch")
+    @set:PropertyName("rating_pitch")
+    var ratingPitch: Double? = null,
+    @get:PropertyName("rating_lighting")
+    @set:PropertyName("rating_lighting")
+    var ratingLighting: Double? = null,
+    @get:PropertyName("rating_facilities")
+    @set:PropertyName("rating_facilities")
+    var ratingFacilities: Double? = null,
+    @get:PropertyName("rating_service")
+    @set:PropertyName("rating_service")
+    var ratingService: Double? = null,
+    @get:PropertyName("gps_checkin_reliability")
+    @set:PropertyName("gps_checkin_reliability")
+    var gpsCheckinReliability: Double? = null,
+    @get:PropertyName("recommended_checkin_method")
+    @set:PropertyName("recommended_checkin_method")
+    var recommendedCheckinMethod: String? = null
 ) {
     // Bloco de inicializacao para normalizar valores
     init {

@@ -49,6 +49,9 @@ export const EMPTY_MANAGE_FILTERS: ManageLocationQueryState = {
   activeFieldsFilter: 'ALL',
   monthlyFeeFilter: 'ALL',
   amenityFilters: [],
+  openNowFilter: 'ALL',
+  coveredFilter: 'ALL',
+  surfaceFilters: [],
   sortBy: DEFAULT_MANAGE_LOCATION_SORT,
   view: undefined,
 };
@@ -84,15 +87,14 @@ export function parseManageFilters(params: URLSearchParams): ManageLocationQuery
     activeFieldsFilter: pick<LocationBooleanFilter>(params.get('campos'), BOOLEAN, 'ALL'),
     monthlyFeeFilter: pick<LocationMonthlyFeeFilter>(params.get('taxa'), FEE, 'ALL'),
     amenityFilters: unique(params.getAll('comod')),
+    openNowFilter: pick<LocationBooleanFilter>(params.get('aberta'), BOOLEAN, 'ALL'),
+    coveredFilter: pick<LocationBooleanFilter>(params.get('coberta'), BOOLEAN, 'ALL'),
+    surfaceFilters: unique(params.getAll('piso')),
     sortBy: pick<ManageLocationSort>(params.get('ord'), MANAGE_LOCATION_SORTS, DEFAULT_MANAGE_LOCATION_SORT),
     view: view === 'table' || view === 'cards' ? view : undefined,
   };
 }
 
-/**
- * Serializa o estado mantendo parâmetros que não são nossos (ex.: `tab`).
- * `base` são os parâmetros atuais da URL.
- */
 export function serializeManageFilters(
   state: ManageLocationQueryState,
   base: URLSearchParams = new URLSearchParams(),
@@ -100,7 +102,7 @@ export function serializeManageFilters(
   const params = new URLSearchParams(base);
   const managed = [
     'q', 'dono', 'pub', 'mens', 'tipo', 'uf', 'cidade', 'bairro', 'rapido',
-    'venc', 'ver', 'ativa', 'campos', 'taxa', 'comod', 'ord', 'vista',
+    'venc', 'ver', 'ativa', 'campos', 'taxa', 'comod', 'aberta', 'coberta', 'piso', 'ord', 'vista',
   ];
   managed.forEach((key) => params.delete(key));
 
@@ -124,6 +126,9 @@ export function serializeManageFilters(
   setIf('campos', state.activeFieldsFilter, 'ALL');
   setIf('taxa', state.monthlyFeeFilter, 'ALL');
   appendAll('comod', state.amenityFilters);
+  setIf('aberta', state.openNowFilter || 'ALL', 'ALL');
+  setIf('coberta', state.coveredFilter || 'ALL', 'ALL');
+  appendAll('piso', state.surfaceFilters || []);
   setIf('ord', state.sortBy, DEFAULT_MANAGE_LOCATION_SORT);
   if (state.view) params.set('vista', state.view);
   return params;
@@ -147,6 +152,9 @@ export function countActiveManageFilters(state: ManageLocationQueryState): numbe
     state.activeFieldsFilter !== 'ALL',
     state.monthlyFeeFilter !== 'ALL',
     state.amenityFilters.length,
+    Boolean(state.openNowFilter && state.openNowFilter !== 'ALL'),
+    Boolean(state.coveredFilter && state.coveredFilter !== 'ALL'),
+    (state.surfaceFilters || []).length,
   ].reduce<number>((total, item) => total + (typeof item === 'number' ? item : item ? 1 : 0), 0);
 }
 

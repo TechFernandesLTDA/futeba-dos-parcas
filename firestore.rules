@@ -2223,47 +2223,66 @@ service cloud.firestore {
             'OVERDUE',
             'SUSPENDED',
             'CANCELLED'
-          ];
+          ] &&
+          // Owner-editable metadata (Location 20 improvements)
+          (!('opening_hours_by_day' in data) ||
+           data.opening_hours_by_day == null ||
+           (data.opening_hours_by_day is map && data.opening_hours_by_day.size() <= 7)) &&
+          (!('rain_policy' in data) ||
+           data.rain_policy == null ||
+           (data.rain_policy is string &&
+            data.rain_policy in ['COVERED', 'FREE_RESCHEDULE', 'CREDIT', 'NO_REFUND'])) &&
+          (!('allowed_footwear' in data) ||
+           data.allowed_footwear == null ||
+           (data.allowed_footwear is list && data.allowed_footwear.size() <= 10)) &&
+          (!('ball_provided' in data) ||
+           data.ball_provided == null ||
+           data.ball_provided is bool) &&
+          (!('bibs_provided' in data) ||
+           data.bibs_provided == null ||
+           data.bibs_provided is bool) &&
+          (!('photo_categories' in data) ||
+           data.photo_categories == null ||
+           (data.photo_categories is map && data.photo_categories.size() <= 20));
+      }
+
+      // Campos de enriquecimento/agregacao computados exclusivamente pelo backend
+      function hasNoEnrichmentClientFields() {
+        return !request.resource.data.keys().hasAny([
+          'profile_completeness_score',
+          'profile_completeness_missing',
+          'is_partner_verified',
+          'active_field_surfaces',
+          'has_covered_field',
+          'min_pricing_rule_cents',
+          'rating_pitch',
+          'rating_lighting',
+          'rating_facilities',
+          'rating_service',
+          'gps_checkin_reliability',
+          'recommended_checkin_method'
+        ]);
+      }
+
+      function enrichmentFieldsUnchanged() {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'profile_completeness_score',
+          'profile_completeness_missing',
+          'is_partner_verified',
+          'active_field_surfaces',
+          'has_covered_field',
+          'min_pricing_rule_cents',
+          'rating_pitch',
+          'rating_lighting',
+          'rating_facilities',
+          'rating_service',
+          'gps_checkin_reliability',
+          'recommended_checkin_method'
+        ]);
       }
 
       function commercialFieldsUnchanged() {
         return
-          fieldUnchanged('publication_status') &&
-          fieldUnchanged('commercial_status') &&
-          fieldUnchanged('subscription_status') &&
-          fieldUnchanged('billing_plan_code') &&
-          fieldUnchanged('billing_plan_label') &&
-          fieldUnchanged('billing_cycle') &&
-          fieldUnchanged('billing_base_fee_cents') &&
-          fieldUnchanged('monthly_fee_cents') &&
-          fieldUnchanged('billing_due_day') &&
-          fieldUnchanged('billing_starts_at') &&
-          fieldUnchanged('billing_expires_at') &&
-          fieldUnchanged('trial_started_at') &&
-          fieldUnchanged('billing_exception_note') &&
-          fieldUnchanged('published_at') &&
-          fieldUnchanged('published_by') &&
-          fieldUnchanged('unpublished_reason') &&
-          fieldUnchanged('admin_notes') &&
-          fieldUnchanged('latest_commercial_request_id') &&
-          fieldUnchanged('latest_commercial_request_type') &&
-          fieldUnchanged('latest_commercial_request_status') &&
-          fieldUnchanged('latest_commercial_request_requested_sections') &&
-          fieldUnchanged('latest_commercial_request_owner_notes') &&
-          fieldUnchanged('latest_commercial_request_admin_notes') &&
-          fieldUnchanged('latest_commercial_request_pending_item_ids') &&
-          fieldUnchanged('latest_commercial_request_commercial_issue_codes') &&
-          fieldUnchanged('latest_commercial_request_checklist_completed') &&
-          fieldUnchanged('latest_commercial_request_checklist_total') &&
-          fieldUnchanged('latest_commercial_request_active_field_count') &&
-          fieldUnchanged('latest_commercial_request_photo_count') &&
-          fieldUnchanged('latest_commercial_request_requested_at') &&
-          fieldUnchanged('latest_commercial_request_updated_at') &&
-          fieldUnchanged('latest_commercial_request_reviewed_at') &&
-          fieldUnchanged('last_payment_at') &&
-          fieldUnchanged('last_payment_amount_cents') &&
-          fieldUnchanged('last_payment_period_key') &&
-          fieldUnchanged('last_payment_id') &&
           fieldUnchanged('venue_account_id') &&
           fieldUnchanged('venue_account_status') &&
           fieldUnchanged('venue_account_charge_scope') &&
@@ -2271,7 +2290,45 @@ service cloud.firestore {
           fieldUnchanged('venue_account_plan_label') &&
           fieldUnchanged('venue_account_monthly_total_cents') &&
           fieldUnchanged('venue_account_linked_locations_count') &&
-          fieldUnchanged('venue_account_active_fields_count');
+          fieldUnchanged('venue_account_active_fields_count') &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'publication_status',
+            'commercial_status',
+            'subscription_status',
+            'billing_plan_code',
+            'billing_plan_label',
+            'billing_cycle',
+            'billing_base_fee_cents',
+            'monthly_fee_cents',
+            'billing_due_day',
+            'billing_starts_at',
+            'billing_expires_at',
+            'trial_started_at',
+            'billing_exception_note',
+            'published_at',
+            'published_by',
+            'unpublished_reason',
+            'admin_notes',
+            'latest_commercial_request_id',
+            'latest_commercial_request_type',
+            'latest_commercial_request_status',
+            'latest_commercial_request_requested_sections',
+            'latest_commercial_request_owner_notes',
+            'latest_commercial_request_admin_notes',
+            'latest_commercial_request_pending_item_ids',
+            'latest_commercial_request_commercial_issue_codes',
+            'latest_commercial_request_checklist_completed',
+            'latest_commercial_request_checklist_total',
+            'latest_commercial_request_active_field_count',
+            'latest_commercial_request_photo_count',
+            'latest_commercial_request_requested_at',
+            'latest_commercial_request_updated_at',
+            'latest_commercial_request_reviewed_at',
+            'last_payment_at',
+            'last_payment_amount_cents',
+            'last_payment_period_key',
+            'last_payment_id'
+          ]);
       }
 
       // ------------------------------------------
@@ -2313,6 +2370,8 @@ service cloud.firestore {
          (request.auth.token.role == 'FIELD_OWNER' || request.auth.token.role == 'ADMIN')) &&
         // Validacao de dados
         hasValidLocationData() &&
+        // Campos de enriquecimento computados apenas pelo backend (Admin SDK)
+        (isAdmin() || hasNoEnrichmentClientFields()) &&
         // Campos de sistema devem ter valores corretos na criacao
         request.resource.data.get('is_verified', false) == false &&
         request.resource.data.get('is_active', true) == true &&
@@ -2336,24 +2395,18 @@ service cloud.firestore {
       allow update: if isAuthenticated() && (
         // Admin: acesso total
         isAdmin() ||
-        // Owner: campos basicos, com validacao
-        (isLocationOwner() &&
+        // Owner ou Manager: campos basicos, com validacao
+        ((isLocationOwner() || isLocationManager()) &&
          hasValidLocationData() &&
-         fieldUnchanged('owner_id') &&
-         fieldUnchanged('created_at') &&
-         fieldUnchanged('is_verified') &&
-         fieldUnchanged('is_active') &&
-         fieldUnchanged('managers') &&
-         commercialFieldsUnchanged()) ||
-        // Manager: mesmas permissoes do owner
-        (isLocationManager() &&
-         hasValidLocationData() &&
-         fieldUnchanged('owner_id') &&
-         fieldUnchanged('created_at') &&
-         fieldUnchanged('is_verified') &&
-         fieldUnchanged('is_active') &&
-         fieldUnchanged('managers') &&
-         commercialFieldsUnchanged())  // Manager nao pode alterar lista de managers
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+           'owner_id',
+           'created_at',
+           'is_verified',
+           'is_active',
+           'managers'
+         ]) &&
+         commercialFieldsUnchanged() &&
+         enrichmentFieldsUnchanged())
       );
 
       // ------------------------------------------
@@ -2390,7 +2443,10 @@ service cloud.firestore {
           return
             isValidName(data.name) &&
             // location_id deve corresponder ao pai
-            data.location_id == locationId;
+            data.location_id == locationId &&
+            (!('pricing_rules' in data) ||
+             data.pricing_rules == null ||
+             (data.pricing_rules is list && data.pricing_rules.size() <= 20));
         }
 
         // Read: usuarios autenticados podem ler quadras
@@ -2554,6 +2610,61 @@ service cloud.firestore {
         // Write: owner, managers ou admin
         allow create, update, delete: if isAuthenticated() && canManageLocationById(locationId);
       }
+
+      // ==========================================
+      // SUB-COLECAO: blackouts (bloqueios de horario/manutencao)
+      // ==========================================
+      match /blackouts/{blackoutId} {
+        function isValidBlackoutData(data) {
+          return data.field_id is string &&
+            data.field_id.size() > 0 &&
+            data.field_id.size() <= 128 &&
+            data.date is string &&
+            data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+            data.start_time is string &&
+            data.start_time.matches('^([01]\\d|2[0-3]):[0-5]\\d$') &&
+            data.end_time is string &&
+            data.end_time.matches('^([01]\\d|2[0-3]):[0-5]\\d$') &&
+            (!('reason' in data) ||
+             (data.reason is string && data.reason.size() <= 200));
+        }
+
+        allow read: if isAuthenticated();
+
+        allow create, update: if isAuthenticated() &&
+          (isAdmin() || isLocationOwnerOrManager(locationId)) &&
+          isValidBlackoutData(request.resource.data);
+
+        allow delete: if isAuthenticated() &&
+          (isAdmin() || isLocationOwnerOrManager(locationId));
+      }
+
+      // ==========================================
+      // SUB-COLECAO: correction_reports (reportes de correcao da comunidade)
+      // ==========================================
+      match /correction_reports/{reportId} {
+        function isValidCorrectionReportUpdate() {
+          let data = request.resource.data;
+          return onlyAllowedFields(['status', 'updated_at', 'reviewed_by']) &&
+            data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+            (!('updated_at' in data) || data.updated_at is timestamp) &&
+            (!('reviewed_by' in data) ||
+             (data.reviewed_by is string && data.reviewed_by.size() > 0 && data.reviewed_by.size() <= 128));
+        }
+
+        allow read: if isAuthenticated() && (
+          isAdmin() ||
+          (resource != null && resource.data.reporter_user_id == userId()) ||
+          isLocationOwnerOrManager(locationId)
+        );
+
+        // Criacao e delecao exclusivas via Cloud Function submitLocationCorrection (Admin SDK)
+        allow create, delete: if false;
+
+        allow update: if isAuthenticated() &&
+          (isAdmin() || isLocationOwnerOrManager(locationId)) &&
+          isValidCorrectionReportUpdate();
+      }
     }
 
     // ============================================
@@ -2574,21 +2685,30 @@ service cloud.firestore {
     //
     // ============================================
     match /fields/{fieldId} {
+      function hasValidRootFieldData() {
+        let data = request.resource.data;
+        return
+          data.location_id is string &&
+          isValidName(data.name) &&
+          (!('pricing_rules' in data) ||
+           data.pricing_rules == null ||
+           (data.pricing_rules is list && data.pricing_rules.size() <= 20));
+      }
+
       // Qualquer usuario autenticado pode ler quadras
       allow read: if isAuthenticated();
 
       // Dono ou manager do local pode criar quadras
       // Validacao: location_id obrigatorio (0-read checks antes do get de location)
       allow create: if isAuthenticated() &&
-        request.resource.data.location_id is string &&
-        isValidName(request.resource.data.name) &&
+        hasValidRootFieldData() &&
         canManageLocationField(request.resource.data.location_id);
 
       // Dono ou manager do local pode atualizar quadras
       // Restricoes: nao pode alterar location_id ou is_active (admin only)
       allow update: if isAuthenticated() &&
         fieldUnchanged('location_id') &&
-        isValidName(request.resource.data.name) &&
+        hasValidRootFieldData() &&
         (isAdmin() || fieldUnchanged('is_active')) &&
         canManageLocationField(resource.data.location_id);
 

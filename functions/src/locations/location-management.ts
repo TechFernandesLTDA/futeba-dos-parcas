@@ -8,3 +8,4 @@ export * from "./location-aggregates";
 export * from "./location-billing";
 export * from "./location-publication-ownership";
 export * from "./location-auto-ratings";
+export * from "./location-enrichment-ops";

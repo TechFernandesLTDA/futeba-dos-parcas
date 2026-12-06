@@ -1,7 +1,27 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-03T16:26:13.461Z",
+  "generatedAt": "2026-12-06T04:30:02.540Z",
   "notes": [
+    {
+      "version": "1.14.0",
+      "buildNumber": 37,
+      "releaseDate": "2026-12-06",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Modelos compartilhados de quadras ganham horários por dia, política de chuva, superfícies e cálculo de completude.",
+      "highlights": [
+        {
+          "icon": "verified",
+          "title": "Ficha de quadra mais rica",
+          "description": "Suporte compartilhado a parceiro verificado, pisos ativos, avaliações detalhadas e confiabilidade de check-in."
+        }
+      ],
+      "added": [],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.13.0",
       "buildNumber": 36,
