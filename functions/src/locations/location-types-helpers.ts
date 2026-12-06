@@ -266,6 +266,8 @@ export const LOCATION_SUBCOLLECTIONS = [
   "reviews",
   "fields",
   "availability",
+  "blackouts",
+  "correction_reports",
   "audit_logs",
   "commercial_events",
   "publication_requests",
@@ -273,6 +275,79 @@ export const LOCATION_SUBCOLLECTIONS = [
   "subscription_ledger",
   "subscription_cycles",
 ];
+
+export const RAIN_POLICIES = [
+  "COVERED",
+  "FREE_RESCHEDULE",
+  "CREDIT",
+  "NO_REFUND",
+] as const;
+
+export type RainPolicy = (typeof RAIN_POLICIES)[number];
+
+export const ALLOWED_FOOTWEAR_TYPES = [
+  "SOCIETY",
+  "FUTSAL",
+  "CLEATS",
+  "BAREFOOT",
+] as const;
+
+export type AllowedFootwear = (typeof ALLOWED_FOOTWEAR_TYPES)[number];
+
+export const WEEKDAY_KEYS = [
+  "sun",
+  "mon",
+  "tue",
+  "wed",
+  "thu",
+  "fri",
+  "sat",
+] as const;
+
+export type WeekdayKey = (typeof WEEKDAY_KEYS)[number];
+
+export interface DaySchedule {
+  open: string;
+  close: string;
+  closed?: boolean;
+}
+
+export type OpeningHoursByDay = Partial<Record<WeekdayKey, DaySchedule>>;
+
+export interface FieldPricingRule {
+  id: string;
+  label: string;
+  hourlyPriceCents: number;
+  appliesTo: "AVULSO" | "MENSALISTA" | "PRIME" | "WEEKEND" | "COMBO";
+  days?: number[];
+  startTime?: string;
+  endTime?: string;
+}
+
+export interface LocationBlackout {
+  id?: string;
+  field_id: string;
+  date: string;
+  start_time: string;
+  end_time: string;
+  reason?: string;
+  created_by: string;
+}
+
+export interface LocationCorrectionReport {
+  id?: string;
+  reporter_user_id: string;
+  field_key: string;
+  suggested_value: string;
+  notes?: string;
+  has_checkin_evidence: boolean;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+}
+
+export interface CompletenessResult {
+  score: number;
+  missingKeys: string[];
+}
 
 /**
  * Valida uma string obrigatoria recebida em callable.
@@ -783,6 +858,197 @@ export function createSubscriptionLedgerRef(
  */
 export function pushBoundedLocationId(list: string[], id: string): void {
   if (list.length < BILLING_AUTOMATION_ID_LIST_CAP) list.push(id);
+}
+
+/**
+ * Normaliza nome de piso/superficie para filtro padronizado.
+ * @param {unknown} value Valor bruto da quadra.
+ * @return {string | null} Superficie normalizada ou null.
+ */
+export function normalizeSurface(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const raw = value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!raw) return null;
+  if (raw.includes("sintet") || raw.includes("artificial")) return "synthetic_grass";
+  if (raw.includes("natural")) return "natural_grass";
+  if (raw.includes("madeira") || raw.includes("taco")) return "wood";
+  if (raw.includes("areia") || raw.includes("sand")) return "sand";
+  if (raw.includes("cimento") || raw.includes("concreto")) return "concrete";
+  if (raw.includes("poli")) return "multisport";
+  return raw.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || null;
+}
+
+/**
+ * Calcula score de completude da ficha da quadra (0..100).
+ * @param {FirebaseFirestore.DocumentData} locData Dados do local.
+ * @param {FirebaseFirestore.DocumentData[]} fields Quadras vinculadas.
+ * @return {CompletenessResult} Nota e lista de pendencias.
+ */
+export function computeLocationCompletenessScore(
+  locData: FirebaseFirestore.DocumentData,
+  fields: FirebaseFirestore.DocumentData[]
+): CompletenessResult {
+  const checks: Array<{key: string; weight: number; ok: boolean}> = [
+    {
+      key: "name",
+      weight: 8,
+      ok: typeof locData.name === "string" && locData.name.trim().length >= 3,
+    },
+    {
+      key: "description",
+      weight: 8,
+      ok: typeof locData.description === "string" && locData.description.trim().length >= 15,
+    },
+    {
+      key: "address",
+      weight: 10,
+      ok: Boolean(
+        typeof locData.address === "string" && locData.address.trim() &&
+        typeof locData.city === "string" && locData.city.trim() &&
+        typeof locData.state === "string" && locData.state.trim()
+      ),
+    },
+    {
+      key: "cep",
+      weight: 6,
+      ok: typeof locData.cep === "string" && locData.cep.replace(/\D/g, "").length === 8,
+    },
+    {
+      key: "geolocation",
+      weight: 12,
+      ok: typeof locData.latitude === "number" &&
+        Number.isFinite(locData.latitude) &&
+        typeof locData.longitude === "number" &&
+        Number.isFinite(locData.longitude),
+    },
+    {
+      key: "contact",
+      weight: 10,
+      ok: Boolean(
+        (typeof locData.phone === "string" && locData.phone.trim()) ||
+        (typeof locData.whatsapp === "string" && locData.whatsapp.trim()) ||
+        (typeof locData.website === "string" && locData.website.trim()) ||
+        (typeof locData.instagram === "string" && locData.instagram.trim())
+      ),
+    },
+    {
+      key: "hours",
+      weight: 10,
+      ok: Boolean(
+        (locData.opening_hours_by_day &&
+          typeof locData.opening_hours_by_day === "object" &&
+          Object.keys(locData.opening_hours_by_day).length > 0) ||
+        (typeof locData.opening_time === "string" &&
+          locData.opening_time.trim() &&
+          typeof locData.closing_time === "string" &&
+          locData.closing_time.trim() &&
+          !(locData.opening_time === "08:00" && locData.closing_time === "23:59"))
+      ),
+    },
+    {
+      key: "photos",
+      weight: 10,
+      ok: getLocationPhotos(locData).length > 0,
+    },
+    {
+      key: "amenities",
+      weight: 8,
+      ok: (Array.isArray(locData.amenities) && locData.amenities.length > 0) ||
+        (Array.isArray(locData.amenities_normalized) && locData.amenities_normalized.length > 0),
+    },
+    {
+      key: "fields",
+      weight: 12,
+      ok: fields.some((field) => isFieldActive(field)),
+    },
+    {
+      key: "pricing",
+      weight: 6,
+      ok: fields.some((field) => isFieldActive(field) && getFieldHourlyPrice(field) > 0),
+    },
+  ];
+
+  let score = 0;
+  const missingKeys: string[] = [];
+  for (const item of checks) {
+    if (item.ok) {
+      score += item.weight;
+    } else {
+      missingKeys.push(item.key);
+    }
+  }
+  return {score: Math.min(100, Math.max(0, score)), missingKeys};
+}
+
+/**
+ * Converte HH:mm em minutos desde 00:00.
+ * @param {unknown} timeStr Horario HH:mm.
+ * @return {number | null} Minutos ou null.
+ */
+function parseMinutesHm(timeStr: unknown): number | null {
+  if (typeof timeStr !== "string") return null;
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(timeStr.trim());
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+/**
+ * Determina se a quadra esta aberta no instante informado no fuso do local.
+ * @param {FirebaseFirestore.DocumentData} locData Dados do local.
+ * @param {Date} now Instante de referencia.
+ * @return {boolean} true se aberta no momento.
+ */
+export function isLocationOpenNow(
+  locData: FirebaseFirestore.DocumentData,
+  now: Date = new Date()
+): boolean {
+  const tz = typeof locData.time_zone === "string" && locData.time_zone.trim() ?
+    locData.time_zone.trim() :
+    "America/Sao_Paulo";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+  const weekdayRaw = parts.find((p) => p.type === "weekday")?.value || "Mon";
+  const hour = Number(parts.find((p) => p.type === "hour")?.value || 0);
+  const minute = Number(parts.find((p) => p.type === "minute")?.value || 0);
+  const nowMinutes = (hour % 24) * 60 + minute;
+
+  const weekdayMap: Record<string, WeekdayKey> = {
+    Sun: "sun", Mon: "mon", Tue: "tue", Wed: "wed", Thu: "thu", Fri: "fri", Sat: "sat",
+  };
+  const isoDayMap: Record<WeekdayKey, number> = {
+    mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6, sun: 7,
+  };
+  const key = weekdayMap[weekdayRaw] || "mon";
+  const byDay = locData.opening_hours_by_day ?? locData.openingHoursByDay;
+
+  let openStr: unknown = locData.opening_time ?? locData.openingTime;
+  let closeStr: unknown = locData.closing_time ?? locData.closingTime;
+
+  if (byDay && typeof byDay === "object" && key in byDay) {
+    const dayCfg = (byDay as OpeningHoursByDay)[key];
+    if (!dayCfg || dayCfg.closed === true) return false;
+    openStr = dayCfg.open;
+    closeStr = dayCfg.close;
+  } else if (Array.isArray(locData.operating_days) && locData.operating_days.length > 0) {
+    if (!locData.operating_days.includes(isoDayMap[key])) return false;
+  }
+
+  const openMin = parseMinutesHm(openStr);
+  const closeMin = parseMinutesHm(closeStr);
+  if (openMin === null || closeMin === null) return false;
+  if (closeMin <= openMin) {
+    return nowMinutes >= openMin || nowMinutes < closeMin;
+  }
+  return nowMinutes >= openMin && nowMinutes < closeMin;
 }
 
 export {chunkArray} from "../utils/array";

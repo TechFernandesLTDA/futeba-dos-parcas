@@ -184,6 +184,8 @@ describe("firestore.indexes.json — contratos operacionais", () => {
       ["games", "COLLECTION", "field_id:ASCENDING", "date:DESCENDING"].join("|"),
       ["groups", "COLLECTION", "is_public:ASCENDING", "name:ASCENDING"].join("|"),
       ["notifications", "COLLECTION", "user_id:ASCENDING", "created_at:ASCENDING"].join("|"),
+      ["blackouts", "COLLECTION", "field_id:ASCENDING", "date:ASCENDING"].join("|"),
+      ["correction_reports", "COLLECTION", "status:ASCENDING", "created_at:DESCENDING"].join("|"),
     ];
     const actualSignatures = new Set(config.indexes.map(indexSignature));
 
@@ -220,6 +222,7 @@ describe("firestore.indexes.json — contratos operacionais", () => {
       ["games", "validation_reasons"],
       ["games", "vote_result_reactions"],
       ["audit_logs", "changes"],
+      ["locations", "external_data"],
     ]) {
       const override = config.fieldOverrides.find(
         (candidate) =>

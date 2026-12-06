@@ -68,6 +68,7 @@ import { snakeToCamel } from '../../utils/firestoreHelpers';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { LoadingState } from '../../components/common/GameCard';
+import { OwnerLocationToolsPanel } from '../../components/locations/OwnerLocationToolsPanel';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { createLogger } from '../../utils/logger';
@@ -1630,6 +1631,8 @@ export const FieldOwnerDashboardScreen: React.FC = () => {
                             {t('fieldOwner.viewPublicPage')}
                           </Button>
                         </Box>
+
+                        <OwnerLocationToolsPanel location={location} fields={fields} />
                       </Stack>
                     </CardContent>
                   </Card>

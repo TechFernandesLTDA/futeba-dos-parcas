@@ -9,6 +9,8 @@ import {
 import { normalizeUf } from '../../utils/brazilStates';
 import { locationMatchesVenueQuery, normalizeVenueText } from '../../utils/venueSearch';
 
+import { isLocationOpenNowEnhanced } from '../../utils/locationEnhancements';
+
 export type LocationDueFilter = 'ALL' | 'NO_DUE' | '1_7' | '8_14' | '15_21' | '22_28';
 export type LocationBooleanFilter = 'ALL' | 'YES' | 'NO';
 export type LocationMonthlyFeeFilter = 'ALL' | 'NO_FEE' | 'UP_TO_100' | '100_300' | '300_PLUS';
@@ -40,6 +42,9 @@ export interface ManageLocationFilterState {
   activeFieldsFilter: LocationBooleanFilter;
   monthlyFeeFilter: LocationMonthlyFeeFilter;
   amenityFilters: string[];
+  openNowFilter?: LocationBooleanFilter;
+  coveredFilter?: LocationBooleanFilter;
+  surfaceFilters?: string[];
 }
 
 export interface LocationQualityChecklistItem {
@@ -345,5 +350,13 @@ export const locationMatchesManageFilters = (
     matchesBooleanFilter(location.isActive, filters.activeFilter) &&
     matchesBooleanFilter(location.hasActiveFields, filters.activeFieldsFilter) &&
     matchesMonthlyFeeFilter(location.monthlyFeeCents, filters.monthlyFeeFilter) &&
-    locationHasAmenities(location, filters.amenityFilters);
+    locationHasAmenities(location, filters.amenityFilters) &&
+    (!filters.openNowFilter ||
+      filters.openNowFilter === 'ALL' ||
+      matchesBooleanFilter(isLocationOpenNowEnhanced(location), filters.openNowFilter)) &&
+    (!filters.coveredFilter ||
+      filters.coveredFilter === 'ALL' ||
+      matchesBooleanFilter(location.hasCoveredField, filters.coveredFilter)) &&
+    (!(filters.surfaceFilters && filters.surfaceFilters.length > 0) ||
+      filters.surfaceFilters.some((sf) => (location.activeFieldSurfaces || []).includes(sf)));
 };

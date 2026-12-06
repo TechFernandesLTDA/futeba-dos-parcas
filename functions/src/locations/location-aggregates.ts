@@ -27,6 +27,8 @@ import {
   LOCATION_AGGREGATE_REVIEW_LIMIT,
   normalizeAmenity,
   normalizeFieldType,
+  normalizeSurface,
+  computeLocationCompletenessScore,
   optionalTrimmed,
   positiveCents,
   RecomputeLocationAggregatesRequest,
@@ -45,10 +47,18 @@ export function buildLocationFieldAggregates(
   const priceBuckets = new Map<FieldType, number[]>();
   const activeTypes = new Set<FieldType>();
   const activeFieldAmenities = new Set<string>();
+  const activeFieldSurfaces = new Set<string>();
+  let hasCoveredField = false;
+  let minPricingRuleCents: number | null = null;
 
   for (const field of activeFields) {
     const type = normalizeFieldType(field.type);
     activeTypes.add(type);
+    const surface = normalizeSurface(field.surface);
+    if (surface) activeFieldSurfaces.add(surface);
+    if (field.is_covered === true || field.isCovered === true) {
+      hasCoveredField = true;
+    }
     if (Array.isArray(field.amenities)) {
       field.amenities
         .map(normalizeAmenity)
@@ -58,6 +68,19 @@ export function buildLocationFieldAggregates(
     const price = getFieldHourlyPrice(field);
     if (price > 0) {
       priceBuckets.set(type, [...(priceBuckets.get(type) || []), price]);
+    }
+    const rules = field.pricing_rules ?? field.pricingRules;
+    if (Array.isArray(rules)) {
+      for (const rule of rules) {
+        const ruleCents = Number(
+          rule?.hourlyPriceCents ?? rule?.hourly_price_cents
+        );
+        if (Number.isFinite(ruleCents) && ruleCents > 0) {
+          minPricingRuleCents = minPricingRuleCents === null ?
+            Math.round(ruleCents) :
+            Math.min(minPricingRuleCents, Math.round(ruleCents));
+        }
+      }
     }
   }
 
@@ -82,6 +105,8 @@ export function buildLocationFieldAggregates(
     active_field_count: activeFields.length,
     has_active_fields: activeFields.length > 0,
     active_field_types: Array.from(activeTypes).sort(),
+    active_field_surfaces: Array.from(activeFieldSurfaces).sort(),
+    has_covered_field: hasCoveredField,
     active_field_amenities: Array.from(activeFieldAmenities).sort(),
     primary_field_type: Array.from(activeTypes).sort()[0] || null,
     min_hourly_price_cents: allPrices.length > 0 ? Math.min(...allPrices) : null,
@@ -89,6 +114,7 @@ export function buildLocationFieldAggregates(
       Math.round(allPrices.reduce((sum, value) => sum + value, 0) /
         allPrices.length) :
       null,
+    min_pricing_rule_cents: minPricingRuleCents,
     hourly_price_by_type: priceByType,
   };
 }
@@ -156,6 +182,72 @@ export function buildLocationGameAggregates(
  * @param {FirebaseFirestore.DocumentData[]} reviews Reviews vinculadas.
  * @return {Record<string, unknown>} Campos denormalizados.
  */
+/**
+ * Calcula medias multidimensionais de avaliacao da quadra.
+ * @param {FirebaseFirestore.DocumentData[]} reviews Reviews vinculadas.
+ * @return {Record<string, unknown>} Notas por dimensao.
+ */
+export function buildLocationReviewDimensionAggregates(
+  reviews: FirebaseFirestore.DocumentData[]
+): Record<string, unknown> {
+  const avgDimension = (keys: string[]): number | null => {
+    const vals: number[] = [];
+    for (const review of reviews) {
+      let val: unknown;
+      for (const k of keys) {
+        if (review[k] !== undefined) {
+          val = review[k];
+          break;
+        }
+      }
+      if (typeof val === "number" && Number.isFinite(val) && val >= 1 && val <= 5) {
+        vals.push(val);
+      }
+    }
+    if (vals.length === 0) return null;
+    return Number((vals.reduce((s, v) => s + v, 0) / vals.length).toFixed(2));
+  };
+
+  return {
+    rating_pitch: avgDimension(["rating_pitch", "ratingPitch", "pitch_rating"]),
+    rating_lighting: avgDimension(["rating_lighting", "ratingLighting", "lighting_rating"]),
+    rating_facilities: avgDimension(["rating_facilities", "ratingFacilities", "facilities_rating"]),
+    rating_service: avgDimension(["rating_service", "ratingService", "service_rating"]),
+  };
+}
+
+/**
+ * Resume confiabilidade do sinal GPS nos check-ins das partidas do local.
+ * @param {FirebaseFirestore.DocumentData[]} games Jogos do local.
+ * @return {Record<string, unknown>} Indicador e metodo recomendado.
+ */
+export function buildLocationGpsReliabilityAggregate(
+  games: FirebaseFirestore.DocumentData[]
+): Record<string, unknown> {
+  let gpsCount = 0;
+  let qrOrManualCount = 0;
+  for (const game of games) {
+    const summary = game.validation_signals_summary;
+    if (summary && typeof summary === "object") {
+      gpsCount += Number(summary.gps_checkin_count || 0);
+      qrOrManualCount += Number(summary.qr_checkin_count || 0) +
+        Number(summary.manual_presence_count || 0);
+    }
+  }
+  const total = gpsCount + qrOrManualCount;
+  if (total < 3) {
+    return {
+      gps_checkin_reliability: null,
+      recommended_checkin_method: "GPS",
+    };
+  }
+  const ratio = Number((gpsCount / total).toFixed(2));
+  return {
+    gps_checkin_reliability: ratio,
+    recommended_checkin_method: ratio < 0.5 ? "QR" : "GPS",
+  };
+}
+
 export function buildLocationReviewAggregates(
   reviews: FirebaseFirestore.DocumentData[]
 ): Record<string, unknown> {
@@ -176,6 +268,7 @@ export function buildLocationReviewAggregates(
     average_rating: ratings.length > 0 ? Number(average.toFixed(2)) : 0,
     rating_count: ratings.length,
     review_count: reviews.length,
+    ...buildLocationReviewDimensionAggregates(reviews),
   };
 }
 
@@ -229,12 +322,22 @@ export async function recomputeLocationAggregates(
       .forEach((amenity) => amenities.add(amenity));
   }
 
+  const gameDocs = gamesSnapshot.docs.map((doc) => doc.data() || {});
+  const completeness = computeLocationCompletenessScore(locData, fields);
+  const isPartnerVerified = (locData.is_verified === true || locData.isVerified === true) &&
+    completeness.score >= 85 &&
+    locData.is_active !== false;
+
   const aggregates = {
     ...fieldAggregates,
-    ...buildLocationGameAggregates(gamesSnapshot.docs.map((doc) => doc.data() || {})),
+    ...buildLocationGameAggregates(gameDocs),
+    ...buildLocationGpsReliabilityAggregate(gameDocs),
     ...buildLocationReviewAggregates(
       reviewsSnapshot.docs.map((doc) => doc.data() || {})
     ),
+    profile_completeness_score: completeness.score,
+    profile_completeness_missing: completeness.missingKeys,
+    is_partner_verified: isPartnerVerified,
     amenities_normalized: Array.from(amenities).sort(),
     location_stats_updated_at: FieldValue.serverTimestamp(),
     location_stats_source: "cloud_functions",

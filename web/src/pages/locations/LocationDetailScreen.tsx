@@ -28,6 +28,7 @@ import {
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import PageContainer from '../../components/common/PageContainer';
+import { LocationEnhancementsPanel } from '../../components/locations/LocationEnhancementsPanel';
 import {
   ArrowBack as BackIcon,
   LocationOn as LocationIcon,
@@ -776,6 +777,8 @@ export const LocationDetailScreen: React.FC = () => {
             {location.description && <Typography variant="body2" sx={{ mt: 2 }}>{location.description}</Typography>}
           </CardContent>
         </Card>
+
+        <LocationEnhancementsPanel location={location} fields={fields} canEdit={userCanEdit} />
 
         {photos.length > 1 && (
           <Card sx={{ mb: 2 }}>

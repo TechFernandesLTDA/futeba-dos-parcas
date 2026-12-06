@@ -17,6 +17,7 @@ const FIELD_GAMES_MAX_PAGES = 10;
 
 interface FieldAvailabilityRequest {
   fieldId: string;
+  locationId?: string;
   startDate: string;
   endDate: string;
   // FIX #4127: edição — o jogo em edição não deve bloquear a própria vaga
@@ -28,6 +29,7 @@ export interface FieldBusySlot {
   date: string;
   startMinutes: number;
   endMinutes: number;
+  source?: "GAME" | "BLACKOUT";
 }
 
 interface FieldAvailabilityResponse {
@@ -98,8 +100,35 @@ export function parseFieldAvailabilityRequest(
     typeof data.excludeGameId === "string" && data.excludeGameId.trim() ?
       data.excludeGameId.trim() :
       undefined;
+  const locationIdRaw = typeof data.locationId === "string" ? data.locationId.trim() : "";
+  const locationId =
+    locationIdRaw &&
+    locationIdRaw.length <= MAX_FIELD_ID_LENGTH &&
+    !locationIdRaw.includes("/") ?
+      locationIdRaw :
+      undefined;
 
-  return {fieldId, startDate, endDate, excludeGameId};
+  return {fieldId, locationId, startDate, endDate, excludeGameId};
+}
+
+/**
+ * Projeta blackout de manutencao/evento do dono em slot ocupado.
+ * @param {Record<string, unknown>} blackout Documento da subcolecao blackouts.
+ * @return {FieldBusySlot | null} Slot ocupado ou null.
+ */
+export function projectBlackoutToBusySlot(
+  blackout: Record<string, unknown>
+): FieldBusySlot | null {
+  if (blackout.is_active === false || blackout.isActive === false) return null;
+  const date = typeof blackout.date === "string" ? blackout.date : "";
+  if (dateKeyToMillis(date) === null) return null;
+  const startMinutes = timeToMinutes(blackout.start_time ?? blackout.startTime);
+  const endMinutesRaw = timeToMinutes(blackout.end_time ?? blackout.endTime);
+  if (startMinutes === null || endMinutesRaw === null) return null;
+  const endMinutes = endMinutesRaw <= startMinutes ?
+    endMinutesRaw + MINUTES_PER_DAY :
+    endMinutesRaw;
+  return {date, startMinutes, endMinutes, source: "BLACKOUT"};
 }
 
 /**
@@ -160,7 +189,7 @@ export const getFieldAvailability = onCall<FieldAvailabilityRequest>(
       );
     }
 
-    const {fieldId, startDate, endDate, excludeGameId} =
+    const {fieldId, locationId, startDate, endDate, excludeGameId} =
       parseFieldAvailabilityRequest(request.data);
 
     // FIX #4016: paginar até esvaziar para evitar truncagem silenciosa.
@@ -210,15 +239,49 @@ export const getFieldAvailability = onCall<FieldAvailabilityRequest>(
       );
     }
 
+    // Buscar blackouts do local (caso locationId informado ou resolvido via fields/{fieldId})
+    const blackoutSlots: FieldBusySlot[] = [];
+    const fieldsCol = db().collection("fields") as {
+      doc?: (id: string) => FirebaseFirestore.DocumentReference;
+    };
+    const locationsCol = db().collection("locations") as {
+      doc?: (id: string) => FirebaseFirestore.DocumentReference;
+    };
+    let resolvedLocationId = locationId;
+    if (!resolvedLocationId && typeof fieldsCol?.doc === "function") {
+      const fieldDoc = await fieldsCol.doc(fieldId).get();
+      const rawLocId = fieldDoc.exists ?
+        (fieldDoc.data()?.location_id ?? fieldDoc.data()?.locationId) :
+        undefined;
+      if (typeof rawLocId === "string" && rawLocId.trim() && !rawLocId.includes("/")) {
+        resolvedLocationId = rawLocId.trim();
+      }
+    }
+    if (resolvedLocationId && typeof locationsCol?.doc === "function") {
+      const blackoutSnap = await locationsCol
+        .doc(resolvedLocationId)
+        .collection("blackouts")
+        .where("field_id", "==", fieldId)
+        .where("date", ">=", startDate)
+        .where("date", "<=", endDate)
+        .limit(200)
+        .get();
+      for (const bDoc of blackoutSnap.docs) {
+        const bSlot = projectBlackoutToBusySlot(bDoc.data());
+        if (bSlot) blackoutSlots.push(bSlot);
+      }
+    }
+
     // FIX #4127: o jogo em edição não bloqueia a própria janela.
-    const slots = allDocs
+    const gameSlots = allDocs
       .filter((doc) => !excludeGameId || doc.id !== excludeGameId)
       .map((doc) => projectGameToBusySlot(doc.data()))
-      .filter((slot): slot is FieldBusySlot => slot !== null)
-      .sort((left, right) =>
-        left.date.localeCompare(right.date) ||
-        left.startMinutes - right.startMinutes
-      );
+      .filter((slot): slot is FieldBusySlot => slot !== null);
+
+    const slots = [...gameSlots, ...blackoutSlots].sort((left, right) =>
+      left.date.localeCompare(right.date) ||
+      left.startMinutes - right.startMinutes
+    );
 
     return truncated ? {slots, truncated} : {slots};
   }

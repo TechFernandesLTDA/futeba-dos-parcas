@@ -37,6 +37,12 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.49.0][android-1.49.0] - 2026-12-06
+
+#### Adicionado
+- Atualizados modelos KMP/Android em `shared/.../Location.kt`, `app/.../data/model/Location.kt` e adicionado `LocationCompletenessCalculator` em `shared`.
+- Integrado card de completude, selo `is_partner_verified`, chip de quadra coberta, política de chuva e intent WhatsApp em `app/.../ui/locations/LocationDetailScreen.kt`.
+
 ### [1.48.0][android-1.48.0] - 2026-12-03
 
 #### Mudado
@@ -583,6 +589,12 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.66.0][web-1.66.0] - 2026-12-06
+
+#### Adicionado
+- Criados `LocationEnhancementsPanel.tsx`, `OwnerLocationToolsPanel.tsx`, `web/src/utils/locationEnhancements.ts` e wrappers das callables `findDuplicateLocations`, `submitLocationCorrection`, `manageLocationBlackout`, `getLocationLocalDemand` e `getLocationCheckinQrPayload`.
+- Estendidos filtros e serialização de URL em `manageLocationFilters.ts`, `manageLocationUrlState.ts` e `ManageLocationFilterPanel.tsx`, além de `RainPolicy` / `AllowedFootwear` em `LocationFormScreen.tsx`.
 
 ### [1.65.0][web-1.65.0] - 2026-12-03
 
@@ -2584,6 +2596,12 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.14.0][ios-1.14.0] - 2026-12-06
+
+#### Adicionado
+- Estendidos `Location`, `Field`, `DaySchedule` e `FieldPricingRule` em `shared/.../domain/model/Location.kt`.
+- Adicionado `LocationCompletenessCalculator` em `shared` espelhando exatamente os pesos do servidor.
+
 ### [1.13.0][ios-1.13.0] - 2026-12-03
 
 #### Mudado
@@ -2753,6 +2771,16 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.21.0][functions-1.21.0] - 2026-12-06
+
+#### Adicionado
+- Criado `functions/src/locations/location-enrichment-ops.ts` com 5 callables protegidas via `secureCallable`: `findDuplicateLocations`, `submitLocationCorrection`, `manageLocationBlackout`, `getLocationLocalDemand` e `getLocationCheckinQrPayload`.
+- Adicionados cálculo de completude (`computeLocationCompletenessScore`), status `isLocationOpenNow`, agregação de pisos/cobertura/regras de preço, notas multidimensionais, confiabilidade GPS e projeção de `blackouts` em `getFieldAvailability`.
+- Adicionados utilitários `scripts/data/enrichment/multi_source_enricher.py`, `snapshot-telemetry.js` e `apply-enrichment-r10.ts` (243 locais enriquecidos não-destrutivamente e +130 `fields` criados em produção).
+
+#### Segurança
+- Endurecidas `firestore.rules` para `blackouts`, `correction_reports` (criação exclusiva no servidor), metadados editáveis pelo dono e imutabilidade dos 12 campos calculados pelo backend, além de índices e `fieldOverrides` em `firestore.indexes.json`.
 
 ### [1.20.0][functions-1.20.0] - 2026-12-03
 
@@ -3734,6 +3762,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.49.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.49.0.md
 [android-1.48.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.48.0.md
 [android-1.47.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.47.0.md
 [android-1.46.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.46.2.md
@@ -3776,6 +3805,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.66.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.66.0.md
 [web-1.65.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.65.0.md
 [web-1.64.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.3.md
 [web-1.64.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.2.md
@@ -3962,6 +3992,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.14.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.14.0.md
 [ios-1.13.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.13.0.md
 [ios-1.12.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.12.0.md
 [ios-1.11.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.11.3.md
@@ -3977,6 +4008,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.21.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.21.0.md
 [functions-1.20.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.20.0.md
 [functions-1.19.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.2.md
 [functions-1.19.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.1.md

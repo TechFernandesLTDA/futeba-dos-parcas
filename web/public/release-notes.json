@@ -1,7 +1,41 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-03T16:26:13.460Z",
+  "generatedAt": "2026-12-06T04:30:02.538Z",
   "notes": [
+    {
+      "version": "1.66.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-06",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Fichas de quadras ficaram muito mais completas, com status de aberta agora, WhatsApp direto, filtros de cobertura/piso e painel do dono.",
+      "highlights": [
+        {
+          "icon": "verified",
+          "title": "Selo Parceiro Verificado e completude",
+          "description": "Veja de imediato quais arenas possuem ficha completa, horários por dia e cobertura confirmada."
+        },
+        {
+          "icon": "filter_alt",
+          "title": "Filtros por aberta agora, cobertura e piso",
+          "description": "Encontre quadras cobertas ou abertas neste momento e filtre por grama sintética, madeira ou areia."
+        },
+        {
+          "icon": "storefront",
+          "title": "Ferramentas do dono e demanda local",
+          "description": "Bloqueios de manutenção no calendário, QR fixo para check-in na portaria e demanda dos últimos 30 dias."
+        }
+      ],
+      "added": [],
+      "improved": [
+        "Contato direto no WhatsApp com mensagem pré-preenchida e exibição da política de chuva, calçados permitidos e disponibilidade de bola/coletes.",
+        "Botão comunitário para reportar informação desatualizada com prioridade quando houver evidência de check-in.",
+        "Verificação pré-cadastro de quadras duplicadas na região e enriquecimento R10 de 243 locais em produção."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.65.0",
       "buildNumber": null,

@@ -1,7 +1,32 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-03T16:26:13.456Z",
+  "generatedAt": "2026-12-06T04:30:02.530Z",
   "notes": [
+    {
+      "version": "1.49.0",
+      "buildNumber": 102,
+      "releaseDate": "2026-12-06",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Detalhes da quadra agora exibem selo de parceiro verificado, completude da ficha, política de chuva e atalho para WhatsApp.",
+      "highlights": [
+        {
+          "icon": "verified",
+          "title": "Parceiro Verificado e completude",
+          "description": "Veja rapidamente o score da arena, se há quadra coberta e a política para dias de chuva."
+        },
+        {
+          "icon": "chat",
+          "title": "Contato rápido no WhatsApp",
+          "description": "Botão direto com mensagem pronta para consultar horários disponíveis com a quadra."
+        }
+      ],
+      "added": [],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.48.0",
       "buildNumber": 101,

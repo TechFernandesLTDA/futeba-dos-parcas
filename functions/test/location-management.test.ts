@@ -381,10 +381,13 @@ describe("location commercial aggregates", () => {
       active_field_count: 0,
       has_active_fields: false,
       active_field_types: [],
+      active_field_surfaces: [],
+      has_covered_field: false,
       active_field_amenities: [],
       primary_field_type: null,
       min_hourly_price_cents: null,
       average_hourly_price_cents: null,
+      min_pricing_rule_cents: null,
       hourly_price_by_type: {},
     });
   });
@@ -467,6 +470,10 @@ describe("location commercial aggregates", () => {
       average_rating: 4.5,
       rating_count: 2,
       review_count: 4,
+      rating_pitch: null,
+      rating_lighting: null,
+      rating_facilities: null,
+      rating_service: null,
     });
   });
 

@@ -1251,6 +1251,13 @@ export {
 } from "./games/join-public-game";
 export {confirmPlayerAsManager} from "./games/confirm-player-as-manager";
 export {getFieldAvailability} from "./games/field-availability";
+export {
+  findDuplicateLocations,
+  submitLocationCorrection,
+  manageLocationBlackout,
+  getLocationLocalDemand,
+  getLocationCheckinQrPayload,
+} from "./locations/location-enrichment-ops";
 // #4408: prévia Open Graph + JSON público do jogo (rewrite do Hosting).
 export {publicGamePage} from "./games/public-game-page";
 

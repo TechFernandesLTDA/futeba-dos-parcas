@@ -38,12 +38,16 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   Location,
   Field,
+  AllowedFootwear,
+  RainPolicy,
   COMMERCIAL_AMENITIES,
   AMENITY_LABELS,
   DEFAULT_LOCATION_TIME_ZONE,
   LOCATION_TIME_ZONE_OPTIONS,
   isValidLocationTimeZone,
 } from '../../types/location';
+import { DuplicateLocationCandidate, findDuplicateLocations } from '../../services/cloudFunctions';
+import { FOOTWEAR_LABELS, RAIN_POLICY_LABELS } from '../../utils/locationEnhancements';
 import { LocationFieldsEditor } from '../../components/locations/LocationFieldsEditor';
 import {
   LocationFieldDraft,
@@ -91,6 +95,10 @@ interface FormState {
   closingTime: string;
   operatingDays: number[];
   minGameDurationMinutes: string;
+  rainPolicy: RainPolicy | '';
+  allowedFootwear: AllowedFootwear[];
+  ballProvided: boolean;
+  bibsProvided: boolean;
   photoFiles: File[];
   photoPreviews: string[];
   existingPhotos: string[];
@@ -123,6 +131,10 @@ const defaultForm: FormState = {
   closingTime: '23:00',
   operatingDays: [1, 2, 3, 4, 5, 6, 7],
   minGameDurationMinutes: '60',
+  rainPolicy: '',
+  allowedFootwear: [],
+  ballProvided: false,
+  bibsProvided: false,
   photoFiles: [],
   photoPreviews: [],
   existingPhotos: [],
@@ -236,6 +248,10 @@ export const LocationFormScreen: React.FC = () => {
             closingTime: data.closingTime || '23:00',
             operatingDays: data.operatingDays?.length ? data.operatingDays : [1, 2, 3, 4, 5, 6, 7],
             minGameDurationMinutes: data.minGameDurationMinutes ? String(data.minGameDurationMinutes) : '60',
+            rainPolicy: data.rainPolicy || '',
+            allowedFootwear: Array.isArray(data.allowedFootwear) ? data.allowedFootwear : [],
+            ballProvided: !!data.ballProvided,
+            bibsProvided: !!data.bibsProvided,
             photoFiles: [],
             photoPreviews: [],
             existingPhotos: data.photos?.length ? data.photos : (data.photoUrl ? [data.photoUrl] : []),
@@ -514,6 +530,10 @@ export const LocationFormScreen: React.FC = () => {
         opening_time: form.openingTime,
         closing_time: form.closingTime,
         min_game_duration_minutes: parseOptionalPositiveInt(form.minGameDurationMinutes),
+        rain_policy: form.rainPolicy || null,
+        allowed_footwear: form.allowedFootwear,
+        ball_provided: form.ballProvided,
+        bibs_provided: form.bibsProvided,
         updated_at: serverTimestamp(),
         updated_by: user.id,
       };
@@ -639,6 +659,28 @@ export const LocationFormScreen: React.FC = () => {
     }
   };
 
+  const [duplicateCandidates, setDuplicateCandidates] = useState<DuplicateLocationCandidate[]>([]);
+  const [checkingDuplicates, setCheckingDuplicates] = useState(false);
+
+  const handleCheckDuplicates = async () => {
+    if (!form.name.trim()) return;
+    setCheckingDuplicates(true);
+    try {
+      const res = await findDuplicateLocations({
+        name: form.name.trim(),
+        city: form.city.trim() || undefined,
+        latitude: form.latitude ?? undefined,
+        longitude: form.longitude ?? undefined,
+        phone: form.whatsapp.trim() || form.phone.trim() || undefined,
+      });
+      setDuplicateCandidates(res.data.duplicates.filter((d) => d.id !== locationId));
+    } catch {
+      showError(t('locations.enhancements.duplicateCheckError'));
+    } finally {
+      setCheckingDuplicates(false);
+    }
+  };
+
   const handleCancel = () => {
     navigate(closeDestination);
   };
@@ -699,16 +741,43 @@ export const LocationFormScreen: React.FC = () => {
                   {t('locations.form.basicInfo')}
                 </Typography>
                 <Stack spacing={2}>
-                  <TextField
-                    label={t('locations.form.nameLabel')}
-                    fullWidth
-                    required
-                    value={form.name}
-                    onChange={(e) => handleChange('name', e.target.value)}
-                    error={!!errors.name}
-                    helperText={errors.name}
-                    inputProps={{ maxLength: 100 }}
-                  />
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'flex-start' }}>
+                    <TextField
+                      label={t('locations.form.nameLabel')}
+                      fullWidth
+                      required
+                      value={form.name}
+                      onChange={(e) => handleChange('name', e.target.value)}
+                      error={!!errors.name}
+                      helperText={errors.name}
+                      inputProps={{ maxLength: 100 }}
+                    />
+                    {!isEdit && (
+                      <Button
+                        variant="outlined"
+                        onClick={handleCheckDuplicates}
+                        disabled={checkingDuplicates || !form.name.trim()}
+                        sx={{ minHeight: 56, flexShrink: 0 }}
+                      >
+                        {checkingDuplicates ? <CircularProgress size={18} /> : t('locations.enhancements.checkDuplicates')}
+                      </Button>
+                    )}
+                  </Stack>
+                  {duplicateCandidates.length > 0 && (
+                    <Alert severity="warning">
+                      <Typography variant="body2" fontWeight={700}>
+                        {t('locations.enhancements.duplicateWarningTitle')}
+                      </Typography>
+                      <Stack spacing={0.5} sx={{ mt: 0.5 }}>
+                        {duplicateCandidates.map((dup) => (
+                          <Typography key={dup.id} variant="caption">
+                            • {dup.name} ({[dup.city, dup.state].filter(Boolean).join('/')})
+                            {dup.distanceMeters !== null ? ` · ${dup.distanceMeters}m` : ''}
+                          </Typography>
+                        ))}
+                      </Stack>
+                    </Alert>
+                  )}
                   <TextField
                     label={t('locations.form.addressLabel')}
                     fullWidth
@@ -895,6 +964,66 @@ export const LocationFormScreen: React.FC = () => {
                           </Typography>
                         )}
                       </Box>
+                      <TextField
+                        select
+                        label={t('locations.enhancements.rainPolicyLabel')}
+                        value={form.rainPolicy}
+                        onChange={(e) => handleChange('rainPolicy', e.target.value as RainPolicy | '')}
+                        fullWidth
+                      >
+                        <MenuItem value="">{t('locations.enhancements.notInformed')}</MenuItem>
+                        {(Object.entries(RAIN_POLICY_LABELS) as Array<[RainPolicy, string]>).map(([val, label]) => (
+                          <MenuItem key={val} value={val}>{label}</MenuItem>
+                        ))}
+                      </TextField>
+                      <Box>
+                        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.75 }}>
+                          {t('locations.enhancements.allowedFootwearLabel')}
+                        </Typography>
+                        <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">
+                          {(Object.entries(FOOTWEAR_LABELS) as Array<[AllowedFootwear, string]>).map(([fw, label]) => {
+                            const selected = form.allowedFootwear.includes(fw);
+                            return (
+                              <Chip
+                                key={fw}
+                                label={label}
+                                size="small"
+                                color={selected ? 'primary' : 'default'}
+                                variant={selected ? 'filled' : 'outlined'}
+                                onClick={() =>
+                                  handleChange(
+                                    'allowedFootwear',
+                                    selected
+                                      ? form.allowedFootwear.filter((item) => item !== fw)
+                                      : [...form.allowedFootwear, fw],
+                                  )
+                                }
+                                sx={{ minHeight: 40 }}
+                              />
+                            );
+                          })}
+                        </Stack>
+                      </Box>
+                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              checked={form.ballProvided}
+                              onChange={(e) => handleChange('ballProvided', e.target.checked)}
+                            />
+                          }
+                          label={t('locations.enhancements.ballProvidedLabel')}
+                        />
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              checked={form.bibsProvided}
+                              onChange={(e) => handleChange('bibsProvided', e.target.checked)}
+                            />
+                          }
+                          label={t('locations.enhancements.bibsProvidedLabel')}
+                        />
+                      </Stack>
                     </Stack>
                   </Box>
                   <Box ref={photosRef} id="location-form-photos">
