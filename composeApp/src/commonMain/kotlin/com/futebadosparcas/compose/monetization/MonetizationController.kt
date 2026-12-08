@@ -78,6 +78,13 @@ class MonetizationController(
         ads?.showPrivacyOptions { publish() }
     }
 
+    /**
+     * Convite único "Sem anúncios" na Home: retorna `true` uma única vez na vida do app,
+     * depois da primeira vitória, apenas com unidade configurada e nunca para assinante.
+     */
+    fun takeSubscriptionInvite(): Boolean =
+        state.takeSubscriptionInvite(ads?.unitConfigured == true)
+
     private fun maybeStartAds() {
         val bridge = ads ?: return
         if (adsStarted) return

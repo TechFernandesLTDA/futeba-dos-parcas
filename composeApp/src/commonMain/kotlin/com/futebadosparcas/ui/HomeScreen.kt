@@ -65,6 +65,7 @@ fun HomeScreen(
     onNavigateToRanking: () -> Unit = {},
     onNavigateToBadges: () -> Unit = {},
     onNavigateToLocations: () -> Unit = {},
+    subscriptionInvite: (@Composable () -> Unit)? = null,
 ) {
     val appName = stringResource(Res.string.app_name)
     val whatsNewContentDescription = stringResource(Res.string.cd_whats_new)
@@ -117,6 +118,7 @@ fun HomeScreen(
                                 onNavigateToGames = onNavigateToGames,
                                 onOpenWhatsNew = onOpenWhatsNew
                             )
+                            subscriptionInvite?.invoke()
                             HomeQuickActionsRow(
                                 onNavigateToGames = onNavigateToGames,
                                 onNavigateToGroups = onNavigateToGroups,
@@ -150,6 +152,7 @@ fun HomeScreen(
                             onNavigateToGames = onNavigateToGames,
                             onOpenWhatsNew = onOpenWhatsNew
                         )
+                        subscriptionInvite?.invoke()
                         HomeQuickActionsRow(
                             onNavigateToGames = onNavigateToGames,
                             onNavigateToGroups = onNavigateToGroups,

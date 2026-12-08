@@ -1,18 +1,19 @@
 O Futeba dos Parças organiza a pelada do seu grupo, do convite ao ranking.
 
-Chega de lista perdida no meio da conversa. Crie o jogo, chame o grupo e veja em uma tela quem confirmou, onde é e a que horas começa.
+Chega de lista perdida no meio da conversa. Crie o jogo, chame o grupo e veja em uma tela quem confirmou, onde é a quadra e a que horas começa.
 
 O QUE VOCÊ FAZ NO APP
-- Crie o jogo com quadra, data, horário e vagas.
-- Confirme presença e veja o status de cada jogador.
-- Monte times equilibrados para a rodada.
-- Crie grupos e convide os amigos.
-- Acompanhe ranking, estatísticas e conquistas.
-- Controle o caixa do grupo e os locais de jogo.
-- Bloqueie jogadores e gerencie a sua conta e a sua privacidade.
+- Crie o jogo com quadra, data, horário e vagas, ou entre em partidas abertas.
+- Confirme presença na linha ou no gol e acompanhe a lista de espera.
+- Monte times equilibrados para deixar a rodada disputada.
+- Crie grupos e convide os amigos por link direto.
+- Consulte locais com informações de piso, cobertura e estrutura da arena.
+- Acompanhe ranking da temporada, XP, estatísticas, relatório pós-jogo e conquistas.
+- Controle o caixa do grupo e as movimentações financeiras da pelada.
+- Denuncie ou bloqueie jogadores e gerencie sua conta, seus dados e sua privacidade.
 
 PARA QUEM É
-Grupos de amigos que jogam futsal, society ou campo e querem menos bagunça para marcar o jogo.
+Grupos de amigos que jogam futsal, society ou campo e querem menos bagunça para marcar o jogo e acompanhar a resenha da temporada.
 
 Banners discretos aparecem nas telas principais. Se preferir, assine "Sem anúncios" e tire os banners.
 

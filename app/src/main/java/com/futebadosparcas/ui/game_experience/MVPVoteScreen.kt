@@ -144,8 +144,12 @@ fun MVPVoteScreen(
                         onCloseClick = onNavigateBack
                     )
 
-                    // Auto-navigate back after animation
-                    LaunchedEffect(Unit) {
+                    // Concluiu a votação pós-jogo: momento positivo para avaliação na loja (deduplicado por gameId).
+                    LaunchedEffect(gameId) {
+                        com.futebadosparcas.ui.main.ReviewEvents.emitSuccessMoment(
+                            eventId = gameId,
+                            positiveMoment = true,
+                        )
                         kotlinx.coroutines.delay(2500)
                         onNavigateBack()
                     }
