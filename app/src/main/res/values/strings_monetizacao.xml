@@ -3,9 +3,18 @@
     <string name="remove_ads_title">Sem anúncios</string>
     <string name="remove_ads_entry_title">Sem anúncios</string>
     <string name="remove_ads_entry_subtitle">Assinatura anual que tira os banners de anúncio</string>
-    <string name="remove_ads_headline">Assinatura anual Sem anúncios</string>
-    <string name="remove_ads_body">Tira os banners de anúncio do Futeba dos Parças. O app continua igual, só sem anúncios.</string>
+    <string name="remove_ads_entry_subtitle_active">Assinatura ativa · Toque para gerenciar</string>
+    <string name="remove_ads_headline">Jogue sem anúncios</string>
+    <string name="remove_ads_body">Assinatura anual que remove os banners do Futeba dos Parças e apoia a evolução contínua do app.</string>
+    <string name="remove_ads_benefit_1_title">Telas principais sem banners</string>
+    <string name="remove_ads_benefit_1_body">Início, Jogos, Grupos, Ranking e Perfil totalmente limpos.</string>
+    <string name="remove_ads_benefit_2_title">Mais agilidade antes do jogo</string>
+    <string name="remove_ads_benefit_2_body">Confirme presença, confira times e placar sem distrações.</string>
+    <string name="remove_ads_benefit_3_title">Apoie o Futeba dos Parças</string>
+    <string name="remove_ads_benefit_3_body">Mantém o app evoluindo sem limitar quem prefere jogar grátis.</string>
+    <string name="remove_ads_active_badge">Assinatura ativa</string>
     <string name="remove_ads_subscribe">Assinar por %1$s por ano</string>
+    <string name="remove_ads_subscribing">Abrindo Google Play…</string>
     <string name="remove_ads_active">Você está sem anúncios. Obrigado por apoiar o Futeba dos Parças.</string>
     <string name="remove_ads_terms">Assinatura de 1 ano, com renovação automática pelo mesmo preço. A cobrança é feita na sua conta do Google Play ao confirmar, e de novo a cada ano, até você cancelar. Para cancelar, abra Play Store, Pagamentos e assinaturas, Assinaturas, ao menos 1 dia antes da renovação. Nenhum dado de cartão passa pelo app.</string>
     <string name="remove_ads_restore">Restaurar compra</string>
@@ -21,7 +30,7 @@
     <string name="remove_ads_msg_nothing_to_restore">Não achamos assinatura ativa nesta conta do Google Play.</string>
     <!-- Convite único na Home, depois da primeira vitória (sem preço: fica na tela da assinatura) -->
     <string name="subscription_invite_title">Jogue sem anúncios</string>
-    <string name="subscription_invite_body">Com a assinatura anual, os banners saem do app. O preço e a renovação aparecem na próxima tela, antes de você decidir.</string>
+    <string name="subscription_invite_body">Curtiu organizar a pelada? Tire os banners das telas principais com a assinatura anual. O preço e a renovação aparecem na próxima tela, antes de você decidir.</string>
     <string name="subscription_invite_open">Ver a assinatura</string>
     <string name="subscription_invite_dismiss">Agora não</string>
 </resources>

@@ -110,6 +110,24 @@ fun GameDetailScreen(
     val isGameDeleted = uiState is GameDetailUiState.GameDeleted
     val gameDeletedMessage = stringResource(R.string.game_detail_deleted_success)
 
+    // Momento de sucesso pós-jogo: jogador confirmado abre jogo encerrado válido e dispara
+    // contagem do pedido nativo de avaliação (deduplicado por gameId; pede só após 3 jogos).
+    LaunchedEffect(
+        successState?.game?.id,
+        successState?.game?.status,
+        successState?.isUserConfirmed,
+        successState?.game?.xpRewardStatus
+    ) {
+        val current = successState ?: return@LaunchedEffect
+        val validRewards = current.game.xpRewardStatus !in setOf("HELD_FOR_REVIEW", "REJECTED_BY_ADMIN")
+        if (current.game.status == GameStatus.FINISHED.name && current.isUserConfirmed && validRewards) {
+            com.futebadosparcas.ui.main.ReviewEvents.emitSuccessMoment(
+                eventId = current.game.id,
+                positiveMoment = true,
+            )
+        }
+    }
+
     // Effect for automated scheduling event feedback
     LaunchedEffect(schedulingEvent, userMessage, canRetryLastMutation, isGameDeleted, gameDeletedMessage) {
         if (successState != null) {

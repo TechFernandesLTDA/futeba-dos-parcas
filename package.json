@@ -14,7 +14,8 @@
     "test:load:wall-media": "node scripts/load/group-wall-media.js",
     "check:tokens": "node scripts/check-design-tokens-parity.js",
     "check:grace": "node scripts/check-verification-grace-parity.js",
-    "check:badges": "node scripts/check-badges-parity.js"
+    "check:badges": "node scripts/check-badges-parity.js",
+    "intel": "node scripts/intel.mjs"
   },
   "overrides": {
     "uuid": ">=14.0.0",

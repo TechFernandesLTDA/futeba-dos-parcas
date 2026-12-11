@@ -1,7 +1,37 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-06T04:30:02.540Z",
+  "generatedAt": "2026-12-08T17:10:51.122Z",
   "notes": [
+    {
+      "version": "1.15.0",
+      "buildNumber": 38,
+      "releaseDate": "2026-12-08",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "iPhone ganha convite Sem anúncios na Home após a primeira vitória, tela da assinatura melhorada e avaliação pós-jogo mais presente.",
+      "highlights": [
+        {
+          "icon": "star",
+          "title": "Convite Sem anúncios na Home",
+          "description": "Depois de confirmar sua primeira presença ou criar um jogo, conheça a opção anual sem banners em um cartão único."
+        },
+        {
+          "icon": "verified",
+          "title": "Benefícios e nova tentativa na assinatura",
+          "description": "A tela Sem anúncios lista o que muda no app, destaca quando você já assina e permite tentar novamente sem sair da tela."
+        }
+      ],
+      "added": [],
+      "improved": [
+        "O hub de Perfil agora indica quando sua assinatura Sem anúncios já está ativa.",
+        "Pedido nativo de avaliação da App Store passa a considerar também a visualização de jogos encerrados em que você participou."
+      ],
+      "fixed": [
+        "Corrigida a tentativa de recarregar o preço da assinatura quando a App Store retorna indisponível temporariamente."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.14.0",
       "buildNumber": 37,
