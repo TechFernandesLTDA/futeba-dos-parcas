@@ -28,6 +28,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import glob
 import html as html_lib
+from html.parser import HTMLParser
 import json
 import math
 import os
@@ -162,6 +163,52 @@ def digits_only(value: Any) -> str:
     if not isinstance(value, str):
         return ""
     return re.sub(r"\D", "", value)
+
+
+class _PlainTextExtractor(HTMLParser):
+    """Extracts visible HTML text while skipping script/style blocks."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._skip_depth = 0
+        self._chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() in ("script", "style"):
+            self._skip_depth += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() in ("script", "style") and self._skip_depth > 0:
+            self._skip_depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth == 0 and data:
+            self._chunks.append(data)
+
+    def get_text(self) -> str:
+        return re.sub(r"\s+", " ", " ".join(self._chunks)).strip()
+
+
+def _has_url_host(url: str, *hosts: str) -> bool:
+    raw = str(url or "").strip()
+    if not raw:
+        return False
+    parsed = urllib.parse.urlparse(raw if "://" in raw else f"https://{raw}")
+    host = (parsed.hostname or "").lower()
+    return any(host == h or host.endswith(f".{h}") for h in hosts)
+
+
+def _extract_instagram_handle_from_url(url: str) -> str | None:
+    raw = str(url or "").strip()
+    if not raw:
+        return None
+    parsed = urllib.parse.urlparse(raw if "://" in raw else f"https://{raw}")
+    host = (parsed.hostname or "").lower()
+    if host == "instagram.com" or host.endswith(".instagram.com"):
+        handle = parsed.path.strip("/").split("/")[0]
+        if handle and handle not in ("p", "reel", "stories", "explore"):
+            return f"@{handle.lstrip('@')}"
+    return None
 
 
 def significant_tokens(name: Any) -> set[str]:
@@ -791,7 +838,7 @@ def extract_website_signals(html_text: str, url: str) -> dict[str, Any]:
                 signals["photo_candidates"].append({"url": abs_url, "category": category})
 
     # 1) JSON-LD scripts (including @graph)
-    for match in re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', html_text, re.I | re.S):
+    for match in re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script[^>]*>', html_text, re.I | re.S):
         raw_json = match.group(1).strip()
         try:
             parsed = json.loads(raw_json)
@@ -873,10 +920,14 @@ def extract_website_signals(html_text: str, url: str) -> dict[str, Any]:
         if any(k in ctx for k in ("quadra", "campo", "society", "futsal", "arena", "grama", "estrutura", "espaco", "locacao")):
             _add_photo_candidate(src_m.group(1), "quadras")
 
-    # 6) Strip HTML tags for literal keyword quotes
-    plain = re.sub(r"<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>", " ", html_text, flags=re.I | re.S)
-    plain = html_lib.unescape(re.sub(r"<[^>]+>", " ", plain))
-    plain = re.sub(r"\s+", " ", plain).strip()
+    # 6) Extract visible text for literal keyword quotes without regex tag-stripping
+    extractor = _PlainTextExtractor()
+    try:
+        extractor.feed(html_text)
+        extractor.close()
+        plain = extractor.get_text()
+    except Exception:
+        plain = ""
 
     if "description" not in signals:
         meta_m = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']{20,300})["\']', html_text, re.I)
@@ -1795,8 +1846,8 @@ def run_enrichment(
                 if len(ds_cep) == 8 and ds_cep not in cep_cache:
                     ceps_needed.add(ds_cep)
             for w_cand in (d.get("website"), (ds or {}).get("site"), (matched_osm_by_id.get(item["id"]) or {}).get("site")):
-                if isinstance(w_cand, str) and w_cand.startswith(("http://", "https://")) and not any(
-                    bad in w_cand.lower() for bad in ("google.", "instagram.com", "facebook.com", "wa.me")
+                if isinstance(w_cand, str) and w_cand.startswith(("http://", "https://")) and not _has_url_host(
+                    w_cand, "google.com", "google.com.br", "maps.google.com", "goo.gl", "instagram.com", "facebook.com", "wa.me"
                 ):
                     if w_cand not in web_cache:
                         urls_needed.add(w_cand)
@@ -2004,9 +2055,9 @@ def run_enrichment(
             set_if_missing("whatsapp", ds.get("whatsapp"), "curated_dataset", ds_ref)
             set_if_missing("instagram", ds.get("instagram"), "curated_dataset", ds_ref)
             ds_site = ds.get("site") or ""
-            if "instagram.com/" in ds_site.lower():
-                ig_h = "@" + ds_site.split("instagram.com/")[1].split("?")[0].strip("/")
-                set_if_missing("instagram", ig_h, "curated_dataset", ds_ref)
+            ds_ig = _extract_instagram_handle_from_url(ds_site)
+            if ds_ig:
+                set_if_missing("instagram", ds_ig, "curated_dataset", ds_ref)
             elif ds_site:
                 set_if_missing("website", ds_site, "curated_dataset", ds_ref)
             o_t, c_t, by_day = parse_hours_string_to_by_day(ds.get("horarios"))
@@ -2029,9 +2080,9 @@ def run_enrichment(
             set_if_missing("whatsapp", osm.get("whatsapp"), "osm_local", osm_ref)
             set_if_missing("instagram", osm.get("instagram"), "osm_local", osm_ref)
             osm_site = str(osm.get("site") or "").strip()
-            if "instagram.com/" in osm_site.lower():
-                ig_h = "@" + osm_site.split("instagram.com/")[1].split("?")[0].strip("/")
-                set_if_missing("instagram", ig_h, "osm_local", osm_ref)
+            osm_ig = _extract_instagram_handle_from_url(osm_site)
+            if osm_ig:
+                set_if_missing("instagram", osm_ig, "osm_local", osm_ref)
             elif osm_site:
                 set_if_missing("website", osm_site, "osm_local", osm_ref)
             o_t, c_t, by_day = parse_hours_string_to_by_day(osm.get("horarios"))
@@ -2047,9 +2098,8 @@ def run_enrichment(
             set_if_missing("whatsapp", ov_tags.get("contact:whatsapp"), "osm_overpass", ov_ref)
             if ov_tags.get("contact:instagram"):
                 ig = str(ov_tags["contact:instagram"]).strip()
-                if "instagram.com/" in ig:
-                    ig = ig.split("instagram.com/")[1].split("?")[0].strip("/")
-                set_if_missing("instagram", f"@{ig.lstrip('@')}", "osm_overpass", ov_ref)
+                ig_from_url = _extract_instagram_handle_from_url(ig)
+                set_if_missing("instagram", ig_from_url or f"@{ig.lstrip('@')}", "osm_overpass", ov_ref)
             ov_web = ov_tags.get("website") or ov_tags.get("contact:website")
             if isinstance(ov_web, str) and ov_web.startswith(("http://", "https://")):
                 set_if_missing("website", ov_web, "osm_overpass", ov_ref)
@@ -2103,11 +2153,16 @@ def run_enrichment(
                 ph = (maps_row.get("phone") or "").replace("Telefone:", "").strip()
                 set_if_missing("phone", ph, "maps_r9", maps_ref)
                 web = maps_row.get("web") or ""
-                if "instagram.com/" in web:
-                    handle = "@" + web.split("instagram.com/")[1].split("?")[0].strip("/")
-                    set_if_missing("instagram", handle, "maps_r9", maps_ref)
-                elif web and "google." not in web:
-                    set_if_missing("website", web.split("?")[0] if "facebook.com" in web else web, "maps_r9", maps_ref)
+                web_ig = _extract_instagram_handle_from_url(web)
+                if web_ig:
+                    set_if_missing("instagram", web_ig, "maps_r9", maps_ref)
+                elif web and not _has_url_host(web, "google.com", "google.com.br", "maps.google.com", "goo.gl"):
+                    set_if_missing(
+                        "website",
+                        web.split("?")[0] if _has_url_host(web, "facebook.com", "fb.com") else web,
+                        "maps_r9",
+                        maps_ref,
+                    )
                 st_map = {"PERM": "PERMANENTLY_CLOSED", "TEMP": "TEMPORARILY_CLOSED"}.get(maps_row.get("closed") or "")
                 if st_map:
                     set_if_missing("operational_status", st_map, "maps_r9", maps_ref)
