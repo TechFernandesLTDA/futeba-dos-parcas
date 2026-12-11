@@ -1,0 +1,1061 @@
+{
+ "gerado_em": "2026-12-11",
+ "rodada": 9,
+ "cidade": "Vila Velha",
+ "uf": "ES",
+ "slug": "vila-velha",
+ "issue": 4186,
+ "fonte": {
+  "provedor": "OpenStreetMap (via Nominatim + Overpass API)",
+  "licenca": "ODbL 1.0 — https://www.openstreetmap.org/copyright",
+  "nominatim_url": "https://www.openstreetmap.org/relation/1825815",
+  "nominatim_display_name": "Vila Velha, Espírito Santo, Região Sudeste, Brasil",
+  "overpass_mirror": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "overpass_query": "[out:json][timeout:180];\narea(3601825815)->.a;\n(\n  node[\"leisure\"=\"pitch\"](area.a);\n  way[\"leisure\"=\"pitch\"](area.a);\n  relation[\"leisure\"=\"pitch\"](area.a);\n  node[\"leisure\"=\"sports_centre\"](area.a);\n  way[\"leisure\"=\"sports_centre\"](area.a);\n);\nout body center meta;",
+  "osm_base_timestamp": "2026-12-11T03:28:35Z"
+ },
+ "coleta": {
+  "data": "2026-12-11",
+  "ferramenta": "scripts/data/build-venues-osm.mjs",
+  "finalidade": "dataset curado de quadras para importação DRAFT (revisão humana antes de publicar)"
+ },
+ "estatisticas": {
+  "candidatos_osm": 479,
+  "sem_nome": 400,
+  "institucional": 0,
+  "acesso_restrito": 0,
+  "amenity_descartada": 0,
+  "sem_sinal_de_futebol": 54,
+  "other_excluded": 0,
+  "sem_coordenada": 0,
+  "mantidos": 25,
+  "duplicatas_removidas": 0
+ },
+ "venues": [
+  {
+   "nome": "138 Unidos da Vale",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/127429332",
+     "dado": "OpenStreetMap (way/127429332): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3532353,
+    "lon": -40.3130054
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 127429332,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "2ª Etapa - Quadra Poliesportiva",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/514877204",
+     "dado": "OpenStreetMap (way/514877204): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3681973,
+    "lon": -40.3057403
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 514877204,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo Bom de Bola",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/344414852",
+     "dado": "OpenStreetMap (way/344414852): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.4367869,
+    "lon": -40.3402969
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 344414852,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol Antonio Zagoto",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/131222681",
+     "dado": "OpenStreetMap (way/131222681): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3484121,
+    "lon": -40.3459831
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 131222681,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol Luiz Carlos Costa Alcantara",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/472376687",
+     "dado": "OpenStreetMap (way/472376687): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3604637,
+    "lon": -40.3153274
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 472376687,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol Mauro Sérgio Teixeira Garcia",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1232807817",
+     "dado": "OpenStreetMap (way/1232807817): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.4678147,
+    "lon": -40.3686389
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1232807817,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol Onadir Alves",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1035843596",
+     "dado": "OpenStreetMap (way/1035843596): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3377276,
+    "lon": -40.3190608
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1035843596,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol Pedro Henrique Crizanto da Victoria",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1327146982",
+     "dado": "OpenStreetMap (way/1327146982): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3368179,
+    "lon": -40.3507121
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1327146982,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol Rio Marinho",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/689206854",
+     "dado": "OpenStreetMap (way/689206854): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3624171,
+    "lon": -40.3618788
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 689206854,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol Society Antonio Rodrigues de França",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/506143340",
+     "dado": "OpenStreetMap (way/506143340): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.39052,
+    "lon": -40.3348429
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 506143340,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol Weliton Ribeiro dos Santos",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/546904581",
+     "dado": "OpenStreetMap (way/546904581): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3658606,
+    "lon": -40.3249367
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 546904581,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Barrense",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/200976092",
+     "dado": "OpenStreetMap (way/200976092): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.4253912,
+    "lon": -40.3275137
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 200976092,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo Toca do Carmino",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/344414859",
+     "dado": "OpenStreetMap (way/344414859): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.4327352,
+    "lon": -40.341081
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 344414859,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Centro de Convivência e Recreação Valentim da Costa Novaes",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1035843130",
+     "dado": "OpenStreetMap (way/1035843130): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3537206,
+    "lon": -40.3016746
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1035843130,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Espaço Esportivo Afra Abreu Silveira",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1049284616",
+     "dado": "OpenStreetMap (way/1049284616): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3451159,
+    "lon": -40.3271965
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1049284616,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Estádio Euzébio Martins",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/168935410",
+     "dado": "OpenStreetMap (way/168935410): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.5161545,
+    "lon": -40.3617134
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 168935410,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Estádio Gil Bernardes",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/96815352",
+     "dado": "OpenStreetMap (way/96815352): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.346351,
+    "lon": -40.2926066
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 96815352,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Estádio Municipal Gilson Teixeiro Moreira",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/127350238",
+     "dado": "OpenStreetMap (way/127350238): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3278804,
+    "lon": -40.3390825
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 127350238,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Glória Futebol Clube",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/393424774",
+     "dado": "OpenStreetMap (way/393424774): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3891747,
+    "lon": -40.3321211
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 393424774,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Normilhão",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/228819802",
+     "dado": "OpenStreetMap (way/228819802): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.4461256,
+    "lon": -40.35384
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 228819802,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Praça Esportiva Enrique Capelaro",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/209291306",
+     "dado": "OpenStreetMap (way/209291306): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3486471,
+    "lon": -40.3307539
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 209291306,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Praça Esportiva Valdemir Ferreira - Torão",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/228500255",
+     "dado": "OpenStreetMap (way/228500255): sport=soccer;sport, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3405584,
+    "lon": -40.3364342
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 228500255,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Society Covre",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/543212156",
+     "dado": "OpenStreetMap (way/543212156): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3439427,
+    "lon": -40.3517466
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 543212156,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Society Joga 7",
+   "endereco": {
+    "rua": "Rua Marambaia",
+    "numero": "21",
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/node/12607089491",
+     "dado": "OpenStreetMap (node/12607089491): nome=\"Society Joga 7\", Rua Marambaia, 21, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "baixa",
+   "coordenadas": {
+    "lat": -20.4465683,
+    "lon": -40.3312015
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "node",
+    "id": 12607089491,
+    "sinal_futebol": "nome"
+   }
+  },
+  {
+   "nome": "Society Riviera",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vila Velha",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/454860633",
+     "dado": "OpenStreetMap (way/454860633): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.4307837,
+    "lon": -40.3426508
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 454860633,
+    "sinal_futebol": "sport"
+   }
+  }
+ ]
+}

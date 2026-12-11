@@ -1,0 +1,306 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "maringa",
+  "issue": 4186,
+  "titulo": "Maringá/PR (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Maringá": 6
+  },
+  "venues": [
+    {
+      "nome": "ARENA INGÁ SOCIETY",
+      "endereco": {
+        "rua": "Avenida Rebouças",
+        "numero": "282",
+        "bairro": "Zona 10",
+        "cidade": "Maringá",
+        "uf": "PR",
+        "cep": "87030-410"
+      },
+      "telefone": "(44) 99181-6774",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "segunda": "17:00-23:00",
+        "terca": "17:00-23:00",
+        "quarta": "17:00-23:00",
+        "quinta": "17:00-23:00",
+        "sexta": "17:00-23:00",
+        "sabado": "08:30-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/maringa-pr/arena-inga-society/628639e4911b8129b7e7b29a",
+          "dado": "diretório Locais do Brasil (Maringá/PR): endereço (Av. Rebouças, Nº 282 - Zona 10, Maringá - PR, 87030-410), CEP 87030-410, telefone (44) 99181-6774"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/87030410",
+          "dado": "CEP 87030-410 verificado (Avenida Rebouças/PR, Zona 10)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Rebou%C3%A7as%20282%2C%20Maring%C3%A1%2C%20PR%2C%2087030-410%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Reboucas 282, Maringá, Paraná, 87030-410"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.421525,
+        "lon": -51.915165
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena 2 Irmãos",
+      "endereco": {
+        "rua": "Rua Erondino Antônio Pinhata",
+        "numero": null,
+        "bairro": "Bom Jardim",
+        "cidade": "Maringá",
+        "uf": "PR",
+        "cep": "87083-010"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-maringa",
+          "dado": "guia Futemais (Maringá/PR): endereço (R. Erondino Antônio Pinhata, Bom Jardim, Maringá - PR, CEP 87083-010)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/87083010",
+          "dado": "CEP 87083-010 verificado (Rua Safira/PR, Jardim Real)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Erondino%20Ant%C3%B4nio%20Pinhata%2C%20Maring%C3%A1%2C%20PR%2C%2087083-010%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 98.66): Rua Erondino Antônio Pinhata, Zona 36, Maringá, Paraná, 87047"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.406878,
+        "lon": -51.877562
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena de Craques",
+      "endereco": {
+        "rua": "Rua Antônio Otávio Scramim",
+        "numero": "1300",
+        "bairro": "Zona 05",
+        "cidade": "Maringá",
+        "uf": "PR",
+        "cep": "87015-490"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-maringa",
+          "dado": "guia Futemais (Maringá/PR): endereço (R. Antônio Otávio Scramim, 1300, Zona 05, Maringá - PR, CEP 87015-490)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/87015490",
+          "dado": "CEP 87015-490 verificado (Rua Antônio Octávio Scramim/PR, Zona 06)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Ant%C3%B4nio%20Ot%C3%A1vio%20Scramim%201300%2C%20Maring%C3%A1%2C%20PR%2C%2087015-490%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.59): Rua Antônio Octávio Scramim 1300, Zona 05, Maringá, Paraná, 87015-490"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.423206,
+        "lon": -51.959223
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Fominha Campo de Futebol Society",
+      "endereco": {
+        "rua": "Avenida Mauá",
+        "numero": null,
+        "bairro": "Zona 03",
+        "cidade": "Maringá",
+        "uf": "PR",
+        "cep": "87050-020"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-maringa",
+          "dado": "guia Futemais (Maringá/PR): endereço (Avenida Mauá, Zona 03, Maringá - PR, CEP 87050-020)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/87050020",
+          "dado": "CEP 87050-020 verificado (Avenida Mauá/PR, Zona 03)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Mau%C3%A1%2C%20Maring%C3%A1%2C%20PR%2C%2087050-020%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 100): Avenida Mauá, Zona 01, Maringá, Paraná, 87050-020"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.420063,
+        "lon": -51.929695
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "R2 Arena Society",
+      "endereco": {
+        "rua": "Rua Pioneira Amália Carzoni Baltazar",
+        "numero": "1068",
+        "bairro": "Jardim Rebouças",
+        "cidade": "Maringá",
+        "uf": "PR",
+        "cep": "87083-620"
+      },
+      "telefone": "(44) 99817-1481",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 5,
+      "detalhe_quadras": "3 quadras de society + 2 quadras de areia (guia Futemais)",
+      "tipo_piso": "areia",
+      "horarios": {
+        "segunda": "18:00-00:00",
+        "terca": "18:00-00:00",
+        "quarta": "18:00-00:00",
+        "quinta": "18:00-00:00",
+        "sexta": "18:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-maringa",
+          "dado": "guia Futemais (Maringá/PR): endereço (Rua Pioneira Amália Carzoni Baltazar, 1068, Jardim Rebouças, Maringá - PR, CEP 87083-620)"
+        },
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/maringa-pr/r2-arena-society/628639e2911b8129b7e7b299",
+          "dado": "diretório Locais do Brasil (Maringá/PR): endereço (R. Pioneira Amália Carzoni Baltazar, 1998-2092 - Jardim Reboucas, Maringá - PR, 87083-620), CEP 87083-620, telefone (44) 99817-1481"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/87083620",
+          "dado": "CEP 87083-620 verificado (Rua Pioneira Amália Carzoni Baltazar/PR, Jardim Rebouças)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Pioneira%20Am%C3%A1lia%20Carzoni%20Baltazar%201068%2C%20Maring%C3%A1%2C%20PR%2C%2087083-620%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Pioneira Amalia Carzoni Baltazar 1068, Maringá, Paraná, 87083-620"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.378887,
+        "lon": -51.968993
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "The Beach Maringá",
+      "endereco": {
+        "rua": "Avenida Carlos Correia Borges",
+        "numero": "625",
+        "bairro": null,
+        "cidade": "Maringá",
+        "uf": "PR",
+        "cep": "87060-659"
+      },
+      "telefone": "(44) 99108-4002",
+      "whatsapp": "(44) 99108-4002",
+      "site": "https://thebeachmaringa.com.br/",
+      "instagram": "@thebeachmaringa",
+      "preco_hora": null,
+      "qtd_quadras": 7,
+      "detalhe_quadras": "7 quadras de areia (beach tennis, site oficial)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://thebeachmaringa.com.br/",
+          "dado": "site oficial The Beach Maringá: Av. Carlos Correia Borges, 625, CEP 87060-659, 7 quadras de Beach Tennis, WhatsApp (44) 99108-4002"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Carlos%20Correia%20Borges%20625%2C%20Maring%C3%A1%2C%20PR%2C%2087060-659%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Avenida Carlos Correia Borges 625, Zona 40, Maringá, Paraná, 87060"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.441509,
+        "lon": -51.955965
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    }
+  ]
+}

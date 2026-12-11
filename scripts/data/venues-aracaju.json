@@ -1,0 +1,301 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "aracaju",
+  "issue": 4186,
+  "titulo": "Aracaju/SE (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Aracaju": 6
+  },
+  "venues": [
+    {
+      "nome": "ASA Beach Tennis",
+      "endereco": {
+        "rua": "Avenida Murilo Dantas",
+        "numero": "323",
+        "bairro": "557 - Farolândia",
+        "cidade": "Aracaju",
+        "uf": "SE",
+        "cep": "49032-490"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Aracaju/SE): Av. Murilo Dantas, 323-557 - Farolândia, Aracaju - SE, 49032-490"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/49032490",
+          "dado": "CEP 49032-490 verificado (Avenida Murilo Dantas/SE, Farolândia)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -10.970502,
+        "lon": -37.055379
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Beach Premier",
+      "endereco": {
+        "rua": "Rua Francisco Gumercindo Bessa",
+        "numero": "260",
+        "bairro": "Grageru",
+        "cidade": "Aracaju",
+        "uf": "SE",
+        "cep": "49025-300"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Aracaju/SE): Rua Francisco Gumercindo Bessa, 260 - Grageru, Aracaju - SE, 49025-300"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/49025300",
+          "dado": "CEP 49025-300 verificado (Rua Valdemar Dantas/SE, Grageru)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -10.934589,
+        "lon": -37.057025
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Sport Club",
+      "endereco": {
+        "rua": "Avenida Santos Dumont",
+        "numero": "957",
+        "bairro": "Atalaia",
+        "cidade": "Aracaju",
+        "uf": "SE",
+        "cep": "49037-475"
+      },
+      "telefone": "(79) 99917-0173",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "09:00-18:00",
+        "segunda": "15:00-22:00",
+        "terca": "15:00-22:00",
+        "quarta": "15:00-22:00",
+        "quinta": "15:00-22:00",
+        "sexta": "15:00-22:00",
+        "sabado": "09:00-20:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/aracaju-se/arena-sport-club/62a16f826e1550eac4c759c9",
+          "dado": "diretório Locais do Brasil (Aracaju/SE): endereço (Av. Santos Dumont, 957 - Atalaia, Aracaju - SE, 49037-475), CEP 49037-475, telefone (79) 99917-0173"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/49037475",
+          "dado": "CEP 49037-475 verificado (Avenida Santos Dumont/SE, Atalaia)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -10.994248,
+        "lon": -37.052624
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "FUT7 Atalaia society",
+      "endereco": {
+        "rua": "Rua Prof. Jugurta Feitosa Franco",
+        "numero": "170",
+        "bairro": "Coroa do Meio",
+        "cidade": "Aracaju",
+        "uf": "SE",
+        "cep": "49035-690"
+      },
+      "telefone": "(79) 98844-8426",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/aracaju-se/fut7-atalaia-society/62a16f7d6e1550eac4c759c5",
+          "dado": "diretório Locais do Brasil (Aracaju/SE): endereço (R. Prof. Jugurta Feitosa Franco, 170 - Coroa do Meio, Aracaju - SE, 49035-690), CEP 49035-690, telefone (79) 98844-8426"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/49035690",
+          "dado": "CEP 49035-690 verificado (Rua Professor Jugurta Feitosa Franco/SE, Coroa do Meio)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -10.972778,
+        "lon": -37.045847
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Gramado Esportes",
+      "endereco": {
+        "rua": "Rua Ten. Aragão",
+        "numero": "50",
+        "bairro": "Farolândia",
+        "cidade": "Aracaju",
+        "uf": "SE",
+        "cep": "49032-060"
+      },
+      "telefone": "(79) 98834-7968",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "06:00-02:00",
+        "segunda": "06:00-02:00",
+        "terca": "06:00-02:00",
+        "quarta": "06:00-02:00",
+        "quinta": "06:00-02:00",
+        "sexta": "06:00-02:00",
+        "sabado": "06:00-21:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/aracaju-se/gramado-esportes/62a16f866e1550eac4c759cc",
+          "dado": "diretório Locais do Brasil (Aracaju/SE): endereço (R. Ten. Aragão, 50 - Farolândia, Aracaju - SE, 49032-060), CEP 49032-060, telefone (79) 98834-7968"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/49032060",
+          "dado": "CEP 49032-060 verificado (Rua Tenente Aragão/SE, Farolândia)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -10.977123,
+        "lon": -37.059748
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Society Sport Gol JR",
+      "endereco": {
+        "rua": "Rua Quatro",
+        "numero": "175",
+        "bairro": "Jabutiana",
+        "cidade": "Aracaju",
+        "uf": "SE",
+        "cep": "49095-000"
+      },
+      "telefone": "(79) 99823-1818",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "06:00-23:30",
+        "segunda": "06:00-23:30",
+        "terca": "06:00-23:30",
+        "quarta": "06:00-23:30",
+        "quinta": "06:00-23:30",
+        "sexta": "06:00-23:30",
+        "sabado": "06:00-23:30"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/aracaju-se/society-sport-gol-jr/62a16f796e1550eac4c759c2",
+          "dado": "diretório Locais do Brasil (Aracaju/SE): endereço (R. Quatro, 175 - Jabutiana, Aracaju - SE, 49095-000), CEP 49095-000, telefone (79) 99823-1818"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/49095000",
+          "dado": "CEP 49095-000 verificado (Avenida Presidente Tancredo Neves/SE, Jabotiana)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -10.986636,
+        "lon": -37.100839
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

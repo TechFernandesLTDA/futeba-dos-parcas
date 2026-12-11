@@ -1,0 +1,241 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "palmas",
+  "issue": 4186,
+  "titulo": "Palmas/TO (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Palmas": 5
+  },
+  "venues": [
+    {
+      "nome": "ARENA SOCCER",
+      "endereco": {
+        "rua": "Avenida D",
+        "numero": "222-436",
+        "bairro": "Jardim Aureny III (Taquaralto)",
+        "cidade": "Palmas",
+        "uf": "TO",
+        "cep": "77062-078"
+      },
+      "telefone": "(63) 98421-5867",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "07:30-00:00",
+        "segunda": "07:30-00:00",
+        "terca": "07:30-00:00",
+        "quarta": "07:30-00:00",
+        "quinta": "07:30-00:00",
+        "sexta": "07:30-00:00",
+        "sabado": "07:30-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/palmas-to/arena-soccer/63e15fe7c843dad0c04f3dd1",
+          "dado": "diretório Locais do Brasil (Palmas/TO): endereço (Av. D, 222-436 - Jardim Aureny III (Taquaralto), Palmas - TO, 77062-078), CEP 77062-078, telefone (63) 98421-5867"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/77062078",
+          "dado": "CEP 77062-078 verificado (Avenida D/TO, Jardim Aureny III)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Dubai, Palmas - TO",
+      "endereco": {
+        "rua": "Q. 103 Sul Rua SO 1",
+        "numero": "26",
+        "bairro": "Plano Diretor Sul",
+        "cidade": "Palmas",
+        "uf": "TO",
+        "cep": "77015-014"
+      },
+      "telefone": "(63) 99244-7685",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "06:00-22:00",
+        "terca": "06:00-22:00",
+        "quarta": "06:00-22:00",
+        "quinta": "06:00-22:00",
+        "sexta": "06:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/palmas-to/arena-dubai-palmas-to/63e160b2c843dad0c04f3e70",
+          "dado": "diretório Locais do Brasil (Palmas/TO): endereço (Q. 103 Sul Rua SO 1, N° 26 - Plano Diretor Sul, Palmas - TO, 77015-014), CEP 77015-014, telefone (63) 99244-7685"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/77015014",
+          "dado": "CEP 77015-014 verificado (Quadra ACSO 1 Rua SO 1/TO, Plano Diretor Sul)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Luke Beach",
+      "endereco": {
+        "rua": "Q. 106 Norte Alameda",
+        "numero": "18",
+        "bairro": "Plano Diretor Norte",
+        "cidade": "Palmas",
+        "uf": "TO",
+        "cep": "77006-072"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Palmas/TO): Q. 106 Norte Alameda 18 - Plano Diretor Norte, Palmas - TO, 77006-072"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/77006072",
+          "dado": "CEP 77006-072 verificado (Quadra ARNE 12 Alameda 18/TO, Plano Diretor Norte)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Q.%20106%20Norte%20Alameda%2018%2C%20Palmas%2C%20TO%2C%2077006-072%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 95.68): Norte Alameda 18, Quadra 404, Palmas, Tocantins, 77006"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -10.167672,
+        "lon": -48.32042
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo de futebol Irmã Dulce",
+      "endereco": {
+        "rua": "Avenida D Q 33",
+        "numero": "21 - Jd",
+        "bairro": "Jardim Aureny IV (Taquaralto)",
+        "cidade": "Palmas",
+        "uf": "TO",
+        "cep": "77060-046"
+      },
+      "telefone": "(63) 99210-2205",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/palmas-to/campo-de-futebol-irma-dulce/63e15fe3c843dad0c04f3dce",
+          "dado": "diretório Locais do Brasil (Palmas/TO): endereço (Av. D Q 33, 21 - Jd - Jardim Aureny IV (Taquaralto), Palmas - TO, 77060-046), CEP 77060-046, telefone (63) 99210-2205"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/77060046",
+          "dado": "CEP 77060-046 verificado (Avenida D/TO, Jardim Aureny IV)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Hill Sports Arena",
+      "endereco": {
+        "rua": "Rua T 25, Q 40",
+        "numero": "34",
+        "bairro": "St. Santa Fe 2 (Taquaralto)",
+        "cidade": "Palmas",
+        "uf": "TO",
+        "cep": "77064-012"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Palmas/TO): R. T 25, Q 40, 34 - St. Santa Fe 2 (Taquaralto), Palmas - TO, 77064-012"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/77064012",
+          "dado": "CEP 77064-012 verificado (Rua T 25/TO, Setor Santa Fé (Taquaralto))"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

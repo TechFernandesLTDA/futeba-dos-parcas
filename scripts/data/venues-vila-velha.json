@@ -1,0 +1,335 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "vila-velha",
+  "issue": 4186,
+  "titulo": "Vila Velha/ES (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Vila Velha": 6
+  },
+  "venues": [
+    {
+      "nome": "Arena Ataíde - Unidos Futebol Clube",
+      "endereco": {
+        "rua": "Rua Prof. Humberto de Campos",
+        "numero": "766",
+        "bairro": "Ataíde",
+        "cidade": "Vila Velha",
+        "uf": "ES",
+        "cep": "29119-220"
+      },
+      "telefone": "(27) 98873-6672",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/vila-velha-es/arena-ataide-unidos-futebol-clube/62a158756e1550eac4c74707",
+          "dado": "diretório Locais do Brasil (Vila Velha/ES): endereço (R. Prof. Humberto de Campos, 766 - Ataíde, Vila Velha - ES, 29119-220), CEP 29119-220, telefone (27) 98873-6672"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29119220",
+          "dado": "CEP 29119-220 verificado (Rua Professor Humberto de Campos/ES, Ataíde)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Prof.%20Humberto%20de%20Campos%20766%2C%20Vila%20Velha%2C%20ES%2C%2029119-220%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddressExt, score 98.9): Rua Professor Humberto de Campos 766, Ataíde, Vila Velha, Espírito Santo, 29119-220"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.34237,
+        "lon": -40.325467
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "BT Park",
+      "endereco": {
+        "rua": "Avenida Antônio Gil Veloso",
+        "numero": null,
+        "bairro": "Praia da Costa",
+        "cidade": "Vila Velha",
+        "uf": "ES",
+        "cep": "29101-012"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Vila Velha/ES): Av. Antônio Gil Veloso - Praia da Costa, Vila Velha - ES, 29101-012"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29101012",
+          "dado": "CEP 29101-012 verificado (Avenida Antônio Gil Veloso/ES, Praia da Costa)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Ant%C3%B4nio%20Gil%20Veloso%2C%20Vila%20Velha%2C%20ES%2C%2029101-012%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 100): Avenida Antônio Gil Veloso, Praia da Costa, Vila Velha, Espírito Santo, 29101-012"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.334581,
+        "lon": -40.280246
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo De Futebol Araças",
+      "endereco": {
+        "rua": "Rua Hélia Maria Braga Ferlin",
+        "numero": "184-238",
+        "bairro": "Vila Guaranhuns",
+        "cidade": "Vila Velha",
+        "uf": "ES",
+        "cep": "29103-550"
+      },
+      "telefone": "(27) 99999-3368",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/vila-velha-es/campo-de-futebol-aracas/62a158666e1550eac4c746fa",
+          "dado": "diretório Locais do Brasil (Vila Velha/ES): endereço (R. Hélia Maria Braga Ferlin, 184-238 - Vila Guaranhuns, Vila Velha - ES, 29103-550), CEP 29103-550, telefone (27) 99999-3368"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29103550",
+          "dado": "CEP 29103-550 verificado (Rua Moscou/ES, Vila Guaranhuns)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20H%C3%A9lia%20Maria%20Braga%20Ferlin%20184%2C%20Vila%20Velha%2C%20ES%2C%2029103-550%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Rua Hélia Maria Braga Ferlin 184, Araçás, Vila Velha, Espírito Santo, 29103-018"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.38351,
+        "lon": -40.324932
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Centro Esportivo Gaivotas",
+      "endereco": {
+        "rua": "Rua João Cipreste Filho",
+        "numero": "105",
+        "bairro": "Praia das Gaivotas",
+        "cidade": "Vila Velha",
+        "uf": "ES",
+        "cep": "29102-584"
+      },
+      "telefone": "(27) 99989-2757",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "11:00-23:00",
+        "terca": "11:00-23:00",
+        "quarta": "11:00-23:00",
+        "quinta": "11:00-23:00",
+        "sexta": "11:00-23:00",
+        "sabado": "17:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/vila-velha-es/centro-esportivo-gaivotas/62a158766e1550eac4c74708",
+          "dado": "diretório Locais do Brasil (Vila Velha/ES): endereço (R. João Cipreste Filho, 105 - Praia das Gaivotas, Vila Velha - ES, 29102-584), CEP 29102-584, telefone (27) 99989-2757"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29102584",
+          "dado": "CEP 29102-584 verificado (Rua João Cipreste Filho/ES, Praia das Gaivotas)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Jo%C3%A3o%20Cipreste%20Filho%20105%2C%20Vila%20Velha%2C%20ES%2C%2029102-584%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Joao Cipreste Filho 105, Vila Velha, Espírito Santo, 29102-584"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.3721,
+        "lon": -40.310878
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Society Covre",
+      "endereco": {
+        "rua": "Rua Netuno",
+        "numero": null,
+        "bairro": "Alvorada",
+        "cidade": "Vila Velha",
+        "uf": "ES",
+        "cep": "29117-122"
+      },
+      "telefone": "(27) 98123-0400",
+      "whatsapp": "(27) 98123-0400",
+      "site": "https://societycovre.com.br/",
+      "instagram": "@societycovre",
+      "preco_hora": null,
+      "qtd_quadras": 3,
+      "detalhe_quadras": "3 quadras de society (grama sintética, site oficial)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "06:00-12:00",
+        "segunda": "17:00-23:00",
+        "terca": "17:00-23:00",
+        "quarta": "17:00-23:00",
+        "quinta": "17:00-23:00",
+        "sexta": "17:00-23:00",
+        "sabado": "06:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/vila-velha-es/society-covre/62a1587a6e1550eac4c7470b",
+          "dado": "diretório Locais do Brasil (Vila Velha/ES): endereço (R. Netuno, S/N - Alvorada, Vila Velha - ES, 29117-122), CEP 29117-122, telefone (27) 98123-0400"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29117122",
+          "dado": "CEP 29117-122 verificado (Rua Manaíra/ES, Alvorada)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/543212156",
+          "dado": "OpenStreetMap (way/543212156): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+        },
+        {
+          "url": "https://societycovre.com.br/",
+          "dado": "site oficial Society Covre: R. Netuno S/N, Alvorada, CEP 29117-122, 3 campos de grama sintética, WhatsApp (27) 98123-0400"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.3439427,
+        "lon": -40.3517466
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Society Tupi",
+      "endereco": {
+        "rua": "Rua Jaime Duarte",
+        "numero": "281-395",
+        "bairro": "Itapuã",
+        "cidade": "Vila Velha",
+        "uf": "ES",
+        "cep": "29101-620"
+      },
+      "telefone": "(27) 99926-9916",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "segunda": "07:00-23:00",
+        "terca": "07:00-23:00",
+        "quarta": "07:00-23:00",
+        "quinta": "07:00-23:00",
+        "sexta": "07:00-23:00",
+        "sabado": "07:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/vila-velha-es/society-tupi/62a158806e1550eac4c74710",
+          "dado": "diretório Locais do Brasil (Vila Velha/ES): endereço (R. Jaime Duarte, 281-395 - Itapuã, Vila Velha - ES, 29101-620), CEP 29101-620, telefone (27) 99926-9916"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29101620",
+          "dado": "CEP 29101-620 verificado (Rua Jaime Duarte Nascimento/ES, Itapuã)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Jaime%20Duarte%20281%2C%20Vila%20Velha%2C%20ES%2C%2029101-620%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 93.04): Rua Jaime Duarte Nascimento 281, Praia de Itapoã, Vila Velha, Espírito Santo, 29101-620"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.34585,
+        "lon": -40.291886
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

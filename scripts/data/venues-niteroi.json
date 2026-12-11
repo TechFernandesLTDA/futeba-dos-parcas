@@ -1,0 +1,325 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "niteroi",
+  "issue": 4186,
+  "titulo": "Niterói/RJ (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Niterói": 6
+  },
+  "venues": [
+    {
+      "nome": "Arena Barreto",
+      "endereco": {
+        "rua": "Rua Monte Alverne",
+        "numero": "08",
+        "bairro": "Largo do Barradas",
+        "cidade": "Niterói",
+        "uf": "RJ",
+        "cep": "24110-256"
+      },
+      "telefone": "(21) 99780-8870",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "07:30-18:00",
+        "sabado": "07:30-18:00",
+        "terca": "19:00-23:00",
+        "quarta": "19:00-23:00",
+        "quinta": "19:00-23:00",
+        "sexta": "19:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/niteroi-rj/arena-barreto/62857a25911b8129b7e79429",
+          "dado": "diretório Locais do Brasil (Niterói/RJ): endereço (R. Monte Alverne, 08 - Largo do Barradas, Niterói - RJ, 24110-256), CEP 24110-256, telefone (21) 99780-8870"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/24110256",
+          "dado": "CEP 24110-256 verificado (Rua General Castrioto/RJ, Barreto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Monte%20Alverne%2008%2C%20Niter%C3%B3i%2C%20RJ%2C%2024110-256%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Rua Monte Alverne 8, Santana, Niterói, Rio de Janeiro, 24110-105"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.870001,
+        "lon": -43.104722
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Esportiva Humaíta",
+      "endereco": {
+        "rua": "Rua Guimarães Júnior",
+        "numero": "24/28",
+        "bairro": "Barreto",
+        "cidade": "Niterói",
+        "uf": "RJ",
+        "cep": "24110-305"
+      },
+      "telefone": "(21) 98408-3177",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "17:30-22:00",
+        "terca": "17:30-22:00",
+        "quarta": "17:30-22:00",
+        "quinta": "17:30-22:00",
+        "sexta": "17:30-22:00",
+        "sabado": "10:30-19:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/niteroi-rj/arena-esportiva-humaita/65a182e47371746ac65173cd",
+          "dado": "diretório Locais do Brasil (Niterói/RJ): endereço (R. Guimarães Júnior, 24/28 - Barreto, Niterói - RJ, 24110-305), CEP 24110-305, telefone (21) 98408-3177"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/24110305",
+          "dado": "CEP 24110-305 verificado (Rua Guimarães Júnior/RJ, Barreto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Guimar%C3%A3es%20J%C3%BAnior%2024%2C%20Niter%C3%B3i%2C%20RJ%2C%2024110-305%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Guimarães Júnior 24, Barreto, Niterói, Rio de Janeiro, 24110-305"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.861067,
+        "lon": -43.102005
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Niterói",
+      "endereco": {
+        "rua": "Rua Leonor da Glória",
+        "numero": "37",
+        "bairro": "Largo da Batalha",
+        "cidade": "Niterói",
+        "uf": "RJ",
+        "cep": "24315-410"
+      },
+      "telefone": "(21) 99622-9570",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:30-20:30",
+        "segunda": "09:00-00:00",
+        "terca": "09:00-00:00",
+        "quarta": "09:00-00:00",
+        "quinta": "09:00-00:00",
+        "sexta": "09:00-00:00",
+        "sabado": "07:45-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/niteroi-rj/arena-niteroi/62a1438c6e1550eac4c73558",
+          "dado": "diretório Locais do Brasil (Niterói/RJ): endereço (R. Leonor da Glória, 37 - Largo da Batalha, Niterói - RJ, 24315-410), CEP 24315-410, telefone (21) 99622-9570"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/24315410",
+          "dado": "CEP 24315-410 verificado (Rua Leonor da Glória/RJ, Sapê)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Leonor%20da%20Gl%C3%B3ria%2037%2C%20Niter%C3%B3i%2C%20RJ%2C%2024315-410%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Leonor da Glória 37, Largo Da Batalha, Niterói, Rio De Janeiro, 24315-410"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.905725,
+        "lon": -43.063905
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Oceânica",
+      "endereco": {
+        "rua": "Rua Augusto Gomes da Silva Sobrinho",
+        "numero": "42",
+        "bairro": "Engenho do Mato",
+        "cidade": "Niterói",
+        "uf": "RJ",
+        "cep": "24344-160"
+      },
+      "telefone": "(21) 98134-6018",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "17:00-00:00",
+        "terca": "17:00-00:00",
+        "quarta": "17:00-00:00",
+        "quinta": "17:00-00:00",
+        "sexta": "17:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/niteroi-rj/arena-oceanica/62857a39911b8129b7e79434",
+          "dado": "diretório Locais do Brasil (Niterói/RJ): endereço (R. Augusto Gomes da Silva Sobrinho, 42 - Engenho do Mato, Niterói - RJ, 24344-160), CEP 24344-160, telefone (21) 98134-6018"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/24344160",
+          "dado": "CEP 24344-160 verificado (Rua Augusto Gomes da Silva Sobrinho/RJ, Itaipu)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Augusto%20Gomes%20da%20Silva%20Sobrinho%2042%2C%20Niter%C3%B3i%2C%20RJ%2C%2024344-160%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.99): Rua Augusto Gomes S Sobrinho 42, Niterói, Rio De Janeiro, 24344-160"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.932862,
+        "lon": -43.006979
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena RJX",
+      "endereco": {
+        "rua": "Rua Frei Orlando",
+        "numero": "25",
+        "bairro": "Pendotiba",
+        "cidade": "Niterói",
+        "uf": "RJ",
+        "cep": "24350-200"
+      },
+      "telefone": "(21) 97598-2827",
+      "whatsapp": null,
+      "site": "https://arenarjx.com.br/",
+      "instagram": "@arenarjx",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "campo de society e quadra de futevôlei (areia)",
+      "tipo_piso": "society e areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://arenarjx.com.br/",
+          "dado": "site oficial Arena RJX: Rua Frei Orlando, 25, Pendotiba, Tel (21) 97598-2827, society e futevôlei"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Frei%20Orlando%2025%2C%20Niter%C3%B3i%2C%20RJ%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.24): Estrada Frei Orlando 25, Niterói, Rio De Janeiro, 24350-200"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.938442,
+        "lon": -43.056472
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Clube Pioneiros",
+      "endereco": {
+        "rua": "Avenida Alm. Ary Parreiras",
+        "numero": "736",
+        "bairro": "Vital Brasil",
+        "cidade": "Niterói",
+        "uf": "RJ",
+        "cep": "24230-000"
+      },
+      "telefone": "(21) 3429-9345",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "09:00-22:00",
+        "segunda": "09:00-22:00",
+        "terca": "09:00-22:00",
+        "quarta": "09:00-22:00",
+        "quinta": "09:00-22:00",
+        "sexta": "09:00-22:00",
+        "sabado": "09:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/niteroi-rj/clube-pioneiros/62857d22911b8129b7e7960d",
+          "dado": "diretório Locais do Brasil (Niterói/RJ): endereço (Av. Alm. Ary Parreiras, 736 - Vital Brasil, Niterói - RJ, 24230-000), CEP 24230-000, telefone (21) 3429-9345"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/24230000",
+          "dado": "CEP 24230-000 verificado (Avenida Jornalista Alberto Francisco Torres/RJ, Icaraí)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/183036854",
+          "dado": "OpenStreetMap/Photon geocoding (street): Avenida Almirante Ary Parreiras — Niterói/RJ"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.904991,
+        "lon": -43.092954
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

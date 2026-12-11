@@ -1,0 +1,269 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "cascavel",
+  "issue": 4186,
+  "titulo": "Cascavel/PR (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Cascavel": 5
+  },
+  "venues": [
+    {
+      "nome": "Arena Julião Beach Tennis",
+      "endereco": {
+        "rua": "Rua Pará",
+        "numero": "998",
+        "bairro": "Country",
+        "cidade": "Cascavel",
+        "uf": "PR",
+        "cep": "85813-060"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Cascavel/PR): R. Pará, 998 - Country, Cascavel - PR, 85813-060"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/85813060",
+          "dado": "CEP 85813-060 verificado (Rua Pará/PR, Country)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Par%C3%A1%20998%2C%20Cascavel%2C%20PR%2C%2085813-060%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Pará 998, Coutry, Cascavel, Paraná, 85813-060"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -24.94046,
+        "lon": -53.443341
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena MF9",
+      "endereco": {
+        "rua": "Rua Pedro Carlos Neppel",
+        "numero": "197",
+        "bairro": "Região do Lago",
+        "cidade": "Cascavel",
+        "uf": "PR",
+        "cep": "85819-769"
+      },
+      "telefone": "(45) 99943-2699",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "18:00-23:00",
+        "terca": "18:00-23:00",
+        "quarta": "18:00-23:00",
+        "quinta": "18:00-23:00",
+        "sexta": "18:00-23:00",
+        "sabado": "15:00-19:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/cascavel-pr/arena-mf9/63d7c40d0132ee5d8b763620",
+          "dado": "diretório Locais do Brasil (Cascavel/PR): endereço (R. Pedro Carlos Neppel, 197 - Região do Lago, Cascavel - PR, 85819-769), CEP 85819-769, telefone (45) 99943-2699"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/85819769",
+          "dado": "CEP 85819-769 verificado (Rua Pedro Carlos Neppel/PR, Região do Lago)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Pedro%20Carlos%20Neppel%20197%2C%20Cascavel%2C%20PR%2C%2085819-769%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Pedro Carlos Neppel 197, Cascavel, Paraná, 85819-769"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -24.971417,
+        "lon": -53.437164
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Match Point - Beach Tennis, Futevolei e Volei de Areia",
+      "endereco": {
+        "rua": "Avenida Brasil",
+        "numero": "8607",
+        "bairro": "Centro",
+        "cidade": "Cascavel",
+        "uf": "PR",
+        "cep": "85807-030"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Cascavel/PR): Av. Brasil, 8607 - Centro, Cascavel - PR, 85807-030"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/85807030",
+          "dado": "CEP 85807-030 verificado (Avenida Brasil/PR, Coqueiral)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Brasil%208607%2C%20Cascavel%2C%20PR%2C%2085807-030%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Brasil 8607, Cascavel, Paraná, 85807-030"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -24.954265,
+        "lon": -53.48088
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo Sintético Arena Cartola",
+      "endereco": {
+        "rua": "Rua Gandhi",
+        "numero": "851",
+        "bairro": "Brasmadeira",
+        "cidade": "Cascavel",
+        "uf": "PR",
+        "cep": "85814-025"
+      },
+      "telefone": "(45) 99985-3574",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "18:00-01:00",
+        "terca": "18:00-01:00",
+        "quarta": "18:00-01:00",
+        "quinta": "18:00-01:00",
+        "sexta": "18:00-01:00",
+        "sabado": "18:00-01:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/cascavel-pr/campo-sintetico-arena-cartola/63d7c3ff0132ee5d8b763615",
+          "dado": "diretório Locais do Brasil (Cascavel/PR): endereço (R. Gandhi, 851 - Brasmadeira, Cascavel - PR, 85814-025), CEP 85814-025, telefone (45) 99985-3574"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/85814025",
+          "dado": "CEP 85814-025 verificado (Rua Gandhi/PR, Brazmadeira)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Gandhi%20851%2C%20Cascavel%2C%20PR%2C%2085814-025%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 97.08): Rua Gandhi, Brasmadeira, Cascavel, Paraná, 85814-025"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -24.927071,
+        "lon": -53.445291
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Magno Society Campo Sintetico",
+      "endereco": {
+        "rua": "Rua João Padilha",
+        "numero": "368",
+        "bairro": "Santo Inácio",
+        "cidade": "Cascavel",
+        "uf": "PR",
+        "cep": "85806-087"
+      },
+      "telefone": "(45) 99961-3504",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "14:00-00:00",
+        "sabado": "14:00-00:00",
+        "segunda": "13:30-00:00",
+        "terca": "13:30-00:00",
+        "quarta": "13:30-00:00",
+        "quinta": "13:30-00:00",
+        "sexta": "13:30-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/cascavel-pr/magno-society-campo-sintetico/63d7c4020132ee5d8b763617",
+          "dado": "diretório Locais do Brasil (Cascavel/PR): endereço (R. João Padilha, 368 - Santo Inácio, Cascavel - PR, 85806-087), CEP 85806-087, telefone (45) 99961-3504"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/85806087",
+          "dado": "CEP 85806-087 verificado (Rua João Padilha/PR, FAG)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Jo%C3%A3o%20Padilha%20368%2C%20Cascavel%2C%20PR%2C%2085806-087%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Joao Padilha 368, Cascavel, Paraná, 85806-087"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -24.949681,
+        "lon": -53.50879
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

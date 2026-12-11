@@ -1,0 +1,319 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "maceio",
+  "issue": 4186,
+  "titulo": "Maceió/AL (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Maceió": 6
+  },
+  "venues": [
+    {
+      "nome": "ARENA SANTA LÚCIA",
+      "endereco": {
+        "rua": "Avenida Belmiro Amorim",
+        "numero": "s/n - Quadra 152 lote 01",
+        "bairro": "Santa Lúcia",
+        "cidade": "Maceió",
+        "uf": "AL",
+        "cep": "57082-000"
+      },
+      "telefone": "(82) 99999-8497",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "06:00-12:00",
+        "segunda": "15:00-00:00",
+        "terca": "15:00-00:00",
+        "quarta": "15:00-00:00",
+        "quinta": "15:00-00:00",
+        "sexta": "15:00-00:00",
+        "sabado": "06:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/maceio-al/arena-santa-lucia/6286ec11911b8129b7e811f5",
+          "dado": "diretório Locais do Brasil (Maceió/AL): endereço (Av. Belmiro Amorim, s/n - Quadra 152 lote 01 - Santa Lúcia, Maceió - AL, 57082-000), CEP 57082-000, telefone (82) 99999-8497"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/57082000",
+          "dado": "CEP 57082-000 verificado (Avenida Belmiro Amorim/AL, Santa Lúcia)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Belmiro%20Amorim%2C%20Macei%C3%B3%2C%20AL%2C%2057082-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 100): Avenida Belmiro Amorim, Santa Lúcia, Maceió, Alagoas, 57082-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.578397,
+        "lon": -35.755414
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Açaí Concept",
+      "endereco": {
+        "rua": "Avenida João Davino",
+        "numero": "361",
+        "bairro": "Mangabeiras",
+        "cidade": "Maceió",
+        "uf": "AL",
+        "cep": "57035-554"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Maceió/AL): Av. João Davino, 361 - Mangabeiras, Maceió - AL, 57035-554"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/57035554",
+          "dado": "CEP 57035-554 verificado (Avenida João Davino/AL, Jatiúca)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Jo%C3%A3o%20Davino%20361%2C%20Macei%C3%B3%2C%20AL%2C%2057035-554%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Joao Davino 361, Maceió, Alagoas, 57035-554"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.643286,
+        "lon": -35.704302
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena ColiseuM",
+      "endereco": {
+        "rua": "Rua Silvio Sandes Torres Júnior",
+        "numero": "169",
+        "bairro": "Barro Duro",
+        "cidade": "Maceió",
+        "uf": "AL",
+        "cep": "57045-280"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Maceió/AL): R. Silvio Sandes Torres Júnior, 169 - Barro Duro, Maceió - AL, 57045-280"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/57045280",
+          "dado": "CEP 57045-280 verificado (Rua Lucilo Simões de Souza/AL, Barro Duro)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Silvio%20Sandes%20Torres%20J%C3%BAnior%20169%2C%20Macei%C3%B3%2C%20AL%2C%2057045-280%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Rua Silvio Sandes Torres Junior 169, Maceió, Alagoas, 57045-260"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.618983,
+        "lon": -35.723352
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Itália - Society",
+      "endereco": {
+        "rua": "Avenida Ver. Dário Marsíglia",
+        "numero": "581-643",
+        "bairro": "Tabuleiro do Martins",
+        "cidade": "Maceió",
+        "uf": "AL",
+        "cep": "57081-015"
+      },
+      "telefone": "(55) 98867-3150",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "segunda": "14:30-17:30",
+        "terca": "14:30-17:30",
+        "quarta": "14:30-17:30",
+        "quinta": "14:30-17:30",
+        "sexta": "14:30-17:30",
+        "sabado": "14:30-17:30"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/maceio-al/arena-italia-society/6286ef9a911b8129b7e813c5",
+          "dado": "diretório Locais do Brasil (Maceió/AL): endereço (Av. Ver. Dário Marsíglia, 581-643 - Tabuleiro do Martins, Maceió - AL, 57081-015), CEP 57081-015, telefone (55) 98867-3150"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/57081015",
+          "dado": "CEP 57081-015 verificado (Avenida Vereador Dário Marsíglia/AL, Tabuleiro do Martins)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Ver.%20D%C3%A1rio%20Mars%C3%ADglia%20581%2C%20Macei%C3%B3%2C%20AL%2C%2057081-015%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Avenida Vereador Dário Marsíglia 581, Tabuleiro do Martins, Maceió, Alagoas, 57081-015"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.57543,
+        "lon": -35.764784
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Gandhi Arena Society",
+      "endereco": {
+        "rua": "Avenida Eng. Corintho Campelo da Paz",
+        "numero": "223 - Número 4",
+        "bairro": "Santos Dumont",
+        "cidade": "Maceió",
+        "uf": "AL",
+        "cep": "57075-440"
+      },
+      "telefone": "(82) 99919-8203",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "07:00-09:30",
+        "segunda": "07:00-22:30",
+        "terca": "07:00-22:30",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/maceio-al/gandhi-arena-society/6286ef6e911b8129b7e813af",
+          "dado": "diretório Locais do Brasil (Maceió/AL): endereço (Av. Eng. Corintho Campelo da Paz, 223 - Número 4 - Santos Dumont, Maceió - AL, 57075-440), CEP 57075-440, telefone (82) 99919-8203"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/57075440",
+          "dado": "CEP 57075-440 verificado (Avenida Professor Corintho da Paz/AL, Santos Dumont)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Eng.%20Corintho%20Campelo%20da%20Paz%20223%2C%20Macei%C3%B3%2C%20AL%2C%2057075-440%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.32): Avenida Engenheiro Corintho Campelo Paz 223, Santos Dumont, Maceió, Alagoas, 57075-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.544856,
+        "lon": -35.793942
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Jaraguá Tênis Clube",
+      "endereco": {
+        "rua": "Avenida Comendador Leão",
+        "numero": "322",
+        "bairro": "Poço",
+        "cidade": "Maceió",
+        "uf": "AL",
+        "cep": "57022-240"
+      },
+      "telefone": "(82) 3231-2538",
+      "whatsapp": null,
+      "site": "https://www.jaraguatc.com.br/",
+      "instagram": "@jaraguatenis",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "quadras de areia / beach tennis (site oficial)",
+      "tipo_piso": "areia",
+      "horarios": {
+        "segunda": "06:00-22:00",
+        "terca": "06:00-22:00",
+        "quarta": "06:00-22:00",
+        "quinta": "06:00-22:00",
+        "sexta": "06:00-22:00",
+        "sabado": "06:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.jaraguatc.com.br/",
+          "dado": "site oficial Jaraguá Tênis Clube: Av. Comendador Leão, 322, Poço, Tel (82) 3231-2538, seg-sab 06:00-22:00"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Comendador%20Le%C3%A3o%20322%2C%20Macei%C3%B3%2C%20AL%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Comendador Leao 322, Maceió, Alagoas, 57022-240"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.667788,
+        "lon": -35.725113
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    }
+  ]
+}

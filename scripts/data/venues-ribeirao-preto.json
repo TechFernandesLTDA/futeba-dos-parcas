@@ -1,0 +1,322 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "ribeirao-preto",
+  "issue": 4186,
+  "titulo": "Ribeirão Preto/SP (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Ribeirão Preto": 6
+  },
+  "venues": [
+    {
+      "nome": "Arena Beach Ribeirão",
+      "endereco": {
+        "rua": "Rua Padre Modesto Nones",
+        "numero": "115",
+        "bairro": "Quintas de São José",
+        "cidade": "Ribeirão Preto",
+        "uf": "SP",
+        "cep": null
+      },
+      "telefone": "(16) 99789-1870",
+      "whatsapp": null,
+      "site": "https://www.arenabeachribeirao.com.br/",
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 12,
+      "detalhe_quadras": "12 quadras de areia (beach tennis, site oficial)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.arenabeachribeirao.com.br/",
+          "dado": "site oficial Arena Beach Ribeirão: Rua Padre Modesto Nones, 115, Quintas de São José, 12 quadras de areia, Tel (16) 99789-1870"
+        }
+      ],
+      "confidence": "alta",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "K10 FUTEBOL SOCIETY",
+      "endereco": {
+        "rua": "Rua César Brigato",
+        "numero": "122",
+        "bairro": "Jardim Castelo Branco",
+        "cidade": "Ribeirão Preto",
+        "uf": "SP",
+        "cep": "14090-540"
+      },
+      "telefone": "(16) 99364-6606",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "09:00-00:00",
+        "segunda": "09:00-00:00",
+        "terca": "09:00-00:00",
+        "quarta": "09:00-00:00",
+        "quinta": "09:00-00:00",
+        "sexta": "09:00-00:00",
+        "sabado": "09:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/ribeirao-preto-sp/k10-futebol-society/628664e4911b8129b7e7cab9",
+          "dado": "diretório Locais do Brasil (Ribeirão Preto/SP): endereço (R. César Brigato, 122 - Jardim Castelo Branco, Ribeirão Preto - SP, 14090-540), CEP 14090-540, telefone (16) 99364-6606"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/14090540",
+          "dado": "CEP 14090-540 verificado (Rua Cézar Brigato/SP, Jardim Castelo Branco)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20C%C3%A9sar%20Brigato%20122%2C%20Ribeir%C3%A3o%20Preto%2C%20SP%2C%2014090-540%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Cezar Brigato 122, Ribeirão Preto, São Paulo, 14090-540"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.186549,
+        "lon": -47.780678
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "MT Sports Futebol Society - Locação de quadras para Futebol em Ribeirão Preto",
+      "endereco": {
+        "rua": "R Abrahao Issa Halack",
+        "numero": "1876",
+        "bairro": "Ribeirânia",
+        "cidade": "Ribeirão Preto",
+        "uf": "SP",
+        "cep": "14096-175"
+      },
+      "telefone": "(16) 99119-7377",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-14:00",
+        "segunda": "06:00-00:30",
+        "terca": "06:00-00:30",
+        "quarta": "06:00-00:30",
+        "quinta": "06:00-00:30",
+        "sexta": "06:00-00:30",
+        "sabado": "08:00-20:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/ribeirao-preto-sp/mt-sports-futebol-society-locacao-de-quadras-para-futebol-em-ribeirao-preto/628664b8911b8129b7e7caa0",
+          "dado": "diretório Locais do Brasil (Ribeirão Preto/SP): endereço (R Abrahao Issa Halack, 1876 - Ribeirânia, Ribeirão Preto - SP, 14096-175), CEP 14096-175, telefone (16) 99119-7377"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/14096175",
+          "dado": "CEP 14096-175 verificado (Rua Abrahão Issa Halack/SP, Ribeirânia)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=R%20Abrahao%20Issa%20Halack%201876%2C%20Ribeir%C3%A3o%20Preto%2C%20SP%2C%2014096-175%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Abrahão Issa Halack 1876, Subsetor Leste Seis, Ribeirão Preto, São Paulo, 14096-175"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.209093,
+        "lon": -47.777611
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Quadra - PLACAR RIBEIRÃO Futebol Society",
+      "endereco": {
+        "rua": "Avenida Maria de Jesus Condeixa",
+        "numero": "1041",
+        "bairro": "Jardim Palma Travassos",
+        "cidade": "Ribeirão Preto",
+        "uf": "SP",
+        "cep": "14091-230"
+      },
+      "telefone": "(16) 99132-7347",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "sabado": "08:00-00:00",
+        "segunda": "17:30-03:00",
+        "terca": "17:30-03:00",
+        "quarta": "17:30-03:00",
+        "quinta": "17:30-03:00",
+        "sexta": "17:30-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/ribeirao-preto-sp/quadra-placar-ribeirao-futebol-society/628664ba911b8129b7e7caa1",
+          "dado": "diretório Locais do Brasil (Ribeirão Preto/SP): endereço (Av. Maria de Jesus Condeixa, 1041 - Jardim Palma Travassos, Ribeirão Preto - SP, 14091-230), CEP 14091-230, telefone (16) 99132-7347"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/14091230",
+          "dado": "CEP 14091-230 verificado (Avenida Maria de Jesus Condeixa/SP, Jardim Palma Travassos)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Maria%20de%20Jesus%20Condeixa%201041%2C%20Ribeir%C3%A3o%20Preto%2C%20SP%2C%2014091-230%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Maria De Jesus Condeixa 1041, Ribeirão Preto, São Paulo, 14091-230"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.188494,
+        "lon": -47.789225
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "R6 Futebol Society",
+      "endereco": {
+        "rua": "Avenida Maurílio Biagi",
+        "numero": "2525",
+        "bairro": "Ribeirânia",
+        "cidade": "Ribeirão Preto",
+        "uf": "SP",
+        "cep": "14096-170"
+      },
+      "telefone": "(16) 99715-8081",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-20:00",
+        "sabado": "08:00-20:00",
+        "segunda": "16:30-00:30",
+        "terca": "16:30-00:30",
+        "quarta": "16:30-00:30",
+        "quinta": "16:30-00:30",
+        "sexta": "16:30-00:30"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/ribeirao-preto-sp/r6-futebol-society/628664b4911b8129b7e7ca9e",
+          "dado": "diretório Locais do Brasil (Ribeirão Preto/SP): endereço (Av. Maurílio Biagi, 2525 - Ribeirânia, Ribeirão Preto - SP, 14096-170), CEP 14096-170, telefone (16) 99715-8081"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/14096170",
+          "dado": "CEP 14096-170 verificado (Avenida Maurílio Biagi/SP, Ribeirânia)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Maur%C3%ADlio%20Biagi%202525%2C%20Ribeir%C3%A3o%20Preto%2C%20SP%2C%2014096-170%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Doutor Maurilio Biagi 2525, Ribeirão Preto, São Paulo, 14096-170"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.20958,
+        "lon": -47.783027
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Showbol Il Society",
+      "endereco": {
+        "rua": "Rua João Ramalho",
+        "numero": "2007",
+        "bairro": "Campos Elísios",
+        "cidade": "Ribeirão Preto",
+        "uf": "SP",
+        "cep": "14085-040"
+      },
+      "telefone": "(16) 99119-8696",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-12:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-20:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/ribeirao-preto-sp/showbol-il-society/628664c1911b8129b7e7caa5",
+          "dado": "diretório Locais do Brasil (Ribeirão Preto/SP): endereço (R. João Ramalho, 2007 - Campos Elísios, Ribeirão Preto - SP, 14085-040), CEP 14085-040, telefone (16) 99119-8696"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/14085040",
+          "dado": "CEP 14085-040 verificado (Rua João Ramalho/SP, Campos Elíseos)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Jo%C3%A3o%20Ramalho%202007%2C%20Ribeir%C3%A3o%20Preto%2C%20SP%2C%2014085-040%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Joao Ramalho 2007, Ribeirão Preto, São Paulo, 14085-040"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.158429,
+        "lon": -47.793738
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

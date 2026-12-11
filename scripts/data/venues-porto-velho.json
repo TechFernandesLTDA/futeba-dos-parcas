@@ -1,0 +1,322 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "porto-velho",
+  "issue": 4186,
+  "titulo": "Porto Velho/RO (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Porto Velho": 6
+  },
+  "venues": [
+    {
+      "nome": "Arena Fontenele",
+      "endereco": {
+        "rua": "Rua Mário Andreazza",
+        "numero": "8925",
+        "bairro": "São Francisco",
+        "cidade": "Porto Velho",
+        "uf": "RO",
+        "cep": "76820-744"
+      },
+      "telefone": "(69) 99337-5691",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/porto-velho-ro/arena-fontenele/65a15c427371746ac6514618",
+          "dado": "diretório Locais do Brasil (Porto Velho/RO): endereço (R. Mário Andreazza, 8925 - São Francisco, Porto Velho - RO, 76820-744), CEP 76820-744, telefone (69) 99337-5691"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/76820744",
+          "dado": "CEP 76820-744 verificado (Rua Peru/RO, Embratel)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20M%C3%A1rio%20Andreazza%208925%2C%20Porto%20Velho%2C%20RO%2C%2076820-744%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 98.3): Rua Mário Andreazza 8925, Mariana, Porto Velho, Rondônia, 76813-324"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.76917,
+        "lon": -63.818373
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Parana",
+      "endereco": {
+        "rua": "Rua Vila Mariana",
+        "numero": "9137",
+        "bairro": "São Francisco",
+        "cidade": "Porto Velho",
+        "uf": "RO",
+        "cep": "76813-712"
+      },
+      "telefone": "(69) 99216-5431",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/porto-velho-ro/arena-parana/62a1948a6e1550eac4c77648",
+          "dado": "diretório Locais do Brasil (Porto Velho/RO): endereço (R. Vila Mariana, 9137 - São Francisco, Porto Velho - RO, 76813-712), CEP 76813-712, telefone (69) 99216-5431"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/76813712",
+          "dado": "CEP 76813-712 verificado (Avenida Mangabeira/RO, Mariana)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Vila%20Mariana%209137%2C%20Porto%20Velho%2C%20RO%2C%2076813-712%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Rua Vila Mariana 9137, Porto Velho, Rondônia, 76813-390"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.778781,
+        "lon": -63.82443
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Porto Velho",
+      "endereco": {
+        "rua": "Avenida Rio Madeira",
+        "numero": "3288",
+        "bairro": "Flodoaldo Pontes Pinto",
+        "cidade": "Porto Velho",
+        "uf": "RO",
+        "cep": "76820-408"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Porto Velho/RO): Av. Rio Madeira, 3288 - Flodoaldo Pontes Pinto, Porto Velho - RO, 76820-408"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/76820408",
+          "dado": "CEP 76820-408 verificado (Avenida Prefeito Chiquilito Erse/RO, Flodoaldo Pontes Pinto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Rio%20Madeira%203288%2C%20Porto%20Velho%2C%20RO%2C%2076820-408%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 91.06): Avenida Rio Madeira, Porto Velho, Rondônia, 76812"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.686198,
+        "lon": -63.866724
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Pow",
+      "endereco": {
+        "rua": "Rua Jacy Paraná",
+        "numero": "2053",
+        "bairro": "Nossa Sra. das Graças",
+        "cidade": "Porto Velho",
+        "uf": "RO",
+        "cep": "76804-195"
+      },
+      "telefone": "(69) 99336-4125",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "08:00-17:30",
+        "terca": "08:00-17:30",
+        "quarta": "08:00-17:30",
+        "quinta": "08:00-17:30",
+        "sexta": "08:00-17:30",
+        "sabado": "07:30-11:30"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/porto-velho-ro/arena-pow/62a194726e1550eac4c77636",
+          "dado": "diretório Locais do Brasil (Porto Velho/RO): endereço (Rua Jacy Paraná, 2053 - Nossa Sra. das Graças, Porto Velho - RO, 76804-195), CEP 76804-195, telefone (69) 99336-4125"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/76804195",
+          "dado": "CEP 76804-195 verificado (Rua Jacy Paraná/RO, Nossa Senhora das Graças)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Jacy%20Paran%C3%A1%202053%2C%20Porto%20Velho%2C%20RO%2C%2076804-195%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Rua Jacy Paraná 2053, Santa Bárbara, Porto Velho, Rondônia, 76804-205"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.768216,
+        "lon": -63.894608
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena champions",
+      "endereco": {
+        "rua": "Rua Emídio Alves Feitosa",
+        "numero": "2296",
+        "bairro": "Flodoaldo Pontes Pinto",
+        "cidade": "Porto Velho",
+        "uf": "RO",
+        "cep": "76820-398"
+      },
+      "telefone": "(69) 98406-2219",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "04:00-17:30",
+        "terca": "04:00-17:30",
+        "quarta": "04:00-17:30",
+        "quinta": "04:00-17:30",
+        "sexta": "04:00-17:30"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/porto-velho-ro/arena-champions/62a1945b6e1550eac4c77625",
+          "dado": "diretório Locais do Brasil (Porto Velho/RO): endereço (R. Emídio Alves Feitosa, 2296 - Flodoaldo Pontes Pinto, Porto Velho - RO, 76820-398), CEP 76820-398, telefone (69) 98406-2219"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/76820398",
+          "dado": "CEP 76820-398 verificado (Rua Emídio Alves Feitosa/RO, Flodoaldo Pontes Pinto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Em%C3%ADdio%20Alves%20Feitosa%202296%2C%20Porto%20Velho%2C%20RO%2C%2076820-398%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Emidio Alves Feitosa 2296, Porto Velho, Rondônia, 76820-398"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.753866,
+        "lon": -63.872777
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Beach Tennis Club PVH",
+      "endereco": {
+        "rua": "Avenida Sete de Setembro",
+        "numero": "4215",
+        "bairro": "Agenor M. de Carvalho",
+        "cidade": "Porto Velho",
+        "uf": "RO",
+        "cep": "76820-322"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Porto Velho/RO): Av. Sete de Setembro, 4215 - Agenor M. de Carvalho, Porto Velho - RO, 76820-322"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/76820322",
+          "dado": "CEP 76820-322 verificado (Avenida Sete de Setembro/RO, Agenor de Carvalho)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Sete%20de%20Setembro%204215%2C%20Porto%20Velho%2C%20RO%2C%2076820-322%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Avenida Sete De Setembro 4215, Porto Velho, Rondônia, 76820-378"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.757877,
+        "lon": -63.871261
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

@@ -1,0 +1,1029 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "abc-paulista",
+  "issue": 4186,
+  "titulo": "ABC Paulista — Santo André, São Bernardo do Campo, São Caetano do Sul e Osasco/SP (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Osasco": 5,
+    "Santo André": 5,
+    "São Bernardo do Campo": 6,
+    "São Caetano do Sul": 4
+  },
+  "venues": [
+    {
+      "nome": "Arena Eucaliptos",
+      "endereco": {
+        "rua": "Rua Jacinto José de Souza",
+        "numero": "174",
+        "bairro": "Portal D'oeste",
+        "cidade": "Osasco",
+        "uf": "SP",
+        "cep": "06263-265"
+      },
+      "telefone": "(11) 4325-1001",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "06:00-22:00",
+        "segunda": "06:00-22:00",
+        "terca": "06:00-22:00",
+        "quarta": "06:00-22:00",
+        "quinta": "06:00-22:00",
+        "sexta": "06:00-22:00",
+        "sabado": "06:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/osasco-sp/arena-eucaliptos/62867b5d911b8129b7e7d758",
+          "dado": "diretório Locais do Brasil (Osasco/SP): endereço (R. Jacinto José de Souza, 174 - Portal D'oeste, Osasco - SP, 06263-265), CEP 06263-265, telefone (11) 4325-1001"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/06263265",
+          "dado": "CEP 06263-265 verificado (Rua Jacinto José de Souza/SP, Portal D'Oeste)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Jacinto%20Jos%C3%A9%20de%20Souza%20174%2C%20Osasco%2C%20SP%2C%2006263-265%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Jacinto José de Sousa 174, Bonança, Osasco, São Paulo, 06263-265"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.491941,
+        "lon": -46.793808
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Society Osasco",
+      "endereco": {
+        "rua": "Rua Júpiter",
+        "numero": "27",
+        "bairro": "Pestana",
+        "cidade": "Osasco",
+        "uf": "SP",
+        "cep": "06114-120"
+      },
+      "telefone": "(11) 91193-8137",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "18:00-00:00",
+        "segunda": "18:00-00:00",
+        "terca": "18:00-00:00",
+        "quarta": "18:00-00:00",
+        "quinta": "18:00-00:00",
+        "sexta": "18:00-00:00",
+        "sabado": "18:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-futsal/osasco-sp/arena-society-osasco/66e9dbc62048e70a8f903a90",
+          "dado": "diretório Locais do Brasil (Osasco/SP): endereço (R. Júpiter, 27 - Pestana, Osasco - SP, 06114-120), CEP 06114-120, telefone (11) 91193-8137"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/06114120",
+          "dado": "CEP 06114-120 verificado (Rua Júpiter/SP, Pestana)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20J%C3%BApiter%2027%2C%20Osasco%2C%20SP%2C%2006114-120%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Rua Jupiter 27, Osasco, São Paulo, 06114-150"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.534836,
+        "lon": -46.799779
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo Do Senno",
+      "endereco": {
+        "rua": "Avenida Novo Osasco",
+        "numero": "1051",
+        "bairro": "Bussocaba",
+        "cidade": "Osasco",
+        "uf": "SP",
+        "cep": "06056-010"
+      },
+      "telefone": "(11) 3691-6076",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-22:00",
+        "segunda": "08:00-22:00",
+        "terca": "08:00-22:00",
+        "quarta": "08:00-22:00",
+        "quinta": "08:00-22:00",
+        "sexta": "08:00-22:00",
+        "sabado": "08:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/osasco-sp/campo-do-senno/62a161a86e1550eac4c74e9b",
+          "dado": "diretório Locais do Brasil (Osasco/SP): endereço (Av. Novo Osasco, 1051 - Bussocaba, Osasco - SP, 06056-010), CEP 06056-010, telefone (11) 3691-6076"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/06056010",
+          "dado": "CEP 06056-010 verificado (Avenida Novo Osasco/SP, Bussocaba)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Novo%20Osasco%201051%2C%20Osasco%2C%20SP%2C%2006056-010%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Avenida Novo Osasco 1051, Osasco, São Paulo, 06056-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.567535,
+        "lon": -46.789253
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo do Osasquinho",
+      "endereco": {
+        "rua": "Avenida Alberto Santos Dumont",
+        "numero": "75",
+        "bairro": "Vila",
+        "cidade": "Osasco",
+        "uf": "SP",
+        "cep": "06080-020"
+      },
+      "telefone": "(11) 3654-2248",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "07:00-20:00",
+        "terca": "07:00-20:00",
+        "quarta": "07:00-20:00",
+        "quinta": "07:00-20:00",
+        "sexta": "07:00-20:00",
+        "sabado": "07:00-20:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/osasco-sp/campo-do-osasquinho/62867b72911b8129b7e7d764",
+          "dado": "diretório Locais do Brasil (Osasco/SP): endereço (Av. Alberto Santos Dumont, 75 - Vila Osasco, Osasco - SP, 06080-020), CEP 06080-020, telefone (11) 3654-2248"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/06080020",
+          "dado": "CEP 06080-020 verificado (Avenida Alberto Santos Dumont/SP, Vila Osasco)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Alberto%20Santos%20Dumont%2075%2C%20Osasco%2C%20SP%2C%2006080-020%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Alberto Santos Dumont 75, Osasco, São Paulo, 06080-020"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.542247,
+        "lon": -46.78304
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Estação Praia Mar",
+      "endereco": {
+        "rua": "Rua General Bittencourt",
+        "numero": "363",
+        "bairro": "Centro",
+        "cidade": "Osasco",
+        "uf": "SP",
+        "cep": "06016-045"
+      },
+      "telefone": "(11) 99926-4125",
+      "whatsapp": "(11) 99926-4125",
+      "site": "https://www.estacaopraiamar.com.br/",
+      "instagram": "@praiamarosasco",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis e futevôlei (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.estacaopraiamar.com.br/",
+          "dado": "site oficial Estação Praia Mar: Rua General Bittencourt, 363, Centro, CEP 06016-045, WhatsApp (11) 99926-4125"
+        }
+      ],
+      "confidence": "alta",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Utinga Futebol Society e Restaurante Belmar refeições",
+      "endereco": {
+        "rua": "Rua Nápoli",
+        "numero": "176",
+        "bairro": "Vila Metalurgica",
+        "cidade": "Santo André",
+        "uf": "SP",
+        "cep": "09220-100"
+      },
+      "telefone": "(11) 4976-1094",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-17:00",
+        "segunda": "07:00-00:00",
+        "terca": "07:00-00:00",
+        "quarta": "07:00-00:00",
+        "quinta": "07:00-00:00",
+        "sexta": "07:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/santo-andre-sp/arena-utinga-futebol-society-e-restaurante-belmar-refeicoes/62a153256e1550eac4c74286",
+          "dado": "diretório Locais do Brasil (Santo André/SP): endereço (R. Nápoli, 176 - Vila Metalurgica, Santo André - SP, 09220-100), CEP 09220-100, telefone (11) 4976-1094"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09220100",
+          "dado": "CEP 09220-100 verificado (Rua Nápoli/SP, Vila Metalúrgica)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20N%C3%A1poli%20176%2C%20Santo%20Andr%C3%A9%2C%20SP%2C%2009220-100%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Napoli 176, Santo André, São Paulo, 09220-100"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.626696,
+        "lon": -46.537174
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Bola Na Rede",
+      "endereco": {
+        "rua": "Rua dos Incas",
+        "numero": "158",
+        "bairro": "Vila Valparaiso",
+        "cidade": "Santo André",
+        "uf": "SP",
+        "cep": "09060-130"
+      },
+      "telefone": "(11) 4426-6944",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "16:00-23:00",
+        "terca": "16:00-23:00",
+        "quarta": "16:00-23:00",
+        "quinta": "16:00-23:00",
+        "sexta": "16:00-23:00",
+        "sabado": "08:00-13:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/santo-andre-sp/bola-na-rede/62867c85911b8129b7e7d801",
+          "dado": "diretório Locais do Brasil (Santo André/SP): endereço (R. dos Incas, 158 - Vila Valparaiso, Santo André - SP, 09060-130), CEP 09060-130, telefone (11) 4426-6944"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09060130",
+          "dado": "CEP 09060-130 verificado (Rua dos Incas/SP, Vila Valparaíso)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20dos%20Incas%20158%2C%20Santo%20Andr%C3%A9%2C%20SP%2C%2009060-130%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Dos Incas 158, Santo André, São Paulo, 09060-130"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.66848,
+        "lon": -46.549396
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo do Gerassi FC",
+      "endereco": {
+        "rua": "Rua Geraldo José de Almeida",
+        "numero": "200",
+        "bairro": "Parque Gerassi",
+        "cidade": "Santo André",
+        "uf": "SP",
+        "cep": "09120-310"
+      },
+      "telefone": "(11) 98928-8891",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "07:00-18:00",
+        "sabado": "07:00-17:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/santo-andre-sp/campo-do-gerassi-fc/62a150426e1550eac4c7401c",
+          "dado": "diretório Locais do Brasil (Santo André/SP): endereço (R. Geraldo José de Almeida, 200 - Parque Gerassi, Santo André - SP, 09120-310), CEP 09120-310, telefone (11) 98928-8891"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09120310",
+          "dado": "CEP 09120-310 verificado (Rua Geraldo José de Almeida/SP, Parque Gerassi)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Geraldo%20Jos%C3%A9%20de%20Almeida%20200%2C%20Santo%20Andr%C3%A9%2C%20SP%2C%2009120-310%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Geraldo José de Almeida 200, Parque Gerassi, Santo André, São Paulo, 09120-310"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.67675,
+        "lon": -46.491716
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Society Cidade dos Meninos",
+      "endereco": {
+        "rua": "Rua Oratório",
+        "numero": "3993",
+        "bairro": "Jardim Ana Maria",
+        "cidade": "Santo André",
+        "uf": "SP",
+        "cep": "09260-510"
+      },
+      "telefone": "(11) 94727-6469",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "06:30-21:00",
+        "segunda": "16:00-00:00",
+        "terca": "16:00-00:00",
+        "quarta": "16:00-00:00",
+        "quinta": "16:00-00:00",
+        "sexta": "16:00-00:00",
+        "sabado": "06:30-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/santo-andre-sp/society-cidade-dos-meninos/6286e732911b8129b7e80f75",
+          "dado": "diretório Locais do Brasil (Santo André/SP): endereço (R. Oratório, 3993 - Jardim Ana Maria, Santo André - SP, 09260-510), CEP 09260-510, telefone (11) 94727-6469"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09260510",
+          "dado": "CEP 09260-510 verificado (Rua Oratório/SP, Jardim Ana Maria)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Orat%C3%B3rio%203993%2C%20Santo%20Andr%C3%A9%2C%20SP%2C%2009260-510%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Oratorio 3993, Capuava, Santo André, São Paulo, 09260-510"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.625895,
+        "lon": -46.501586
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Society Santo André",
+      "endereco": {
+        "rua": "Avenida Valentim Magalhães",
+        "numero": "1007",
+        "bairro": "Vila Guarani",
+        "cidade": "Santo André",
+        "uf": "SP",
+        "cep": "09120-000"
+      },
+      "telefone": "(11) 94726-3237",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-12:00",
+        "segunda": "08:00-22:00",
+        "terca": "08:00-22:00",
+        "quarta": "08:00-22:00",
+        "quinta": "08:00-22:00",
+        "sexta": "08:00-22:00",
+        "sabado": "08:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/santo-andre-sp/society-santo-andre/6286e738911b8129b7e80f78",
+          "dado": "diretório Locais do Brasil (Santo André/SP): endereço (Av. Valentim Magalhães, 1007 - Vila Guarani, Santo André - SP, 09120-000), CEP 09120-000, telefone (11) 94726-3237"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09120000",
+          "dado": "CEP 09120-000 verificado (Avenida Valentim Magalhães/SP, Vila Guarani)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Valentim%20Magalh%C3%A3es%201007%2C%20Santo%20Andr%C3%A9%2C%20SP%2C%2009120-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Valentim Magalhaes 1007, Santo André, São Paulo, 09120-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.679057,
+        "lon": -46.497472
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Pro Beach",
+      "endereco": {
+        "rua": "Avenida Cézar Magnani",
+        "numero": "840",
+        "bairro": "Paulicéia",
+        "cidade": "São Bernardo do Campo",
+        "uf": "SP",
+        "cep": "09694-000"
+      },
+      "telefone": "(11) 95021-4708",
+      "whatsapp": "(11) 95021-4708",
+      "site": "https://arenaprobeach.com/",
+      "instagram": "@arena_probeach",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "quadras de society e quadras de areia (beach tennis, futevôlei)",
+      "tipo_piso": "grama sintética e areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://arenaprobeach.com/",
+          "dado": "site oficial Arena Pro Beach: Av. Cézar Magnani, 840, Paulicéia, WhatsApp (11) 95021-4708"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20C%C3%A9zar%20Magnani%20840%2C%20S%C3%A3o%20Bernardo%20do%20Campo%2C%20SP%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Cesar Magnani 840, São Bernardo Do Campo, São Paulo, 09694-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.670453,
+        "lon": -46.580352
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Pé na Areia",
+      "endereco": {
+        "rua": "Avenida Winston Churchill",
+        "numero": "452",
+        "bairro": null,
+        "cidade": "São Bernardo do Campo",
+        "uf": "SP",
+        "cep": "09613-000"
+      },
+      "telefone": "(11) 4348-9474",
+      "whatsapp": "(11) 95015-6480",
+      "site": "https://arenapenareia.com.br/",
+      "instagram": "@arenapenaareia",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://arenapenareia.com.br/",
+          "dado": "site oficial Arena Pé na Areia: Av. Winston Churchill, 452, Tel (11) 4348-9474, WhatsApp (11) 95015-6480"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Winston%20Churchill%20452%2C%20S%C3%A3o%20Bernardo%20do%20Campo%2C%20SP%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Winston Churchill 452, São Bernardo Do Campo, São Paulo, 09613-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.670998,
+        "lon": -46.564183
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Camisa 9 Futebol Society",
+      "endereco": {
+        "rua": "Estrada Samuel Aizemberg",
+        "numero": "1421",
+        "bairro": "Alves Dias",
+        "cidade": "São Bernardo do Campo",
+        "uf": "SP",
+        "cep": "09851-550"
+      },
+      "telefone": "(11) 95391-0053",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "06:30-13:00",
+        "segunda": "09:00-00:00",
+        "terca": "09:00-00:00",
+        "quarta": "09:00-00:00",
+        "quinta": "09:00-00:00",
+        "sexta": "09:00-00:00",
+        "sabado": "07:00-21:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/sao-bernardo-do-campo-sp/camisa-9-futebol-society/62868c8b911b8129b7e7e091",
+          "dado": "diretório Locais do Brasil (São Bernardo do Campo/SP): endereço (Estrada Samuel Aizemberg, 1421 - Alves Dias, São Bernardo do Campo - SP, 09851-550), CEP 09851-550, telefone (11) 95391-0053"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09851550",
+          "dado": "CEP 09851-550 verificado (Estrada Samuel Aizemberg/SP, Alves Dias)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Estrada%20Samuel%20Aizemberg%201421%2C%20S%C3%A3o%20Bernardo%20do%20Campo%2C%20SP%2C%2009851-550%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Estrada Samuel Aizemberg 1421, Cooperativa, São Bernardo Do Campo, São Paulo, 09851-550"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.713741,
+        "lon": -46.59618
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Pingus Society",
+      "endereco": {
+        "rua": "Rua dos Feltrins",
+        "numero": "152",
+        "bairro": "Demarchi",
+        "cidade": "São Bernardo do Campo",
+        "uf": "SP",
+        "cep": "09820-280"
+      },
+      "telefone": "(11) 4347-6934",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-13:00",
+        "segunda": "16:00-23:00",
+        "terca": "16:00-23:00",
+        "quarta": "16:00-23:00",
+        "quinta": "16:00-23:00",
+        "sexta": "16:00-23:00",
+        "sabado": "08:00-14:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/sao-bernardo-do-campo-sp/pingus-society/62868e41911b8129b7e7e177",
+          "dado": "diretório Locais do Brasil (São Bernardo do Campo/SP): endereço (R. dos Feltrins, 152 - Demarchi, São Bernardo do Campo - SP, 09820-280), CEP 09820-280, telefone (11) 4347-6934"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09820280",
+          "dado": "CEP 09820-280 verificado (Rua dos Feltrins/SP, Demarchi)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20dos%20Feltrins%20152%2C%20S%C3%A3o%20Bernardo%20do%20Campo%2C%20SP%2C%2009820-280%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Dos Feltrins 152, São Bernardo Do Campo, São Paulo, 09820-280"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.74085,
+        "lon": -46.557152
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Planet Society — Rudge Ramos",
+      "endereco": {
+        "rua": "Rua do Sacramento",
+        "numero": "833",
+        "bairro": "Rudge Ramos",
+        "cidade": "São Bernardo do Campo",
+        "uf": "SP",
+        "cep": "09640-000"
+      },
+      "telefone": "(11) 94022-1674",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-17:00",
+        "segunda": "08:00-00:30",
+        "terca": "08:00-00:30",
+        "quarta": "08:00-00:30",
+        "quinta": "08:00-00:30",
+        "sexta": "08:00-00:30",
+        "sabado": "07:30-19:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/sao-bernardo-do-campo-sp/planet-society-rudge-ramos/62869402911b8129b7e7e48c",
+          "dado": "diretório Locais do Brasil (São Bernardo do Campo/SP): endereço (R. do Sacramento, 833 - Rudge Ramos, São Bernardo do Campo - SP, 09640-000), CEP 09640-000, telefone (11) 94022-1674"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09640000",
+          "dado": "CEP 09640-000 verificado (Rua do Sacramento/SP, Rudge Ramos)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20do%20Sacramento%20833%2C%20S%C3%A3o%20Bernardo%20do%20Campo%2C%20SP%2C%2009640-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Do Sacramento 833, São Bernardo Do Campo, São Paulo, 09640-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.660203,
+        "lon": -46.574701
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Quadra Society - Star Ball",
+      "endereco": {
+        "rua": "Rua Camila de Almeida Borges",
+        "numero": "35",
+        "bairro": "Alvarenga",
+        "cidade": "São Bernardo do Campo",
+        "uf": "SP",
+        "cep": "09854-340"
+      },
+      "telefone": "(11) 96997-9306",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-22:00",
+        "terca": "08:00-22:00",
+        "quarta": "08:00-22:00",
+        "quinta": "08:00-22:00",
+        "sexta": "08:00-22:00",
+        "sabado": "08:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/sao-bernardo-do-campo-sp/quadra-society-star-ball/628690f6911b8129b7e7e2e8",
+          "dado": "diretório Locais do Brasil (São Bernardo do Campo/SP): endereço (R. Camila de Almeida Borges, 35 - Alvarenga, São Bernardo do Campo - SP, 09854-340), CEP 09854-340, telefone (11) 96997-9306"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09854340",
+          "dado": "CEP 09854-340 verificado (Rua Camila de Almeida Borges/SP, Alvarenga)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Camila%20de%20Almeida%20Borges%2035%2C%20S%C3%A3o%20Bernardo%20do%20Campo%2C%20SP%2C%2009854-340%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Camila De Almeida Borges 35, São Bernardo Do Campo, São Paulo, 09854-340"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.750452,
+        "lon": -46.60391
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Amigos ACASCS Aluguel de quadras Futebol Society Futevôlei",
+      "endereco": {
+        "rua": "Avenida Presidente Kennedy",
+        "numero": "2020 e",
+        "bairro": "Olímpico",
+        "cidade": "São Caetano do Sul",
+        "uf": "SP",
+        "cep": "09570-180"
+      },
+      "telefone": "(11) 94758-8677",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "06:45-14:00",
+        "segunda": "06:30-23:00",
+        "terca": "06:30-23:00",
+        "quarta": "06:30-23:00",
+        "quinta": "06:45-23:00",
+        "sexta": "06:45-23:00",
+        "sabado": "06:30-21:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/sao-caetano-do-sul-sp/amigos-acascs-aluguel-de-quadras-futebol-society-futevolei/64d13f5dfe77cec8b0a0d165",
+          "dado": "diretório Locais do Brasil (São Caetano do Sul/SP): endereço (Avenida Presidente Kennedy, 2020 e, R. Pelegrino Bernardo, 407 - Olímpico, São Caetano do Sul - SP, 09570-180), CEP 09570-180, telefone (11) 94758-8677"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09570180",
+          "dado": "CEP 09570-180 verificado (Rua Pelegrino Bernardo/SP, Olímpico)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Presidente%20Kennedy%202020%2C%20S%C3%A3o%20Caetano%20do%20Sul%2C%20SP%2C%2009570-180%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Avenida Presidente Kennedy 2020, Olímpico, São Caetano do Sul, São Paulo, 09570-010"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.627663,
+        "lon": -46.557286
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Central Beach Sports - SCS",
+      "endereco": {
+        "rua": "Avenida Sen. Roberto Símonsen",
+        "numero": "91",
+        "bairro": "Centro",
+        "cidade": "São Caetano do Sul",
+        "uf": "SP",
+        "cep": "09530-400"
+      },
+      "telefone": "(11) 91440-7954",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": {
+        "domingo": "08:00-16:00",
+        "segunda": "06:00-23:00",
+        "terca": "06:00-23:00",
+        "quarta": "06:00-23:00",
+        "quinta": "06:00-23:00",
+        "sexta": "06:00-23:00",
+        "sabado": "09:00-18:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/sao-caetano-do-sul-sp/arena-central-beach-sports-scs/64d1746ffe77cec8b0a103c4",
+          "dado": "diretório Locais do Brasil (São Caetano do Sul/SP): endereço (Av. Sen. Roberto Símonsen, 91 - Centro, São Caetano do Sul - SP, 09530-400), CEP 09530-400, telefone (11) 91440-7954"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/09530400",
+          "dado": "CEP 09530-400 verificado (Avenida Senador Roberto Simonsen/SP, Centro)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Sen.%20Roberto%20S%C3%ADmonsen%2091%2C%20S%C3%A3o%20Caetano%20do%20Sul%2C%20SP%2C%2009530-400%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Senador Roberto Simonsen 91, São Caetano Do Sul, São Paulo, 09530-400"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.613938,
+        "lon": -46.573584
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena São Caetano",
+      "endereco": {
+        "rua": "Rua Rafael Corrêa Sampaio",
+        "numero": "485",
+        "bairro": "Santo Antônio",
+        "cidade": "São Caetano do Sul",
+        "uf": "SP",
+        "cep": "09541-250"
+      },
+      "telefone": "(11) 96409-2686",
+      "whatsapp": "(11) 96409-2686",
+      "site": "https://arenasaocaetano.net.br/",
+      "instagram": "@arenasaocaetanooficial",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://arenasaocaetano.net.br/",
+          "dado": "site oficial Arena São Caetano: CEP 09541-250, WhatsApp (11) 96409-2686, Instagram @arenasaocaetanooficial"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Rafael%20Corr%C3%AAa%20Sampaio%20485%2C%20S%C3%A3o%20Caetano%20do%20Sul%2C%20SP%2C%2009541-250%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Rafael Correa Sampaio 485, Santa Paula, São Caetano do Sul, São Paulo, 09541-250"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.61997,
+        "lon": -46.568559
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "SJ Futebol São Caetano",
+      "endereco": {
+        "rua": "Rua São Paulo",
+        "numero": "1053",
+        "bairro": null,
+        "cidade": "São Caetano do Sul",
+        "uf": "SP",
+        "cep": "09541-100"
+      },
+      "telefone": "(11) 97486-3833",
+      "whatsapp": null,
+      "site": "https://sjfutebol.com.br/",
+      "instagram": "@sjfutebol",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "quadra de society coberta (site oficial)",
+      "tipo_piso": "society coberto",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://sjfutebol.com.br/",
+          "dado": "site oficial SJ Futebol: Rua São Paulo, 1053, CEP 09541-100, locação de quadra society coberta"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20S%C3%A3o%20Paulo%201053%2C%20S%C3%A3o%20Caetano%20do%20Sul%2C%20SP%2C%2009541-100%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.93): Rua Sao Paulo 1053, São Caetano Do Sul, São Paulo, 09530-211"
+        },
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol-perto-de-mim-em-sao-caetano-do-sul-sp",
+          "dado": "diretório Locais do Brasil (São Caetano do Sul/SP): SJ Futebol Society, Rua São Paulo 1053, CEP 09541-100, telefone (11) 97486-3833"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.622026,
+        "lon": -46.571042
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    }
+  ]
+}

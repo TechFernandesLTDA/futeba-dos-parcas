@@ -1,0 +1,273 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "rio-branco",
+  "issue": 4186,
+  "titulo": "Rio Branco/AC (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Rio Branco": 5
+  },
+  "venues": [
+    {
+      "nome": "Arena Beach Rio Branco",
+      "endereco": {
+        "rua": "Avenida Brasil",
+        "numero": "303 - sala 05",
+        "bairro": "Centro",
+        "cidade": "Rio Branco",
+        "uf": "AC",
+        "cep": "69900-076"
+      },
+      "telefone": "(68) 99959-4681",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": {
+        "segunda": "08:00-16:00",
+        "terca": "08:00-16:00",
+        "quarta": "08:00-16:00",
+        "quinta": "08:00-16:00",
+        "sexta": "08:00-16:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/rio-branco-ac/arena-beach-rio-branco/6285657e911b8129b7e786f8",
+          "dado": "diretório Locais do Brasil (Rio Branco/AC): endereço (Av. Brasil, 303 - sala 05 - Centro, Rio Branco - AC, 69900-076), CEP 69900-076, telefone (68) 99959-4681"
+        },
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Rio Branco/AC): R. dos Engenheiros, 370 A - Conj. Tangara, Rio Branco - AC, 69915-032"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69900076",
+          "dado": "CEP 69900-076 verificado (Avenida Brasil/AC, Centro)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Brasil%20303%2C%20Rio%20Branco%2C%20AC%2C%2069900-076%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Avenida Brasil 303, Rio Branco, Acre, 69900-078"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.97319,
+        "lon": -67.807573
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo Society O Rei Da Bola",
+      "endereco": {
+        "rua": "Chico Mendes",
+        "numero": null,
+        "bairro": "Vitória",
+        "cidade": "Rio Branco",
+        "uf": "AC",
+        "cep": "69901-719"
+      },
+      "telefone": "(68) 99936-3162",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "07:00-00:00",
+        "segunda": "07:00-00:00",
+        "terca": "07:00-00:00",
+        "quarta": "07:00-00:00",
+        "quinta": "07:00-00:00",
+        "sexta": "07:00-00:00",
+        "sabado": "07:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/rio-branco-ac/campo-society-o-rei-da-bola/62a18f956e1550eac4c77291",
+          "dado": "diretório Locais do Brasil (Rio Branco/AC): endereço (Chico Mendes, Rio Branco - AC, 69901-719), CEP 69901-719, telefone (68) 99936-3162"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69901719",
+          "dado": "CEP 69901-719 verificado (Rua do Divisor/AC, Vitória)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Chico%20Mendes%2C%20Rio%20Branco%2C%20AC%2C%2069901-719%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 97.96): Rodovia Chico Mendes, Rio Branco, Acre, 69901"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.993549,
+        "lon": -67.807962
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Flamengo Soccer",
+      "endereco": {
+        "rua": "Avenida Ceará",
+        "numero": "554",
+        "bairro": "Conj. Mariana",
+        "cidade": "Rio Branco",
+        "uf": "AC",
+        "cep": "69912-470"
+      },
+      "telefone": "(68) 99994-2809",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-14:00",
+        "segunda": "09:00-23:30",
+        "terca": "09:00-23:30",
+        "quarta": "09:00-23:30",
+        "quinta": "09:00-23:30",
+        "sexta": "09:00-23:30",
+        "sabado": "09:00-23:30"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/rio-branco-ac/flamengo-soccer/62a191ae6e1550eac4c77423",
+          "dado": "diretório Locais do Brasil (Rio Branco/AC): endereço (Av. Ceará, 554 - Conj. Mariana, Rio Branco - AC, 69912-470), CEP 69912-470, telefone (68) 99994-2809"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69912470",
+          "dado": "CEP 69912-470 verificado (Rua B/AC, Floresta Sul)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Cear%C3%A1%20554%2C%20Rio%20Branco%2C%20AC%2C%2069912-470%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 98.93): Avenida Ceará 554, Rio Branco, Acre, 69905-088"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.972283,
+        "lon": -67.802045
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Life Arena",
+      "endereco": {
+        "rua": "Estrada Alberto Tôrres",
+        "numero": "927",
+        "bairro": "Jardim Primavera",
+        "cidade": "Rio Branco",
+        "uf": "AC",
+        "cep": "69919-202"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Rio Branco/AC): Estr. Alberto Tôrres, 927 - Jardim Primavera, Rio Branco - AC, 69919-202"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69919202",
+          "dado": "CEP 69919-202 verificado (Estrada Alberto Torres/AC, Conjunto Mariana)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Estrada%20Alberto%20T%C3%B4rres%20927%2C%20Rio%20Branco%2C%20AC%2C%2069919-202%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Estrada Alberto Torres 927, Rio Branco, Acre, 69919-830"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.952824,
+        "lon": -67.848183
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Terraço Beach",
+      "endereco": {
+        "rua": "Alameda Portugal",
+        "numero": null,
+        "bairro": "Jardim Europa",
+        "cidade": "Rio Branco",
+        "uf": "AC",
+        "cep": "69911-140"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Rio Branco/AC): Alameda Portugal - Jardim Europa, Rio Branco - AC, 69911-140"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69911140",
+          "dado": "CEP 69911-140 verificado (Rua 15/AC, Glória)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Alameda%20Portugal%2C%20Rio%20Branco%2C%20AC%2C%2069911-140%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 98.66): Alameda Portugal, Rio Branco, Acre, 69915-443"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -9.967423,
+        "lon": -67.845569
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

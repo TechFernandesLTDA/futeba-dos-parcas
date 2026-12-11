@@ -1,0 +1,327 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "sao-jose-dos-campos",
+  "issue": 4186,
+  "titulo": "São José dos Campos/SP (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "São José dos Campos": 6
+  },
+  "venues": [
+    {
+      "nome": "Arena Parque Society",
+      "endereco": {
+        "rua": "Rua José Cobra",
+        "numero": "90",
+        "bairro": "Palmeiras de São José",
+        "cidade": "São José dos Campos",
+        "uf": "SP",
+        "cep": "12237-000"
+      },
+      "telefone": "(12) 98867-8397",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "07:30-01:00",
+        "sabado": "07:30-01:00",
+        "segunda": "17:00-02:00",
+        "terca": "17:00-02:00",
+        "quarta": "17:00-02:00",
+        "quinta": "17:00-02:00",
+        "sexta": "17:00-02:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/sao-jose-dos-campos-sp/arena-parque-society/62a150486e1550eac4c74021",
+          "dado": "diretório Locais do Brasil (São José dos Campos/SP): endereço (R. José Cobra, 90 - Palmeiras de São José, São José dos Campos - SP, 12237-000), CEP 12237-000, telefone (12) 98867-8397"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/12237000",
+          "dado": "CEP 12237-000 verificado (Rua José Cobra/SP, Conjunto Residencial Trinta e Um de Março)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Jos%C3%A9%20Cobra%2090%2C%20S%C3%A3o%20Jos%C3%A9%20dos%20Campos%2C%20SP%2C%2012237-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Jose Cobra 90, São José Dos Campos, São Paulo, 12237-821"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.238201,
+        "lon": -45.910624
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Sport Center",
+      "endereco": {
+        "rua": "Avenida Deputado Benedito Matarazzo nº",
+        "numero": "7100",
+        "bairro": null,
+        "cidade": "São José dos Campos",
+        "uf": "SP",
+        "cep": "12242-010"
+      },
+      "telefone": "(12) 3019-5623",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-sao-jose-dos-campos-sp",
+          "dado": "guia Futemais (São José dos Campos/SP): endereço (Avenida Deputado Benedito Matarazzo nº 7100), telefone (12) 3019-5623"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Deputado%20Benedito%20Matarazzo%20n%C2%BA%207100%2C%20S%C3%A3o%20Jos%C3%A9%20dos%20Campos%2C%20SP%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Deputado Benedito Matarazzo 7100, São José Dos Campos, São Paulo, 12242-010"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.213864,
+        "lon": -45.895604
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Sul Sports",
+      "endereco": {
+        "rua": "Rua Maurício Cardoso",
+        "numero": "220",
+        "bairro": "Jardim Sul",
+        "cidade": "São José dos Campos",
+        "uf": "SP",
+        "cep": "12236-495"
+      },
+      "telefone": "(12) 3307-1093",
+      "whatsapp": "(12) 3307-1093",
+      "site": "https://www.arenasulsports.com/",
+      "instagram": "@arenasulsports",
+      "preco_hora": null,
+      "qtd_quadras": 14,
+      "detalhe_quadras": "1 quadra de society + 13 quadras de areia (site oficial)",
+      "tipo_piso": "grama sintética e areia",
+      "horarios": {
+        "domingo": "08:00-18:00",
+        "segunda": "07:00-00:00",
+        "terca": "07:00-00:00",
+        "quarta": "07:00-00:00",
+        "quinta": "07:00-00:00",
+        "sexta": "07:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/sao-jose-dos-campos-sp/arena-sul-sports/636e487cb46ef06da8425eaa",
+          "dado": "diretório Locais do Brasil (São José dos Campos/SP): endereço (R. Maurício Cardoso, 220 - Jardim Sul, São José dos Campos - SP, 12236-495), CEP 12236-495, telefone (12) 3307-1093"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/12236495",
+          "dado": "CEP 12236-495 verificado (Rua Maurício Cardoso/SP, Jardim Sul)"
+        },
+        {
+          "url": "https://www.arenasulsports.com/",
+          "dado": "site oficial Arena Sul Sports: Rua Maurício Cardoso, 220, Jardim Sul, CEP 12236-495, 1 quadra society + 13 quadras de areia, WhatsApp (12) 3307-1093"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Maur%C3%ADcio%20Cardoso%20220%2C%20S%C3%A3o%20Jos%C3%A9%20dos%20Campos%2C%20SP%2C%2012236-495%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 84.76): Rua Francisco Rodrigues Cardoso 220, Vila Sinhá, São José Dos Campos, São Paulo, 12213-145"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.157001,
+        "lon": -45.904698
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Esplanada Society II",
+      "endereco": {
+        "rua": "Rua Raimundo Barbosa Nogueira",
+        "numero": "23",
+        "bairro": "Palmeiras de São José",
+        "cidade": "São José dos Campos",
+        "uf": "SP",
+        "cep": "12237-828"
+      },
+      "telefone": "(12) 3937-7048",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/sao-jose-dos-campos-sp/esplanada-society-ii/62a150566e1550eac4c7402d",
+          "dado": "diretório Locais do Brasil (São José dos Campos/SP): endereço (R. Raimundo Barbosa Nogueira, 23 - Palmeiras de São José, São José dos Campos - SP, 12237-828), CEP 12237-828, telefone (12) 3937-7048"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/12237828",
+          "dado": "CEP 12237-828 verificado (Rua Raimundo Barbosa Nogueira/SP, Palmeiras de São José)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Raimundo%20Barbosa%20Nogueira%2023%2C%20S%C3%A3o%20Jos%C3%A9%20dos%20Campos%2C%20SP%2C%2012237-828%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Raimundo Barbosa Nogueira 23, São José Dos Campos, São Paulo, 12237-828"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.23754,
+        "lon": -45.910998
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Esplanada Society III",
+      "endereco": {
+        "rua": "Rua Barbados",
+        "numero": "143",
+        "bairro": "Vista Verde",
+        "cidade": "São José dos Campos",
+        "uf": "SP",
+        "cep": "12223-820"
+      },
+      "telefone": "(12) 98194-8868",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "09:00-12:00",
+        "sabado": "09:00-12:00",
+        "segunda": "09:00-00:00",
+        "terca": "09:00-00:00",
+        "quarta": "09:00-00:00",
+        "quinta": "09:00-00:00",
+        "sexta": "09:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/sao-jose-dos-campos-sp/esplanada-society-iii/63da130e0154bf87c7238e28",
+          "dado": "diretório Locais do Brasil (São José dos Campos/SP): endereço (R. Barbados, 143 - Vista Verde, São José dos Campos - SP, 12223-820), CEP 12223-820, telefone (12) 98194-8868"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/12223820",
+          "dado": "CEP 12223-820 verificado (Rua Barbados/SP, Cidade Vista Verde)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Barbados%20143%2C%20S%C3%A3o%20Jos%C3%A9%20dos%20Campos%2C%20SP%2C%2012223-820%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Barbados 143, São José Dos Campos, São Paulo, 12223-820"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.180842,
+        "lon": -45.829027
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Novo Corinthinha Society",
+      "endereco": {
+        "rua": "Rua Adolpho Goll",
+        "numero": "110",
+        "bairro": "Cidade Morumbi",
+        "cidade": "São José dos Campos",
+        "uf": "SP",
+        "cep": "12236-842"
+      },
+      "telefone": "(12) 99163-6559",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "sabado": "08:00-00:00",
+        "segunda": "18:00-01:00",
+        "terca": "18:00-01:00",
+        "quarta": "18:00-01:00",
+        "quinta": "18:00-01:00",
+        "sexta": "18:00-01:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/sao-jose-dos-campos-sp/novo-corinthinha-society/6483eb64bb2ecf216d550e34",
+          "dado": "diretório Locais do Brasil (São José dos Campos/SP): endereço (Rua Adolpho Goll, 110 - Cidade Morumbi, São José dos Campos - SP, 12236-842), CEP 12236-842, telefone (12) 99163-6559"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/12236842",
+          "dado": "CEP 12236-842 verificado (Rua Adolpho Goll/SP, Jardim Juliana)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Adolpho%20Goll%20110%2C%20S%C3%A3o%20Jos%C3%A9%20dos%20Campos%2C%20SP%2C%2012236-842%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Adolpho Goll 110, São José Dos Campos, São Paulo, 12236-842"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.260937,
+        "lon": -45.90453
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "boa-vista",
+  "issue": 4186,
+  "titulo": "Boa Vista/RR (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Boa Vista": 5
+  },
+  "venues": [
+    {
+      "nome": "Arena Alberto Beach Tennis",
+      "endereco": {
+        "rua": "Rua Treze de Maio",
+        "numero": "201",
+        "bairro": "Canarinho",
+        "cidade": "Boa Vista",
+        "uf": "RR",
+        "cep": "69306-550"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Boa Vista/RR): R. Treze de Maio, 201 - Canarinho, Boa Vista - RR, 69306-550"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69306550",
+          "dado": "CEP 69306-550 verificado (Rua 13 de Maio/RR, Canarinho)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Treze%20de%20Maio%20201%2C%20Boa%20Vista%2C%20RR%2C%2069306-550%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Rua Treze de Maio 201, Canarinho, Boa Vista, Roraima, 69306"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": 2.834345,
+        "lon": -60.658534
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Fut7",
+      "endereco": {
+        "rua": "Rua Rosa Oliveira de Araújo",
+        "numero": "3759",
+        "bairro": "Sen. Hélio Campos",
+        "cidade": "Boa Vista",
+        "uf": "RR",
+        "cep": "69316-506"
+      },
+      "telefone": "(95) 99154-5410",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/boa-vista-rr/arena-fut7/62a184a96e1550eac4c76a40",
+          "dado": "diretório Locais do Brasil (Boa Vista/RR): endereço (R. Rosa Oliveira de Araújo, 3759 - Sen. Hélio Campos, Boa Vista - RR, 69316-506), CEP 69316-506, telefone (95) 99154-5410"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69316506",
+          "dado": "CEP 69316-506 verificado (Rua Rosa Oliveira de Araujo/RR, Senador Hélio Campos)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Rosa%20Oliveira%20de%20Ara%C3%BAjo%203759%2C%20Boa%20Vista%2C%20RR%2C%2069316-506%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Rosa Oliveira De Araujo 3759, Boa Vista, Roraima, 69316-506"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": 2.805143,
+        "lon": -60.77031
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Roraima",
+      "endereco": {
+        "rua": "Avenida Emília da Silva Lavôr",
+        "numero": "1139",
+        "bairro": "Caranã",
+        "cidade": "Boa Vista",
+        "uf": "RR",
+        "cep": "69313-588"
+      },
+      "telefone": "(95) 99114-6225",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "sabado": "08:00-00:00",
+        "segunda": "16:00-00:00",
+        "terca": "16:00-00:00",
+        "quarta": "16:00-00:00",
+        "quinta": "16:00-00:00",
+        "sexta": "16:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/boa-vista-rr/arena-roraima/62a1849b6e1550eac4c76a35",
+          "dado": "diretório Locais do Brasil (Boa Vista/RR): endereço (Av. Emília da Silva Lavôr, 1139 - Caranã, Boa Vista - RR, 69313-588), CEP 69313-588, telefone (95) 99114-6225"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69313588",
+          "dado": "CEP 69313-588 verificado (Avenida Emília da Silva Lavôr/RR, Caranã)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Em%C3%ADlia%20da%20Silva%20Lav%C3%B4r%201139%2C%20Boa%20Vista%2C%20RR%2C%2069313-588%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 98.93): Avenida Emilia da Silva Lavor 1139, Caranã, Boa Vista, Roraima, 69314"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": 2.842673,
+        "lon": -60.723753
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Gol de Placa Futebol Society",
+      "endereco": {
+        "rua": "Avenida Nazaré Filgueiras",
+        "numero": "2957-3031",
+        "bairro": "Pintolândia",
+        "cidade": "Boa Vista",
+        "uf": "RR",
+        "cep": "69317-185"
+      },
+      "telefone": "(95) 99125-2363",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "17:00-00:00",
+        "segunda": "17:00-00:00",
+        "terca": "17:00-00:00",
+        "quarta": "17:00-00:00",
+        "quinta": "17:00-00:00",
+        "sexta": "17:00-00:00",
+        "sabado": "17:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/boa-vista-rr/gol-de-placa-futebol-society/62a184a06e1550eac4c76a39",
+          "dado": "diretório Locais do Brasil (Boa Vista/RR): endereço (Av. Nazaré Filgueiras, 2957-3031 - Pintolândia, Boa Vista - RR, 69317-185), CEP 69317-185, telefone (95) 99125-2363"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69317185",
+          "dado": "CEP 69317-185 verificado (Avenida Nazaré Filgueiras/RR, Alvorada)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Nazar%C3%A9%20Filgueiras%202957%2C%20Boa%20Vista%2C%20RR%2C%2069317-185%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Avenida Nazare Filgueiras 2957, Nova Canaã, Boa Vista, Roraima, 69317-185"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": 2.81496,
+        "lon": -60.745776
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Praia nossa Beach Tennis",
+      "endereco": {
+        "rua": "Avenida Pitombeira",
+        "numero": "2400",
+        "bairro": "Paraviana",
+        "cidade": "Boa Vista",
+        "uf": "RR",
+        "cep": "69307-775"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Boa Vista/RR): Av. Pitombeira, 2400 - Paraviana, Boa Vista - RR, 69307-775"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69307775",
+          "dado": "CEP 69307-775 verificado (Avenida Governador Anchieta/RR, Caçari)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Pitombeira%202400%2C%20Boa%20Vista%2C%20RR%2C%2069307-775%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 92.76): Rua da Pitombeira, Paraviana, Boa Vista, Roraima, 69307-775"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": 2.86726,
+        "lon": -60.669925
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}
