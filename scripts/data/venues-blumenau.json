@@ -1,0 +1,335 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "blumenau",
+  "issue": 4186,
+  "titulo": "Blumenau/SC (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Blumenau": 6
+  },
+  "venues": [
+    {
+      "nome": "DB Soccer - Campos Society / Escola de Futebol Oficial Boca Juniors",
+      "endereco": {
+        "rua": "Rua Ayres Gama",
+        "numero": "350",
+        "bairro": "Centro",
+        "cidade": "Blumenau",
+        "uf": "SC",
+        "cep": "89012-480"
+      },
+      "telefone": "(47) 99153-2418",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/blumenau-sc/db-soccer-campos-society-escola-de-futebol-oficial-boca-juniors/639d2c0e38576aac6517583c",
+          "dado": "diretório Locais do Brasil (Blumenau/SC): endereço (R. Ayres Gama, 350 - Centro, Blumenau - SC, 89012-480), CEP 89012-480, telefone (47) 99153-2418"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/89012480",
+          "dado": "CEP 89012-480 verificado (Rua Ayres Gama/SC, Centro)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Ayres%20Gama%20350%2C%20Blumenau%2C%20SC%2C%2089012-480%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Rua Ayres Gama 350, Blumenau, Santa Catarina, 89012-470"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -26.910956,
+        "lon": -49.079572
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Dark Sport Bar",
+      "endereco": {
+        "rua": "Rua Fritz Spernau",
+        "numero": "511",
+        "bairro": "Fortaleza",
+        "cidade": "Blumenau",
+        "uf": "SC",
+        "cep": "89055-200"
+      },
+      "telefone": "(47) 99786-4931",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "14:00-22:00",
+        "segunda": "18:00-01:45",
+        "terca": "18:00-01:45",
+        "quarta": "18:00-01:45",
+        "quinta": "18:00-01:45",
+        "sexta": "18:00-01:45",
+        "sabado": "09:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/blumenau-sc/dark-sport-bar/639d2c2138576aac65175847",
+          "dado": "diretório Locais do Brasil (Blumenau/SC): endereço (R. Fritz Spernau, 511 - Fortaleza, Blumenau - SC, 89055-200), CEP 89055-200, telefone (47) 99786-4931"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/89055200",
+          "dado": "CEP 89055-200 verificado (Rua Fritz Spernau/SC, Fortaleza)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Fritz%20Spernau%20511%2C%20Blumenau%2C%20SC%2C%2089055-200%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Fritz Spernau 511, Fortaleza, Blumenau, Santa Catarina, 89055-200"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -26.885027,
+        "lon": -49.062648
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Delta Society",
+      "endereco": {
+        "rua": "Rua Emílio Bueler",
+        "numero": "185",
+        "bairro": "Progresso",
+        "cidade": "Blumenau",
+        "uf": "SC",
+        "cep": "89026-200"
+      },
+      "telefone": "(47) 98427-5907",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "segunda": "18:00-00:00",
+        "terca": "18:00-00:00",
+        "quarta": "18:00-00:00",
+        "quinta": "18:00-00:00",
+        "sexta": "18:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/blumenau-sc/delta-society/639d2c2738576aac6517584a",
+          "dado": "diretório Locais do Brasil (Blumenau/SC): endereço (R. Emílio Bueler, 185 - Progresso, Blumenau - SC, 89026-200), CEP 89026-200, telefone (47) 98427-5907"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/89026200",
+          "dado": "CEP 89026-200 verificado (Rua Progresso/SC, Progresso)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Em%C3%ADlio%20Bueler%20185%2C%20Blumenau%2C%20SC%2C%2089026-200%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 96.68): Rua Emílio Bueler, Progresso, Blumenau, Santa Catarina, 89026-327"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -26.96331,
+        "lon": -49.066655
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Kuster Society",
+      "endereco": {
+        "rua": "Rua Teresa Fischer",
+        "numero": "130",
+        "bairro": "Itoupava Central",
+        "cidade": "Blumenau",
+        "uf": "SC",
+        "cep": "89062-080"
+      },
+      "telefone": "(47) 99924-0586",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "segunda": "16:00-00:00",
+        "terca": "16:00-00:00",
+        "quarta": "16:00-00:00",
+        "quinta": "16:00-00:00",
+        "sexta": "16:00-00:00",
+        "sabado": "09:00-20:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/blumenau-sc/kuster-society/639d2c2a38576aac6517584c",
+          "dado": "diretório Locais do Brasil (Blumenau/SC): endereço (R. Teresa Fischer, 130 - Itoupava Central, Blumenau - SC, 89062-080), CEP 89062-080, telefone (47) 99924-0586"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/89062080",
+          "dado": "CEP 89062-080 verificado (Rua Tereza Fischer/SC, Itoupava Central)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Teresa%20Fischer%20130%2C%20Blumenau%2C%20SC%2C%2089062-080%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Teresa Fischer 130, Blumenau, Santa Catarina, 89062-080"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -26.844794,
+        "lon": -49.086088
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Passa a Bola Bar e Society Blumenau",
+      "endereco": {
+        "rua": "Rua Hermann Tribess",
+        "numero": "2351",
+        "bairro": "Tribess",
+        "cidade": "Blumenau",
+        "uf": "SC",
+        "cep": "89055-400"
+      },
+      "telefone": "(47) 99982-4560",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "segunda": "17:00-00:00",
+        "terca": "17:00-00:00",
+        "quarta": "17:00-00:00",
+        "quinta": "17:00-00:00",
+        "sexta": "17:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/blumenau-sc/passa-a-bola-bar-e-society-blumenau/639d2c2838576aac6517584b",
+          "dado": "diretório Locais do Brasil (Blumenau/SC): endereço (Rua Hermann Tribess, 2351 - Tribess, Blumenau - SC, 89055-400), CEP 89055-400, telefone (47) 99982-4560"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/89055400",
+          "dado": "CEP 89055-400 verificado (Rua Hermann Tribess/SC, Tribess)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Hermann%20Tribess%202351%2C%20Blumenau%2C%20SC%2C%2089055-400%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.93): Rua Hermann Tribess 2351, Blumenau, Santa Catarina, 89057-301"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -26.866554,
+        "lon": -49.050249
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Society Ponta Aguda",
+      "endereco": {
+        "rua": "Avenida Brasil",
+        "numero": "509",
+        "bairro": "Ponta Aguda",
+        "cidade": "Blumenau",
+        "uf": "SC",
+        "cep": "89050-000"
+      },
+      "telefone": "(47) 99222-3420",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "20:00-02:00",
+        "segunda": "18:00-00:00",
+        "terca": "18:00-00:00",
+        "quarta": "18:00-00:00",
+        "quinta": "18:00-00:00",
+        "sexta": "18:00-00:00",
+        "sabado": "18:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/blumenau-sc/society-ponta-aguda/639d2c1e38576aac65175845",
+          "dado": "diretório Locais do Brasil (Blumenau/SC): endereço (Av. Brasil, 509 - Ponta Aguda, Blumenau - SC, 89050-000), CEP 89050-000, telefone (47) 99222-3420"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/89050000",
+          "dado": "CEP 89050-000 verificado (Avenida Brasil/SC, Ponta Aguda)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Brasil%20509%2C%20Blumenau%2C%20SC%2C%2089050-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Avenida Brasil 509, Ponta Aguda, Blumenau, Santa Catarina, 89050-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -26.916199,
+        "lon": -49.064477
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

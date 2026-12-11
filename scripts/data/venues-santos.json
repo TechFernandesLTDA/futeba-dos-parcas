@@ -1,0 +1,341 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "santos",
+  "issue": 4186,
+  "titulo": "Santos/SP (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Santos": 6
+  },
+  "venues": [
+    {
+      "nome": "Arena X1 Futbar - Futebol Society",
+      "endereco": {
+        "rua": "Rua Silva Jardim",
+        "numero": "200",
+        "bairro": "Vila Matias",
+        "cidade": "Santos",
+        "uf": "SP",
+        "cep": "11015-020"
+      },
+      "telefone": "(13) 99730-3460",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "10:00-22:00",
+        "segunda": "10:00-22:00",
+        "terca": "10:00-22:00",
+        "quarta": "10:00-22:00",
+        "quinta": "10:00-22:00",
+        "sexta": "10:00-22:00",
+        "sabado": "10:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/santos-sp/arena-x1-futbar-futebol-society/62db2ae3587248af54ff6892",
+          "dado": "diretório Locais do Brasil (Santos/SP): endereço (R. Silva Jardim, 200 - Vila Matias, Santos - SP, 11015-020), CEP 11015-020, telefone (13) 99730-3460"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/11015020",
+          "dado": "CEP 11015-020 verificado (Rua Silva Jardim/SP, Vila Mathias)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Silva%20Jardim%20200%2C%20Santos%2C%20SP%2C%2011015-020%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Silva Jardim 200, Santos, São Paulo, 11015-020"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.948991,
+        "lon": -46.319392
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Camisa 10 - Futebol Society",
+      "endereco": {
+        "rua": "Avenida Sen. Dantas",
+        "numero": "123",
+        "bairro": "Estuário",
+        "cidade": "Santos",
+        "uf": "SP",
+        "cep": "11015-211"
+      },
+      "telefone": "(13) 97421-0037",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-23:00",
+        "segunda": "08:00-23:00",
+        "terca": "08:00-23:00",
+        "quarta": "08:00-23:00",
+        "quinta": "08:00-23:00",
+        "sexta": "08:00-23:00",
+        "sabado": "08:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/santos-sp/camisa-10-futebol-society/62866bae911b8129b7e7ce8c",
+          "dado": "diretório Locais do Brasil (Santos/SP): endereço (Av. Sen. Dantas, 123 - Estuário, Santos - SP, 11015-211), CEP 11015-211, telefone (13) 97421-0037"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/11015211",
+          "dado": "CEP 11015-211 verificado (Avenida Senador Dantas/SP, Estuário)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Sen.%20Dantas%20123%2C%20Santos%2C%20SP%2C%2011015-211%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Avenida Senador Dantas 123, Santos, São Paulo, 11015-210"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.954326,
+        "lon": -46.312874
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Clube da Bola Futebol Society",
+      "endereco": {
+        "rua": "Rua São Paulo",
+        "numero": "57",
+        "bairro": "Vila Belmiro",
+        "cidade": "Santos",
+        "uf": "SP",
+        "cep": "11075-330"
+      },
+      "telefone": "(13) 3013-7337",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-20:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-21:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/santos-sp/clube-da-bola-futebol-society/63d26254147bc321064c4589",
+          "dado": "diretório Locais do Brasil (Santos/SP): endereço (R. São Paulo, 57 - Vila Belmiro, Santos - SP, 11075-330), CEP 11075-330, telefone (13) 3013-7337"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/11075330",
+          "dado": "CEP 11075-330 verificado (Rua São Paulo/SP, Vila Belmiro)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20S%C3%A3o%20Paulo%2057%2C%20Santos%2C%20SP%2C%2011075-330%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Sao Paulo 57, Santos, São Paulo, 11075-330"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.948361,
+        "lon": -46.334208
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Pé na Bola Futebol Society",
+      "endereco": {
+        "rua": "Rua Prof. Carlos Escobar",
+        "numero": "118",
+        "bairro": "Ponta da Praia",
+        "cidade": "Santos",
+        "uf": "SP",
+        "cep": "11030-030"
+      },
+      "telefone": "(13) 3261-1810",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-20:00",
+        "sabado": "08:00-20:00",
+        "segunda": "17:00-00:00",
+        "terca": "17:00-00:00",
+        "quarta": "17:00-00:00",
+        "quinta": "17:00-00:00",
+        "sexta": "17:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/santos-sp/pe-na-bola-futebol-society/62866bac911b8129b7e7ce8b",
+          "dado": "diretório Locais do Brasil (Santos/SP): endereço (R. Prof. Carlos Escobar, 118 - Ponta da Praia, Santos - SP, 11030-030), CEP 11030-030, telefone (13) 3261-1810"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/11030030",
+          "dado": "CEP 11030-030 verificado (Rua Professor Carlos Escobar/SP, Ponta da Praia)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Prof.%20Carlos%20Escobar%20118%2C%20Santos%2C%20SP%2C%2011030-030%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Professor Carlos Escobar 118, Santos, São Paulo, 11030-030"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.98184,
+        "lon": -46.295187
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Show Ball Futebol Society",
+      "endereco": {
+        "rua": "Rua Dona Luiza Macuco",
+        "numero": "39",
+        "bairro": "Vila Matias",
+        "cidade": "Santos",
+        "uf": "SP",
+        "cep": "11015-060"
+      },
+      "telefone": "(13) 3223-9809",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "09:00-21:00",
+        "sabado": "09:00-21:00",
+        "segunda": "10:00-00:00",
+        "terca": "10:00-00:00",
+        "quarta": "10:00-00:00",
+        "quinta": "10:00-00:00",
+        "sexta": "10:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/santos-sp/show-ball-futebol-society/62866baa911b8129b7e7ce8a",
+          "dado": "diretório Locais do Brasil (Santos/SP): endereço (R. Dona Luiza Macuco, 39 - Vila Matias, Santos - SP, 11015-060), CEP 11015-060, telefone (13) 3223-9809"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/11015060",
+          "dado": "CEP 11015-060 verificado (Rua Dona Luísa Macuco/SP, Vila Mathias)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Dona%20Luiza%20Macuco%2039%2C%20Santos%2C%20SP%2C%2011015-060%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.39): Rua Luiza Macuco 39, Santos, São Paulo, 11015-060"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.945967,
+        "lon": -46.319378
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "TDF Trabalho de Fundamentos/Society Gol De Ouro",
+      "endereco": {
+        "rua": "Caminho da Lagoa",
+        "numero": "95",
+        "bairro": "Morro Nova Cintra",
+        "cidade": "Santos",
+        "uf": "SP",
+        "cep": "11080-100"
+      },
+      "telefone": "(13) 98115-6587",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/santos-sp/tdf-trabalho-de-fundamentossociety-gol-de-ouro/62866bb1911b8129b7e7ce8e",
+          "dado": "diretório Locais do Brasil (Santos/SP): endereço (Caminho da Lagoa, 95 - Morro Nova Cintra, Santos - SP, 11080-100), CEP 11080-100, telefone (13) 98115-6587"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/11080100",
+          "dado": "CEP 11080-100 verificado (Avenida Prefeito Doutor Antônio Manoel de Carvalho/SP, Morro Nova Cintra)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Caminho%20da%20Lagoa%2095%2C%20Santos%2C%20SP%2C%2011080-100%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 98.16): Caminho da Lagoa, Parque da Montanha, Santos, São Paulo, 11080-100"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.947443,
+        "lon": -46.354725
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

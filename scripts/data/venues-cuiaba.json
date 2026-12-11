@@ -1,0 +1,315 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "cuiaba",
+  "issue": 4186,
+  "titulo": "Cuiabá/MT (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Cuiabá": 6
+  },
+  "venues": [
+    {
+      "nome": "ARENA GFC",
+      "endereco": {
+        "rua": "Avenida Cuiabá",
+        "numero": "401",
+        "bairro": "Cohab Nova",
+        "cidade": "Cuiabá",
+        "uf": "MT",
+        "cep": "78025-332"
+      },
+      "telefone": "(65) 98169-5256",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "14:00-00:00",
+        "terca": "14:00-00:00",
+        "quarta": "14:00-00:00",
+        "quinta": "14:00-00:00",
+        "sexta": "14:00-00:00",
+        "sabado": "07:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/cuiaba-mt/arena-gfc/6412bb59ed26a6d64bf6243f",
+          "dado": "diretório Locais do Brasil (Cuiabá/MT): endereço (Av. Cuiabá, 401 - Cohab Nova, Cuiabá - MT, 78025-332), CEP 78025-332, telefone (65) 98169-5256"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/78025332",
+          "dado": "CEP 78025-332 verificado (Avenida Agrícola Paes de Barros/MT, Porto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Cuiab%C3%A1%20401%2C%20Cuiab%C3%A1%2C%20MT%2C%2078025-332%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Avenida Cuiabá 401, Porto, Cuiabá, Mato Grosso, 78025-413"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.611785,
+        "lon": -56.117139
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Beach Peak",
+      "endereco": {
+        "rua": "Rodovia Emanuel Pinheiro",
+        "numero": "300",
+        "bairro": "Jardim Vitória",
+        "cidade": "Cuiabá",
+        "uf": "MT",
+        "cep": "78055-799"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Cuiabá/MT): Rod. Emanuel Pinheiro, 300 - Jardim Vitória, Cuiabá - MT, 78055-799"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/78055799",
+          "dado": "CEP 78055-799 verificado (Rodovia Emanuel Pinheiro/MT, Jardim Florianópolis)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rodovia%20Emanuel%20Pinheiro%20300%2C%20Cuiab%C3%A1%2C%20MT%2C%2078055-799%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Rodovia Emanoel Pinheiro 300, Cuiabá, Mato Grosso, 78055-733"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.537573,
+        "lon": -56.077385
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Federação Matogrossense de Futsal",
+      "endereco": {
+        "rua": "Rua Osvaldo da Silva Corrêa",
+        "numero": "436",
+        "bairro": "Despraiado",
+        "cidade": "Cuiabá",
+        "uf": "MT",
+        "cep": "78043-505"
+      },
+      "telefone": "(65) 3027-5806",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "futsal (quantidade não informada na fonte)",
+      "tipo_piso": "futsal",
+      "horarios": {
+        "segunda": "09:00-17:00",
+        "terca": "09:00-17:00",
+        "quarta": "09:00-17:00",
+        "quinta": "09:00-17:00",
+        "sexta": "09:00-17:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-futsal/cuiaba-mt/federacao-matogrossense-de-futsal/66e84f4dd557ecbf940e427b",
+          "dado": "diretório Locais do Brasil (Cuiabá/MT): endereço (Rua Osvaldo da Silva Corrêa, Nº436 - Despraiado, Cuiabá - MT, 78043-505), CEP 78043-505, telefone (65) 3027-5806"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/78043505",
+          "dado": "CEP 78043-505 verificado (Rua Presidente Afonso Pena/MT, Quilombo)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Osvaldo%20da%20Silva%20Corr%C3%AAa%20436%2C%20Cuiab%C3%A1%2C%20MT%2C%2078043-505%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 91.69): Avenida Osvaldo Da S Correia 436, Cuiabá, Mato Grosso, 78048-008"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.575131,
+        "lon": -56.097026
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Golden Beach Arena",
+      "endereco": {
+        "rua": "Rua Progresso",
+        "numero": "2",
+        "bairro": "Jd Ubata - Coophamil",
+        "cidade": "Cuiabá",
+        "uf": "MT",
+        "cep": "78028-025"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Cuiabá/MT): Rua Progresso, 2 - Jd Ubata - Coophamil, Cuiabá - MT, 78028-025"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/78028025",
+          "dado": "CEP 78028-025 verificado (Rua Progresso/MT, Coophamil)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Real society",
+      "endereco": {
+        "rua": "Ac. Aparecida",
+        "numero": "297",
+        "bairro": "Real Parque",
+        "cidade": "Cuiabá",
+        "uf": "MT",
+        "cep": "78095-616"
+      },
+      "telefone": "(65) 98137-8153",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "07:00-21:00",
+        "segunda": "17:00-22:30",
+        "terca": "17:00-22:30",
+        "quarta": "17:00-22:30",
+        "quinta": "17:00-22:30",
+        "sexta": "17:00-22:30",
+        "sabado": "07:00-22:30"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/cuiaba-mt/real-society/62a1804e6e1550eac4c766ec",
+          "dado": "diretório Locais do Brasil (Cuiabá/MT): endereço (Ac. Aparecida, 297 - Real Parque, Cuiabá - MT, 78095-616), CEP 78095-616, telefone (65) 98137-8153"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/78095616",
+          "dado": "CEP 78095-616 verificado (Avenida Brasil/MT, Real Parque)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Ac.%20Aparecida%20297%2C%20Cuiab%C3%A1%2C%20MT%2C%2078095-616%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 90.35): Rua Nossa Senhora Aparecida 297, Coxipó, Cuiabá, Mato Grosso, 78080"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.62699,
+        "lon": -56.054296
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Society Estância Oliveira",
+      "endereco": {
+        "rua": "Avenida Itaparica",
+        "numero": "910",
+        "bairro": "Coophema",
+        "cidade": "Cuiabá",
+        "uf": "MT",
+        "cep": "78085-100"
+      },
+      "telefone": "(65) 99982-4469",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "07:00-00:00",
+        "segunda": "07:00-00:00",
+        "terca": "07:00-00:00",
+        "quarta": "07:00-00:00",
+        "quinta": "07:00-00:00",
+        "sexta": "07:00-00:00",
+        "sabado": "07:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/cuiaba-mt/society-estancia-oliveira/62a17cc86e1550eac4c76436",
+          "dado": "diretório Locais do Brasil (Cuiabá/MT): endereço (Av. Itaparica, 910 - Coophema, Cuiabá - MT, 78085-100), CEP 78085-100, telefone (65) 99982-4469"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/78085100",
+          "dado": "CEP 78085-100 verificado (Avenida Itaparica/MT, Coophema)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Itaparica%20910%2C%20Cuiab%C3%A1%2C%20MT%2C%2078085-100%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Itaparica 910, Jardim Gramado, Cuiabá, Mato Grosso, 78085-100"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.63673,
+        "lon": -56.051877
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

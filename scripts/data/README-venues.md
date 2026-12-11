@@ -25,6 +25,31 @@ Datasets curados para o importador `import-venues-dataset.ts`. Tudo entra no app
 | `venues-manaus.json` | R9 (coletor de cidades novas, #4186) | Manaus (capital) | 3 |
 | `venues-natal.json` | R9 (coletor de cidades novas, #4186, execução 15) | Natal | 2 |
 | `venues-belem.json` | R9 (coletor de cidades novas, #4186) | Belém (capital) | 9 |
+| `venues-fortaleza.json` | R11 (expansão nacional, #4186) | Fortaleza/CE | 8 |
+| `venues-vitoria.json` | R11 (expansão nacional, #4186) | Vitória/ES | 6 |
+| `venues-vila-velha.json` | R11 (expansão nacional, #4186) | Vila Velha/ES | 6 |
+| `venues-maceio.json` | R11 (expansão nacional, #4186) | Maceió/AL | 6 |
+| `venues-aracaju.json` | R11 (expansão nacional, #4186) | Aracaju/SE | 6 |
+| `venues-sao-luis.json` | R11 (expansão nacional, #4186) | São Luís/MA | 6 |
+| `venues-cuiaba.json` | R11 (expansão nacional, #4186) | Cuiabá/MT | 6 |
+| `venues-palmas.json` | R11 (expansão nacional, #4186) | Palmas/TO | 5 |
+| `venues-porto-velho.json` | R11 (expansão nacional, #4186) | Porto Velho/RO | 6 |
+| `venues-boa-vista.json` | R11 (expansão nacional, #4186) | Boa Vista/RR | 5 |
+| `venues-macapa.json` | R11 (expansão nacional, #4186) | Macapá/AP | 5 |
+| `venues-rio-branco.json` | R11 (expansão nacional, #4186) | Rio Branco/AC | 5 |
+| `venues-ribeirao-preto.json` | R11 (expansão nacional, #4186) | Ribeirão Preto/SP | 6 |
+| `venues-santos.json` | R11 (expansão nacional, #4186) | Santos/SP | 6 |
+| `venues-sorocaba.json` | R11 (expansão nacional, #4186) | Sorocaba/SP | 6 |
+| `venues-sao-jose-dos-campos.json` | R11 (expansão nacional, #4186) | São José dos Campos/SP | 6 |
+| `venues-abc-paulista.json` | R11 (expansão nacional, #4186) | São Bernardo do Campo 6, Santo André 5, Osasco 5, São Caetano do Sul 4 | 20 |
+| `venues-uberlandia.json` | R11 (expansão nacional, #4186) | Uberlândia/MG | 6 |
+| `venues-juiz-de-fora.json` | R11 (expansão nacional, #4186) | Juiz de Fora/MG | 5 |
+| `venues-maringa.json` | R11 (expansão nacional, #4186) | Maringá/PR | 6 |
+| `venues-cascavel.json` | R11 (expansão nacional, #4186) | Cascavel/PR | 5 |
+| `venues-blumenau.json` | R11 (expansão nacional, #4186) | Blumenau/SC | 6 |
+| `venues-caxias-do-sul.json` | R11 (expansão nacional, #4186) | Caxias do Sul/RS | 6 |
+| `venues-niteroi.json` | R11 (expansão nacional, #4186) | Niterói/RJ | 6 |
+| `venues-capitais-expansao.json` | R11 (expansão nacional, #4186) | Rio de Janeiro 8, São Paulo 7, BH/Brasília/Salvador/Recife/Manaus/Natal/Floripa 6 cada, Goiânia 5, POA/Campinas/Guarulhos/João Pessoa/Teresina/Campo Grande/Curitiba 4 cada, Belém 3 | 93 |
 
 ## Regras dos dados
 

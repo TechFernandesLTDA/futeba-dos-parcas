@@ -1,0 +1,4997 @@
+{
+ "gerado_em": "2026-12-11",
+ "rodada": 9,
+ "cidade": "Fortaleza",
+ "uf": "CE",
+ "slug": "fortaleza",
+ "issue": 4186,
+ "fonte": {
+  "provedor": "OpenStreetMap (via Nominatim + Overpass API)",
+  "licenca": "ODbL 1.0 — https://www.openstreetmap.org/copyright",
+  "nominatim_url": "https://www.openstreetmap.org/relation/302588",
+  "nominatim_display_name": "Fortaleza, Ceará, Região Nordeste, Brasil",
+  "overpass_mirror": "https://overpass-api.de/api/interpreter",
+  "overpass_query": "[out:json][timeout:180];\narea(3600302588)->.a;\n(\n  node[\"leisure\"=\"pitch\"](area.a);\n  way[\"leisure\"=\"pitch\"](area.a);\n  relation[\"leisure\"=\"pitch\"](area.a);\n  node[\"leisure\"=\"sports_centre\"](area.a);\n  way[\"leisure\"=\"sports_centre\"](area.a);\n);\nout body center meta;",
+  "osm_base_timestamp": "2026-12-11T03:26:33Z"
+ },
+ "coleta": {
+  "data": "2026-12-11",
+  "ferramenta": "scripts/data/build-venues-osm.mjs",
+  "finalidade": "dataset curado de quadras para importação DRAFT (revisão humana antes de publicar)"
+ },
+ "estatisticas": {
+  "candidatos_osm": 1947,
+  "sem_nome": 1728,
+  "institucional": 5,
+  "acesso_restrito": 5,
+  "amenity_descartada": 0,
+  "sem_sinal_de_futebol": 85,
+  "other_excluded": 0,
+  "sem_coordenada": 0,
+  "mantidos": 121,
+  "duplicatas_removidas": 3
+ },
+ "venues": [
+  {
+   "nome": "Alvo Futebol Society",
+   "endereco": {
+    "rua": "Avenida Bernardo Manuel",
+    "numero": "11361",
+    "bairro": "Mondubim",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": "60540-256"
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/529662969",
+     "dado": "OpenStreetMap (way/529662969): nome=\"Alvo Futebol Society\", Avenida Bernardo Manuel, 11361, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8186687,
+    "lon": -38.5570175
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 529662969,
+    "sinal_futebol": "nome"
+   }
+  },
+  {
+   "nome": "Arena 3G Sports (Arena Passaré)",
+   "endereco": {
+    "rua": "Avenida Heróis do Acre",
+    "numero": "1100",
+    "bairro": "Passaré",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": "60743-760"
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": "https://www.instagram.com/arena3gsports/",
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/node/6292392517",
+     "dado": "OpenStreetMap (node/6292392517): sport=soccer, Avenida Heróis do Acre, 1100, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -3.8028134,
+    "lon": -38.5382857
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "node",
+    "id": 6292392517,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Arena Champions",
+   "endereco": {
+    "rua": "Rua Conselheiro Galvão",
+    "numero": "77",
+    "bairro": "Parangaba",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/540213685",
+     "dado": "OpenStreetMap (way/540213685): sport=soccer;fitness;bodybuilding, Rua Conselheiro Galvão, 77, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -3.7800826,
+    "lon": -38.5681646
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 540213685,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Arena Don Juan",
+   "endereco": {
+    "rua": "Rua Sousa Carvalho",
+    "numero": "643",
+    "bairro": "Bonsucesso",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": "60541-646"
+   },
+   "telefone": "+55 85 98549 9206",
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/952472397",
+     "dado": "OpenStreetMap (way/952472397): sport=soccer, Rua Sousa Carvalho, 643, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -3.7833223,
+    "lon": -38.5904534
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 952472397,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Arena Esportiva do Passaré",
+   "endereco": {
+    "rua": "Avenida Doutor Silas Munguba",
+    "numero": null,
+    "bairro": "Passaré",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": "60743762"
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/760262652",
+     "dado": "OpenStreetMap (way/760262652): sport=soccer, Avenida Doutor Silas Munguba, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7986624,
+    "lon": -38.530468
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 760262652,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Arena Goleada",
+   "endereco": {
+    "rua": "Rua Isabel Bezerra",
+    "numero": "970",
+    "bairro": "Parque Santa Maria",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": "60873-175"
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/961010442",
+     "dado": "OpenStreetMap (way/961010442): sport=soccer, Rua Isabel Bezerra, 970, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -3.8541474,
+    "lon": -38.5039661
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 961010442,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Arena Replay",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/961061365",
+     "dado": "OpenStreetMap (way/961061365): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.862813,
+    "lon": -38.5053058
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 961061365,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Arena São Jorge",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1125302641",
+     "dado": "OpenStreetMap (way/1125302641): sport=soccer;volei_de_areia, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7927253,
+    "lon": -38.5845434
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1125302641,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Beira-Rio",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/394760614",
+     "dado": "OpenStreetMap (way/394760614): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.6985515,
+    "lon": -38.5842471
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 394760614,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Benfica",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1162941497",
+     "dado": "OpenStreetMap (way/1162941497): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7495287,
+    "lon": -38.5377552
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1162941497,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Boca Juniors",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1095392117",
+     "dado": "OpenStreetMap (way/1095392117): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8178008,
+    "lon": -38.6105771
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1095392117,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Campo do AEC",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1177626634",
+     "dado": "OpenStreetMap (way/1177626634): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.813307,
+    "lon": -38.5262689
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1177626634,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Campo do Biquin",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1499847542",
+     "dado": "OpenStreetMap (way/1499847542): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8395812,
+    "lon": -38.5289297
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1499847542,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Campo do Dragão",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/475617621",
+     "dado": "OpenStreetMap (way/475617621): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.795551,
+    "lon": -38.5462748
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 475617621,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Campo do Remo",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/475617620",
+     "dado": "OpenStreetMap (way/475617620): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8231929,
+    "lon": -38.5084759
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 475617620,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha da Barra do Ceará",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/361302628",
+     "dado": "OpenStreetMap (way/361302628): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.6988927,
+    "lon": -38.5791536
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 361302628,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha da Parangaba",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1166266557",
+     "dado": "OpenStreetMap (way/1166266557): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7738837,
+    "lon": -38.5670163
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1166266557,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Aracapé",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/475617616",
+     "dado": "OpenStreetMap (way/475617616): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8326114,
+    "lon": -38.5862717
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 475617616,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Bandeirante | Pq. Santa Rosa",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1095392146",
+     "dado": "OpenStreetMap (way/1095392146): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8131724,
+    "lon": -38.5956769
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1095392146,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Beira Rio",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1579869836",
+     "dado": "OpenStreetMap (way/1579869836): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8421158,
+    "lon": -38.5311823
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1579869836,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Bom Jardim",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/495738973",
+     "dado": "OpenStreetMap (way/495738973): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.790808,
+    "lon": -38.6196767
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 495738973,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Conjunto Ceará",
+   "endereco": {
+    "rua": "Avenida B Alanis Maria Laurindo de Oliveira",
+    "numero": null,
+    "bairro": "Conjunto Ceará",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/285898767",
+     "dado": "OpenStreetMap (way/285898767): sport=soccer, Avenida B Alanis Maria Laurindo de Oliveira, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.767488,
+    "lon": -38.6059854
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 285898767,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Cuca Grande Mucuripe",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1587033658",
+     "dado": "OpenStreetMap (way/1587033658): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7221146,
+    "lon": -38.4707935
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1587033658,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Jardim Iracema",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/484823188",
+     "dado": "OpenStreetMap (way/484823188): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7185462,
+    "lon": -38.5803565
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 484823188,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Parque Estadual do Cocó",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/633771202",
+     "dado": "OpenStreetMap (way/633771202): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7446912,
+    "lon": -38.4847513
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 633771202,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Parque Jerusalém",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1095392149",
+     "dado": "OpenStreetMap (way/1095392149): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8071434,
+    "lon": -38.595403
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1095392149,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Pici",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/511606085",
+     "dado": "OpenStreetMap (way/511606085): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.75297,
+    "lon": -38.5815767
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 511606085,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do São Bernardo",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/727841172",
+     "dado": "OpenStreetMap (way/727841172): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8202444,
+    "lon": -38.4908571
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 727841172,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha do Sítio Córrego",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1099674900",
+     "dado": "OpenStreetMap (way/1099674900): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8175977,
+    "lon": -38.5692505
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1099674900,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Genibaú",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/474056519",
+     "dado": "OpenStreetMap (way/474056519): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7520829,
+    "lon": -38.6008261
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 474056519,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Granja Portugal",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/970755075",
+     "dado": "OpenStreetMap (way/970755075): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.780942,
+    "lon": -38.6024671
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 970755075,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Granja Portugal - Praça da Juventude",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1215380006",
+     "dado": "OpenStreetMap (way/1215380006): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7771177,
+    "lon": -38.6002559
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1215380006,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Itaoca",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1365280721",
+     "dado": "OpenStreetMap (way/1365280721): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7745492,
+    "lon": -38.5511913
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1365280721,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Jornalista Tomaz Coelho",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1239625501",
+     "dado": "OpenStreetMap (way/1239625501): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8286916,
+    "lon": -38.5137446
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1239625501,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha José Walter",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/475617618",
+     "dado": "OpenStreetMap (way/475617618): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8312544,
+    "lon": -38.5552722
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 475617618,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Lagoa da Zeza",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1047114920",
+     "dado": "OpenStreetMap (way/1047114920): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7814645,
+    "lon": -38.5022812
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1047114920,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Lagoa do Urubu",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/763491823",
+     "dado": "OpenStreetMap (way/763491823): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7232171,
+    "lon": -38.5770048
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 763491823,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Maria Tomásia",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/662745675",
+     "dado": "OpenStreetMap (way/662745675): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8543808,
+    "lon": -38.520214
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 662745675,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Novo Ideal",
+   "endereco": {
+    "rua": "Rua Francisca Clotilde",
+    "numero": null,
+    "bairro": "Rodolfo Teófilo",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/243917388",
+     "dado": "OpenStreetMap (way/243917388): sport=soccer, Rua Francisca Clotilde, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7478156,
+    "lon": -38.5569411
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 243917388,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Parque Santo Antônio",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/558000147",
+     "dado": "OpenStreetMap (way/558000147): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8045341,
+    "lon": -38.5856842
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 558000147,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Passaré - Jardim União",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/757991419",
+     "dado": "OpenStreetMap (way/757991419): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8139128,
+    "lon": -38.5363215
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 757991419,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Paulo Benevides",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1109176743",
+     "dado": "OpenStreetMap (way/1109176743): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.835802,
+    "lon": -38.4986859
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1109176743,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Pirambu",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/394914013",
+     "dado": "OpenStreetMap (way/394914013): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7141861,
+    "lon": -38.5449646
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 394914013,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Polo de Lazer da Sargento Hermínio",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/475615486",
+     "dado": "OpenStreetMap (way/475615486): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7264246,
+    "lon": -38.5577816
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 475615486,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Santa Maria",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/559120409",
+     "dado": "OpenStreetMap (way/559120409): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8536779,
+    "lon": -38.5001191
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 559120409,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha São José do Tauape",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1045835952",
+     "dado": "OpenStreetMap (way/1045835952): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7610173,
+    "lon": -38.5043528
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1045835952,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Serrote",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1388797552",
+     "dado": "OpenStreetMap (way/1388797552): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7840456,
+    "lon": -38.5390647
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1388797552,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Sítio Curió",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/658600416",
+     "dado": "OpenStreetMap (way/658600416): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.82744,
+    "lon": -38.4709677
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 658600416,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Sítio São João",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/475617619",
+     "dado": "OpenStreetMap (way/475617619): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8490949,
+    "lon": -38.5203756
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 475617619,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Tancredo Neves",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/404377825",
+     "dado": "OpenStreetMap (way/404377825): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7836467,
+    "lon": -38.5112147
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 404377825,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Thauzer Parente",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/361313427",
+     "dado": "OpenStreetMap (way/361313427): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7244927,
+    "lon": -38.5925649
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 361313427,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Vila Betânia",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/731571135",
+     "dado": "OpenStreetMap (way/731571135): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7835776,
+    "lon": -38.5634155
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 731571135,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Vila Peri",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/365738624",
+     "dado": "OpenStreetMap (way/365738624): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.792553,
+    "lon": -38.5797518
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 365738624,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Areninha Vila União",
+   "endereco": {
+    "rua": "Travessa Moreira Gomes",
+    "numero": null,
+    "bairro": "Vila União",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/396623974",
+     "dado": "OpenStreetMap (way/396623974): sport=soccer, Travessa Moreira Gomes, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7705732,
+    "lon": -38.5369452
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 396623974,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campinho da Rua Jatay",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1051419457",
+     "dado": "OpenStreetMap (way/1051419457): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.828256,
+    "lon": -38.5856045
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1051419457,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campinho Edifício Tahara",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1112090868",
+     "dado": "OpenStreetMap (way/1112090868): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7358214,
+    "lon": -38.4945032
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1112090868,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo 1º de Abril",
+   "endereco": {
+    "rua": "Rua Primeiro de Abril",
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/495472145",
+     "dado": "OpenStreetMap (way/495472145): sport=soccer, Rua Primeiro de Abril, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8018787,
+    "lon": -38.5261129
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 495472145,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo Colorado & Social",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/760019736",
+     "dado": "OpenStreetMap (way/760019736): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7852469,
+    "lon": -38.5193169
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 760019736,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo da Maçonaria",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/628705934",
+     "dado": "OpenStreetMap (way/628705934): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7128703,
+    "lon": -38.5970872
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 628705934,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo da Marinha",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/626769579",
+     "dado": "OpenStreetMap (way/626769579): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7160585,
+    "lon": -38.5444289
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 626769579,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Areia do Tia Joana",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/684532176",
+     "dado": "OpenStreetMap (way/684532176): sport=soccer;volleyball, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8008381,
+    "lon": -38.6019589
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 684532176,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol de Areia",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/684504127",
+     "dado": "OpenStreetMap (way/684504127): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7946319,
+    "lon": -38.5949151
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 684504127,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol do Onélio Porto",
+   "endereco": {
+    "rua": "Avenida E",
+    "numero": null,
+    "bairro": "Prefeito José Walter",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/626281919",
+     "dado": "OpenStreetMap (way/626281919): sport=soccer, Avenida E, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8347697,
+    "lon": -38.5572174
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 626281919,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo de Futebol Rio Negro",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/783122853",
+     "dado": "OpenStreetMap (way/783122853): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8194046,
+    "lon": -38.5780014
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 783122853,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do América",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/271475849",
+     "dado": "OpenStreetMap (way/271475849): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7306213,
+    "lon": -38.5026718
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 271475849,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Bangú",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/596626099",
+     "dado": "OpenStreetMap (way/596626099): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8118885,
+    "lon": -38.5398051
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 596626099,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do BR-25",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/711054243",
+     "dado": "OpenStreetMap (way/711054243): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7616066,
+    "lon": -38.5262859
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 711054243,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Cruzeiro",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/822361528",
+     "dado": "OpenStreetMap (way/822361528): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7031925,
+    "lon": -38.585442
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 822361528,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Geraldinho",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/737583346",
+     "dado": "OpenStreetMap (way/737583346): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7035897,
+    "lon": -38.5841565
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 737583346,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Mondubim",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/325053570",
+     "dado": "OpenStreetMap (way/325053570): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8113214,
+    "lon": -38.580238
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 325053570,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Nordeste",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/543795297",
+     "dado": "OpenStreetMap (way/543795297): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8255477,
+    "lon": -38.5575497
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 543795297,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Passaré",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/681372738",
+     "dado": "OpenStreetMap (way/681372738): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8108762,
+    "lon": -38.5383414
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 681372738,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Paulista",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/305047637",
+     "dado": "OpenStreetMap (way/305047637): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7115563,
+    "lon": -38.4679408
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 305047637,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Raul",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/481425416",
+     "dado": "OpenStreetMap (way/481425416): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.714749,
+    "lon": -38.5982171
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 481425416,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Rio Branco",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/472166729",
+     "dado": "OpenStreetMap (way/472166729): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7394653,
+    "lon": -38.5792838
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 472166729,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do Terra e Mar",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/361276666",
+     "dado": "OpenStreetMap (way/361276666): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7257492,
+    "lon": -38.4779706
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 361276666,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo I - Leão",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1095392139",
+     "dado": "OpenStreetMap (way/1095392139): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8101305,
+    "lon": -38.6010595
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1095392139,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo II - Fortaleza",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1095392140",
+     "dado": "OpenStreetMap (way/1095392140): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8102761,
+    "lon": -38.6008138
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1095392140,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo III - Ceará",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1095392141",
+     "dado": "OpenStreetMap (way/1095392141): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8104222,
+    "lon": -38.6005708
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1095392141,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo IV - Ferroviário",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1095392142",
+     "dado": "OpenStreetMap (way/1095392142): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8105652,
+    "lon": -38.6003315
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1095392142,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo Society",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/243507864",
+     "dado": "OpenStreetMap (way/243507864): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7690232,
+    "lon": -38.477923
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 243507864,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Casa do Atlético Fc",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/node/11428927154",
+     "dado": "OpenStreetMap (node/11428927154): sport=futsal, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.79384,
+    "lon": -38.5184857
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "node",
+    "id": 11428927154,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Floresta Esporte Clube",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/564340924",
+     "dado": "OpenStreetMap (way/564340924): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8035665,
+    "lon": -38.5768396
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 564340924,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Fortaleza 14",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "concreto (OSM: surface=concrete)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/458881673",
+     "dado": "OpenStreetMap (way/458881673): sport=futsal;handball, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8261915,
+    "lon": -38.5628712
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 458881673,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Futebol Clube Atlético Cearense",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/733904843",
+     "dado": "OpenStreetMap (way/733904843): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8184123,
+    "lon": -38.4485179
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 733904843,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Futebol de Areia",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/589000357",
+     "dado": "OpenStreetMap (way/589000357): nome=\"Futebol de Areia\", sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "baixa",
+   "coordenadas": {
+    "lat": -3.7511614,
+    "lon": -38.5455039
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 589000357,
+    "sinal_futebol": "nome"
+   }
+  },
+  {
+   "nome": "Ginasio poliesportivo da EEFM Antonio Sales",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "concreto (OSM: surface=concrete)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/691714199",
+     "dado": "OpenStreetMap (way/691714199): sport=soccer;volleyball;baseball, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7391865,
+    "lon": -38.5522586
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 691714199,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Grêmio Recreativo Pague Menos",
+   "endereco": {
+    "rua": "Rua Juvêncio Barroso;Avenida Tenente Lisboa",
+    "numero": "812;1640",
+    "bairro": "Carlito Pamplona",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": "60310-195"
+   },
+   "telefone": "+55 85 3236 0561",
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/599860676",
+     "dado": "OpenStreetMap (way/599860676): sport=soccer;futsal, Rua Juvêncio Barroso;Avenida Tenente Lisboa, 812;1640, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -3.7169527,
+    "lon": -38.5503073
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 599860676,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Invictus Futebol Society",
+   "endereco": {
+    "rua": "Rua Darcy Vargas",
+    "numero": "614",
+    "bairro": "Parque São José",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": "60730-240"
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/720790409",
+     "dado": "OpenStreetMap (way/720790409): nome=\"Invictus Futebol Society\", Rua Darcy Vargas, 614, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7940733,
+    "lon": -38.5878537
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 720790409,
+    "sinal_futebol": "nome"
+   }
+  },
+  {
+   "nome": "Lima Futebol Society",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/712381669",
+     "dado": "OpenStreetMap (way/712381669): nome=\"Lima Futebol Society\", sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "baixa",
+   "coordenadas": {
+    "lat": -3.8158839,
+    "lon": -38.5946597
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 712381669,
+    "sinal_futebol": "nome"
+   }
+  },
+  {
+   "nome": "Mini Areninha",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/554102881",
+     "dado": "OpenStreetMap (way/554102881): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7861457,
+    "lon": -38.5496902
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 554102881,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Mini Areninha Castelão",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/715428352",
+     "dado": "OpenStreetMap (way/715428352): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8042285,
+    "lon": -38.5219034
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 715428352,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Mini Areninha César Pinheiro",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/763288686",
+     "dado": "OpenStreetMap (way/763288686): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8381044,
+    "lon": -38.513354
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 763288686,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Mini Areninha do Mondubim",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/763527271",
+     "dado": "OpenStreetMap (way/763527271): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8121345,
+    "lon": -38.5576959
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 763527271,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Mini Areninha do Morro Santa Terezinha I",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/835187869",
+     "dado": "OpenStreetMap (way/835187869): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7218882,
+    "lon": -38.4784911
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 835187869,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Mini Areninha do Morro Santa Terezinha II",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/835187872",
+     "dado": "OpenStreetMap (way/835187872): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7194724,
+    "lon": -38.4746586
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 835187872,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Mini Areninha Francisco Daltro Vasconcelos",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/706146859",
+     "dado": "OpenStreetMap (way/706146859): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7620579,
+    "lon": -38.5287192
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 706146859,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Primeiro de Maio Campo Clube",
+   "endereco": {
+    "rua": "Rua Oscar Benevides",
+    "numero": null,
+    "bairro": "Mondubim",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1192226870",
+     "dado": "OpenStreetMap (way/1192226870): sport=soccer, Rua Oscar Benevides, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8099433,
+    "lon": -38.5702711
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1192226870,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra A",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1168823854",
+     "dado": "OpenStreetMap (way/1168823854): sport=futsal, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7391216,
+    "lon": -38.4954455
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1168823854,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra B",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1168823829",
+     "dado": "OpenStreetMap (way/1168823829): sport=futsal, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7391762,
+    "lon": -38.4952686
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1168823829,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra C",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1168822873",
+     "dado": "OpenStreetMap (way/1168822873): sport=futsal, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7386554,
+    "lon": -38.4953215
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1168822873,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra da 12",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/628601173",
+     "dado": "OpenStreetMap (way/628601173): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7114015,
+    "lon": -38.5945823
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 628601173,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra de areia",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/691714197",
+     "dado": "OpenStreetMap (way/691714197): sport=beachvolleyball;beachsoccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7395561,
+    "lon": -38.5525073
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 691714197,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra de futebol society",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1126955620",
+     "dado": "OpenStreetMap (way/1126955620): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7927291,
+    "lon": -38.5845366
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1126955620,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra de Futevôlei de Areia",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1166276850",
+     "dado": "OpenStreetMap (way/1166276850): nome=\"Quadra de Futevôlei de Areia\", sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "baixa",
+   "coordenadas": {
+    "lat": -3.7735617,
+    "lon": -38.5673378
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1166276850,
+    "sinal_futebol": "nome"
+   }
+  },
+  {
+   "nome": "Quadra de Futsal",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1166282246",
+     "dado": "OpenStreetMap (way/1166282246): sport=futsal, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7688818,
+    "lon": -38.5694602
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1166282246,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra de volei de areia e futvolei",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1126955621",
+     "dado": "OpenStreetMap (way/1126955621): nome=\"Quadra de volei de areia e futvolei\", sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "baixa",
+   "coordenadas": {
+    "lat": -3.7925804,
+    "lon": -38.5847918
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1126955621,
+    "sinal_futebol": "nome"
+   }
+  },
+  {
+   "nome": "Quadra do Papoco",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/717580383",
+     "dado": "OpenStreetMap (way/717580383): sport=soccer;pelota, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7520025,
+    "lon": -38.5686191
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 717580383,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra Dra. Marta",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/757979193",
+     "dado": "OpenStreetMap (way/757979193): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.808866,
+    "lon": -38.5357097
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 757979193,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra Marielle Franco",
+   "endereco": {
+    "rua": "Rua Pelé Valdir da Silva",
+    "numero": "15",
+    "bairro": "Prefeito José Walter",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1223040813",
+     "dado": "OpenStreetMap (way/1223040813): sport=soccer;beachvolleyball, Rua Pelé Valdir da Silva, 15, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -3.82739,
+    "lon": -38.5490726
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1223040813,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra Poliesportiva Praça das Artes Leonilson",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/681757946",
+     "dado": "OpenStreetMap (way/681757946): sport=soccer;basketball;volleyball;multi, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7949775,
+    "lon": -38.5617569
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 681757946,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra Professor Waldson Alencar",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/578833842",
+     "dado": "OpenStreetMap (way/578833842): sport=handball;soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7452004,
+    "lon": -38.5359112
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 578833842,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Racha Society",
+   "endereco": {
+    "rua": "Rua Joselita Parente",
+    "numero": "780",
+    "bairro": "Jangurussu",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1336528007",
+     "dado": "OpenStreetMap (way/1336528007): nome=\"Racha Society\", Rua Joselita Parente, 780, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8371369,
+    "lon": -38.5055593
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1336528007,
+    "sinal_futebol": "nome"
+   }
+  },
+  {
+   "nome": "Society",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/712417445",
+     "dado": "OpenStreetMap (way/712417445): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7389935,
+    "lon": -38.5946126
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 712417445,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Society Avenida Park",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/731585941",
+     "dado": "OpenStreetMap (way/731585941): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7644932,
+    "lon": -38.557788
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 731585941,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Society do Claudiano",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/712898747",
+     "dado": "OpenStreetMap (way/712898747): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.7877532,
+    "lon": -38.602308
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 712898747,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Society Parquelândia",
+   "endereco": {
+    "rua": "Rua General Piragibe",
+    "numero": "880",
+    "bairro": "Amadeu Furtado",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": "60455-535"
+   },
+   "telefone": "+55 85 98786 4387",
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/1000324339",
+     "dado": "OpenStreetMap (way/1000324339): sport=soccer, Rua General Piragibe, 880, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -3.7423247,
+    "lon": -38.5567794
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 1000324339,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Terreirão",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/657298530",
+     "dado": "OpenStreetMap (way/657298530): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8299599,
+    "lon": -38.4636658
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 657298530,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Toca do Tigre",
+   "endereco": {
+    "rua": "Rua Costa Rica",
+    "numero": "111",
+    "bairro": "Padre Andrade",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/619173539",
+     "dado": "OpenStreetMap (way/619173539): sport=soccer, Rua Costa Rica, 111, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -3.7399542,
+    "lon": -38.5790435
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 619173539,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Top Society Club",
+   "endereco": {
+    "rua": "Rua Auristela Maia Farias",
+    "numero": "915",
+    "bairro": "Luciano Cavalcante",
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": "+55 85 99143-3156",
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama sintética (OSM: surface=artificial_turf)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/438474855",
+     "dado": "OpenStreetMap (way/438474855): sport=soccer, Rua Auristela Maia Farias, 915, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -3.7732522,
+    "lon": -38.4881641
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 438474855,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Zumzum Society",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Fortaleza",
+    "uf": "CE",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/255870874",
+     "dado": "OpenStreetMap (way/255870874): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -3.8309155,
+    "lon": -38.5075355
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 255870874,
+    "sinal_futebol": "sport"
+   }
+  }
+ ]
+}

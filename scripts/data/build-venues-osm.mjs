@@ -32,6 +32,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const USER_AGENT = "TechFernandes/venue-dataset-research (contact: ops@techfernandes.com.br)";
 const NOMINATIM = "https://nominatim.openstreetmap.org/search";
 const OVERPASS_MIRRORS = [
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass-api.de/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];
@@ -193,14 +194,14 @@ function areaIdFor(hit) {
 
 function buildQuery(areaId) {
   return [
-    "[out:json][timeout:180];",
+    "[out:json][timeout:45];",
     `area(${areaId})->.a;`,
     "(",
-    '  node["leisure"="pitch"](area.a);',
-    '  way["leisure"="pitch"](area.a);',
-    '  relation["leisure"="pitch"](area.a);',
-    '  node["leisure"="sports_centre"](area.a);',
-    '  way["leisure"="sports_centre"](area.a);',
+    '  node["leisure"="pitch"]["name"](area.a);',
+    '  way["leisure"="pitch"]["name"](area.a);',
+    '  relation["leisure"="pitch"]["name"](area.a);',
+    '  node["leisure"="sports_centre"]["name"](area.a);',
+    '  way["leisure"="sports_centre"]["name"](area.a);',
     ");",
     "out body center meta;",
   ].join("\n");
@@ -216,6 +217,7 @@ async function runOverpass(ql) {
         method: "POST",
         headers: {"User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded"},
         body,
+        signal: AbortSignal.timeout(45000),
       });
       if (!res.ok) {
         const detail = (await res.text()).slice(0, 300).replace(/\s+/g, " ");
