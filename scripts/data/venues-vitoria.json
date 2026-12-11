@@ -1,0 +1,320 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "vitoria",
+  "issue": 4186,
+  "titulo": "Vitória/ES (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Vitória": 6
+  },
+  "venues": [
+    {
+      "nome": "ESCOLINHA GAROTO NOTA 10",
+      "endereco": {
+        "rua": "Rua do Cruzado",
+        "numero": null,
+        "bairro": "Santa Tereza",
+        "cidade": "Vitória",
+        "uf": "ES",
+        "cep": "29026-870"
+      },
+      "telefone": "(27) 99701-5625",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "08:00-18:30",
+        "terca": "08:00-18:30",
+        "quarta": "08:00-18:30",
+        "quinta": "08:00-18:30"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/vitoria-es/escolinha-garoto-nota-10/62a1588a6e1550eac4c74719",
+          "dado": "diretório Locais do Brasil (Vitória/ES): endereço (R. do Cruzado, S/n - Santa Tereza, Vitória - ES, 29026-870), CEP 29026-870, telefone (27) 99701-5625"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29026870",
+          "dado": "CEP 29026-870 verificado (Rua do Cruzado/ES, Santa Tereza)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/48495625",
+          "dado": "OpenStreetMap/Photon geocoding (street): Rua do Cruzado — Vitória/ES"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.31197,
+        "lon": -40.349694
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Enseada Beach Tênis",
+      "endereco": {
+        "rua": "Rua Prof. Belmiro Siqueira",
+        "numero": "155",
+        "bairro": "Enseada do Suá",
+        "cidade": "Vitória",
+        "uf": "ES",
+        "cep": "29055-580"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Vitória/ES): R. Prof. Belmiro Siqueira, 155 - Enseada do Suá, Vitória - ES, 29055-580"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29055580",
+          "dado": "CEP 29055-580 verificado (Praça do Cronista Capixaba/ES, Praia do Canto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Prof.%20Belmiro%20Siqueira%20155%2C%20Vit%C3%B3ria%2C%20ES%2C%2029055-580%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.56): Rua Professor Belmiro Siqueira 155, Enseada Do Suá, Vitória, Espírito Santo, 29050-580"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.314814,
+        "lon": -40.292637
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Oasis Beach Tennis Camburi",
+      "endereco": {
+        "rua": "Avenida Dante Michelini",
+        "numero": "475",
+        "bairro": "Jardim da Penha",
+        "cidade": "Vitória",
+        "uf": "ES",
+        "cep": "29060-235"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Vitória/ES): Av. Dante Michelini, 475 - Jardim da Penha, Vitória - ES, 29060-235"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29060235",
+          "dado": "CEP 29060-235 verificado (Avenida Dante Michelini/ES, Jardim da Penha)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Dante%20Michelini%20475%2C%20Vit%C3%B3ria%2C%20ES%2C%2029060-235%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Dante Michelini 475, Goiabeiras, Vitória, Espírito Santo, 29060-235"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.290132,
+        "lon": -40.290728
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Olé Society",
+      "endereco": {
+        "rua": "Rua Arnaldo Magalhães Filho",
+        "numero": "291",
+        "bairro": "Santa Lucia",
+        "cidade": "Vitória",
+        "uf": "ES",
+        "cep": "29056-125"
+      },
+      "telefone": "(27) 99522-9941",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/vitoria-es/ole-society/62a1589b6e1550eac4c74727",
+          "dado": "diretório Locais do Brasil (Vitória/ES): endereço (R. Arnaldo Magalhães Filho, 291 - Santa Lucia, Vitória - ES, 29056-125), CEP 29056-125, telefone (27) 99522-9941"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29056125",
+          "dado": "CEP 29056-125 verificado (Rua Arnaldo Magalhães Filho/ES, Santa Lúcia)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Arnaldo%20Magalh%C3%A3es%20Filho%20291%2C%20Vit%C3%B3ria%2C%20ES%2C%2029056-125%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Arnaldo Magalhaes Filho 291, Vitória, Espírito Santo, 29056-125"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.304639,
+        "lon": -40.302723
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Society Bola Show",
+      "endereco": {
+        "rua": "Avenida Coronel José Martins de Figueiredo",
+        "numero": "317",
+        "bairro": "Tabuazeiro",
+        "cidade": "Vitória",
+        "uf": "ES",
+        "cep": "29043-060"
+      },
+      "telefone": "(27) 99869-9878",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/vitoria-es/society-bola-show/62a158a46e1550eac4c7472f",
+          "dado": "diretório Locais do Brasil (Vitória/ES): endereço (317, Av. Cel. José Martins de Figueiredo - Tabuazeiro, Vitória - ES, 29043-060), CEP 29043-060, telefone (27) 99869-9878"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29043060",
+          "dado": "CEP 29043-060 verificado (Avenida Coronel José Martins de Figueiredo/ES, Maruípe)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Coronel%20Jos%C3%A9%20Martins%20de%20Figueiredo%20317%2C%20Vit%C3%B3ria%2C%20ES%2C%2029043-060%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 98.93): Avenida Coronel José Martins de Figueiredo 317, Maruípe, Vitória, Espírito Santo, 29042-284"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.298756,
+        "lon": -40.323692
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Society do Chico",
+      "endereco": {
+        "rua": "Rua Serines Pereira Franco",
+        "numero": "175",
+        "bairro": "Jardim da Penha",
+        "cidade": "Vitória",
+        "uf": "ES",
+        "cep": "29062-060"
+      },
+      "telefone": "(27) 3227-2126",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "segunda": "15:00-00:00",
+        "terca": "15:00-00:00",
+        "quarta": "15:00-00:00",
+        "quinta": "15:00-00:00",
+        "sexta": "15:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/vitoria-es/society-do-chico/62a158906e1550eac4c7471e",
+          "dado": "diretório Locais do Brasil (Vitória/ES): endereço (R. Serines Pereira Franco, 175 - Jardim da Penha, Vitória - ES, 29062-060), CEP 29062-060, telefone (27) 3227-2126"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/29062060",
+          "dado": "CEP 29062-060 verificado (Rua Serynes Pereira Franco/ES, Pontal de Camburi)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Serines%20Pereira%20Franco%20175%2C%20Vit%C3%B3ria%2C%20ES%2C%2029062-060%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.96): Rua Serynes Pereira Franco 175, Goiabeiras, Vitória, Espírito Santo, 29062-060"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.287672,
+        "lon": -40.301415
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "sao-luis",
+  "issue": 4186,
+  "titulo": "São Luís/MA (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "São Luís": 6
+  },
+  "venues": [
+    {
+      "nome": "AABB São Luís",
+      "endereco": {
+        "rua": "Avenida dos Holandeses",
+        "numero": "8",
+        "bairro": "Calhau",
+        "cidade": "São Luís",
+        "uf": "MA",
+        "cep": "65071-380"
+      },
+      "telefone": "(98) 3235-6924",
+      "whatsapp": "(98) 98272-0220",
+      "site": "https://aabbsaoluis.com.br/",
+      "instagram": "@aabbsaoluis",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "quadras de futsal e quadras de areia (site oficial)",
+      "tipo_piso": "futsal e areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://aabbsaoluis.com.br/",
+          "dado": "site oficial AABB São Luís: Av. dos Holandeses, 8, Calhau, CEP 65071-380, Tel (98) 3235-6924, WhatsApp (98) 98272-0220"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20dos%20Holandeses%208%2C%20S%C3%A3o%20Lu%C3%ADs%2C%20MA%2C%2065071-380%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Dos Holandeses 8, São Luís, Maranhão, 65071-380"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -2.493821,
+        "lon": -44.269458
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Fazendinha Slz",
+      "endereco": {
+        "rua": "Rua Bela Vista",
+        "numero": "05",
+        "bairro": "Vila Nova",
+        "cidade": "São Luís",
+        "uf": "MA",
+        "cep": "65082-696"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (São Luís/MA): R. Bela Vista, 05 - Vila Nova, São Luís - MA, 65082-696"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/65082696",
+          "dado": "CEP 65082-696 verificado (Rua Bela Vista/MA, Vila Nova)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Bela%20Vista%2005%2C%20S%C3%A3o%20Lu%C3%ADs%2C%20MA%2C%2065082-696%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Bela Vista 5, São Luís, Maranhão, 65082-696"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -2.540666,
+        "lon": -44.326731
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Premium",
+      "endereco": {
+        "rua": "Rua dos Albatrozes",
+        "numero": "5",
+        "bairro": "Olho D'agua",
+        "cidade": "São Luís",
+        "uf": "MA",
+        "cep": "65066-620"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (São Luís/MA): R. dos Albatrozes, 5 - Olho D'agua, São Luís - MA, 65066-620"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/65066620",
+          "dado": "CEP 65066-620 verificado (Conjunto Primavera/MA, Turu)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Sofia Campos Society",
+      "endereco": {
+        "rua": "Estrada de Ribamar",
+        "numero": "6",
+        "bairro": "Forquilha",
+        "cidade": "São Luís",
+        "uf": "MA",
+        "cep": "65110-000"
+      },
+      "telefone": "(98) 98355-7870",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/sao-luis-ma/arena-sofia-campos-society/64b2358bfd2ecda3c322d685",
+          "dado": "diretório Locais do Brasil (São Luís/MA): endereço (Estr. de Ribamar, 6 - Forquilha, São Luís - MA, 65110-000), CEP 65110-000, telefone (98) 98355-7870"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Estrada%20de%20Ribamar%206%2C%20S%C3%A3o%20Lu%C3%ADs%2C%20MA%2C%2065110-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.39): Estrada Sao Jose De Ribamar 6, São Luís, Maranhão, 65054-005"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -2.552902,
+        "lon": -44.218818
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo De Futebol Tocão",
+      "endereco": {
+        "rua": "Avenida Miguel Vieira",
+        "numero": "667-793",
+        "bairro": "Jardim São Cristovão",
+        "cidade": "São Luís",
+        "uf": "MA",
+        "cep": "65055-140"
+      },
+      "telefone": "(98) 98148-1178",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/sao-luis-ma/campo-de-futebol-tocao/6286db86911b8129b7e80976",
+          "dado": "diretório Locais do Brasil (São Luís/MA): endereço (Av. Miguel Vieira, 667-793 - Jardim São Cristovão, São Luís - MA, 65055-140), CEP 65055-140, telefone (98) 98148-1178"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/65055140",
+          "dado": "CEP 65055-140 verificado (Rua Cônego Ribamar Carvalho/MA, Jardim São Cristóvão)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Miguel%20Vieira%20667%2C%20S%C3%A3o%20Lu%C3%ADs%2C%20MA%2C%2065055-140%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 85.48): Avenida Doutor Miguel Vieira Ferreira, Tirirical, São Luís, Maranhão, 65032-630"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -2.570352,
+        "lon": -44.228646
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo do Meireles",
+      "endereco": {
+        "rua": "Rua Nice Lobão",
+        "numero": "344",
+        "bairro": "São Cristovao",
+        "cidade": "São Luís",
+        "uf": "MA",
+        "cep": "65058-679"
+      },
+      "telefone": "(98) 99139-6318",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/sao-luis-ma/campo-do-meireles/6286db90911b8129b7e8097b",
+          "dado": "diretório Locais do Brasil (São Luís/MA): endereço (R. Nice Lobão, 344 - São Cristovao, São Luís - MA, 65058-679), CEP 65058-679, telefone (98) 99139-6318"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/65058679",
+          "dado": "CEP 65058-679 verificado (Rua Nice Lobão/MA, Vila Apaco)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Nice%20Lob%C3%A3o%20344%2C%20S%C3%A3o%20Lu%C3%ADs%2C%20MA%2C%2065058-679%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Nice Lobão 344, São Luís, Maranhão, 65058-679"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -2.59315,
+        "lon": -44.201895
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

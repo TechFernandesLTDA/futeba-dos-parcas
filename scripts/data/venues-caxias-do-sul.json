@@ -1,0 +1,315 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "caxias-do-sul",
+  "issue": 4186,
+  "titulo": "Caxias do Sul/RS (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Caxias do Sul": 6
+  },
+  "venues": [
+    {
+      "nome": "Arena Cruzeiro Futebol Society",
+      "endereco": {
+        "rua": "Rua Camaleão",
+        "numero": "318 - sala B",
+        "bairro": "Cruzeiro",
+        "cidade": "Caxias do Sul",
+        "uf": "RS",
+        "cep": "95074-290"
+      },
+      "telefone": "(54) 98426-2418",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/caxias-do-sul-rs/arena-cruzeiro-futebol-society/68bbad483301a82203339b6e",
+          "dado": "diretório Locais do Brasil (Caxias do Sul/RS): endereço (R. Camaleão, 318 - sala B - Cruzeiro, Caxias do Sul - RS, 95074-290), CEP 95074-290, telefone (54) 98426-2418"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/95074290",
+          "dado": "CEP 95074-290 verificado (Rua Orion/RS, Cruzeiro)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Camale%C3%A3o%20318%2C%20Caxias%20do%20Sul%2C%20RS%2C%2095074-290%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Rua Camaleão 318, Cruzeiro, Caxias do Sul, Rio Grande do Sul, 95074-120"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -29.173153,
+        "lon": -51.142554
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Parque do Sol",
+      "endereco": {
+        "rua": "Rua Claudino Antônio Frizo",
+        "numero": "557",
+        "bairro": "Santa Catarina",
+        "cidade": "Caxias do Sul",
+        "uf": "RS",
+        "cep": "95030-200"
+      },
+      "telefone": "(54) 99979-6770",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "12:00-00:00",
+        "terca": "12:00-00:00",
+        "quarta": "12:00-00:00",
+        "quinta": "12:00-00:00",
+        "sexta": "12:00-00:00",
+        "sabado": "08:30-17:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/caxias-do-sul-rs/arena-parque-do-sol/62a1aa956e1550eac4c78692",
+          "dado": "diretório Locais do Brasil (Caxias do Sul/RS): endereço (R. Claudino Antônio Frizo, 557 - Santa Catarina, Caxias do Sul - RS, 95030-200), CEP 95030-200, telefone (54) 99979-6770"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/95030200",
+          "dado": "CEP 95030-200 verificado (Rua Claudino Antônio Frizzo/RS, Santa Lúcia)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Claudino%20Ant%C3%B4nio%20Frizo%20557%2C%20Caxias%20do%20Sul%2C%20RS%2C%2095030-200%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.7): Rua Claudino Frizzo 557, Caxias Do Sul, Rio Grande Do Sul, 95030-200"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -29.150237,
+        "lon": -51.22458
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Bohrer Sports",
+      "endereco": {
+        "rua": "Rua Antônio Ribeiro Mendes",
+        "numero": "2800",
+        "bairro": "Ra 01 - Centro",
+        "cidade": "Caxias do Sul",
+        "uf": "RS",
+        "cep": "95032-600"
+      },
+      "telefone": "(54) 3027-3057",
+      "whatsapp": "(54) 3027-3057",
+      "site": "https://bohrersports.com.br/",
+      "instagram": "@vemprabohrer",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": {
+        "segunda": "05:30-23:00",
+        "terca": "05:30-23:00",
+        "quarta": "05:30-23:00",
+        "quinta": "05:30-23:00",
+        "sexta": "05:30-23:00",
+        "sabado": "08:00-18:00",
+        "domingo": "08:00-18:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://bohrersports.com.br/",
+          "dado": "site oficial Bohrer Sports: Rua Antônio Ribeiro Mendes, 2800, WhatsApp (54) 3027-3057, horários seg-sex 05:30-23:00 e sab-dom 08:00-18:00"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Ant%C3%B4nio%20Ribeiro%20Mendes%202800%2C%20Caxias%20do%20Sul%2C%20RS%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Antonio Ribeiro Mendes 2800, Caxias Do Sul, Rio Grande Do Sul, 95032-600"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -29.154825,
+        "lon": -51.197062
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "D&D Futebol Sete e Futsal",
+      "endereco": {
+        "rua": "Rua do Rosário",
+        "numero": "220",
+        "bairro": "Medianeira",
+        "cidade": "Caxias do Sul",
+        "uf": "RS",
+        "cep": "95010-250"
+      },
+      "telefone": "(54) 99255-5151",
+      "whatsapp": null,
+      "site": "https://www.ddesportes.com.br/",
+      "instagram": "@quadradd",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society e futsal (quantidade não informada na fonte)",
+      "tipo_piso": "society e futsal",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.ddesportes.com.br/",
+          "dado": "site oficial D&D Esportes: Rua do Rosário, 220, Medianeira, Tel (54) 99255-5151"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20do%20Ros%C3%A1rio%20220%2C%20Caxias%20do%20Sul%2C%20RS%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Do Rosario 220, Caxias Do Sul, Rio Grande Do Sul, 95010-250"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -29.171454,
+        "lon": -51.197824
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Dumnas Beach Space",
+      "endereco": {
+        "rua": "Rua Ferdinando Rosa",
+        "numero": "247",
+        "bairro": "Petrópolis",
+        "cidade": "Caxias do Sul",
+        "uf": "RS",
+        "cep": "95070-540"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": "https://dumnas.com.br/",
+      "instagram": "@dumnasbeachspace",
+      "preco_hora": null,
+      "qtd_quadras": 5,
+      "detalhe_quadras": "5 quadras de areia cobertas (beach tennis e vôlei, site oficial)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://dumnas.com.br/",
+          "dado": "site oficial Dumnas Beach Space: Rua Ferdinando Rosa, 247, Petrópolis, CEP 95070-540, 5 quadras de areia cobertas"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Ferdinando%20Rosa%20247%2C%20Caxias%20do%20Sul%2C%20RS%2C%2095070-540%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Ferdinando Rosa 247, Petrópolis, Caxias do Sul, Rio Grande do Sul, 95070-540"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -29.163774,
+        "lon": -51.154366
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Quadra Aviva Centro Poliesportivo",
+      "endereco": {
+        "rua": "Rua Sen. Alberto Pasqualini",
+        "numero": "2033",
+        "bairro": "São Ciro",
+        "cidade": "Caxias do Sul",
+        "uf": "RS",
+        "cep": "95057-580"
+      },
+      "telefone": "(54) 99151-1272",
+      "whatsapp": "(54) 99151-1272",
+      "site": "https://avivaesporte.com.br/",
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 1,
+      "detalhe_quadras": "1 quadra de futsal coberta (site oficial)",
+      "tipo_piso": "futsal",
+      "horarios": {
+        "domingo": "14:00-23:00",
+        "segunda": "08:00-23:00",
+        "terca": "08:00-23:00",
+        "quarta": "08:00-23:00",
+        "quinta": "08:00-23:00",
+        "sexta": "08:00-23:00",
+        "sabado": "08:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-futsal/caxias-do-sul-rs/quadra-aviva-centro-poliesportivo/66e84edfd557ecbf940e41e0",
+          "dado": "diretório Locais do Brasil (Caxias do Sul/RS): endereço (R. Sen. Alberto Pasqualini, 2033 - São Ciro, Caxias do Sul - RS, 95057-580), CEP 95057-580, telefone (54) 99151-1272"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/95057580",
+          "dado": "CEP 95057-580 verificado (Rua Senador Alberto Pasqualini/RS, São Ciro)"
+        },
+        {
+          "url": "https://avivaesporte.com.br/",
+          "dado": "site oficial Aviva: Rua Senador Alberto Pasqualini, 2033, quadra poliesportiva coberta de futsal, WhatsApp (54) 99151-1272"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Sen.%20Alberto%20Pasqualini%202033%2C%20Caxias%20do%20Sul%2C%20RS%2C%2095057-580%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Senador Alberto Pasqualini 2033, Caxias Do Sul, Rio Grande Do Sul, 95057-580"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -29.13957,
+        "lon": -51.137043
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    }
+  ]
+}

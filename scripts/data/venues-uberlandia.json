@@ -1,0 +1,324 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "uberlandia",
+  "issue": 4186,
+  "titulo": "Uberlândia/MG (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Uberlândia": 6
+  },
+  "venues": [
+    {
+      "nome": "Arena Los Hermanos",
+      "endereco": {
+        "rua": "Rua Luis dela pena",
+        "numero": "25",
+        "bairro": "Osvaldo Rezende",
+        "cidade": "Uberlândia",
+        "uf": "MG",
+        "cep": "38400-398"
+      },
+      "telefone": "(34) 99875-3404",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-13:00",
+        "segunda": "14:30-00:00",
+        "terca": "14:30-00:00",
+        "quarta": "14:30-00:00",
+        "quinta": "14:30-00:00",
+        "sexta": "14:30-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/uberlandia-mg/arena-los-hermanos/62a164a56e1550eac4c75110",
+          "dado": "diretório Locais do Brasil (Uberlândia/MG): endereço (R: Luis dela pena, 25 - Osvaldo Rezende, Uberlândia - MG, 38400-398), CEP 38400-398, telefone (34) 99875-3404"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/38400398",
+          "dado": "CEP 38400-398 verificado (Rua Luiz Della Pena/MG, Osvaldo Rezende)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Luis%20dela%20pena%2025%2C%20Uberl%C3%A2ndia%2C%20MG%2C%2038400-398%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 95.85): Avenida Afonso Pena 25, Uberlândia, Minas Gerais, 38400-128"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -18.923645,
+        "lon": -48.281132
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Sabiá Beach",
+      "endereco": {
+        "rua": "Avenida Anselmo Alves dos Santos",
+        "numero": "1800",
+        "bairro": "Santa Mônica",
+        "cidade": "Uberlândia",
+        "uf": "MG",
+        "cep": "38408-150"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Uberlândia/MG): Av. Anselmo Alves dos Santos, 1800 - Santa Mônica, Uberlândia - MG, 38408-150"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/38408150",
+          "dado": "CEP 38408-150 verificado (Avenida Anselmo Alves dos Santos/MG, Segismundo Pereira)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Anselmo%20Alves%20dos%20Santos%201800%2C%20Uberl%C3%A2ndia%2C%20MG%2C%2038408-150%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Anselmo Alves Dos Santos 1800, Uberlândia, Minas Gerais, 38408-150"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -18.915208,
+        "lon": -48.234297
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Udi Sports",
+      "endereco": {
+        "rua": "Avenida Belo Horizonte",
+        "numero": "1252",
+        "bairro": "Rezende",
+        "cidade": "Uberlândia",
+        "uf": "MG",
+        "cep": "38400-454"
+      },
+      "telefone": "(34) 99766-6828",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-12:00",
+        "segunda": "17:00-00:00",
+        "terca": "17:00-00:00",
+        "quarta": "17:00-00:00",
+        "quinta": "17:00-00:00",
+        "sexta": "15:00-00:00",
+        "sabado": "08:00-21:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/uberlandia-mg/arena-udi-sports/62a164a66e1550eac4c75111",
+          "dado": "diretório Locais do Brasil (Uberlândia/MG): endereço (Av. Belo Horizonte, 1252 - Rezende, Uberlândia - MG, 38400-454), CEP 38400-454, telefone (34) 99766-6828"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/38400454",
+          "dado": "CEP 38400-454 verificado (Avenida Belo Horizonte/MG, Osvaldo Rezende)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Belo%20Horizonte%201252%2C%20Uberl%C3%A2ndia%2C%20MG%2C%2038400-454%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Belo Horizonte 1252, Uberlândia, Minas Gerais, 38400-454"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -18.914758,
+        "lon": -48.289744
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Golaço Arena Tubalina",
+      "endereco": {
+        "rua": "Rua Humaitá",
+        "numero": "55",
+        "bairro": "Tubalina",
+        "cidade": "Uberlândia",
+        "uf": "MG",
+        "cep": "38412-066"
+      },
+      "telefone": "(34) 99220-0008",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "17:00-23:00",
+        "terca": "17:00-23:00",
+        "quarta": "17:00-23:00",
+        "quinta": "17:00-23:00",
+        "sexta": "17:00-23:00",
+        "sabado": "08:00-21:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/uberlandia-mg/golaco-arena-tubalina/62a164b46e1550eac4c7511c",
+          "dado": "diretório Locais do Brasil (Uberlândia/MG): endereço (R. Humaitá, 55 - Tubalina, Uberlândia - MG, 38412-066), CEP 38412-066, telefone (34) 99220-0008"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/38412066",
+          "dado": "CEP 38412-066 verificado (Avenida Getúlio Vargas/MG, Tubalina)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Humait%C3%A1%2055%2C%20Uberl%C3%A2ndia%2C%20MG%2C%2038412-066%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Rua Humaitá 55, Tubalina, Uberlândia, Minas Gerais, 38412-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -18.928762,
+        "lon": -48.295492
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Gávea Society",
+      "endereco": {
+        "rua": "Avenida Manoel Madruga",
+        "numero": "80",
+        "bairro": "Gávea Sul",
+        "cidade": "Uberlândia",
+        "uf": "MG",
+        "cep": "38425-367"
+      },
+      "telefone": "(34) 99280-3131",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-12:00",
+        "segunda": "18:00-23:00",
+        "terca": "18:00-23:00",
+        "quarta": "18:00-23:00",
+        "quinta": "18:00-23:00",
+        "sexta": "18:00-23:00",
+        "sabado": "18:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/uberlandia-mg/gavea-society/62a164a46e1550eac4c7510f",
+          "dado": "diretório Locais do Brasil (Uberlândia/MG): endereço (Av. Manoel Madruga, 80 - Gávea Sul, Uberlândia - MG, 38425-367), CEP 38425-367, telefone (34) 99280-3131"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/38425367",
+          "dado": "CEP 38425-367 verificado (Avenida Manoel Madruga/MG, Shopping Park)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Manoel%20Madruga%2080%2C%20Uberl%C3%A2ndia%2C%20MG%2C%2038425-367%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 98.54): Avenida Manoel Madruga, Uberlândia, Minas Gerais, 38425-367"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -18.965781,
+        "lon": -48.277409
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Pé na Arena",
+      "endereco": {
+        "rua": "Avenida Segismundo Pereira",
+        "numero": "2740",
+        "bairro": "Santa Mônica",
+        "cidade": "Uberlândia",
+        "uf": "MG",
+        "cep": "38408-170"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Uberlândia/MG): Av. Segismundo Pereira, 2740 - Santa Mônica, Uberlândia - MG, 38408-170"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/38408170",
+          "dado": "CEP 38408-170 verificado (Avenida Segismundo Pereira/MG, Santa Mônica)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Segismundo%20Pereira%202740%2C%20Uberl%C3%A2ndia%2C%20MG%2C%2038408-170%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Segismundo Pereira 2740, Uberlândia, Minas Gerais, 38408-170"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -18.922663,
+        "lon": -48.233228
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

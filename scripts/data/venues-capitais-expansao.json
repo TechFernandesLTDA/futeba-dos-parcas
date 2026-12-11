@@ -1,0 +1,4342 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "capitais-expansao",
+  "issue": 4186,
+  "titulo": "Expansão de capitais e praças existentes (R11)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Belo Horizonte": 6,
+    "Belém": 3,
+    "Brasília": 6,
+    "Campinas": 4,
+    "Campo Grande": 4,
+    "Curitiba": 4,
+    "Florianópolis": 6,
+    "Goiânia": 5,
+    "Guarulhos": 4,
+    "João Pessoa": 4,
+    "Manaus": 6,
+    "Natal": 6,
+    "Porto Alegre": 4,
+    "Recife": 6,
+    "Rio de Janeiro": 8,
+    "Salvador": 6,
+    "São Paulo": 7,
+    "Teresina": 4
+  },
+  "venues": [
+    {
+      "nome": "Arena 7 Academy",
+      "endereco": {
+        "rua": "Avenida Heráclito Mourão de Miranda",
+        "numero": "907",
+        "bairro": "Alípio de Melo",
+        "cidade": "Belo Horizonte",
+        "uf": "MG",
+        "cep": "30882-150"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": "https://arena7.com.br/",
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-belo-horizonte",
+          "dado": "guia Futemais (Belo Horizonte/MG): endereço (Av. Heráclito Mourão de Miranda, 907 - Alípio de Melo, Belo Horizonte - MG, 30882-150), site https://arena7.com.br/"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/30882150",
+          "dado": "CEP 30882-150 verificado (Rua dos Lagos/MG, Conjunto Celso Machado)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -19.876596,
+        "lon": -44.003881
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Inter de Milão | Escolinha Oficial Inter Academy BH | Aluguel Quadra Society",
+      "endereco": {
+        "rua": "Avenida Alfredo Camarate",
+        "numero": "199",
+        "bairro": "Pampulha",
+        "cidade": "Belo Horizonte",
+        "uf": "MG",
+        "cep": "31310-000"
+      },
+      "telefone": "(31) 99494-4000",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-23:00",
+        "segunda": "00:00-02:00",
+        "terca": "08:00-02:00",
+        "quarta": "08:00-02:00",
+        "quinta": "08:00-02:00",
+        "sexta": "08:00-02:00",
+        "sabado": "08:00-02:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/belo-horizonte-mg/arena-inter-de-milao-escolinha-oficial-inter-academy-bh-aluguel-quadra-society/62859366911b8129b7e7a3e9",
+          "dado": "diretório Locais do Brasil (Belo Horizonte/MG): endereço (Av. Alfredo Camarate, 199 - Pampulha, Belo Horizonte - MG, 31310-000), CEP 31310-000, telefone (31) 99494-4000"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/31310000",
+          "dado": "CEP 31310-000 verificado (Avenida Alfredo Camarate/MG, São Luiz)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/177218923",
+          "dado": "OpenStreetMap (way/177218923): sport=soccer, sem rua no OSM, coletado em 2026-10-10"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -19.8176386,
+        "lon": -43.9597432
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Raja (Quadras de Areia Santa Lúcia)",
+      "endereco": {
+        "rua": "Avenida Raja Gabáglia",
+        "numero": "1880",
+        "bairro": "Luxemburgo",
+        "cidade": "Belo Horizonte",
+        "uf": "MG",
+        "cep": "30360-670"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 1,
+      "detalhe_quadras": "1 quadra de areia",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-belo-horizonte",
+          "dado": "guia Futemais (Belo Horizonte/MG): endereço (Av. Raja Gabáglia, 1880 - Luxemburgo, Belo Horizonte - MG, 30360-670)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/30360670",
+          "dado": "CEP 30360-670 verificado (Avenida Raja Gabaglia/MG, Santa Lúcia)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -19.97207,
+        "lon": -43.947034
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Santa Cruz Belo Horizonte",
+      "endereco": {
+        "rua": "Rua do Contorno",
+        "numero": "100",
+        "bairro": "Maria Virgínia",
+        "cidade": "Belo Horizonte",
+        "uf": "MG",
+        "cep": "31155-410"
+      },
+      "telefone": "(31) 97358-9257",
+      "whatsapp": null,
+      "site": null,
+      "instagram": "@arena_santacruzbh",
+      "preco_hora": null,
+      "qtd_quadras": 4,
+      "detalhe_quadras": "4 quadras de areia",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-belo-horizonte",
+          "dado": "guia Futemais (Belo Horizonte/MG): endereço (Rua do Contorno, 100 - Maria Virgínia, Belo Horizonte - MG), telefone (31) 97358-9257"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20do%20Contorno%20100%2C%20Belo%20Horizonte%2C%20MG%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Do Contorno 100, Palmares, Belo Horizonte, Minas Gerais, 31155-410"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -19.870553,
+        "lon": -43.940341
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Túnel e Raja",
+      "endereco": {
+        "rua": "Avenida Cristiano Machado",
+        "numero": "65",
+        "bairro": "Floresta",
+        "cidade": "Belo Horizonte",
+        "uf": "MG",
+        "cep": null
+      },
+      "telefone": "(31) 99996-4471",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-belo-horizonte",
+          "dado": "guia Futemais (Belo Horizonte/MG): endereço (Avenida Cristiano Machado, 65 - Floresta, Belo Horizonte, MG), telefone (31) 99996-4471"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -19.894693,
+        "lon": -43.92732
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Futebol & Cia",
+      "endereco": {
+        "rua": "Rua Moema",
+        "numero": "375",
+        "bairro": "Jardim Montanhês",
+        "cidade": "Belo Horizonte",
+        "uf": "MG",
+        "cep": "30730-580"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 2,
+      "detalhe_quadras": "2 quadras de society",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-belo-horizonte",
+          "dado": "guia Futemais (Belo Horizonte/MG): endereço (Rua Moema, 375 - Jardim Montanhês, Belo Horizonte - MG, 30730-580)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/30730580",
+          "dado": "CEP 30730-580 verificado (Rua Moema/MG, Jardim Montanhês)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -19.912263,
+        "lon": -43.982688
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Club28",
+      "endereco": {
+        "rua": "Rua Vinte e Oito de Setembro",
+        "numero": "863",
+        "bairro": "Reduto",
+        "cidade": "Belém",
+        "uf": "PA",
+        "cep": "66053-355"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Belém/PA): R. Vinte e Oito de Setembro, 863 - Reduto, Belém - PA, 66053-355"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/66053355",
+          "dado": "CEP 66053-355 verificado (Rua Vinte e Oito de Setembro/PA, Reduto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Vinte%20e%20Oito%20de%20Setembro%20863%2C%20Bel%C3%A9m%2C%20PA%2C%2066053-355%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Vinte E Oito De Setembro 863, Belém, Pará, 66053-355"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -1.445926,
+        "lon": -48.492972
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "D`Beach",
+      "endereco": {
+        "rua": "Travessa Pirajá",
+        "numero": "233",
+        "bairro": "Pedreira",
+        "cidade": "Belém",
+        "uf": "PA",
+        "cep": "66083-513"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Belém/PA): Tv. Pirajá, 233 - Pedreira, Belém - PA, 66083-513"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/66083513",
+          "dado": "CEP 66083-513 verificado (Travessa Pirajá/PA, Pedreira)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -1.422508,
+        "lon": -48.466736
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Soccer7 Beach Sports",
+      "endereco": {
+        "rua": "Rua Oliveira Belo",
+        "numero": "802",
+        "bairro": "Umarizal",
+        "cidade": "Belém",
+        "uf": "PA",
+        "cep": "66050-380"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Belém/PA): R. Oliveira Belo, 802 - Umarizal, Belém - PA, 66050-380"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/66050380",
+          "dado": "CEP 66050-380 verificado (Rua Oliveira Belo/PA, Umarizal)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -1.440267,
+        "lon": -48.476857
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Amarelinho Society Futebol",
+      "endereco": {
+        "rua": "Avenida Colônia Agrícola Águas Claras",
+        "numero": "36",
+        "bairro": "Guará II",
+        "cidade": "Brasília",
+        "uf": "DF",
+        "cep": null
+      },
+      "telefone": "(61) 9655-3063",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-brasilia",
+          "dado": "guia Futemais (Brasília/DF): endereço (Avenida Colônia Agrícola Águas Claras, 36, Guará II, Brasília - DF), telefone (61) 9655-3063"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Col%C3%B4nia%20Agr%C3%ADcola%20%C3%81guas%20Claras%2036%2C%20Bras%C3%ADlia%2C%20DF%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddressExt, score 97.14): Colônia Agrícola Águas Claras 36, Guará, Brasília, Distrito Federal, 71015"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.824212,
+        "lon": -47.993643
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Beach Tennis MBTC",
+      "endereco": {
+        "rua": "SCEN",
+        "numero": null,
+        "bairro": "Asa Norte",
+        "cidade": "Brasília",
+        "uf": "DF",
+        "cep": "70800-130"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Brasília/DF): SCEN - Asa Norte, Brasília - DF, 70800-130"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/70800130",
+          "dado": "CEP 70800-130 verificado (Trecho SCEN Trecho 3/DF, Asa Norte)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=SCEN%2C%20Bras%C3%ADlia%2C%20DF%2C%2070800-130%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 98.63): Scen, Plano Piloto de Brasília, Brasília, Distrito Federal, 70636"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.787753,
+        "lon": -47.852698
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Brazolia Society",
+      "endereco": {
+        "rua": "Quadra QN",
+        "numero": "406",
+        "bairro": "Conjunto E",
+        "cidade": "Brasília",
+        "uf": "DF",
+        "cep": "72318-565"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-brasilia",
+          "dado": "guia Futemais (Brasília/DF): endereço (Quadra QN 406, Conjunto E, S/N, Lote 2/3, Samambaia Norte, Brasília DF, CEP 72318-565)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/72318565",
+          "dado": "CEP 72318-565 verificado (Quadra QN 406 Conjunto E/DF, Samambaia Norte (Samambaia))"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Quadra%20QN%20406%2C%20Bras%C3%ADlia%2C%20DF%2C%2072318-565%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 99.16): Quadra QN 406, Samambaia, Brasília, Distrito Federal, 72318-560"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.860508,
+        "lon": -48.083743
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Futebol Clube",
+      "endereco": {
+        "rua": "Trecho Sces Trecho",
+        "numero": "03",
+        "bairro": "CONJ 07 PARTE",
+        "cidade": "Brasília",
+        "uf": "DF",
+        "cep": "70200-003"
+      },
+      "telefone": "(61) 3224-9401",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-brasilia",
+          "dado": "guia Futemais (Brasília/DF): endereço (Trecho Sces Trecho, 03, CONJ 07 PARTE, Asa Sul, Brasília-DF, CEP 70200-003), telefone (61) 3224-9401"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/70200003",
+          "dado": "CEP 70200-003 verificado (Trecho SCES Trecho 3/DF, Asa Sul)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Trecho%20Sces%20Trecho%2003%2C%20Bras%C3%ADlia%2C%20DF%2C%2070200-003%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 97.99): Acesso Sces Trecho 3, Plano Piloto de Brasília, Brasília, Distrito Federal, 70200-003"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.814464,
+        "lon": -47.8531
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo Society do Toni",
+      "endereco": {
+        "rua": "St. de Indústrias Q",
+        "numero": "5",
+        "bairro": "Sobradinho",
+        "cidade": "Brasília",
+        "uf": "DF",
+        "cep": "70297-400"
+      },
+      "telefone": "(61) 98201-0888",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "08:00-23:30",
+        "segunda": "08:00-23:30",
+        "terca": "08:00-23:30",
+        "quarta": "08:00-23:30",
+        "quinta": "08:00-23:30",
+        "sexta": "08:00-23:30",
+        "sabado": "08:00-23:30"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/brasilia-df/campo-society-do-toni/6285872b911b8129b7e79c62",
+          "dado": "diretório Locais do Brasil (Brasília/DF): endereço (St. de Indústrias Q 5 - Sobradinho, Brasília - DF, 70297-400), CEP 70297-400, telefone (61) 98201-0888"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/70297400",
+          "dado": "CEP 70297-400 verificado (Quadra SHCS EQ Quadra 414/415/DF, Asa Sul)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "The Club Beach Tennis",
+      "endereco": {
+        "rua": "SGAS II SGAS 608 conjunto G parte A",
+        "numero": null,
+        "bairro": "Asa Sul",
+        "cidade": "Brasília",
+        "uf": "DF",
+        "cep": "70200-680"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Brasília/DF): SGAS II SGAS 608 conjunto G parte A - Asa Sul, Brasília - DF, 70200-680"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/70200680",
+          "dado": "CEP 70200-680 verificado (Quadra SGAS 608/DF, Asa Sul)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=SGAS%20II%20SGAS%20608%20conjunto%20G%20parte%20A%2C%20Bras%C3%ADlia%2C%20DF%2C%2070200-680%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 82.31): Conjunto G, Planaltina, Brasília, Distrito Federal, 73375-555"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -15.63601,
+        "lon": -47.669754
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Bonfim - Futevôlei e Beach Tennis Campinas",
+      "endereco": {
+        "rua": "Rua Bento da Silva Leite",
+        "numero": "330",
+        "bairro": "Jardim Chapadão",
+        "cidade": "Campinas",
+        "uf": "SP",
+        "cep": "13070-064"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Campinas/SP): R. Bento da Silva Leite, 330 - Jardim Chapadão, Campinas - SP, 13070-064"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/13070064",
+          "dado": "CEP 13070-064 verificado (Rua Bento da Silva Leite/SP, Jardim Chapadão)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Bento%20da%20Silva%20Leite%20330%2C%20Campinas%2C%20SP%2C%2013070-064%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Bento da Silva Leite 330, Jardim Chapadão, Campinas, São Paulo, 13070-064"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.888234,
+        "lon": -47.080147
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Golden Ball",
+      "endereco": {
+        "rua": "Marechal Juarez Távora",
+        "numero": "305",
+        "bairro": "Pedro de Aquino",
+        "cidade": "Campinas",
+        "uf": "SP",
+        "cep": "13060-866"
+      },
+      "telefone": "(19) 99343-9567",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-campinas-sp",
+          "dado": "guia Futemais (Campinas/SP): endereço (Marechal Juarez Távora, 305), telefone (19) 99343-9567"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Marechal%20Juarez%20T%C3%A1vora%20305%2C%20Campinas%2C%20SP%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 98.24): Avenida Juarez Távora 305, Jardim Campos Elíseos, Campinas, São Paulo, 13060-866"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.927451,
+        "lon": -47.098621
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Sergio Cavalcante-Beach Tennis",
+      "endereco": {
+        "rua": "Rua Giuseppe Máximo Scolfaro",
+        "numero": "843",
+        "bairro": "Cidade Universitária",
+        "cidade": "Campinas",
+        "uf": "SP",
+        "cep": "13083-100"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Campinas/SP): R. Giuseppe Máximo Scolfaro, 843 - Cidade Universitária, Campinas - SP, 13083-100"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/13083100",
+          "dado": "CEP 13083-100 verificado (Rua Giuseppe Máximo Scolfaro/SP, Cidade Universitária)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Giuseppe%20M%C3%A1ximo%20Scolfaro%20843%2C%20Campinas%2C%20SP%2C%2013083-100%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 98.93): Rua Giuseppe Máximo Scolfaro 843, Chácara Santa Margarida, Campinas, São Paulo, 13085-903"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.799831,
+        "lon": -47.069879
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Zoom Futebol Society",
+      "endereco": {
+        "rua": "Avenida Homero V De Souza Camargo",
+        "numero": "400",
+        "bairro": null,
+        "cidade": "Campinas",
+        "uf": "SP",
+        "cep": null
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-campinas-sp",
+          "dado": "guia Futemais (Campinas/SP): endereço (Av. Homero V De Souza Camargo, 400)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/1322472983",
+          "dado": "OpenStreetMap (way/1322472983): sport=soccer, sem rua no OSM, coletado em 2026-10-10"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.8269642,
+        "lon": -47.0284417
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Beach Campo Grande",
+      "endereco": {
+        "rua": "Rua Afonso Lino Barbosa",
+        "numero": "450",
+        "bairro": "Chácara Cachoeira",
+        "cidade": "Campo Grande",
+        "uf": "MS",
+        "cep": "79040-290"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Campo Grande/MS): R. Afonso Lino Barbosa, 450 - Chácara Cachoeira, Campo Grande - MS, 79040-290"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/79040290",
+          "dado": "CEP 79040-290 verificado (Rua Afonso Lino Barbosa/MS, Chácara Cachoeira)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Afonso%20Lino%20Barbosa%20450%2C%20Campo%20Grande%2C%20MS%2C%2079040-290%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Afonso Lino Barbosa 450, Campo Grande, Mato Grosso Do Sul, 79040-290"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.468374,
+        "lon": -54.579554
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "BM Beach Sports Arena",
+      "endereco": {
+        "rua": "Rua Dr. Laureano",
+        "numero": "59",
+        "bairro": "São Francisco",
+        "cidade": "Campo Grande",
+        "uf": "MS",
+        "cep": "79118-150"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Campo Grande/MS): R. Dr. Laureano, 59 - São Francisco, Campo Grande - MS, 79118-150"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/79118150",
+          "dado": "CEP 79118-150 verificado (Rua Doutor Laureano/MS, Bairro Seminário)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Dr.%20Laureano%2059%2C%20Campo%20Grande%2C%20MS%2C%2079118-150%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Doutor Laureano 59, Campo Grande, Mato Grosso Do Sul, 79118-150"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.434905,
+        "lon": -54.620049
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Beach Park Arena",
+      "endereco": {
+        "rua": "Avenida Des. Leão Neto do Carmo",
+        "numero": "155",
+        "bairro": "Jardim Veraneio",
+        "cidade": "Campo Grande",
+        "uf": "MS",
+        "cep": "79037-100"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Campo Grande/MS): Av. Des. Leão Neto do Carmo, 155 - Jardim Veraneio, Campo Grande - MS, 79037-100"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/79037100",
+          "dado": "CEP 79037-100 verificado (Rua Desembargador Leão Neto do Carmo/MS, Jardim Veraneio)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Des.%20Le%C3%A3o%20Neto%20do%20Carmo%20155%2C%20Campo%20Grande%2C%20MS%2C%2079037-100%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.39): Rua Desembargador Leao Neto Do Carmo 155, Campo Grande, Mato Grosso Do Sul, 79037-100"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.438983,
+        "lon": -54.549244
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Léo Beach Tênis Arena",
+      "endereco": {
+        "rua": "Rua Flávio de Matos",
+        "numero": "2544",
+        "bairro": "Vila Carlota",
+        "cidade": "Campo Grande",
+        "uf": "MS",
+        "cep": "79004-580"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Campo Grande/MS): R. Flávio de Matos, 2544 - Vila Carlota, Campo Grande - MS, 79004-580"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/79004580",
+          "dado": "CEP 79004-580 verificado (Rua Frei Gregório/MS, Jardim Monte Líbano)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Fl%C3%A1vio%20de%20Matos%202544%2C%20Campo%20Grande%2C%20MS%2C%2079004-580%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.93): Rua Flavio De Matos 2544, Campo Grande, Mato Grosso Do Sul, 79050-230"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -20.496423,
+        "lon": -54.601344
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "ATP Beach",
+      "endereco": {
+        "rua": "Rua Itupava",
+        "numero": "205",
+        "bairro": "Alto da Glória",
+        "cidade": "Curitiba",
+        "uf": "PR",
+        "cep": "80060-272"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Curitiba/PR): R. Itupava, 205 - Alto da Glória, Curitiba - PR, 80060-272"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/80060272",
+          "dado": "CEP 80060-272 verificado (Rua Itupava/PR, Alto da Glória)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Itupava%20205%2C%20Curitiba%2C%20PR%2C%2080060-272%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Itupava 205, Curitiba, Paraná, 80060-272"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -25.423626,
+        "lon": -49.258007
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Grécia Tennis",
+      "endereco": {
+        "rua": "BEACH SPORTS: Rua Pará 1460 TENNIS: Rua Pará 1476, R. Amazonas",
+        "numero": "1315",
+        "bairro": "entrada secundária - Água Verde",
+        "cidade": "Curitiba",
+        "uf": "PR",
+        "cep": "80610-020"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Curitiba/PR): BEACH SPORTS: Rua Pará 1460 TENNIS: Rua Pará 1476, R. Amazonas, 1315 - entrada secundária - Água Verde, Curitiba - PR, 80610-020"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/80610020",
+          "dado": "CEP 80610-020 verificado (Rua Pará/PR, Água Verde)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=BEACH%20SPORTS%3A%20Rua%20Par%C3%A1%201460%20TENNIS%3A%20Rua%20Par%C3%A1%201476%2C%20R.%20Amazonas%201315%2C%20Curitiba%2C%20PR%2C%2080610-020%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 94.47): Rua Amazonas 1315, Curitiba, Paraná, 80610-030"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -25.469783,
+        "lon": -49.287916
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "I9 Beach Sports",
+      "endereco": {
+        "rua": "Rua Mercedes Seiler Rocha",
+        "numero": "327",
+        "bairro": "Bacacheri",
+        "cidade": "Curitiba",
+        "uf": "PR",
+        "cep": "82520-740"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Curitiba/PR): R. Mercedes Seiler Rocha, 327 - Bacacheri, Curitiba - PR, 82520-740"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/82520740",
+          "dado": "CEP 82520-740 verificado (Rua Mercedes Seiler Rocha/PR, Bacacheri)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Mercedes%20Seiler%20Rocha%20327%2C%20Curitiba%2C%20PR%2C%2082520-740%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Mercedes Seiler Rocha 327, Curitiba, Paraná, 82520-740"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -25.408898,
+        "lon": -49.223298
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Win Esportes de Areia",
+      "endereco": {
+        "rua": "Rua Eugênio Flôr",
+        "numero": "2593",
+        "bairro": "Taboão",
+        "cidade": "Curitiba",
+        "uf": "PR",
+        "cep": "82130-290"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Curitiba/PR): R. Eugênio Flôr, 2593 - Taboão, Curitiba - PR, 82130-290"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/82130290",
+          "dado": "CEP 82130-290 verificado (Rua Eugênio Flor/PR, Abranches)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Eug%C3%AAnio%20Fl%C3%B4r%202593%2C%20Curitiba%2C%20PR%2C%2082130-290%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Eugenio Flor 2593, Curitiba, Paraná, 82130-290"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -25.369802,
+        "lon": -49.284802
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "ABVO - Arena Granvitá",
+      "endereco": {
+        "rua": "Rua Lauro Linhares",
+        "numero": "1250",
+        "bairro": "Trindade",
+        "cidade": "Florianópolis",
+        "uf": "SC",
+        "cep": "88036-001"
+      },
+      "telefone": "(48) 99664-1551",
+      "whatsapp": "(48) 99664-1551",
+      "site": "https://abvo.com.br/",
+      "instagram": "@abvoclubedosoficiais",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "quadras de futebol society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://abvo.com.br/",
+          "dado": "site oficial ABVO: Rua Lauro Linhares, 1250, Trindade, WhatsApp (48) 99664-1551"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Lauro%20Linhares%201250%2C%20Florian%C3%B3polis%2C%20SC%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Lauro Linhares 1250, Florianópolis, Santa Catarina, 88036-001"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -27.589489,
+        "lon": -48.522104
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "ARENA DA ILHA - Campo de Futebol",
+      "endereco": {
+        "rua": "Rua Cândido Pereira dos Anjos",
+        "numero": "4430-4514",
+        "bairro": "São João do Rio Vermelho",
+        "cidade": "Florianópolis",
+        "uf": "SC",
+        "cep": "88060-300"
+      },
+      "telefone": "(48) 99666-6016",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "09:00-18:00",
+        "segunda": "18:00-00:00",
+        "terca": "18:00-00:00",
+        "quarta": "18:00-00:00",
+        "quinta": "18:00-00:00",
+        "sexta": "18:00-00:00",
+        "sabado": "09:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/florianopolis-sc/arena-da-ilha-campo-de-futebol/62865728911b8129b7e7c35b",
+          "dado": "diretório Locais do Brasil (Florianópolis/SC): endereço (R. Cândido Pereira dos Anjos, 4430-4514 - São João do Rio Vermelho, Florianópolis - SC, 88060-300), CEP 88060-300, telefone (48) 99666-6016"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/88060300",
+          "dado": "CEP 88060-300 verificado (Rua Candido Pereira dos Anjos/SC, São João do Rio Vermelho)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20C%C3%A2ndido%20Pereira%20dos%20Anjos%204430%2C%20Florian%C3%B3polis%2C%20SC%2C%2088060-300%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 97.59): Rua Cândido Pereira dos Anjos, Rio Vermelho, Florianópolis, Santa Catarina, 88060-300"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -27.479499,
+        "lon": -48.411396
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Futebol Indoor",
+      "endereco": {
+        "rua": "Rua Ver. Gercino Silva",
+        "numero": "91",
+        "bairro": "Canto",
+        "cidade": "Florianópolis",
+        "uf": "SC",
+        "cep": "88075-560"
+      },
+      "telefone": "(48) 99911-0608",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "10:00-23:00",
+        "segunda": "09:00-00:00",
+        "terca": "09:00-00:00",
+        "quarta": "09:00-00:00",
+        "quinta": "09:00-00:00",
+        "sexta": "09:00-00:00",
+        "sabado": "08:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/florianopolis-sc/arena-futebol-indoor/62865724911b8129b7e7c359",
+          "dado": "diretório Locais do Brasil (Florianópolis/SC): endereço (R. Ver. Gercino Silva, 91 - Canto, Florianópolis - SC, 88075-560), CEP 88075-560, telefone (48) 99911-0608"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/88075560",
+          "dado": "CEP 88075-560 verificado (Rua Vereador Gercino Silva/SC, Canto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Ver.%20Gercino%20Silva%2091%2C%20Florian%C3%B3polis%2C%20SC%2C%2088075-560%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Vereador Gercino Silva 91, Fátima, Florianópolis, Santa Catarina, 88075-560"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -27.583982,
+        "lon": -48.585695
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Beach Tennis AF BT Coach",
+      "endereco": {
+        "rua": "Avenida Me. Benvenuta",
+        "numero": "416",
+        "bairro": "Trindade",
+        "cidade": "Florianópolis",
+        "uf": "SC",
+        "cep": "88036-500"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Florianópolis/SC): Av. Me. Benvenuta, 416 - Trindade, Florianópolis - SC, 88036-500"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/88036500",
+          "dado": "CEP 88036-500 verificado (Avenida Madre Benvenuta/SC, Trindade)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/403145498",
+          "dado": "OpenStreetMap/Photon geocoding (house): Avenida Madre Benvenuta, 416 — Florianópolis/SC"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -27.592283,
+        "lon": -48.517282
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo Mario Joalheiro",
+      "endereco": {
+        "rua": "Servidão Bem Viver",
+        "numero": "654",
+        "bairro": "Campeche Leste",
+        "cidade": "Florianópolis",
+        "uf": "SC",
+        "cep": "88063-257"
+      },
+      "telefone": "(48) 98815-2612",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/florianopolis-sc/campo-mario-joalheiro/6286577a911b8129b7e7c38c",
+          "dado": "diretório Locais do Brasil (Florianópolis/SC): endereço (Servidão Bem Viver, 654 - Campeche Leste, Florianópolis - SC, 88063-257), CEP 88063-257, telefone (48) 98815-2612"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/88063257",
+          "dado": "CEP 88063-257 verificado (Servidão Bem Viver/SC, Campeche)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/698317670",
+          "dado": "OpenStreetMap/Photon geocoding (street): Servidão Bem Viver — Florianópolis/SC"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -27.689857,
+        "lon": -48.494651
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Mirinho Beach & Tennis",
+      "endereco": {
+        "rua": "Rua Hyppólito do Valle Pereira",
+        "numero": "620",
+        "bairro": "Lagoa da Conceição",
+        "cidade": "Florianópolis",
+        "uf": "SC",
+        "cep": "88062-210"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Florianópolis/SC): R. Hyppólito do Valle Pereira, 620 - Lagoa da Conceição, Florianópolis - SC, 88062-210"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/88062210",
+          "dado": "CEP 88062-210 verificado (Largo Hippólito do Valle Pereira/SC, Lagoa da Conceição)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Hypp%C3%B3lito%20do%20Valle%20Pereira%20620%2C%20Florian%C3%B3polis%2C%20SC%2C%2088062-210%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Hypolito Do Valle Pereira 620, Lagoa Da Conceição, Florianópolis, Santa Catarina, 88062-210"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -27.6083,
+        "lon": -48.476609
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Academia de Tênis Argentino",
+      "endereco": {
+        "rua": "Rua das Orquideas",
+        "numero": "s/n Quadra 123",
+        "bairro": "GO, CEP:",
+        "cidade": "Goiânia",
+        "uf": "GO",
+        "cep": "74110-100"
+      },
+      "telefone": "(62) 3213-3359",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-goiania",
+          "dado": "guia Futemais (Goiânia/GO): endereço (Rua das Orquideas, s/n Quadra 123, Parque Oeste Industrial, Goiânia - GO, CEP: 74110-100), telefone (62) 3213-3359"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/74110100",
+          "dado": "CEP 74110-100 verificado (Rua 9/GO, Setor Oeste)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20das%20Orquideas%2C%20Goi%C3%A2nia%2C%20GO%2C%2074110-100%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 92.63): Rua das Orquídeas, Jardim Botânico, Goiânia, Goiás, 74391-070"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -16.720863,
+        "lon": -49.380747
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Academia de Tênis César Toledo",
+      "endereco": {
+        "rua": "Rua Quinze",
+        "numero": "s/n Quadra 42 Lote 3",
+        "bairro": "GO, CEP:",
+        "cidade": "Goiânia",
+        "uf": "GO",
+        "cep": "74853-280"
+      },
+      "telefone": "(62) 9635-6855",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-goiania",
+          "dado": "guia Futemais (Goiânia/GO): endereço (Rua Quinze, s/n Quadra 42 Lote 3, Setor Santo Antônio, Goiânia - GO, CEP: 74853-280), telefone (62) 9635-6855"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/74853280",
+          "dado": "CEP 74853-280 verificado (Rua 15/GO, Jardim Santo Antônio)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Beach T3",
+      "endereco": {
+        "rua": "Avenida T-3",
+        "numero": "2434",
+        "bairro": "St. Bueno",
+        "cidade": "Goiânia",
+        "uf": "GO",
+        "cep": "74210-240"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Goiânia/GO): Av. T-3, 2434 - St. Bueno, Goiânia - GO, 74210-240"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/74210240",
+          "dado": "CEP 74210-240 verificado (Avenida T 3/GO, Setor Bueno)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Barra Beach Tennis",
+      "endereco": {
+        "rua": "Rua J-35, 54 - Q 54",
+        "numero": "0",
+        "bairro": "Lt 4 - St. Jao",
+        "cidade": "Goiânia",
+        "uf": "GO",
+        "cep": "74673-530"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Goiânia/GO): R. J-35, 54 - Q 54, 0 - Lt 4 - St. Jao, Goiânia - GO, 74673-530"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/74673530",
+          "dado": "CEP 74673-530 verificado (Rua J35/GO, Setor Jaó)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Crac Bol",
+      "endereco": {
+        "rua": "Rua",
+        "numero": "402",
+        "bairro": "Setor Negrão de Lima",
+        "cidade": "Goiânia",
+        "uf": "GO",
+        "cep": null
+      },
+      "telefone": "(62) 3202-5156",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 1,
+      "detalhe_quadras": "1 quadra de society",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-goiania",
+          "dado": "guia Futemais (Goiânia/GO): endereço (Rua 402, Setor Negrão de Lima, Goiânia - GO), telefone (62) 3202-5156"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Society",
+      "endereco": {
+        "rua": "Rua Sd. João Espinardi",
+        "numero": "80 - Vila Silveira",
+        "bairro": "SP, , Brasil",
+        "cidade": "Guarulhos",
+        "uf": "SP",
+        "cep": "07093-010"
+      },
+      "telefone": "(11) 2441-4460",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": 5.0,
+      "contagem_avaliacoes": 5,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-guarulhos-sp",
+          "dado": "guia Futemais (Guarulhos/SP): endereço (R. Sd. João Espinardi, 80 - Vila Silveira, Guarulhos - SP, 07093-010, Brasil), telefone (11) 2441-4460, avaliação 5.0/5 (5)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/07093010",
+          "dado": "CEP 07093-010 verificado (Rua Soldado João Espinardi/SP, Vila Silveira)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Sd.%20Jo%C3%A3o%20Espinardi%2080%2C%20Guarulhos%2C%20SP%2C%2007093-010%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Soldado João Espinardi 80, Picanço, Guarulhos, São Paulo, 07093-010"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.455286,
+        "lon": -46.539571
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Fair Play Arena",
+      "endereco": {
+        "rua": "Rua Francisco Zanzini nº",
+        "numero": "43",
+        "bairro": null,
+        "cidade": "Guarulhos",
+        "uf": "SP",
+        "cep": "07041-250"
+      },
+      "telefone": "(11) 2937-8277",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-guarulhos-sp",
+          "dado": "guia Futemais (Guarulhos/SP): endereço (Rua Francisco Zanzini nº 43), telefone (11) 2937-8277"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Francisco%20Zanzini%20n%C2%BA%2043%2C%20Guarulhos%2C%20SP%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Francisco Zanzini 43, Guarulhos, São Paulo, 07041-250"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.485415,
+        "lon": -46.5465
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Quadra Esportiva Jacob",
+      "endereco": {
+        "rua": "Rua Jacob Alexandre",
+        "numero": "244 - Jardim Tranquilidade",
+        "bairro": "SP, , Brasil",
+        "cidade": "Guarulhos",
+        "uf": "SP",
+        "cep": "07051-020"
+      },
+      "telefone": "(11) 2414-2253",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": 4.0,
+      "contagem_avaliacoes": 4,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-guarulhos-sp",
+          "dado": "guia Futemais (Guarulhos/SP): endereço (R. Jacob Alexandre, 244 - Jardim Tranquilidade, Guarulhos - SP, 07051-020, Brasil), telefone (11) 2414-2253, avaliação 4.0/5 (4)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/07051020",
+          "dado": "CEP 07051-020 verificado (Rua Jacob/SP, Jardim Tranqüilidade)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Jacob%20Alexandre%20244%2C%20Guarulhos%2C%20SP%2C%2007051-020%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 93.1): Rua Jacob 244, Guarulhos, São Paulo, 07051-020"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.466093,
+        "lon": -46.55341
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Society Cumbica",
+      "endereco": {
+        "rua": "Rua Mazagão",
+        "numero": "154 - Cidade Jardim Cumbica",
+        "bairro": "SP, , Brasil",
+        "cidade": "Guarulhos",
+        "uf": "SP",
+        "cep": "07180-360"
+      },
+      "telefone": "(11) 2488-0081",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": 5.0,
+      "contagem_avaliacoes": 5,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-guarulhos-sp",
+          "dado": "guia Futemais (Guarulhos/SP): endereço (R. Mazagão, 154 - Cidade Jardim Cumbica, Guarulhos - SP, 07180-360, Brasil), telefone (11) 2488-0081, avaliação 5.0/5 (5)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/07180360",
+          "dado": "CEP 07180-360 verificado (Rua Mazagão/SP, Cidade Jardim Cumbica)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Mazag%C3%A3o%20154%2C%20Guarulhos%2C%20SP%2C%2007180-360%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Mazagao 154, Jardim Presidente Dutra, Guarulhos, São Paulo, 07180-360"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.44933,
+        "lon": -46.472554
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Play Espoertes de Areia",
+      "endereco": {
+        "rua": "Rua João Alfredo Coelho da Fonseca",
+        "numero": "198",
+        "bairro": "Aeroclube",
+        "cidade": "João Pessoa",
+        "uf": "PB",
+        "cep": "58036-560"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (João Pessoa/PB): Rua João Alfredo Coelho da Fonseca, 198 - Aeroclube, João Pessoa - PB, 58036-560"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/58036560",
+          "dado": "CEP 58036-560 verificado (Rua João Alfredo Coelho da Fonseca/PB, Aeroclube)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/46829952",
+          "dado": "OpenStreetMap/Photon geocoding (street): Rua João Alfredo Coelho Fonseca — João Pessoa/PB"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -7.08567,
+        "lon": -34.842053
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena VIP PB Society",
+      "endereco": {
+        "rua": "Ernesto Geisel",
+        "numero": null,
+        "bairro": "Zona Sul",
+        "cidade": "João Pessoa",
+        "uf": "PB",
+        "cep": null
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-joao-pessoa",
+          "dado": "guia Futemais (João Pessoa/PB): endereço (Ernesto Geisel, Zona Sul, João Pessoa - PB)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Ernesto%20Geisel%2C%20Jo%C3%A3o%20Pessoa%2C%20PB%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (POI, score 86.45): Geisel"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -7.1746,
+        "lon": -34.8655
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Open Arena",
+      "endereco": {
+        "rua": "Rua Dr. San Juan",
+        "numero": "193",
+        "bairro": "Estados",
+        "cidade": "João Pessoa",
+        "uf": "PB",
+        "cep": "58030-226"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (João Pessoa/PB): Rua Dr. San Juan, 193 - Estados, João Pessoa - PB, 58030-226"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/58030226",
+          "dado": "CEP 58030-226 verificado (Rua San Juan/PB, Estados)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Dr.%20San%20Juan%20193%2C%20Jo%C3%A3o%20Pessoa%2C%20PB%2C%2058030-226%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Doutor San Juan 193, Bairro Dos Ipês, João Pessoa, Paraíba, 58030-226"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -7.109806,
+        "lon": -34.856683
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Primmu's Arena",
+      "endereco": {
+        "rua": "Rua Agostinho Fonseca Neto",
+        "numero": null,
+        "bairro": "José Américo de Almeida",
+        "cidade": "João Pessoa",
+        "uf": "PB",
+        "cep": "58073-470"
+      },
+      "telefone": "(83) 99138-2553",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 2,
+      "detalhe_quadras": "2 quadras de campo",
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-joao-pessoa",
+          "dado": "guia Futemais (João Pessoa/PB): endereço (R. Agostinho Fonseca Neto, José Américo de Almeida, João Pessoa - PB, CEP 58073-470), telefone (83) 99138-2553"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/58073470",
+          "dado": "CEP 58073-470 verificado (Rua Agostinho Fonseca Neto/PB, Água Fria)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Agostinho%20Fonseca%20Neto%2C%20Jo%C3%A3o%20Pessoa%2C%20PB%2C%2058073-470%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 100): Rua Agostinho Fonseca Neto, Água Fria, João Pessoa, Paraíba, 58073-470"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -7.169509,
+        "lon": -34.860695
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Aruanã",
+      "endereco": {
+        "rua": "Rua Álvares de Azevedo",
+        "numero": "366",
+        "bairro": "Cj Pq Aruana",
+        "cidade": "Manaus",
+        "uf": "AM",
+        "cep": "69036-410"
+      },
+      "telefone": "(92) 98833-3042",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 1,
+      "detalhe_quadras": "1 quadra de society",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-manaus",
+          "dado": "guia Futemais (Manaus/AM): endereço (R. Álvares de Azevedo, 366 - Cj Pq Aruana, Manaus - AM, 69036-410), telefone (92) 98833-3042"
+        },
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Manaus/AM): R. Álvares de Azevedo, 366 - Cj Pq Aruana, Manaus - AM, 69036-410"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69036410",
+          "dado": "CEP 69036-410 verificado (Rua Álvares de Azevedo/AM, Compensa)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20%C3%81lvares%20de%20Azevedo%20366%2C%20Manaus%2C%20AM%2C%2069036-410%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Álvares de Azevedo 366, Compensa, Manaus, Amazonas, 69036-410"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.097175,
+        "lon": -60.052822
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena das Torres",
+      "endereco": {
+        "rua": "Rua Visc. de Sinimbú",
+        "numero": "456",
+        "bairro": "Parque das Laranjeiras",
+        "cidade": "Manaus",
+        "uf": "AM",
+        "cep": "69058-790"
+      },
+      "telefone": "(92) 98403-3526",
+      "whatsapp": null,
+      "site": null,
+      "instagram": "@arenadastorres",
+      "preco_hora": null,
+      "qtd_quadras": 3,
+      "detalhe_quadras": "3 quadras de society",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-manaus",
+          "dado": "guia Futemais (Manaus/AM): endereço (R. Visc. de Sinimbú, 456 - Parque das Laranjeiras, Manaus - AM, 69058-790), telefone (92) 98403-3526"
+        },
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Manaus/AM): R. Visc. de Sinimbú, 456 - Parque das Laranjeiras, Manaus - AM, 69058-790"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69058790",
+          "dado": "CEP 69058-790 verificado (Rua Visconde de Sinimbu/AM, Flores)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Visc.%20de%20Sinimb%C3%BA%20456%2C%20Manaus%2C%20AM%2C%2069058-790%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Rua Visconde de Sinimbu 456, Flores, Manaus, Amazonas, 69058"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.05987,
+        "lon": -59.991198
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Distrito da Bola",
+      "endereco": {
+        "rua": "Avenida Gov. Danilo de Matos Areosa",
+        "numero": "200",
+        "bairro": "Distrito Industrial I",
+        "cidade": "Manaus",
+        "uf": "AM",
+        "cep": "69075-351"
+      },
+      "telefone": "(92) 3237-6990",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/manaus-am/distrito-da-bola/62865e89911b8129b7e7c734",
+          "dado": "diretório Locais do Brasil (Manaus/AM): endereço (Av. Gov. Danilo de Matos Areosa, 200 - Distrito Industrial I, Manaus - AM, 69075-351), CEP 69075-351, telefone (92) 3237-6990"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69075351",
+          "dado": "CEP 69075-351 verificado (Avenida Governador Danilo Areosa/AM, Distrito Industrial I)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/230980936",
+          "dado": "OpenStreetMap (way/230980936): sport=soccer, sem rua no OSM, coletado em 2026-10-10"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.1357848,
+        "lon": -59.986387
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Happy Day Futebol Society",
+      "endereco": {
+        "rua": "Avenida Max Teixeira",
+        "numero": "1551",
+        "bairro": "Colônia Santo Antônio",
+        "cidade": "Manaus",
+        "uf": "AM",
+        "cep": "69090-001"
+      },
+      "telefone": "(92) 99177-6833",
+      "whatsapp": null,
+      "site": null,
+      "instagram": "@happydayfutebol",
+      "preco_hora": null,
+      "qtd_quadras": 2,
+      "detalhe_quadras": "2 quadras de society",
+      "tipo_piso": "grama sintética",
+      "horarios": {
+        "domingo": "08:00-18:00",
+        "segunda": "15:00-00:00",
+        "terca": "15:00-00:00",
+        "quarta": "15:00-00:00",
+        "quinta": "15:00-00:00",
+        "sexta": "15:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-manaus",
+          "dado": "guia Futemais (Manaus/AM): endereço (Avenida Max Teixeira, 1551 - Colônia Santo Antônio, Manaus - AM, 69090-001), telefone (92) 99177-6833"
+        },
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/manaus-am/happy-day-futebol-society/62865eac911b8129b7e7c747",
+          "dado": "diretório Locais do Brasil (Manaus/AM): endereço (Av. Max Teixeira, 1551 - Col. Santo Antônio, Manaus - AM, 69093-770), CEP 69093-770, telefone (92) 99177-6833"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69090001",
+          "dado": "CEP 69090-001 verificado (Avenida Max Teixeira/AM, Cidade Nova)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Max%20Teixeira%201551%2C%20Manaus%2C%20AM%2C%2069090-001%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.93): Avenida Max Teixeira 1551, Colônia Santo Antônio, Manaus, Amazonas, 69093-770"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.043484,
+        "lon": -60.011398
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Ipanema Beach Sports",
+      "endereco": {
+        "rua": "Rua Presidente João Batista de Figueiredo",
+        "numero": "28",
+        "bairro": "Flores",
+        "cidade": "Manaus",
+        "uf": "AM",
+        "cep": "69058-695"
+      },
+      "telefone": "(92) 98180-0050",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-manaus",
+          "dado": "guia Futemais (Manaus/AM): endereço (Rua Presidente João Batista de Figueiredo, 28 - Flores, Manaus - AM, 69058-695), telefone (92) 98180-0050"
+        },
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Manaus/AM): Rua Presidente João Batista de Figueiredo, 28 - Flores, Manaus - AM, 69058-695"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69058695",
+          "dado": "CEP 69058-695 verificado (Rua Presidente João Batista Figueiredo/AM, Flores)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Presidente%20Jo%C3%A3o%20Batista%20de%20Figueiredo%2028%2C%20Manaus%2C%20AM%2C%2069058-695%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.15): Rua Presidente Joao Figueiredo 28, Manaus, Amazonas, 69058-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.05549,
+        "lon": -59.989858
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Quadra do Manauense",
+      "endereco": {
+        "rua": "Rua Rio Eiru",
+        "numero": "1",
+        "bairro": "Nossa Sra. das Graças",
+        "cidade": "Manaus",
+        "uf": "AM",
+        "cep": "69053-520"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 1,
+      "detalhe_quadras": "uma quadra",
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-manaus",
+          "dado": "guia Futemais (Manaus/AM): endereço (R. Rio Eiru, 1 - Nossa Sra. das Graças, Manaus - AM, 69053-520)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/69053520",
+          "dado": "CEP 69053-520 verificado (Rua Rio Eiru/AM, Nossa Senhora das Graças)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Joga Fácil",
+      "endereco": {
+        "rua": "Rua São Francisco",
+        "numero": "135",
+        "bairro": "Nossa Sra. da Apresentação",
+        "cidade": "Natal",
+        "uf": "RN",
+        "cep": "59114-155"
+      },
+      "telefone": "(84) 99423-5772",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "06:00-12:00",
+        "segunda": "06:00-23:00",
+        "terca": "06:00-23:00",
+        "quarta": "06:00-23:00",
+        "quinta": "06:00-23:00",
+        "sexta": "06:00-23:00",
+        "sabado": "06:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/natal-rn/arena-joga-facil/6286cc6c911b8129b7e8019f",
+          "dado": "diretório Locais do Brasil (Natal/RN): endereço (R. São Francisco, 135 - Nossa Sra. da Apresentação, Natal - RN, 59114-155), CEP 59114-155, telefone (84) 99423-5772"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/59114155",
+          "dado": "CEP 59114-155 verificado (Rua São Francisco/RN, Nossa Senhora da Apresentação)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20S%C3%A3o%20Francisco%20135%2C%20Natal%2C%20RN%2C%2059114-155%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Sao Francisco 135, Natal, Rio Grande Do Norte, 59114-155"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.753036,
+        "lon": -35.269315
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Midas",
+      "endereco": {
+        "rua": "Rua Pedro Pinheiro",
+        "numero": "754",
+        "bairro": "Ponta Negra",
+        "cidade": "Natal",
+        "uf": "RN",
+        "cep": "59092-500"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Natal/RN): R. Pedro Pinheiro, 754 - Ponta Negra, Natal - RN, 59092-500"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/59092500",
+          "dado": "CEP 59092-500 verificado (Avenida Deputado Antônio Florêncio de Queiroz/RN, Ponta Negra)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Pedro%20Pinheiro%20754%2C%20Natal%2C%20RN%2C%2059092-500%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 87.33): Rua Professor Pedro Pinheiro de Souza, Ponta Negra, Natal, Rio Grande do Norte, 59092-550"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.885679,
+        "lon": -35.18177
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Noronha",
+      "endereco": {
+        "rua": "Rua Pastor Josino Galvao",
+        "numero": "254 A",
+        "bairro": "Felipe Camarão",
+        "cidade": "Natal",
+        "uf": "RN",
+        "cep": "59074-320"
+      },
+      "telefone": "(84) 99875-0001",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "07:00-22:00",
+        "segunda": "07:00-22:00",
+        "quarta": "07:00-22:00",
+        "sexta": "07:00-22:00",
+        "sabado": "07:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/natal-rn/arena-noronha/6286ccb4911b8129b7e801c5",
+          "dado": "diretório Locais do Brasil (Natal/RN): endereço (R. Pastor Josino Galvao, 254 A - Felipe Camarão, Natal - RN, 59074-320), CEP 59074-320, telefone (84) 99875-0001"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/59074320",
+          "dado": "CEP 59074-320 verificado (Rua Pastor Josino Galvão/RN, Felipe Camarão)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Pastor%20Josino%20Galvao%20254%2C%20Natal%2C%20RN%2C%2059074-320%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Pastor Josino Galvao 254, Natal, Rio Grande Do Norte, 59074-320"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.82378,
+        "lon": -35.259767
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Society Corinthians Natal/Chute Inicial",
+      "endereco": {
+        "rua": "Rua São Geraldo",
+        "numero": "71",
+        "bairro": "Cidade da Esperança",
+        "cidade": "Natal",
+        "uf": "RN",
+        "cep": "59070-040"
+      },
+      "telefone": "(84) 99401-2756",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "06:00-23:00",
+        "segunda": "06:00-23:00",
+        "terca": "06:00-23:00",
+        "quarta": "06:00-23:00",
+        "quinta": "06:00-23:00",
+        "sexta": "06:00-23:00",
+        "sabado": "06:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/natal-rn/arena-society-corinthians-natalchute-inicial/6286cc87911b8129b7e801ad",
+          "dado": "diretório Locais do Brasil (Natal/RN): endereço (R. São Geraldo, 71 - Cidade da Esperança, Natal - RN, 59070-040), CEP 59070-040, telefone (84) 99401-2756"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/59070040",
+          "dado": "CEP 59070-040 verificado (Rua São Geraldo/RN, Cidade da Esperança)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20S%C3%A3o%20Geraldo%2071%2C%20Natal%2C%20RN%2C%2059070-040%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Sao Geraldo 71, Natal, Rio Grande Do Norte, 59070-040"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.824813,
+        "lon": -35.232817
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena do Galego",
+      "endereco": {
+        "rua": "Rua São Rafael",
+        "numero": "210",
+        "bairro": "Nossa Sra. da Apresentação",
+        "cidade": "Natal",
+        "uf": "RN",
+        "cep": "59115-295"
+      },
+      "telefone": "(84) 98816-3342",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "07:00-22:00",
+        "terca": "07:00-22:00",
+        "quarta": "07:00-22:00",
+        "quinta": "07:00-22:00",
+        "sexta": "07:00-22:00",
+        "sabado": "07:00-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/natal-rn/arena-do-galego/6286cf93911b8129b7e80342",
+          "dado": "diretório Locais do Brasil (Natal/RN): endereço (R. São Rafael, 210 - Nossa Sra. da Apresentação, Natal - RN, 59115-295), CEP 59115-295, telefone (84) 98816-3342"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/59115295",
+          "dado": "CEP 59115-295 verificado (Rua São Rafael/RN, Nossa Senhora da Apresentação)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20S%C3%A3o%20Rafael%20210%2C%20Natal%2C%20RN%2C%2059115-295%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Sao Rafael 210, Natal, Rio Grande Do Norte, 59115-295"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.736762,
+        "lon": -35.281938
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Sunset Beach Tennis",
+      "endereco": {
+        "rua": "Rua São João",
+        "numero": "1306",
+        "bairro": "Lagoa Seca",
+        "cidade": "Natal",
+        "uf": "RN",
+        "cep": "59022-390"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Natal/RN): R. São João, 1306 - Lagoa Seca, Natal - RN, 59022-390"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/59022390",
+          "dado": "CEP 59022-390 verificado (Rua São João/RN, Lagoa Seca)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20S%C3%A3o%20Jo%C3%A3o%201306%2C%20Natal%2C%20RN%2C%2059022-390%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Sao Joao 1306, Natal, Rio Grande Do Norte, 59022-390"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.806781,
+        "lon": -35.209609
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Open Beach Poa",
+      "endereco": {
+        "rua": "Rua Dona Alzira",
+        "numero": "349",
+        "bairro": "Sarandi",
+        "cidade": "Porto Alegre",
+        "uf": "RS",
+        "cep": "91110-010"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Porto Alegre/RS): R. Dona Alzira, 349 - Sarandi, Porto Alegre - RS, 91110-010"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/91110010",
+          "dado": "CEP 91110-010 verificado (Rua Dona Alzira/RS, Sarandi)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Dona%20Alzira%20349%2C%20Porto%20Alegre%2C%20RS%2C%2091110-010%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Dona Alzira 349, Porto Alegre, Rio Grande Do Sul, 91110-010"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -30.006887,
+        "lon": -51.138082
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Orla Beach Sports",
+      "endereco": {
+        "rua": "Rua Marciano Ribeiro",
+        "numero": "169",
+        "bairro": "Medianeira",
+        "cidade": "Porto Alegre",
+        "uf": "RS",
+        "cep": "90870-360"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Porto Alegre/RS): R. Marciano Ribeiro, 169 - Medianeira, Porto Alegre - RS, 90870-360"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/90870360",
+          "dado": "CEP 90870-360 verificado (Rua Marciano Ribeiro/RS, Medianeira)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Marciano%20Ribeiro%20169%2C%20Porto%20Alegre%2C%20RS%2C%2090870-360%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Marciano Ribeiro 169, Porto Alegre, Rio Grande Do Sul, 90870-360"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -30.068347,
+        "lon": -51.205882
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Pé na Areia Beach Tennis",
+      "endereco": {
+        "rua": "Avenida Cairú",
+        "numero": "1410",
+        "bairro": "São João",
+        "cidade": "Porto Alegre",
+        "uf": "RS",
+        "cep": "90550-004"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Porto Alegre/RS): Av. Cairú, 1410 - São João, Porto Alegre - RS, 90550-004"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/90550004",
+          "dado": "CEP 90550-004 verificado (Avenida Benjamin Constant/RS, São João)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Cair%C3%BA%201410%2C%20Porto%20Alegre%2C%20RS%2C%2090550-004%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.93): Avenida Cairu 1410, Porto Alegre, Rio Grande Do Sul, 90230-030"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -30.006632,
+        "lon": -51.193071
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Quintal do Beach",
+      "endereco": {
+        "rua": "Rua Santana",
+        "numero": "345",
+        "bairro": "Farroupilha",
+        "cidade": "Porto Alegre",
+        "uf": "RS",
+        "cep": "90040-372"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Porto Alegre/RS): R. Santana, 345 - Farroupilha, Porto Alegre - RS, 90040-372"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/90040372",
+          "dado": "CEP 90040-372 verificado (Rua Santana/RS, Farroupilha)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Santana%20345%2C%20Porto%20Alegre%2C%20RS%2C%2090040-372%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Rua Santana 345, Santana, Porto Alegre, Rio Grande Do Sul, 90040-143"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -30.04177,
+        "lon": -51.212503
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Prime Futebol Society",
+      "endereco": {
+        "rua": "Rua Professora Laura Ferreira da Costa",
+        "numero": "93",
+        "bairro": "Cordeiro",
+        "cidade": "Recife",
+        "uf": "PE",
+        "cep": "50721-770"
+      },
+      "telefone": "(81) 8827-1323",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 1,
+      "detalhe_quadras": "1 quadra de society",
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-recife",
+          "dado": "guia Futemais (Recife/PE): endereço (Rua Professora Laura Ferreira da Costa, 93, Cordeiro, Recife-PE, CEP 50721-770), telefone (81) 8827-1323"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/50721770",
+          "dado": "CEP 50721-770 verificado (Rua Professora Laura Ferreira da Costa/PE, Cordeiro)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/253661691",
+          "dado": "OpenStreetMap (way/253661691): sport=soccer, sem rua no OSM, coletado em 2026-10-10"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.0620402,
+        "lon": -34.9117084
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo Society, Rua Agricolândia",
+      "endereco": {
+        "rua": "Rua Agricolândia",
+        "numero": "63",
+        "bairro": "próximo à praça de táxi na BR-101 Sul",
+        "cidade": "Recife",
+        "uf": "PE",
+        "cep": null
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-recife",
+          "dado": "guia Futemais (Recife/PE): endereço (Rua Agricolândia, 63, próximo à praça de táxi na BR-101 Sul, Várzea, Recife - PE)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/1383024056",
+          "dado": "OpenStreetMap (way/1383024056): nome=\"Campo Society\", sem rua no OSM, coletado em 2026-10-10"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.1288283,
+        "lon": -34.9096188
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo society Zeca soccer",
+      "endereco": {
+        "rua": "Rua Rio Una",
+        "numero": "241",
+        "bairro": "Ibura",
+        "cidade": "Recife",
+        "uf": "PE",
+        "cep": "51220-010"
+      },
+      "telefone": "(81) 98680-4484",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "07:00-12:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/recife-pe/campo-society-zeca-soccer/6286b2fc911b8129b7e7f453",
+          "dado": "diretório Locais do Brasil (Recife/PE): endereço (Rua Rio Una, 241 - Ibura, Recife - PE, 51220-010), CEP 51220-010, telefone (81) 98680-4484"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/51220010",
+          "dado": "CEP 51220-010 verificado (Rua Rio Una/PE, Ibura)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/1383024056",
+          "dado": "OpenStreetMap (way/1383024056): nome=\"Campo Society\", sem rua no OSM, coletado em 2026-10-10"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Cia do Futebol",
+      "endereco": {
+        "rua": "Rua Amaro Albino Pimentel",
+        "numero": "190",
+        "bairro": "Boa Viagem",
+        "cidade": "Recife",
+        "uf": "PE",
+        "cep": "51020-120"
+      },
+      "telefone": "(81) 3465-9272",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 1,
+      "detalhe_quadras": "1 quadra de campo",
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-recife",
+          "dado": "guia Futemais (Recife/PE): endereço (Rua Amaro Albino Pimentel, 190, Boa Viagem, Recife - PE), telefone (81) 3465-9272"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Amaro%20Albino%20Pimentel%20190%2C%20Recife%2C%20PE%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Amaro Albino Pimentel 190, Boa Viagem, Recife, Pernambuco, 51020-120"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.109566,
+        "lon": -34.898336
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "FPS Sports",
+      "endereco": {
+        "rua": "Avenida Mal. Mascarenhas de Morais",
+        "numero": "4989",
+        "bairro": "Imbiribeira",
+        "cidade": "Recife",
+        "uf": "PE",
+        "cep": "51150-000"
+      },
+      "telefone": "(81) 99115-8106",
+      "whatsapp": "(81) 99115-8106",
+      "site": "https://fpssports.org.br/",
+      "instagram": "@fpssportspe",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "campo de futebol society, futsal e quadras de areia",
+      "tipo_piso": "areia",
+      "horarios": {
+        "segunda": "06:00-22:00",
+        "terca": "06:00-22:00",
+        "quarta": "06:00-22:00",
+        "quinta": "06:00-22:00",
+        "sexta": "06:00-22:00",
+        "sabado": "08:00-18:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-recife",
+          "dado": "guia Futemais (Recife/PE): endereço (Av. Mal. Mascarenhas de Morais, 4989, Imbiribeira, Recife - PE, CEP 51150-000), site https://fpssports.org.br/"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/51150000",
+          "dado": "CEP 51150-000 verificado (Avenida Marechal Mascarenhas de Moraes/PE, Imbiribeira)"
+        },
+        {
+          "url": "https://fpssports.org.br/",
+          "dado": "site oficial FPS Sports: Av. Mal. Mascarenhas de Morais, 4989, CEP 51150-000, WhatsApp (81) 99115-8106, seg-sex 06:00-22:00, sab 08:00-18:00"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Mal.%20Mascarenhas%20de%20Morais%204989%2C%20Recife%2C%20PE%2C%2051150-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.56): Avenida Marechal Mascarenhas De Morais 4989, Recife, Pernambuco, 51030-771"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.128453,
+        "lon": -34.914647
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Gol Brasil Society",
+      "endereco": {
+        "rua": "Rua Costa Pinto",
+        "numero": "115",
+        "bairro": "Encruzilhada",
+        "cidade": "Recife",
+        "uf": "PE",
+        "cep": "52041-485"
+      },
+      "telefone": "(81) 99934-4844",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 1,
+      "detalhe_quadras": "1 quadra de society",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-recife",
+          "dado": "guia Futemais (Recife/PE): endereço (Rua Costa Pinto, 115, Encruzilhada, Recife - PE, CEP 52.041-485), telefone (81) 99934-4844"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/52041485",
+          "dado": "CEP 52041-485 verificado (Rua Costa Pinto/PE, Encruzilhada)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Costa%20Pinto%20115%2C%20Recife%2C%20PE%2C%2052041-485%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Rua Costa Pinto 115, Encruzilhada, Recife, Pernambuco, 52041"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -8.030991,
+        "lon": -34.891229
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena 7 Beach Sports",
+      "endereco": {
+        "rua": "Rua Noêmia Nunes",
+        "numero": "612",
+        "bairro": "Olaria",
+        "cidade": "Rio de Janeiro",
+        "uf": "RJ",
+        "cep": "21021-610"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Rio de Janeiro/RJ): R. Noêmia Nunes, 612 - Olaria, Rio de Janeiro - RJ, 21021-610"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/21021610",
+          "dado": "CEP 21021-610 verificado (Rua Noêmia Nunes/RJ, Olaria)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20No%C3%AAmia%20Nunes%20612%2C%20Rio%20de%20Janeiro%2C%20RJ%2C%2021021-610%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Noêmia Nunes 612, Olaria, Rio De Janeiro, 21021-610"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.845165,
+        "lon": -43.261875
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Esportiva Rio",
+      "endereco": {
+        "rua": "Próximo às avenidas Tenente Coronel Muniz de Aragão",
+        "numero": "362",
+        "bairro": "Estrada de Jacarepaguá e Rua Ituverava",
+        "cidade": "Rio de Janeiro",
+        "uf": "RJ",
+        "cep": "22753-790"
+      },
+      "telefone": "(21) 99995-3422",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "06:00-00:00",
+        "segunda": "06:00-00:00",
+        "terca": "06:00-00:00",
+        "quarta": "06:00-00:00",
+        "quinta": "06:00-00:00",
+        "sexta": "06:00-00:00",
+        "sabado": "06:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-rio-de-janeiro",
+          "dado": "guia Futemais (Rio de Janeiro/RJ): endereço (Próximo às avenidas Tenente Coronel Muniz de Aragão, Estrada de Jacarepaguá e Rua Ituverava, Freguesia de Jacarepaguá)"
+        },
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/rio-de-janeiro-rj/arena-esportiva-rio/62857d03911b8129b7e795f9",
+          "dado": "diretório Locais do Brasil (Rio de Janeiro/RJ): endereço (Estr. do Quitite, 362 - Freguesia de Jacarepaguá, Rio de Janeiro - RJ, 22753-790), CEP 22753-790, telefone (21) 99995-3422"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/22753790",
+          "dado": "CEP 22753-790 verificado (Estrada do Quitite/RJ, Jacarepaguá)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Pr%C3%B3ximo%20%C3%A0s%20avenidas%20Tenente%20Coronel%20Muniz%20de%20Arag%C3%A3o%20362%2C%20Rio%20de%20Janeiro%2C%20RJ%2C%2022753-790%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 92.8): Avenida Tenente Cel Muniz de Aragão 362, Jacarepaguá, Rio de Janeiro, 22765-004"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.950442,
+        "lon": -43.341582
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Marapendi de Beach Tennis",
+      "endereco": {
+        "rua": "Avenida Lúcio Costa",
+        "numero": "5550",
+        "bairro": "Barra da Tijuca",
+        "cidade": "Rio de Janeiro",
+        "uf": "RJ",
+        "cep": "22630-012"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Rio de Janeiro/RJ): Av. Lúcio Costa, 5550 - Barra da Tijuca, Rio de Janeiro - RJ, 22630-012"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/22630012",
+          "dado": "CEP 22630-012 verificado (Avenida Lúcio Costa/RJ, Barra da Tijuca)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20L%C3%BAcio%20Costa%205550%2C%20Rio%20de%20Janeiro%2C%20RJ%2C%2022630-012%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Lucio Costa 5550, Rio De Janeiro, 22630-012"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.009897,
+        "lon": -43.352787
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Society Ícaro",
+      "endereco": {
+        "rua": "Próximo às avenidas Guilherme de Almeida",
+        "numero": "901",
+        "bairro": "Avenida das Américas e Avenida Guignard",
+        "cidade": "Rio de Janeiro",
+        "uf": "RJ",
+        "cep": "22790-030"
+      },
+      "telefone": "(21) 99634-2175",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "sabado": "00:00-23:59",
+        "segunda": "09:00-18:00",
+        "terca": "09:00-18:00",
+        "quarta": "09:00-18:00",
+        "quinta": "09:00-18:00",
+        "sexta": "09:00-18:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-rio-de-janeiro",
+          "dado": "guia Futemais (Rio de Janeiro/RJ): endereço (Próximo às avenidas Guilherme de Almeida, Avenida das Américas e Avenida Guignard, Recreio dos Bandeirantes)"
+        },
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/rio-de-janeiro-rj/arena-society-icaro/62857cfb911b8129b7e795f4",
+          "dado": "diretório Locais do Brasil (Rio de Janeiro/RJ): endereço (Av. Genaro de Carvalho, 901 - Recreio dos Bandeirantes, Rio de Janeiro - RJ, 22790-030), CEP 22790-030, telefone (21) 99634-2175"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/22790030",
+          "dado": "CEP 22790-030 verificado (Rua Professor Nehemias Gueiros/RJ, Recreio dos Bandeirantes)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Pr%C3%B3ximo%20%C3%A0s%20avenidas%20Guilherme%20de%20Almeida%20901%2C%20Rio%20de%20Janeiro%2C%20RJ%2C%2022790-030%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddressExt, score 92.62): Avenida Guilherme de Almeida 901, Recreio dos Bandeirantes, Rio de Janeiro, 22790-100"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.020141,
+        "lon": -43.453636
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo de futebol do Rosita",
+      "endereco": {
+        "rua": "Rua Sofía Moreira",
+        "numero": "32-68",
+        "bairro": "Cosmos",
+        "cidade": "Rio de Janeiro",
+        "uf": "RJ",
+        "cep": "23060-490"
+      },
+      "telefone": "(21) 97037-7134",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-18:00",
+        "sabado": "08:00-18:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/rio-de-janeiro-rj/campo-de-futebol-do-rosita/62c4f47755267d4250908601",
+          "dado": "diretório Locais do Brasil (Rio de Janeiro/RJ): endereço (R. Sofía Moreira, 32-68 - Cosmos, Rio de Janeiro - RJ, 23060-490), CEP 23060-490, telefone (21) 97037-7134"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/23060490",
+          "dado": "CEP 23060-490 verificado (Rua Sofia Moreira/RJ, Cosmos)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/49857326",
+          "dado": "OpenStreetMap (way/49857326): sport=soccer, sem rua no OSM, coletado em 2026-10-10"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.9176901,
+        "lon": -43.2291237
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Clube da Barra (AFBNDES)",
+      "endereco": {
+        "rua": "Avenida Ayrton Senna",
+        "numero": "550",
+        "bairro": "Barra da Tijuca",
+        "cidade": "Rio de Janeiro",
+        "uf": "RJ",
+        "cep": "22793-000"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": "https://www.clubedabarra.com.br/locacoes/",
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-rio-de-janeiro",
+          "dado": "guia Futemais (Rio de Janeiro/RJ): endereço (Av. Ayrton Senna, 550, Barra da Tijuca), site https://www.clubedabarra.com.br/locacoes/"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Ayrton%20Senna%20550%2C%20Rio%20de%20Janeiro%2C%20RJ%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Ayrton Senna 550, Barra Da Tijuca, Rio De Janeiro, 22793-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.005506,
+        "lon": -43.364493
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Clube dos Macacos",
+      "endereco": {
+        "rua": "Rua Pacheco Leão",
+        "numero": "2038",
+        "bairro": "Jardim Botânico",
+        "cidade": "Rio de Janeiro",
+        "uf": "RJ",
+        "cep": "22460-030"
+      },
+      "telefone": "(21) 2274-1429",
+      "whatsapp": null,
+      "site": "https://clubedosmacacosoficial.com.br/",
+      "instagram": "@clubedosmacacosoficial",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "campo, ginásio e quadras de areia (beach tennis / futevôlei)",
+      "tipo_piso": "grama natural e areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://clubedosmacacosoficial.com.br/",
+          "dado": "site oficial Clube dos Macacos: Rua Pacheco Leão, 2038, Jardim Botânico, CEP 22460-030, Tel (21) 2274-1429"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Pacheco%20Le%C3%A3o%202038%2C%20Rio%20de%20Janeiro%2C%20RJ%2C%2022460-030%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Rua Pacheco Leão 2038, Jardim Botânico, Rio De Janeiro, 22460-036"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.96753,
+        "lon": -43.239334
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Rio Tennis Academy",
+      "endereco": {
+        "rua": "Rua Stefan Zweig",
+        "numero": "290",
+        "bairro": "Laranjeiras",
+        "cidade": "Rio de Janeiro",
+        "uf": "RJ",
+        "cep": "22245-080"
+      },
+      "telefone": "(21) 98382-0738",
+      "whatsapp": null,
+      "site": "https://riotennisacademy.com.br/",
+      "instagram": "@riotennisacademy",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "quadras de areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": {
+        "segunda": "06:00-22:00",
+        "terca": "06:00-22:00",
+        "quarta": "06:00-22:00",
+        "quinta": "06:00-22:00",
+        "sexta": "06:00-22:00",
+        "sabado": "07:00-18:00",
+        "domingo": "07:00-18:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://riotennisacademy.com.br/",
+          "dado": "site oficial Rio Tennis Academy: Rua Stefan Zweig, 290, CEP 22245-080, Tel (21) 98382-0738, horários seg-sex 06:00-22:00 e sab-dom 07:00-18:00"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Stefan%20Zweig%20290%2C%20Rio%20de%20Janeiro%2C%20RJ%2C%2022245-080%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Stefan Zweig 290, Laranjeiras, Rio De Janeiro, 22245-080"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -22.94096,
+        "lon": -43.194246
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "AABB Salvador",
+      "endereco": {
+        "rua": "Rua Deputado Paulo Jackson",
+        "numero": "869",
+        "bairro": "Piatã",
+        "cidade": "Salvador",
+        "uf": "BA",
+        "cep": "41650-020"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": "https://aabbsalvador.com.br/site/locacoes-pt/quadras-poliesportivas-descobertas/",
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-salvador",
+          "dado": "guia Futemais (Salvador/BA): endereço (Rua Deputado Paulo Jackson, 869, Piatã, CEP 41650-020, Salvador-BA), site https://aabbsalvador.com.br/site/locacoes-pt/quadras-poliesportivas-descobertas/"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/41650020",
+          "dado": "CEP 41650-020 verificado (Rua Deputado Paulo Jackson/BA, Piatã)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Deputado%20Paulo%20Jackson%20869%2C%20Salvador%2C%20BA%2C%2041650-020%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Deputado Paulo Jackson 869, Salvador, Bahia, 41650-020"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -12.944597,
+        "lon": -38.3805
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Aliança",
+      "endereco": {
+        "rua": "Rua Cícero Simões",
+        "numero": "357",
+        "bairro": "Pituba",
+        "cidade": "Salvador",
+        "uf": "BA",
+        "cep": "41830-475"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Salvador/BA): R. Cícero Simões, 357 - Pituba, Salvador - BA, 41830-475"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/41830475",
+          "dado": "CEP 41830-475 verificado (Rua Cícero Simões/BA, Pituba)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20C%C3%ADcero%20Sim%C3%B5es%20357%2C%20Salvador%2C%20BA%2C%2041830-475%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Cicero Simoes 357, Salvador, Bahia, 41830-475"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -13.003467,
+        "lon": -38.468883
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Piatã",
+      "endereco": {
+        "rua": "Rua da Gratidão",
+        "numero": "187",
+        "bairro": "Piatã",
+        "cidade": "Salvador",
+        "uf": "BA",
+        "cep": "41650-195"
+      },
+      "telefone": "(71) 99631-4260",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-salvador",
+          "dado": "guia Futemais (Salvador/BA): endereço (R. da Gratidão, 187, Piatã, Salvador-BA, 41650-195), telefone (71) 99631-4260"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/41650195",
+          "dado": "CEP 41650-195 verificado (Rua da Gratidão/BA, Piatã)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20da%20Gratid%C3%A3o%20187%2C%20Salvador%2C%20BA%2C%2041650-195%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Da Gratidao 187, Salvador, Bahia, 41650-195"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -12.93741,
+        "lon": -38.383938
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Clube Colina de Piatã",
+      "endereco": {
+        "rua": "Rua da Gratidão",
+        "numero": "73",
+        "bairro": "Piatã",
+        "cidade": "Salvador",
+        "uf": "BA",
+        "cep": "41301-110"
+      },
+      "telefone": "(71) 98658-9998",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": 4.6,
+      "contagem_avaliacoes": 100,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-salvador",
+          "dado": "guia Futemais (Salvador/BA): endereço (R. da Gratidão, 73, Piatã, Salvador-BA, 41301-110), telefone (71) 98658-9998, avaliação 4.6/5 (100)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/41301110",
+          "dado": "CEP 41301-110 verificado (Caminho 15/BA, Valéria)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20da%20Gratid%C3%A3o%2073%2C%20Salvador%2C%20BA%2C%2041301-110%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 97.95): Rua da Gratidão 73, Piatã, Salvador, Bahia, 41650-195"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -12.941308,
+        "lon": -38.377637
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "D7: do shopping da Bahia",
+      "endereco": {
+        "rua": "Avenida Tancredo Neves",
+        "numero": "148 Estacionamento D",
+        "bairro": "Caminho das Árvores",
+        "cidade": "Salvador",
+        "uf": "BA",
+        "cep": "41820-020"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Salvador/BA): Av. Tancredo Neves, 148 Estacionamento D, piso 7 - Caminho das Árvores, Salvador - BA, 41820-020"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/41820020",
+          "dado": "CEP 41820-020 verificado (Avenida Tancredo Neves/BA, Caminho das Árvores)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Tancredo%20Neves%20148%2C%20Salvador%2C%20BA%2C%2041820-020%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 99.33): Avenida Tancredo Neves 148, Caminho das Árvore, Salvador, Bahia, 41820"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -12.978307,
+        "lon": -38.461511
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Ora Bollas Beer Club Arena Bella Vista",
+      "endereco": {
+        "rua": "Rua Amargosa",
+        "numero": "523",
+        "bairro": "Pernambués",
+        "cidade": "Salvador",
+        "uf": "BA",
+        "cep": "41100-180"
+      },
+      "telefone": "(71) 98840-8893",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/salvador-ba/ora-bollas-beer-club-arena-bella-vista/62859d60911b8129b7e7a9fa",
+          "dado": "diretório Locais do Brasil (Salvador/BA): endereço (R. Amargosa, 523 - Pernambués, Salvador - BA, 41100-180), CEP 41100-180, telefone (71) 98840-8893"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/41100180",
+          "dado": "CEP 41100-180 verificado (Rua Amargosa/BA, Pernambués)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Amargosa%20523%2C%20Salvador%2C%20BA%2C%2041100-180%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Amargosa 523, Salvador, Bahia, 41100-180"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -12.970415,
+        "lon": -38.467807
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Adailton",
+      "endereco": {
+        "rua": "Rua Ten. Rocha",
+        "numero": "387",
+        "bairro": "Santana",
+        "cidade": "São Paulo",
+        "uf": "SP",
+        "cep": "02022-110"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (São Paulo/SP): R. Ten. Rocha, 387 - Santana, São Paulo - SP, 02022-110"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/02022110",
+          "dado": "CEP 02022-110 verificado (Rua Tenente Rocha/SP, Santana)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Ten.%20Rocha%20387%2C%20S%C3%A3o%20Paulo%2C%20SP%2C%2002022-110%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Tenente Rocha 387, Santana, São Paulo, 02022-110"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.504409,
+        "lon": -46.637522
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Soccer Grass Neymar Jr.",
+      "endereco": {
+        "rua": "Avenida Guido Caloi",
+        "numero": "701",
+        "bairro": "Santo Amaro",
+        "cidade": "São Paulo",
+        "uf": "SP",
+        "cep": "05802-140"
+      },
+      "telefone": "(11) 5851-4045",
+      "whatsapp": null,
+      "site": null,
+      "instagram": "@arenasoccergrassneymarjr",
+      "preco_hora": null,
+      "qtd_quadras": 6,
+      "detalhe_quadras": "6 quadras de society (guia Futemais)",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-sao-paulo",
+          "dado": "guia Futemais (São Paulo/SP): endereço (Avenida Guido Caloi, 701 - Santo Amaro, São Paulo - SP, 05802-140), telefone (11) 5851-4045"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/05802140",
+          "dado": "CEP 05802-140 verificado (Avenida Guido Caloi/SP, Jardim São Luís)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Guido%20Caloi%20701%2C%20S%C3%A3o%20Paulo%2C%20SP%2C%2005802-140%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Guido Caloi 701, Jardim São Luis, São Paulo, 05802-140"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.650545,
+        "lon": -46.726192
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "BR Arena, Unidade Pinheiros",
+      "endereco": {
+        "rua": "Rua Arthur de Azevedo",
+        "numero": "01",
+        "bairro": "Pinheiros",
+        "cidade": "São Paulo",
+        "uf": "SP",
+        "cep": "05404-010"
+      },
+      "telefone": "(11) 97621-7530",
+      "whatsapp": null,
+      "site": "https://www.brarena.com/",
+      "instagram": "@brarenaoficial",
+      "preco_hora": null,
+      "qtd_quadras": 4,
+      "detalhe_quadras": "4 quadras de society (guia Futemais)",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-sao-paulo",
+          "dado": "guia Futemais (São Paulo/SP): endereço (R. Arthur de Azevedo, 01, Pinheiros, CEP 05404-010), telefone (11) 97621-7530, site https://www.brarena.com/"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/05404010",
+          "dado": "CEP 05404-010 verificado (Rua Artur de Azevedo/SP, Cerqueira César)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Arthur%20de%20Azevedo%2001%2C%20S%C3%A3o%20Paulo%2C%20SP%2C%2005404-010%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.33): Rua Artur De Azevedo 1, Jardim Paulista, São Paulo, 05404-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.557432,
+        "lon": -46.67287
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "CDC Ibirapuera",
+      "endereco": {
+        "rua": "Rua Sansão Alves dos Santos",
+        "numero": "141",
+        "bairro": "Cidade Monções",
+        "cidade": "São Paulo",
+        "uf": "SP",
+        "cep": "04571-090"
+      },
+      "telefone": "(11) 5103-1165",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 3,
+      "detalhe_quadras": "3 quadras de society",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-sao-paulo",
+          "dado": "guia Futemais (São Paulo/SP): endereço (Rua Sansão Alves dos Santos, 141, Cidade Monções), telefone (11) 5103-1165"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Sans%C3%A3o%20Alves%20dos%20Santos%20141%2C%20S%C3%A3o%20Paulo%2C%20SP%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Sansão Alves dos Santos 141, Itaim Bibi, São Paulo, 04571-090"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.605729,
+        "lon": -46.695069
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Nossa Arena",
+      "endereco": {
+        "rua": "Avenida Nicolas Boer",
+        "numero": "100",
+        "bairro": "Parque Industrial Tomas Edson",
+        "cidade": "São Paulo",
+        "uf": "SP",
+        "cep": "01142-000"
+      },
+      "telefone": "(11) 3611-3757",
+      "whatsapp": "(11) 91212-1060",
+      "site": "https://nossaarenasp.com.br/",
+      "instagram": "@nossaarenasp",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "quadras de society e quadras de areia (beach tennis / futevôlei)",
+      "tipo_piso": "society e areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://nossaarenasp.com.br/",
+          "dado": "site oficial Nossa Arena: Av. Nicolas Boer, 100, CEP 01142-000, Tel (11) 3611-3757, WhatsApp (11) 91212-1060"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Nicolas%20Boer%20100%2C%20S%C3%A3o%20Paulo%2C%20SP%2C%2001142-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 99.56): Avenida Nicolas Boer 100, Barra Funda, São Paulo, 01140-060"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.522344,
+        "lon": -46.678828
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Playball Ceasa",
+      "endereco": {
+        "rua": "Rua Baumann",
+        "numero": "191",
+        "bairro": "Vila Leopoldina",
+        "cidade": "São Paulo",
+        "uf": "SP",
+        "cep": "05318-000"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 4,
+      "detalhe_quadras": "4 quadras de society",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-sao-paulo",
+          "dado": "guia Futemais (São Paulo/SP): endereço (Rua Baumann, 191, 05318-000, Vila Leopoldina, São Paulo, SP)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/05318000",
+          "dado": "CEP 05318-000 verificado (Rua Baumann/SP, Vila Leopoldina)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Baumann%20191%2C%20S%C3%A3o%20Paulo%2C%20SP%2C%2005318-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Baumann 191, Vila Leopoldina, São Paulo, 05318-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.529472,
+        "lon": -46.736589
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Urban Beach Sports",
+      "endereco": {
+        "rua": "Rua Frederico Wolf",
+        "numero": "83",
+        "bairro": "Vila Leopoldina",
+        "cidade": "São Paulo",
+        "uf": "SP",
+        "cep": "05304-000"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (São Paulo/SP): Rua Frederico Wolf, 83 - Vila Leopoldina, São Paulo - SP, 05304-000"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/05304000",
+          "dado": "CEP 05304-000 verificado (Rua Frederico Wolf/SP, Vila Leopoldina)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Frederico%20Wolf%2083%2C%20S%C3%A3o%20Paulo%2C%20SP%2C%2005304-000%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Frederico Wolf 83, Vila Leopoldina, São Paulo, 05304-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.523915,
+        "lon": -46.735825
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Bora Beach",
+      "endereco": {
+        "rua": "Rua Lino Corrêa Lima",
+        "numero": "3155",
+        "bairro": "Planalto",
+        "cidade": "Teresina",
+        "uf": "PI",
+        "cep": "64050-060"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Teresina/PI): R. Lino Corrêa Lima, 3155 - Planalto, Teresina - PI, 64050-060"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/64050060",
+          "dado": "CEP 64050-060 verificado (Rua Lino Correia Lima/PI, Planalto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Lino%20Corr%C3%AAa%20Lima%203155%2C%20Teresina%2C%20PI%2C%2064050-060%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Lino Correia Lima 3155, Teresina, Piauí, 64050-060"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.055248,
+        "lon": -42.778338
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Box",
+      "endereco": {
+        "rua": "Rua Ver. Luís Vasconcelos",
+        "numero": "897",
+        "bairro": "São Cristóvão",
+        "cidade": "Teresina",
+        "uf": "PI",
+        "cep": "64052-250"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Teresina/PI): R. Ver. Luís Vasconcelos, 897 - São Cristóvão, Teresina - PI, 64052-250"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/64052250",
+          "dado": "CEP 64052-250 verificado (Rua Vereador Luís Vasconcelos/PI, São Cristóvão)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Ver.%20Lu%C3%ADs%20Vasconcelos%20897%2C%20Teresina%2C%20PI%2C%2064052-250%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Vereador Luis Vasconcelos 897, Teresina, Piauí, 64052-250"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.075335,
+        "lon": -42.778263
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Sport Beach",
+      "endereco": {
+        "rua": "Rua Deoclécio Brito",
+        "numero": "2890",
+        "bairro": "1 - Planalto",
+        "cidade": "Teresina",
+        "uf": "PI",
+        "cep": "64050-050"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Teresina/PI): R. Deoclécio Brito, 2890 - 1 - Planalto, Teresina - PI, 64050-050"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/64050050",
+          "dado": "CEP 64050-050 verificado (Rua Deoclécio Brito/PI, Planalto)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Deocl%C3%A9cio%20Brito%202890%2C%20Teresina%2C%20PI%2C%2064050-050%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Deoclecio Brito 2890, Teresina, Piauí, 64050-050"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.058272,
+        "lon": -42.779888
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Play Beach Tennis",
+      "endereco": {
+        "rua": "Avenida Raul Lopes",
+        "numero": "2355",
+        "bairro": "Fátima",
+        "cidade": "Teresina",
+        "uf": "PI",
+        "cep": "64049-548"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Teresina/PI): Av. Raul Lopes, 2355 - Fátima, Teresina - PI, 64049-548"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/64049548",
+          "dado": "CEP 64049-548 verificado (Avenida Raul Lopes/PI, Fátima)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Raul%20Lopes%202355%2C%20Teresina%2C%20PI%2C%2064049-548%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.93): Avenida Raul Lopes 2355, Teresina, Piauí, 64046-010"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -5.063612,
+        "lon": -42.804263
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

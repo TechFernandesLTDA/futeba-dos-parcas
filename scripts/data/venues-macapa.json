@@ -1,0 +1,264 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "macapa",
+  "issue": 4186,
+  "titulo": "Macapá/AP (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Macapá": 5
+  },
+  "venues": [
+    {
+      "nome": "Arena Futuro Beach",
+      "endereco": {
+        "rua": "Rodovia Juscelino Kubitscheck",
+        "numero": "4775",
+        "bairro": "Jardim Equatorial",
+        "cidade": "Macapá",
+        "uf": "AP",
+        "cep": "68903-419"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Macapá/AP): Rod. Juscelino Kubitscheck, 4775 - Jardim Equatorial, Macapá - AP, 68903-419"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/68903419",
+          "dado": "CEP 68903-419 verificado (Rodovia Juscelino Kubitschek/AP, Universidade)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rodovia%20Juscelino%20Kubitscheck%204775%2C%20Macap%C3%A1%2C%20AP%2C%2068903-419%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 97.36): Rodovia Juscelino Kubitschek, Macapá, Amapá, 68903-419"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -0.043129,
+        "lon": -51.105446
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena GP Beach",
+      "endereco": {
+        "rua": "Avenida Raimundo Álvares da Costa",
+        "numero": "2358",
+        "bairro": "Central",
+        "cidade": "Macapá",
+        "uf": "AP",
+        "cep": "68901-256"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Macapá/AP): Av. Raimundo Álvares da Costa, 2358 - Central, Macapá - AP, 68901-256"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/68901256",
+          "dado": "CEP 68901-256 verificado (Avenida Raimundo Álvares da Costa/AP, Santa Rita)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Raimundo%20%C3%81lvares%20da%20Costa%202358%2C%20Macap%C3%A1%2C%20AP%2C%2068901-256%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Raimundo Alvares Da Costa 2358, Macapá, Amapá, 68901-256"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": 0.043391,
+        "lon": -51.072145
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Peladeiros",
+      "endereco": {
+        "rua": "Rua Odilardo Silva",
+        "numero": "1489b",
+        "bairro": "Central",
+        "cidade": "Macapá",
+        "uf": "AP",
+        "cep": "68900-151"
+      },
+      "telefone": "(96) 98125-6416",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "09:00-00:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/macapa-ap/arena-peladeiros/659131d35b61b875da1b3339",
+          "dado": "diretório Locais do Brasil (Macapá/AP): endereço (R. Odilardo Silva, 1489b - Central, Macapá - AP, 68900-151), CEP 68900-151, telefone (96) 98125-6416"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/68900151",
+          "dado": "CEP 68900-151 verificado (Rua Odilardo Silva/AP, Central)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Odilardo%20Silva%201489%2C%20Macap%C3%A1%2C%20AP%2C%2068900-151%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Odilardo Silva 1489, Macapá, Amapá, 68900-151"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": 0.038501,
+        "lon": -51.057991
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Portal do Futebol",
+      "endereco": {
+        "rua": "Alameda Cereja",
+        "numero": null,
+        "bairro": "Brasil Novo",
+        "cidade": "Macapá",
+        "uf": "AP",
+        "cep": "68909-314"
+      },
+      "telefone": "(96) 99143-3486",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "16:00-00:00",
+        "segunda": "16:00-00:00",
+        "terca": "16:00-00:00",
+        "quarta": "16:00-00:00",
+        "quinta": "16:00-00:00",
+        "sexta": "16:00-00:00",
+        "sabado": "16:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/macapa-ap/arena-portal-do-futebol/62a14e6c6e1550eac4c73e91",
+          "dado": "diretório Locais do Brasil (Macapá/AP): endereço (Alameda Cereja - Brasil Novo, Macapá - AP, 68909-314), CEP 68909-314, telefone (96) 99143-3486"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/68909314",
+          "dado": "CEP 68909-314 verificado (Alameda Cereja/AP, Brasil Novo)"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": null,
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Meninos Da Vila - Escolinha De Futebol",
+      "endereco": {
+        "rua": "Avenida Jose Tupinamba de Almeida",
+        "numero": "1073-887",
+        "bairro": "Julião Ramos",
+        "cidade": "Macapá",
+        "uf": "AP",
+        "cep": "68908-188"
+      },
+      "telefone": "(96) 99100-4592",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "00:00-23:59",
+        "segunda": "00:00-23:59",
+        "terca": "00:00-23:59",
+        "quarta": "00:00-23:59",
+        "quinta": "00:00-23:59",
+        "sexta": "00:00-23:59",
+        "sabado": "00:00-23:59"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/macapa-ap/meninos-da-vila-escolinha-de-futebol/62a14e5b6e1550eac4c73e83",
+          "dado": "diretório Locais do Brasil (Macapá/AP): endereço (Av. Jose Tupinamba de Almeida, 1073-887 - Julião Ramos, Macapá - AP, 68908-188), CEP 68908-188, telefone (96) 99100-4592"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/68908188",
+          "dado": "CEP 68908-188 verificado (Avenida Jose Tupinamba de Almeida/AP, Julião Ramos)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Jose%20Tupinamba%20de%20Almeida%201073%2C%20Macap%C3%A1%2C%20AP%2C%2068908-188%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (POI, score 82.6): Av. José Tupinambá de Almeida 465 A Jesus de Nazaré"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": 0.046472,
+        "lon": -51.05424
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

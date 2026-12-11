@@ -1,0 +1,309 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "sorocaba",
+  "issue": 4186,
+  "titulo": "Sorocaba/SP (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Sorocaba": 6
+  },
+  "venues": [
+    {
+      "nome": "Arena Ibiti Futebol Society",
+      "endereco": {
+        "rua": "Rua José João Alves",
+        "numero": "100",
+        "bairro": null,
+        "cidade": "Sorocaba",
+        "uf": "SP",
+        "cep": "18079-102"
+      },
+      "telefone": "(15) 98166-4913",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": 4.7,
+      "contagem_avaliacoes": 330,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-sorocaba-sp",
+          "dado": "guia Futemais (Sorocaba/SP): endereço (R. José João Alves, 100), telefone (15) 98166-4913, avaliação 4.7/5 (330)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Jos%C3%A9%20Jo%C3%A3o%20Alves%20100%2C%20Sorocaba%2C%20SP%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 90.38): Rua Francisco Frederico Alves 100, Sorocaba, São Paulo, 18079-102"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.428534,
+        "lon": -47.457047
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Play Sorocaba",
+      "endereco": {
+        "rua": "Avenida Ipanema",
+        "numero": "5010",
+        "bairro": "Jardim Novo Horizonte",
+        "cidade": "Sorocaba",
+        "uf": "SP",
+        "cep": "18071-801"
+      },
+      "telefone": "(15) 99667-3003",
+      "whatsapp": "(15) 99667-3003",
+      "site": "https://arenaplay.com.br/",
+      "instagram": "@arenaplaysorocaba",
+      "preco_hora": null,
+      "qtd_quadras": 3,
+      "detalhe_quadras": "2 quadras de society + 1 quadra de futsal coberta (site oficial)",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-sorocaba-sp",
+          "dado": "guia Futemais (Sorocaba/SP): endereço (Av. Ipanema, 5010), telefone (15) 99667-3003"
+        },
+        {
+          "url": "https://arenaplay.com.br/",
+          "dado": "site oficial Arena Play Sorocaba: Av. Ipanema, 5010, CEP 18071-801, 2 quadras society + 1 futsal coberta, WhatsApp (15) 99667-3003"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Ipanema%205010%2C%20Sorocaba%2C%20SP%2C%2018071-801%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.93): Avenida Ipanema 5010, Sorocaba, São Paulo, 18070-671"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.456211,
+        "lon": -47.504122
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Sport Bar",
+      "endereco": {
+        "rua": "Avenida Betânia",
+        "numero": "122",
+        "bairro": "Jardim Betania",
+        "cidade": "Sorocaba",
+        "uf": "SP",
+        "cep": "18071-590"
+      },
+      "telefone": "(15) 3223-3907",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-23:00",
+        "segunda": "15:00-00:00",
+        "terca": "15:00-00:00",
+        "quarta": "15:00-00:00",
+        "quinta": "15:00-00:00",
+        "sexta": "15:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/sorocaba-sp/arena-sport-bar/628647f7911b8129b7e7bb18",
+          "dado": "diretório Locais do Brasil (Sorocaba/SP): endereço (Av. Betânia, 122 - Jardim Betania, Sorocaba - SP, 18071-590), CEP 18071-590, telefone (15) 3223-3907"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/18071590",
+          "dado": "CEP 18071-590 verificado (Avenida Betânia/SP, Jardim Betânia)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Bet%C3%A2nia%20122%2C%20Sorocaba%2C%20SP%2C%2018071-590%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Betania 122, Sorocaba, São Paulo, 18071-590"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.465784,
+        "lon": -47.497413
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Clube da Borracha",
+      "endereco": {
+        "rua": "Rodovia Castelo Branco",
+        "numero": "Km 90 (próximo da Toyota)",
+        "bairro": "Trecho da Estrada do Rosário, nº 225",
+        "cidade": "Sorocaba",
+        "uf": "SP",
+        "cep": null
+      },
+      "telefone": "(15) 99833-7677",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-sorocaba-sp",
+          "dado": "guia Futemais (Sorocaba/SP): endereço (Rodovia Castelo Branco, Km 90 (próximo da Toyota) - Trecho da Estrada do Rosário, nº 225), telefone (15) 99833-7677"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rodovia%20Castelo%20Branco%2C%20Sorocaba%2C%20SP%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 99.83): Rodovia Presidente Castello Branco, Sorocaba, São Paulo, 18072"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.37259,
+        "lon": -47.443792
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Paulistano Futebol Society",
+      "endereco": {
+        "rua": "Rua Guaianazes",
+        "numero": "615",
+        "bairro": "Jardim Ana Maria",
+        "cidade": "Sorocaba",
+        "uf": "SP",
+        "cep": "18065-200"
+      },
+      "telefone": "(15) 99115-2761",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "07:30-13:00",
+        "segunda": "17:30-00:00",
+        "terca": "17:30-00:00",
+        "quarta": "17:30-00:00",
+        "quinta": "17:30-00:00",
+        "sexta": "16:30-00:00",
+        "sabado": "14:30-22:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/sorocaba-sp/paulistano-futebol-society/62864662911b8129b7e7ba26",
+          "dado": "diretório Locais do Brasil (Sorocaba/SP): endereço (R. Guaianazes, 615 - Jardim Ana Maria, Sorocaba - SP, 18065-200), CEP 18065-200, telefone (15) 99115-2761"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/18065200",
+          "dado": "CEP 18065-200 verificado (Rua Guaianázes/SP, Jardim Ana Maria)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Guaianazes%20615%2C%20Sorocaba%2C%20SP%2C%2018065-200%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Guaianazes 615, Sorocaba, São Paulo, 18065-200"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.48306,
+        "lon": -47.477633
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "QUADRA ZIRMÃOS FUTSAL",
+      "endereco": {
+        "rua": "Avenida Lindóia",
+        "numero": "320",
+        "bairro": "Bairro Nova",
+        "cidade": "Sorocaba",
+        "uf": "SP",
+        "cep": "18070-685"
+      },
+      "telefone": "(15) 97401-8480",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "futsal (quantidade não informada na fonte)",
+      "tipo_piso": "futsal",
+      "horarios": {
+        "domingo": "08:00-00:00",
+        "segunda": "08:00-00:00",
+        "terca": "08:00-00:00",
+        "quarta": "08:00-00:00",
+        "quinta": "08:00-00:00",
+        "sexta": "08:00-00:00",
+        "sabado": "08:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/sorocaba-sp/quadra-zirmaos-futsal/628647f5911b8129b7e7bb17",
+          "dado": "diretório Locais do Brasil (Sorocaba/SP): endereço (Av. Lindóia, 320 - Bairro Nova, Sorocaba - SP, 18070-685), CEP 18070-685, telefone (15) 97401-8480"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/18070685",
+          "dado": "CEP 18070-685 verificado (Avenida Lindóia/SP, Vila Nova Sorocaba)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Lind%C3%B3ia%20320%2C%20Sorocaba%2C%20SP%2C%2018070-685%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Lindoia 320, Sorocaba, São Paulo, 18070-685"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -23.470937,
+        "lon": -47.484554
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

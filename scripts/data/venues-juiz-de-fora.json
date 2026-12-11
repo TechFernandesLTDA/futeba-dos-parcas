@@ -1,0 +1,253 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "juiz-de-fora",
+  "issue": 4186,
+  "titulo": "Juiz de Fora/MG (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Juiz de Fora": 5
+  },
+  "venues": [
+    {
+      "nome": "Arena Jf Beach",
+      "endereco": {
+        "rua": "Rua Diomar Monteiro",
+        "numero": "1125",
+        "bairro": "Grama",
+        "cidade": "Juiz de Fora",
+        "uf": "MG",
+        "cep": "36048-310"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "areia / beach tennis (quantidade não informada na fonte)",
+      "tipo_piso": "areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://totalbeachtennis.com.br/blogs/blog-tbt/arenas-e-quadras-de-beach-tennis-do-brasil",
+          "dado": "diretório Total Beach Tennis (Juiz de Fora/MG): R. Diomar Monteiro, 1125 - Grama, Juiz de Fora - MG, 36048-310"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/36048310",
+          "dado": "CEP 36048-310 verificado (Rua Diomar Monteiro/MG, Grama)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Diomar%20Monteiro%201125%2C%20Juiz%20de%20Fora%2C%20MG%2C%2036048-310%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Rua Diomar Monteiro 1125, Muçunge da Grama, Juiz de Fora, Minas Gerais, 36048-310"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.690694,
+        "lon": -43.338908
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arkadyas Educação Física",
+      "endereco": {
+        "rua": "Rua Eugênio de Souza Lima",
+        "numero": "1071",
+        "bairro": "Graminha",
+        "cidade": "Juiz de Fora",
+        "uf": "MG",
+        "cep": "36030-125"
+      },
+      "telefone": "(32) 3234-2380",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "segunda": "07:00-21:00",
+        "quarta": "07:00-21:00",
+        "sexta": "07:00-21:00",
+        "terca": "07:00-12:00",
+        "quinta": "07:00-12:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/juiz-de-fora-mg/arkadyas-educacao-fisica/62a198d36e1550eac4c77979",
+          "dado": "diretório Locais do Brasil (Juiz de Fora/MG): endereço (R. Eugênio de Souza Lima, 1071 - Graminha, Juiz de Fora - MG, 36030-125), CEP 36030-125, telefone (32) 3234-2380"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/36030125",
+          "dado": "CEP 36030-125 verificado (Rua Eugênio de Souza Lima/MG, Graminha)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Eug%C3%AAnio%20de%20Souza%20Lima%201071%2C%20Juiz%20de%20Fora%2C%20MG%2C%2036030-125%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Eugenio De Souza Lima 1071, Juiz De Fora, Minas Gerais, 36030-125"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.795846,
+        "lon": -43.334297
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Clube do Papo",
+      "endereco": {
+        "rua": "Rua Engenheiro Gentil Forn",
+        "numero": null,
+        "bairro": "São Pedro",
+        "cidade": "Juiz de Fora",
+        "uf": "MG",
+        "cep": "36036-220"
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": "https://www.clubedopapo.com.br/",
+      "instagram": "@clubedopapo",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "campo de futebol society (site oficial)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.clubedopapo.com.br/",
+          "dado": "site oficial Clube do Papo: Rua Eng. Gentil Forn, São Pedro, CEP 36036-220"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Engenheiro%20Gentil%20Forn%2C%20Juiz%20de%20Fora%2C%20MG%2C%2036036-220%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetName, score 100): Rua Engenheiro Gentil Forn, Martelos, Juiz de Fora, Minas Gerais, 36036-220"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.763878,
+        "lon": -43.361068
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Sport Club Juiz de Fora",
+      "endereco": {
+        "rua": "Avenida Barão do Rio Branco",
+        "numero": "1303",
+        "bairro": "Centro",
+        "cidade": "Juiz de Fora",
+        "uf": "MG",
+        "cep": "36045-475"
+      },
+      "telefone": "(33) 99967-0822",
+      "whatsapp": "(32) 99178-7408",
+      "site": "https://www.sportclubjf.com.br/",
+      "instagram": "@sportclubjf",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "campo society e ginásio (site oficial)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.sportclubjf.com.br/",
+          "dado": "site oficial Sport Club Juiz de Fora: Av. Barão do Rio Branco, 1303, Centro, CEP 36045-475, WhatsApp (32) 99178-7408"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Bar%C3%A3o%20do%20Rio%20Branco%201303%2C%20Juiz%20de%20Fora%2C%20MG%2C%2036045-475%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 98.93): Avenida Barao Do Rio Branco 1303, Juiz De Fora, Minas Gerais, 36035-000"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.750561,
+        "lon": -43.352501
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Toque de Bola Futebol Indoor",
+      "endereco": {
+        "rua": "Rua Geraldo Gomes Ribeiro",
+        "numero": "209",
+        "bairro": "Monte Castelo",
+        "cidade": "Juiz de Fora",
+        "uf": "MG",
+        "cep": "36081-160"
+      },
+      "telefone": "(32) 98843-5558",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": null,
+      "tipo_piso": null,
+      "horarios": {
+        "domingo": "08:00-14:00",
+        "segunda": "14:00-00:00",
+        "terca": "14:00-00:00",
+        "quarta": "14:00-00:00",
+        "quinta": "14:00-00:00",
+        "sexta": "14:00-00:00",
+        "sabado": "09:00-18:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/juiz-de-fora-mg/toque-de-bola-futebol-indoor/62a198c46e1550eac4c7796e",
+          "dado": "diretório Locais do Brasil (Juiz de Fora/MG): endereço (R. Geraldo Gomes Ribeiro, 209 - Monte Castelo, Juiz de Fora - MG, 36081-160), CEP 36081-160, telefone (32) 98843-5558"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/36081160",
+          "dado": "CEP 36081-160 verificado (Rua Geraldo Gomes Ribeiro/MG, Monte Castelo)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Geraldo%20Gomes%20Ribeiro%20209%2C%20Juiz%20de%20Fora%2C%20MG%2C%2036081-160%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Geraldo Gomes Ribeiro 209, Juiz De Fora, Minas Gerais, 36081-160"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -21.745435,
+        "lon": -43.384136
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

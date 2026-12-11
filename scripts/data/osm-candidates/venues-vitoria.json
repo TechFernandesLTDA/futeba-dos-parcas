@@ -1,0 +1,487 @@
+{
+ "gerado_em": "2026-12-11",
+ "rodada": 9,
+ "cidade": "Vitória",
+ "uf": "ES",
+ "slug": "vitoria",
+ "issue": 4186,
+ "fonte": {
+  "provedor": "OpenStreetMap (via Nominatim + Overpass API)",
+  "licenca": "ODbL 1.0 — https://www.openstreetmap.org/copyright",
+  "nominatim_url": "https://www.openstreetmap.org/relation/1825817",
+  "nominatim_display_name": "Vitória, Espírito Santo, Região Sudeste, Brasil",
+  "overpass_mirror": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "overpass_query": "[out:json][timeout:180];\narea(3601825817)->.a;\n(\n  node[\"leisure\"=\"pitch\"](area.a);\n  way[\"leisure\"=\"pitch\"](area.a);\n  relation[\"leisure\"=\"pitch\"](area.a);\n  node[\"leisure\"=\"sports_centre\"](area.a);\n  way[\"leisure\"=\"sports_centre\"](area.a);\n);\nout body center meta;",
+  "osm_base_timestamp": "2026-12-11T03:27:36Z"
+ },
+ "coleta": {
+  "data": "2026-12-11",
+  "ferramenta": "scripts/data/build-venues-osm.mjs",
+  "finalidade": "dataset curado de quadras para importação DRAFT (revisão humana antes de publicar)"
+ },
+ "estatisticas": {
+  "candidatos_osm": 456,
+  "sem_nome": 418,
+  "institucional": 0,
+  "acesso_restrito": 0,
+  "amenity_descartada": 0,
+  "sem_sinal_de_futebol": 27,
+  "other_excluded": 0,
+  "sem_coordenada": 0,
+  "mantidos": 11,
+  "duplicatas_removidas": 0
+ },
+ "venues": [
+  {
+   "nome": "Campo de Futebol do Parque",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/48734131",
+     "dado": "OpenStreetMap (way/48734131): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.2772621,
+    "lon": -40.3301613
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 48734131,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo do CEFD",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "grama natural (OSM: surface=grass)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/48734121",
+     "dado": "OpenStreetMap (way/48734121): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.2823922,
+    "lon": -40.3046861
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 48734121,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Campo Society Itararé",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/762537896",
+     "dado": "OpenStreetMap (way/762537896): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.2957414,
+    "lon": -40.3083631
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 762537896,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Cancha de Bocha",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/51505557",
+     "dado": "OpenStreetMap (way/51505557): nome=\"Cancha de Bocha\", sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "baixa",
+   "coordenadas": {
+    "lat": -20.2699874,
+    "lon": -40.305179
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 51505557,
+    "sinal_futebol": "nome"
+   }
+  },
+  {
+   "nome": "Estádio Comunitário Elias Marques Félix",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/48734173",
+     "dado": "OpenStreetMap (way/48734173): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.2548635,
+    "lon": -40.2913281
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 48734173,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Estádio Manoel dos Passos Lirio",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/48734145",
+     "dado": "OpenStreetMap (way/48734145): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.2804344,
+    "lon": -40.3349367
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 48734145,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Estádio Salvador Costa (Vitória Futel Clube)",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/48734074",
+     "dado": "OpenStreetMap (way/48734074): sport=soccer;Futebol, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3162955,
+    "lon": -40.3082801
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 48734074,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Praça Doutor Demócrito Freitas",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "concreto (OSM: surface=concrete)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/51856854",
+     "dado": "OpenStreetMap (way/51856854): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3109521,
+    "lon": -40.2983289
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 51856854,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Quadra de São Benedito",
+   "endereco": {
+    "rua": "Rua Tenente Setúbal",
+    "numero": "395",
+    "bairro": "São Benedito",
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": "concreto (OSM: surface=concrete)",
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/node/4762895955",
+     "dado": "OpenStreetMap (node/4762895955): sport=futsal, Rua Tenente Setúbal, 395, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "alta",
+   "coordenadas": {
+    "lat": -20.3030216,
+    "lon": -40.3068996
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "node",
+    "id": 4762895955,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Santa Cruz Futebol Clube",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/48734079",
+     "dado": "OpenStreetMap (way/48734079): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.3054055,
+    "lon": -40.2989235
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 48734079,
+    "sinal_futebol": "sport"
+   }
+  },
+  {
+   "nome": "Society Fazedinha",
+   "endereco": {
+    "rua": null,
+    "numero": null,
+    "bairro": null,
+    "cidade": "Vitória",
+    "uf": "ES",
+    "cep": null
+   },
+   "telefone": null,
+   "whatsapp": null,
+   "site": null,
+   "instagram": null,
+   "preco_hora": null,
+   "qtd_quadras": null,
+   "detalhe_quadras": null,
+   "tipo_piso": null,
+   "horarios": null,
+   "nota_media": null,
+   "contagem_avaliacoes": null,
+   "comentarios": [],
+   "fotos": [],
+   "fontes": [
+    {
+     "url": "https://www.openstreetmap.org/way/48734099",
+     "dado": "OpenStreetMap (way/48734099): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+    }
+   ],
+   "confidence": "média",
+   "coordenadas": {
+    "lat": -20.2900695,
+    "lon": -40.3401767
+   },
+   "rodada_dados": "R9",
+   "osm": {
+    "type": "way",
+    "id": 48734099,
+    "sinal_futebol": "sport"
+   }
+  }
+ ]
+}

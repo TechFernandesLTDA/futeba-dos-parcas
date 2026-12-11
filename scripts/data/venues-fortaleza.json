@@ -1,0 +1,389 @@
+{
+  "gerado_em": "2026-12-11",
+  "rodada": 9,
+  "slug": "fortaleza",
+  "issue": 4186,
+  "titulo": "Fortaleza/CE (R11 — expansão nacional)",
+  "coleta": {
+    "data": "2026-12-11",
+    "ferramentas": "sites oficiais + diretórios esportivos públicos (Futemais, Locais do Brasil, Total Beach Tennis) + verificação de CEP (BrasilAPI/OpenCEP/ViaCEP) + geocodificação estruturada OSM/ArcGIS",
+    "regra": "apenas dados públicos verificáveis; campos sem fonte = null; sem preço/telefone fabricados; dedupe contra venues-*.json e produção Firestore; entra no app como DRAFT/não verificado"
+  },
+  "cobertura": {
+    "Fortaleza": 8
+  },
+  "venues": [
+    {
+      "nome": "Arclo Sports",
+      "endereco": {
+        "rua": "Rua Vicente de Castro Filho",
+        "numero": "1750",
+        "bairro": "Engenheiro Luciano Cavalcante",
+        "cidade": "Fortaleza",
+        "uf": "CE",
+        "cep": "60813-540"
+      },
+      "telefone": "(85) 98815-2200",
+      "whatsapp": "(85) 98815-2200",
+      "site": "https://www.arclo.com.br/",
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "campos de futebol society e quadras de areia (quantidade não informada na fonte)",
+      "tipo_piso": "grama sintética e areia",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.arclo.com.br/",
+          "dado": "site oficial Arclo Sports: Rua Vicente de Castro Filho, 1750, Luciano Cavalcante, CEP 60813-540, WhatsApp (85) 98815-2200"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Vicente%20de%20Castro%20Filho%201750%2C%20Fortaleza%2C%20CE%2C%2060813-540%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Vicente De Castro Filho 1750, Fortaleza, Ceará, 60813-540"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.783628,
+        "lon": -38.483461
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_aluguel",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Champions",
+      "endereco": {
+        "rua": "Rua Conselheiro Galvão",
+        "numero": null,
+        "bairro": null,
+        "cidade": "Fortaleza",
+        "uf": "CE",
+        "cep": null
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": 1,
+      "detalhe_quadras": "uma quadra",
+      "tipo_piso": null,
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-fortaleza",
+          "dado": "guia Futemais (Fortaleza/CE): endereço (Rua Conselheiro Galvão)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/540213685",
+          "dado": "OpenStreetMap (way/540213685): sport=soccer;fitness;bodybuilding, Rua Conselheiro Galvão, 77, coletado em 2026-12-11"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.7800826,
+        "lon": -38.5681646
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Fut7",
+      "endereco": {
+        "rua": "Avenida Maestro Lisboa",
+        "numero": "3291",
+        "bairro": "Lagoa Redonda",
+        "cidade": "Fortaleza",
+        "uf": "CE",
+        "cep": "60832-402"
+      },
+      "telefone": "(85) 99668-1000",
+      "whatsapp": null,
+      "site": null,
+      "instagram": "@fut7arena",
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": 4.7,
+      "contagem_avaliacoes": 543,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-fortaleza",
+          "dado": "guia Futemais (Fortaleza/CE): endereço (Av. Maestro Lisboa, 3291, Lagoa Redonda, Fortaleza - CE, 60832-402), telefone (85) 99668-1000, avaliação 4.7/5 (543)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/60832402",
+          "dado": "CEP 60832-402 verificado (Avenida Maestro Lisboa/CE, Lagoa Redonda)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Maestro%20Lisboa%203291%2C%20Fortaleza%2C%20CE%2C%2060832-402%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Avenida Maestro Lisboa 3291, Fortaleza, Ceará, 60832-402"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.80542,
+        "lon": -38.449603
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Arena Gritti Society",
+      "endereco": {
+        "rua": "Rua Nene Goncalves Barreira",
+        "numero": "260",
+        "bairro": "Cambeba",
+        "cidade": "Fortaleza",
+        "uf": "CE",
+        "cep": "60822-145"
+      },
+      "telefone": "(85) 9809-2951",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "grama sintética",
+      "horarios": null,
+      "nota_media": 4.5,
+      "contagem_avaliacoes": 131,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-fortaleza",
+          "dado": "guia Futemais (Fortaleza/CE): endereço (Rua Nene Goncalves Barreira, 260, Cambeba, Fortaleza-CE, CEP 60822-145), telefone (85) 9809-2951, avaliação 4.5/5 (131)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/60822145",
+          "dado": "CEP 60822-145 verificado (Rua Nenem Gonçalves Barreira/CE, Cambeba)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Rua%20Nene%20Goncalves%20Barreira%20260%2C%20Fortaleza%2C%20CE%2C%2060822-145%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (PointAddress, score 100): Rua Nene Goncalves Barreira 260, Fortaleza, Ceará, 60822-145"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.810993,
+        "lon": -38.480629
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Campo Society Arena Lobo",
+      "endereco": {
+        "rua": "Rua Darcy Vargas",
+        "numero": "399",
+        "bairro": "Parque São José",
+        "cidade": "Fortaleza",
+        "uf": "CE",
+        "cep": "60730-240"
+      },
+      "telefone": "(85) 98854-0475",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "06:00-22:00",
+        "segunda": "07:00-23:00",
+        "terca": "07:00-23:00",
+        "quarta": "07:00-23:00",
+        "quinta": "07:00-23:00",
+        "sexta": "07:00-23:00",
+        "sabado": "07:00-23:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/campo-de-futebol/fortaleza-ce/campo-society-arena-lobo/62864ecc911b8129b7e7befe",
+          "dado": "diretório Locais do Brasil (Fortaleza/CE): endereço (R. Darcy Vargas, 399 - Parque São José, Fortaleza - CE, 60730-240), CEP 60730-240, telefone (85) 98854-0475"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/60730240",
+          "dado": "CEP 60730-240 verificado (Rua Darcy Vargas/CE, Parque São José)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/243507864",
+          "dado": "OpenStreetMap (way/243507864): sport=soccer, sem rua no OSM, coletado em 2026-12-11"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.7690232,
+        "lon": -38.477923
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "No Alvo Futebol Society (Av. Bernardo Manuel)",
+      "endereco": {
+        "rua": "Avenida Bernardo Manuel",
+        "numero": "11361 (Rua H)",
+        "bairro": null,
+        "cidade": "Fortaleza",
+        "uf": "CE",
+        "cep": null
+      },
+      "telefone": null,
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-fortaleza",
+          "dado": "guia Futemais (Fortaleza/CE): endereço (Av. Bernardo Manuel, 11361 (Rua H))"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/529662969",
+          "dado": "OpenStreetMap (way/529662969): nome=\"Alvo Futebol Society\", Avenida Bernardo Manuel, 11361, coletado em 2026-12-11"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.8186687,
+        "lon": -38.5570175
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "No Alvo Society",
+      "endereco": {
+        "rua": "Avenida Comodoro Estácio Brigido",
+        "numero": "2263",
+        "bairro": "Luciano Cavalcante",
+        "cidade": "Fortaleza",
+        "uf": "CE",
+        "cep": "60813-670"
+      },
+      "telefone": "(85) 3081-3252",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": null,
+      "nota_media": 5.0,
+      "contagem_avaliacoes": 14,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.futemais.com.br/post/onde-jogar-futebol-em-fortaleza",
+          "dado": "guia Futemais (Fortaleza/CE): endereço (Avenida Comodoro Estácio Brigido, 2263, Luciano Cavalcante, Fortaleza - CE, 60813-670), telefone (85) 3081-3252, avaliação 5.0/5 (14)"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/60813670",
+          "dado": "CEP 60813-670 verificado (Avenida Comodoro Estácio Brígido/CE, Engenheiro Luciano Cavalcante)"
+        },
+        {
+          "url": "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=Avenida%20Comodoro%20Est%C3%A1cio%20Brigido%202263%2C%20Fortaleza%2C%20CE%2C%2060813-670%2C%20Brasil&f=pjson",
+          "dado": "ArcGIS Geocoder (StreetAddress, score 100): Avenida Comodoro Estácio Brígido 2263, Engenheiro Luciano Cavalcante, Fortaleza, Ceará, 60813-670"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.777055,
+        "lon": -38.487122
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    },
+    {
+      "nome": "Top Society Club",
+      "endereco": {
+        "rua": "Rua Auristela Maia Farias",
+        "numero": "915",
+        "bairro": "Luciano Cavalcante",
+        "cidade": "Fortaleza",
+        "uf": "CE",
+        "cep": "60811-100"
+      },
+      "telefone": "(85) 99143-3156",
+      "whatsapp": null,
+      "site": null,
+      "instagram": null,
+      "preco_hora": null,
+      "qtd_quadras": null,
+      "detalhe_quadras": "society (quantidade não informada na fonte)",
+      "tipo_piso": "society",
+      "horarios": {
+        "domingo": "05:00-00:00",
+        "segunda": "17:00-00:00",
+        "terca": "17:00-00:00",
+        "quarta": "17:00-00:00",
+        "quinta": "17:00-00:00",
+        "sexta": "17:00-00:00",
+        "sabado": "17:00-00:00"
+      },
+      "nota_media": null,
+      "contagem_avaliacoes": null,
+      "comentarios": [],
+      "fotos": [],
+      "fontes": [
+        {
+          "url": "https://www.locaisdobrasil.com.br/encontre/quadra-de-esportes/fortaleza-ce/top-society-club/62864d0e911b8129b7e7be09",
+          "dado": "diretório Locais do Brasil (Fortaleza/CE): endereço (R. Auristela Maia Farias, 915 - Luciano Cavalcante, Fortaleza - CE, 60811-100), CEP 60811-100, telefone (85) 99143-3156"
+        },
+        {
+          "url": "https://brasilapi.com.br/api/cep/v1/60811100",
+          "dado": "CEP 60811-100 verificado (Rua Auristela Maia Farias/CE, Engenheiro Luciano Cavalcante)"
+        },
+        {
+          "url": "https://www.openstreetmap.org/way/438474855",
+          "dado": "OpenStreetMap (way/438474855): sport=soccer, Rua Auristela Maia Farias, 915, coletado em 2026-12-11"
+        }
+      ],
+      "confidence": "média",
+      "coordenadas": {
+        "lat": -3.7732522,
+        "lon": -38.4881641
+      },
+      "rodada_dados": "R9",
+      "finalidade": "comercial_indicado",
+      "origem": "web"
+    }
+  ]
+}

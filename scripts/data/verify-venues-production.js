@@ -12,14 +12,15 @@ const db = admin.firestore();
 const hasUpper = (k) => /[A-Z]/.test(k);
 
 (async () => {
-  const snap = await db.collection("locations").where("external_data.imported_by", "==", "venue-dataset-import").get();
+  const allSnap = await db.collection("locations").get();
+  const importedDocs = allSnap.docs.filter((d) => d.data()?.external_data?.imported_by === "venue-dataset-import");
   const byCity = {};
   const report = {
-    project: admin.app().options.projectId, imported_locations: snap.size, camel_location_docs: 0, camel_field_docs: 0,
+    project: admin.app().options.projectId, total_locations: allSnap.size, imported_locations: importedDocs.length, camel_location_docs: 0, camel_field_docs: 0,
     camel_keys: {}, status: {}, verified_true: [], with_fields: 0, fields_total: 0, field_count_mismatch: [],
     has_active_fields_mismatch: [], no_fields: 0, with_phone: 0, with_website: 0, with_sources: 0, closed_flagged: 0, with_price_table: 0,
   };
-  for (const d of snap.docs) {
+  for (const d of importedDocs) {
     const x = d.data();
     const camel = Object.keys(x).filter(hasUpper);
     if (camel.length) { report.camel_location_docs += 1; camel.forEach((k) => { report.camel_keys[k] = (report.camel_keys[k] || 0) + 1; }); }

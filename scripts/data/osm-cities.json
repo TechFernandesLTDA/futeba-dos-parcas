@@ -191,6 +191,198 @@
       "slug": "belem",
       "epic_issue": 4186,
       "observacao": "capital (município de Belém/PA); coleta via coletor de cidades novas"
+    },
+    {
+      "nome": "Fortaleza",
+      "uf": "CE",
+      "rodada": 9,
+      "slug": "fortaleza",
+      "epic_issue": 4186,
+      "observacao": "capital (município de Fortaleza/CE); expansão R11"
+    },
+    {
+      "nome": "Vitória",
+      "uf": "ES",
+      "rodada": 9,
+      "slug": "vitoria",
+      "epic_issue": 4186,
+      "observacao": "capital (município de Vitória/ES); expansão R11"
+    },
+    {
+      "nome": "Vila Velha",
+      "uf": "ES",
+      "rodada": 9,
+      "slug": "vila-velha",
+      "epic_issue": 4186,
+      "observacao": "região metropolitana de Vitória/ES; expansão R11"
+    },
+    {
+      "nome": "Maceió",
+      "uf": "AL",
+      "rodada": 9,
+      "slug": "maceio",
+      "epic_issue": 4186,
+      "observacao": "capital (município de Maceió/AL); expansão R11"
+    },
+    {
+      "nome": "Aracaju",
+      "uf": "SE",
+      "rodada": 9,
+      "slug": "aracaju",
+      "epic_issue": 4186,
+      "observacao": "capital (município de Aracaju/SE); expansão R11"
+    },
+    {
+      "nome": "São Luís",
+      "uf": "MA",
+      "rodada": 9,
+      "slug": "sao-luis",
+      "epic_issue": 4186,
+      "observacao": "capital (município de São Luís/MA); expansão R11"
+    },
+    {
+      "nome": "Cuiabá",
+      "uf": "MT",
+      "rodada": 9,
+      "slug": "cuiaba",
+      "epic_issue": 4186,
+      "observacao": "capital (município de Cuiabá/MT); expansão R11"
+    },
+    {
+      "nome": "Palmas",
+      "uf": "TO",
+      "rodada": 9,
+      "slug": "palmas",
+      "epic_issue": 4186,
+      "observacao": "capital (município de Palmas/TO); expansão R11"
+    },
+    {
+      "nome": "Porto Velho",
+      "uf": "RO",
+      "rodada": 9,
+      "slug": "porto-velho",
+      "epic_issue": 4186,
+      "observacao": "capital (município de Porto Velho/RO); expansão R11"
+    },
+    {
+      "nome": "Ribeirão Preto",
+      "uf": "SP",
+      "rodada": 9,
+      "slug": "ribeirao-preto",
+      "epic_issue": 4186,
+      "observacao": "interior de SP; expansão R11"
+    },
+    {
+      "nome": "Santos",
+      "uf": "SP",
+      "rodada": 9,
+      "slug": "santos",
+      "epic_issue": 4186,
+      "observacao": "litoral de SP; expansão R11"
+    },
+    {
+      "nome": "Sorocaba",
+      "uf": "SP",
+      "rodada": 9,
+      "slug": "sorocaba",
+      "epic_issue": 4186,
+      "observacao": "interior de SP; expansão R11"
+    },
+    {
+      "nome": "São José dos Campos",
+      "uf": "SP",
+      "rodada": 9,
+      "slug": "sao-jose-dos-campos",
+      "epic_issue": 4186,
+      "observacao": "Vale do Paraíba/SP; expansão R11"
+    },
+    {
+      "nome": "Santo André",
+      "uf": "SP",
+      "rodada": 9,
+      "slug": "santo-andre",
+      "epic_issue": 4186,
+      "observacao": "ABC Paulista/SP; expansão R11"
+    },
+    {
+      "nome": "São Bernardo do Campo",
+      "uf": "SP",
+      "rodada": 9,
+      "slug": "sao-bernardo-do-campo",
+      "epic_issue": 4186,
+      "observacao": "ABC Paulista/SP; expansão R11"
+    },
+    {
+      "nome": "São Caetano do Sul",
+      "uf": "SP",
+      "rodada": 9,
+      "slug": "sao-caetano-do-sul",
+      "epic_issue": 4186,
+      "observacao": "ABC Paulista/SP; expansão R11"
+    },
+    {
+      "nome": "Osasco",
+      "uf": "SP",
+      "rodada": 9,
+      "slug": "osasco",
+      "epic_issue": 4186,
+      "observacao": "Grande São Paulo/SP; expansão R11"
+    },
+    {
+      "nome": "Uberlândia",
+      "uf": "MG",
+      "rodada": 9,
+      "slug": "uberlandia",
+      "epic_issue": 4186,
+      "observacao": "Triângulo Mineiro/MG; expansão R11"
+    },
+    {
+      "nome": "Juiz de Fora",
+      "uf": "MG",
+      "rodada": 9,
+      "slug": "juiz-de-fora",
+      "epic_issue": 4186,
+      "observacao": "Zona da Mata/MG; expansão R11"
+    },
+    {
+      "nome": "Maringá",
+      "uf": "PR",
+      "rodada": 9,
+      "slug": "maringa",
+      "epic_issue": 4186,
+      "observacao": "norte do PR; expansão R11"
+    },
+    {
+      "nome": "Cascavel",
+      "uf": "PR",
+      "rodada": 9,
+      "slug": "cascavel",
+      "epic_issue": 4186,
+      "observacao": "oeste do PR; expansão R11"
+    },
+    {
+      "nome": "Blumenau",
+      "uf": "SC",
+      "rodada": 9,
+      "slug": "blumenau",
+      "epic_issue": 4186,
+      "observacao": "Vale do Itajaí/SC; expansão R11"
+    },
+    {
+      "nome": "Caxias do Sul",
+      "uf": "RS",
+      "rodada": 9,
+      "slug": "caxias-do-sul",
+      "epic_issue": 4186,
+      "observacao": "Serra Gaúcha/RS; expansão R11"
+    },
+    {
+      "nome": "Niterói",
+      "uf": "RJ",
+      "rodada": 9,
+      "slug": "niteroi",
+      "epic_issue": 4186,
+      "observacao": "Região Metropolitana do RJ; expansão R11"
     }
   ]
 }
