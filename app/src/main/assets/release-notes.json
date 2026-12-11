@@ -1,7 +1,37 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-06T04:30:02.530Z",
+  "generatedAt": "2026-12-08T17:10:51.115Z",
   "notes": [
+    {
+      "version": "1.50.0",
+      "buildNumber": 103,
+      "releaseDate": "2026-12-08",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Tela Sem anúncios reformulada com benefícios claros, recuperação de falha da loja e avaliação pós-jogo corrigida.",
+      "highlights": [
+        {
+          "icon": "star",
+          "title": "Tela Sem anúncios mais clara",
+          "description": "Veja rapidamente os benefícios da assinatura anual, o status quando já está ativa e tente novamente se a loja oscilar."
+        },
+        {
+          "icon": "thumb_up",
+          "title": "Convite mais direto na Home",
+          "description": "Após sua primeira conquista no app, o cartão Sem anúncios destaca melhor o caminho para conhecer o plano anual."
+        }
+      ],
+      "added": [],
+      "improved": [
+        "Preferências agora indicam claramente quando a assinatura Sem anúncios está ativa.",
+        "Botão de assinatura exibe progresso visual enquanto abre o Google Play e permite tentar novamente se o preço não carregar."
+      ],
+      "fixed": [
+        "Corrigido o fluxo que impedia o pedido nativo de avaliação da Play Store de aparecer após jogos encerrados."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.49.0",
       "buildNumber": 102,

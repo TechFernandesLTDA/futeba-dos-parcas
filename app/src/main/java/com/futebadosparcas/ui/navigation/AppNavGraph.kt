@@ -1028,6 +1028,7 @@ fun AppNavHost(
                         adsFree = adsUi.adsFree,
                         unitConfigured = com.futebadosparcas.monetization.AdsConfig.unitConfigured
                     ),
+                    adsFree = adsUi.adsFree,
                     exportState = exportState,
                     exportSuggestedFileName = exportViewModel::suggestedFileName,
                     onExportFileChosen = exportViewModel::onFileChosen,

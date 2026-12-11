@@ -214,6 +214,7 @@ class MainActivityCompose : AppCompatActivity() {
 
         observeGamificationEvents()
         observePostGameEvents()
+        observeReviewEvents()
         observeNotifications()
     }
 
@@ -238,6 +239,23 @@ class MainActivityCompose : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 postGameEventEmitter.postGameEvents.collect { summary ->
                     pendingPostGameSummary.value = summary
+                }
+            }
+        }
+    }
+
+    /**
+     * Ouve momentos positivos reais pós-jogo (detalhe de jogo encerrado com presença confirmada
+     * ou conclusão da votação MVP) para acionar o Play In-App Review após 3 jogos distintos.
+     */
+    private fun observeReviewEvents() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                ReviewEvents.events.collect { event ->
+                    reviewCoordinator.onSuccessMoment(
+                        eventId = event.eventId,
+                        positiveMoment = event.positiveMoment,
+                    )
                 }
             }
         }
