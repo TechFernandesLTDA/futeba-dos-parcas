@@ -3,9 +3,18 @@
     <string name="remove_ads_title">Sin anuncios</string>
     <string name="remove_ads_entry_title">Sin anuncios</string>
     <string name="remove_ads_entry_subtitle">Suscripción anual que quita los banners de anuncios</string>
-    <string name="remove_ads_headline">Suscripción anual Sin anuncios</string>
-    <string name="remove_ads_body">Quita los banners de anuncios de Futeba dos Parças. La app sigue igual, solo sin anuncios.</string>
+    <string name="remove_ads_entry_subtitle_active">Suscripción activa · Toca para administrar</string>
+    <string name="remove_ads_headline">Juega sin anuncios</string>
+    <string name="remove_ads_body">Suscripción anual que quita los banners de Futeba dos Parças y apoya la mejora continua de la app.</string>
+    <string name="remove_ads_benefit_1_title">Pantallas principales sin banners</string>
+    <string name="remove_ads_benefit_1_body">Inicio, Partidos, Grupos, Ranking y Perfil totalmente limpios.</string>
+    <string name="remove_ads_benefit_2_title">Más agilidad antes del partido</string>
+    <string name="remove_ads_benefit_2_body">Confirma asistencia, revisa equipos y marcador sin distracciones.</string>
+    <string name="remove_ads_benefit_3_title">Apoya a Futeba dos Parças</string>
+    <string name="remove_ads_benefit_3_body">Ayuda a mantener la app creciendo sin limitar a quien juega gratis.</string>
+    <string name="remove_ads_active_badge">Suscripción activa</string>
     <string name="remove_ads_subscribe">Suscribirse por %1$s al año</string>
+    <string name="remove_ads_subscribing">Abriendo Google Play…</string>
     <string name="remove_ads_active">Estás sin anuncios. Gracias por apoyar a Futeba dos Parças.</string>
     <string name="remove_ads_terms">Suscripción de 1 año con renovación automática al mismo precio. El cobro se hace en tu cuenta de Google Play al confirmar, y de nuevo cada año, hasta que canceles. Para cancelar, abre Play Store, Pagos y suscripciones, Suscripciones, al menos 1 día antes de la renovación. Ningún dato de tarjeta pasa por la app.</string>
     <string name="remove_ads_restore">Restaurar compra</string>
@@ -21,7 +30,7 @@
     <string name="remove_ads_msg_nothing_to_restore">No encontramos una suscripción activa en esta cuenta de Google Play.</string>
     <!-- Convite único na Home, depois da primeira vitória (sem preço: fica na tela da assinatura) -->
     <string name="subscription_invite_title">Juega sin anuncios</string>
-    <string name="subscription_invite_body">Con la suscripción anual, los banners salen de la app. El precio y la renovación aparecen en la siguiente pantalla, antes de que decidas.</string>
+    <string name="subscription_invite_body">¿Te gustó organizar el partido? Quita los banners de las pantallas principales con la suscripción anual. El precio y la renovación aparecen en la siguiente pantalla antes de decidir.</string>
     <string name="subscription_invite_open">Ver la suscripción</string>
     <string name="subscription_invite_dismiss">Ahora no</string>
 </resources>

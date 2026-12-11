@@ -20,8 +20,14 @@ private class FakeAds(override val unitConfigured: Boolean = true, val att: Int 
     override fun showPrivacyOptions(onClosed: () -> Unit) = onClosed()
 }
 
-private class FakeStore(var entitlement: StoreOutcome = StoreOutcome.NONE) : StoreBridge {
-    override fun loadPriceLabel(callback: (String?) -> Unit) = callback("R$ 9,90")
+private class FakeStore(
+    var entitlement: StoreOutcome = StoreOutcome.NONE,
+    var priceSequence: ArrayDeque<String?> = ArrayDeque(listOf("R$ 9,90")),
+) : StoreBridge {
+    override fun loadPriceLabel(callback: (String?) -> Unit) {
+        val next = if (priceSequence.size > 1) priceSequence.removeFirst() else priceSequence.firstOrNull()
+        callback(next)
+    }
     override fun purchase(callback: (StoreOutcome) -> Unit) = callback(StoreOutcome.ACTIVE)
     override fun restore(callback: (StoreOutcome) -> Unit) = callback(entitlement)
     override fun currentEntitlement(callback: (StoreOutcome) -> Unit) = callback(entitlement)
@@ -116,5 +122,29 @@ class MonetizationControllerTest {
         p.restore()
         assertEquals(RemoveAdsMessage.RESTORED, p.message)
         assertTrue(state.adsFree)
+    }
+
+    @Test
+    fun conviteUnicoNaHomeDisparaSoDepoisDaPrimeiraVitoriaEUmaVez() {
+        val ads = FakeAds()
+        val c = MonetizationController(AdsState(MemoryStore()), ads, FakeStore())
+        assertFalse(c.takeSubscriptionInvite())
+        c.onFirstWin()
+        assertTrue(c.takeSubscriptionInvite())
+        assertFalse(c.takeSubscriptionInvite())
+    }
+
+    @Test
+    fun retryLoadPriceRecuperaPrecoAposFalhaInicial() {
+        val store = FakeStore(priceSequence = ArrayDeque(listOf(null, "R$ 9,90")))
+        val c = MonetizationController(AdsState(MemoryStore()), FakeAds(), store)
+        val p = RemoveAdsPresenter(c, store)
+        p.loadPrice()
+        assertFalse(p.loading)
+        assertEquals(null, p.price)
+
+        p.retryLoadPrice()
+        assertFalse(p.loading)
+        assertEquals("R$ 9,90", p.price)
     }
 }

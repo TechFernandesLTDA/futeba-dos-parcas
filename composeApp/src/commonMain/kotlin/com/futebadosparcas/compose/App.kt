@@ -97,6 +97,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -115,12 +116,14 @@ import com.futebadosparcas.compose.resources.game_detail_rewards_rejected_body
 import com.futebadosparcas.compose.resources.game_detail_rewards_min_players_title
 import com.futebadosparcas.compose.resources.game_detail_rewards_min_players_body
 import com.futebadosparcas.compose.resources.profile_hub_action_remove_ads
+import com.futebadosparcas.compose.resources.profile_hub_action_remove_ads_active
 import com.futebadosparcas.compose.resources.profile_hub_action_remove_ads_body
 import com.futebadosparcas.compose.monetization.MonetizationController
 import com.futebadosparcas.compose.monetization.MonetizationHolder
 import com.futebadosparcas.compose.monetization.MonetizationUiState
 import com.futebadosparcas.compose.monetization.PlatformAdBanner
 import com.futebadosparcas.compose.monetization.RemoveAdsScreen
+import com.futebadosparcas.compose.monetization.SubscriptionInviteCard
 import com.futebadosparcas.compose.review.createReviewPromptCoordinator
 import com.futebadosparcas.domain.monetization.AdsGate
 import com.futebadosparcas.domain.monetization.AdsState
@@ -379,7 +382,11 @@ private fun AppContent() {
                     .windowInsetsPadding(WindowInsets.safeDrawing)
             ) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    AppNavigation(navController)
+                    AppNavigation(
+                        navController = navController,
+                        monetization = monetization,
+                        monetizationUi = monetizationUi,
+                    )
                     WhatsNewPopupHost()
                 }
                 // Banner só nas telas da lista de permissão, depois da primeira vitória,
@@ -404,7 +411,9 @@ private fun AppContent() {
 
 @Composable
 fun AppNavigation(
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    monetization: MonetizationController? = null,
+    monetizationUi: MonetizationUiState = MonetizationUiState(),
 ) {
     val authRepository: AuthRepository? = koinInjectOrNull<AuthRepository>()
     val preferencesService: PreferencesService? = koinInjectOrNull<PreferencesService>()
@@ -662,6 +671,12 @@ fun AppNavigation(
         // `navigateToTopLevel`, inclusive pelos atalhos do conteúdo, para trocar de aba
         // em vez de empilhar telas.
         composable(AppRoutes.HOME) {
+            var showSubscriptionInvite by rememberSaveable { mutableStateOf(false) }
+            LaunchedEffect(monetization, monetizationUi.firstWinReached, monetizationUi.adsFree) {
+                if (!monetizationUi.adsFree && monetization?.takeSubscriptionInvite() == true) {
+                    showSubscriptionInvite = true
+                }
+            }
             HomeScreen(
                 onOpenWhatsNew = { navController.navigate(AppRoutes.WHATS_NEW) },
                 onNavigateToGames = { navController.navigateToTopLevel(AppRoutes.GAMES) },
@@ -670,7 +685,20 @@ fun AppNavigation(
                 onOpenProfileSetup = { navController.navigate(AppRoutes.PROFILE_SETUP) },
                 onNavigateToRanking = { navController.navigate(AppRoutes.RANKING) },
                 onNavigateToBadges = { navController.navigate(AppRoutes.BADGES) },
-                onNavigateToLocations = { navController.navigate(AppRoutes.LOCATIONS) }
+                onNavigateToLocations = { navController.navigate(AppRoutes.LOCATIONS) },
+                subscriptionInvite = if (showSubscriptionInvite && !monetizationUi.adsFree) {
+                    {
+                        SubscriptionInviteCard(
+                            onOpen = {
+                                showSubscriptionInvite = false
+                                navController.navigate(AppRoutes.REMOVE_ADS)
+                            },
+                            onDismiss = { showSubscriptionInvite = false },
+                        )
+                    }
+                } else {
+                    null
+                },
             )
         }
 
@@ -1244,7 +1272,10 @@ fun AppNavigation(
                     ),
                     FeatureHubAction(
                         label = stringResource(Res.string.profile_hub_action_remove_ads),
-                        description = stringResource(Res.string.profile_hub_action_remove_ads_body),
+                        description = stringResource(
+                            if (monetizationUi.adsFree) Res.string.profile_hub_action_remove_ads_active
+                            else Res.string.profile_hub_action_remove_ads_body
+                        ),
                         icon = Icons.Filled.Star,
                         onClick = { navController.navigate(AppRoutes.REMOVE_ADS) }
                     ),
@@ -1526,6 +1557,25 @@ private fun GameDetailRoute(
                 // Mensagem amigável: o texto técnico da exceção não vai para a tela.
                 RealtimeRouteState.Error(getString(Res.string.route_game_load_error))
             }
+        }
+    }
+
+    // Pedido de avaliação nativo no iOS: jogador confirmado vê jogo encerrado válido
+    // (uma vez só, 3º jogo distinto; deduplicado por gameId com PostGameReportRoute).
+    val isUserConfirmedInGame = remember(confirmations, currentUserId) {
+        currentUserId != null && confirmations.any {
+            it.userId == currentUserId && it.status == ConfirmationStatus.CONFIRMED.name
+        }
+    }
+    val gameReviewPreferences: PreferencesService? = koinInjectOrNull<PreferencesService>()
+    val gameReviewCoordinator = remember(gameReviewPreferences) {
+        gameReviewPreferences?.let { createReviewPromptCoordinator(it) }
+    }
+    LaunchedEffect(state, isUserConfirmedInGame) {
+        val game = (state as? RealtimeRouteState.Success)?.data ?: return@LaunchedEffect
+        val validRewards = game.xpRewardStatus !in setOf("HELD_FOR_REVIEW", "REJECTED_BY_ADMIN")
+        if (game.status == GameStatus.FINISHED.name && isUserConfirmedInGame && validRewards) {
+            gameReviewCoordinator?.onSuccessMoment(eventId = game.id, positiveMoment = true)
         }
     }
 

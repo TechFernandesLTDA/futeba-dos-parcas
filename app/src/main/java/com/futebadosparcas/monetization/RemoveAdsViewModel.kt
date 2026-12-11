@@ -37,12 +37,10 @@ class RemoveAdsViewModel(
     val uiState: StateFlow<RemoveAdsUiState> = _uiState.asStateFlow()
 
     private var purchaseEventsJob: Job? = null
+    private var loadOfferJob: Job? = null
 
     init {
-        viewModelScope.launch {
-            val offer = billing.loadOffer()
-            _uiState.update { it.copy(loading = false, price = offer?.price) }
-        }
+        retryLoadOffer()
         purchaseEventsJob = viewModelScope.launch {
             billing.purchaseEvents
                 .catch {
@@ -61,6 +59,16 @@ class RemoveAdsViewModel(
                         }
                     }
                 }
+        }
+    }
+
+    /** Recarrega a oferta da Play Store (também usado no botão "Tentar novamente" quando falha). */
+    fun retryLoadOffer() {
+        loadOfferJob?.cancel()
+        _uiState.update { it.copy(loading = true, messageResId = null) }
+        loadOfferJob = viewModelScope.launch {
+            val offer = runCatching { billing.loadOffer() }.getOrNull()
+            _uiState.update { it.copy(loading = false, price = offer?.price) }
         }
     }
 
@@ -99,6 +107,7 @@ class RemoveAdsViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        loadOfferJob?.cancel()
         purchaseEventsJob?.cancel()
     }
 }

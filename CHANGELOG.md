@@ -37,6 +37,19 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.50.0][android-1.50.0] - 2026-12-08
+
+#### Adicionado
+- `ReviewEvents` em `app/.../ui/main/ReviewEvents.kt` e suíte unitária em `ReviewEventsTest` e `RemoveAdsViewModelTest`.
+- Benefícios, badge de assinatura ativa, indicador de carregamento e ação `retryLoadOffer()` em `RemoveAdsViewModel` e `RemoveAdsScreen`.
+
+#### Mudado
+- `SubscriptionInviteCard` e `PreferencesScreen` atualizados com feedback visual de assinatura ativa e paridade PT/EN/ES em `strings_monetizacao.xml`.
+- Atualizados textos de ASO em `docs/lojas/google-play/`.
+
+#### Corrigido
+- `MainActivityCompose`, `GameDetailScreen` e `MVPVoteScreen` agora emitem eventos pós-jogo válidos para o `ReviewPromptCoordinator` (antes desconectado após a migração do processamento de XP para Cloud Functions).
+
 ### [1.49.0][android-1.49.0] - 2026-12-06
 
 #### Adicionado
@@ -2596,6 +2609,19 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.15.0][ios-1.15.0] - 2026-12-08
+
+#### Adicionado
+- `SubscriptionInviteCard` em `composeApp/.../compose/monetization/SubscriptionInviteCard.kt` e integração `takeSubscriptionInvite()` em `MonetizationController`, `HomeScreen` e `App.kt`.
+- Novos casos de teste em `MonetizationControllerTest` cobrindo convite único na Home e `retryLoadPrice()`.
+
+#### Mudado
+- `RemoveAdsScreen` e `RemoveAdsPresenter` no `composeApp` atualizados com card de benefícios, badge de assinatura ativa, loading no CTA e recuperação de falha ao carregar preço.
+- Atualizados textos de ASO em `docs/lojas/app-store/`.
+
+#### Corrigido
+- `GameDetailRoute` no `composeApp` agora aciona `ReviewPromptCoordinator` para jogos encerrados válidos com confirmação do usuário, em complemento ao `PostGameReportRoute`.
+
 ### [1.14.0][ios-1.14.0] - 2026-12-06
 
 #### Adicionado
@@ -3762,6 +3788,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.50.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.50.0.md
 [android-1.49.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.49.0.md
 [android-1.48.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.48.0.md
 [android-1.47.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.47.0.md
@@ -3992,6 +4019,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.15.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.15.0.md
 [ios-1.14.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.14.0.md
 [ios-1.13.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.13.0.md
 [ios-1.12.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.12.0.md

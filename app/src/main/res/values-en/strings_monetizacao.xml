@@ -3,9 +3,18 @@
     <string name="remove_ads_title">Ad-free</string>
     <string name="remove_ads_entry_title">Ad-free</string>
     <string name="remove_ads_entry_subtitle">Yearly subscription that removes banner ads</string>
-    <string name="remove_ads_headline">Yearly Ad-free subscription</string>
-    <string name="remove_ads_body">Removes the banner ads from Futeba dos Parças. The app stays the same, just without ads.</string>
+    <string name="remove_ads_entry_subtitle_active">Active subscription · Tap to manage</string>
+    <string name="remove_ads_headline">Play without ads</string>
+    <string name="remove_ads_body">Yearly subscription that removes banner ads from Futeba dos Parças and supports ongoing app improvements.</string>
+    <string name="remove_ads_benefit_1_title">Ad-free main screens</string>
+    <string name="remove_ads_benefit_1_body">Home, Games, Groups, Ranking, and Profile completely free of banners.</string>
+    <string name="remove_ads_benefit_2_title">Faster matchday experience</string>
+    <string name="remove_ads_benefit_2_body">Confirm attendance, check teams, and view scores without distractions.</string>
+    <string name="remove_ads_benefit_3_title">Support Futeba dos Parças</string>
+    <string name="remove_ads_benefit_3_body">Helps keep the app evolving without limiting free players.</string>
+    <string name="remove_ads_active_badge">Active subscription</string>
     <string name="remove_ads_subscribe">Subscribe for %1$s per year</string>
+    <string name="remove_ads_subscribing">Opening Google Play…</string>
     <string name="remove_ads_active">You are ad-free. Thank you for supporting Futeba dos Parças.</string>
     <string name="remove_ads_terms">1-year subscription that renews automatically at the same price. You are charged to your Google Play account when you confirm, and again every year until you cancel. To cancel, open Play Store, Payments and subscriptions, Subscriptions, at least 1 day before the renewal. No card data goes through the app.</string>
     <string name="remove_ads_restore">Restore purchase</string>
@@ -21,7 +30,7 @@
     <string name="remove_ads_msg_nothing_to_restore">We could not find an active subscription on this Google Play account.</string>
     <!-- Convite único na Home, depois da primeira vitória (sem preço: fica na tela da assinatura) -->
     <string name="subscription_invite_title">Play without ads</string>
-    <string name="subscription_invite_body">With the yearly subscription, the banners leave the app. The price and renewal are shown on the next screen, before you decide.</string>
+    <string name="subscription_invite_body">Enjoying organizing your match? Remove banner ads from the main screens with the yearly subscription. Price and renewal appear on the next screen before you decide.</string>
     <string name="subscription_invite_open">See the subscription</string>
     <string name="subscription_invite_dismiss">Not now</string>
 </resources>
