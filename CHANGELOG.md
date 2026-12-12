@@ -37,6 +37,12 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.50.1][android-1.50.1] - 2026-12-12
+
+#### Mudado
+- Migradas strings hardcoded em `LocationDetailScreen.kt` para `strings.xml`, adicionado `runCatching` no intent WhatsApp e centralizados `formatBrazilianWhatsAppDigits`, `friendlyRainPolicyLabel` e `friendlySurfaceLabel` em `LocationCompletenessCalculator.kt`.
+- Otimizados `applyFilters` (`PublicGamesMapScreen.kt`) com `remember` + passagem única e `UpcomingGamesSection.kt` em loop único.
+
 ### [1.50.0][android-1.50.0] - 2026-12-08
 
 #### Adicionado
@@ -602,6 +608,12 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.66.1][web-1.66.1] - 2026-12-12
+
+#### Mudado
+- Cacheado `Intl.DateTimeFormat` por fuso em `web/src/utils/locationEnhancements.ts` e memoizadas derivações em `LocationEnhancementsPanel.tsx`.
+- Limitada consulta de membros em `useAutoInviteMembers.ts` (`limit(200)`) com estabilidade de referências via `useRef`.
 
 ### [1.66.0][web-1.66.0] - 2026-12-06
 
@@ -2609,6 +2621,11 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.15.1][ios-1.15.1] - 2026-12-12
+
+#### Mudado
+- Adicionados `formatBrazilianWhatsAppDigits`, `friendlyRainPolicyLabel` e `friendlySurfaceLabel` em `shared/.../LocationCompletenessCalculator.kt` com testes unitários KMP.
+
 ### [1.15.0][ios-1.15.0] - 2026-12-08
 
 #### Adicionado
@@ -2797,6 +2814,13 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.21.1][functions-1.21.1] - 2026-12-12
+
+#### Mudado
+- Paralelizadas consultas de `getLocationLocalDemand` (`Promise.all` + `.select`), excluídos jogos `CANCELLED`/`deleted_at` e corrigida extração de hora em `Timestamp` usando o fuso IANA do local (`time_zone || "America/Sao_Paulo"`).
+- Adicionada normalização `normalizeBrPhoneDigits` (`+55` e `0` de operadora/DDD) em `scoreLocationDuplicate`.
+- Aplicados `.limit(200)` e `runWithConcurrency(..., 5)` em `member-departure-cleanup.ts` e limpeza paralela de subcoleções em `deleteLocation`.
 
 ### [1.21.0][functions-1.21.0] - 2026-12-06
 
@@ -3788,6 +3812,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.50.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.50.1.md
 [android-1.50.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.50.0.md
 [android-1.49.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.49.0.md
 [android-1.48.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.48.0.md
@@ -3832,6 +3857,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.66.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.66.1.md
 [web-1.66.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.66.0.md
 [web-1.65.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.65.0.md
 [web-1.64.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.64.3.md
@@ -4019,6 +4045,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.15.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.15.1.md
 [ios-1.15.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.15.0.md
 [ios-1.14.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.14.0.md
 [ios-1.13.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.13.0.md
@@ -4036,6 +4063,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.21.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.21.1.md
 [functions-1.21.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.21.0.md
 [functions-1.20.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.20.0.md
 [functions-1.19.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.19.2.md

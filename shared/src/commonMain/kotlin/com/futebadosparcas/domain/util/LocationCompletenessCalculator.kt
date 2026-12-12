@@ -78,4 +78,40 @@ object LocationCompletenessCalculator {
             missingKeys = missing
         )
     }
+
+    /**
+     * Normaliza telefone/WhatsApp brasileiro para uso em `https://wa.me/<digits>`,
+     * removendo zero de operadora/DDD (`041...`) e garantindo prefixo `55`.
+     */
+    fun formatBrazilianWhatsAppDigits(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        var digits = raw.filter { it.isDigit() }
+        if (digits.startsWith("0") && (digits.length == 11 || digits.length == 12)) {
+            digits = digits.drop(1)
+        }
+        if (digits.length < 10) return null
+        if (!digits.startsWith("55") && digits.length <= 11) {
+            digits = "55$digits"
+        }
+        return digits
+    }
+
+    fun friendlyRainPolicyLabel(code: String?): String? = when (code?.trim()?.uppercase()) {
+        "COVERED" -> "Quadra coberta (não cancela por chuva)"
+        "FREE_RESCHEDULE" -> "Reagendamento gratuito em caso de chuva"
+        "CREDIT" -> "Crédito integral para nova data em caso de chuva"
+        "NO_REFUND" -> "Sem reembolso automático (consulte o local)"
+        null, "" -> null
+        else -> code.trim()
+    }
+
+    fun friendlySurfaceLabel(key: String): String = when (key.trim().lowercase()) {
+        "synthetic_grass" -> "Grama Sintética"
+        "natural_grass" -> "Grama Natural"
+        "wood" -> "Piso Madeira"
+        "sand" -> "Areia"
+        "concrete" -> "Cimento"
+        "multisport" -> "Poliesportivo"
+        else -> key.replace('_', ' ')
+    }
 }

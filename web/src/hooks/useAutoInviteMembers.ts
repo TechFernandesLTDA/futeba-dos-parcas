@@ -1,9 +1,11 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import {
   collection,
   doc,
   getDoc,
   getDocs,
+  limit,
+  query,
   writeBatch,
   serverTimestamp,
 } from 'firebase/firestore';
@@ -32,6 +34,10 @@ export function useAutoInviteMembers() {
   const { t } = useTranslation();
   const { firebaseUser, user } = useAuth();
   const { showError } = useToast();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const showErrorRef = useRef(showError);
+  showErrorRef.current = showError;
 
   const autoInvite = useCallback(
     async (gameId: string, groupId: string): Promise<number> => {
@@ -40,7 +46,7 @@ export function useAutoInviteMembers() {
 
       try {
         const membersRef = collection(db, 'groups', groupId, 'members');
-        const snapshot = await getDocs(membersRef);
+        const snapshot = await getDocs(query(membersRef, limit(200)));
 
         const membersToInvite = getActiveMembersToInvite(snapshot.docs, uid);
         if (membersToInvite.length === 0) return 0;
@@ -117,11 +123,11 @@ export function useAutoInviteMembers() {
         return inviteCount;
       } catch (err) {
         logger.error('Error auto-inviting members:', err);
-        showError(t('feedback.groups.autoInviteError'));
+        showErrorRef.current(tRef.current('feedback.groups.autoInviteError'));
         return 0;
       }
     },
-    [firebaseUser, user, showError, t],
+    [firebaseUser, user],
   );
 
   return { autoInvite };

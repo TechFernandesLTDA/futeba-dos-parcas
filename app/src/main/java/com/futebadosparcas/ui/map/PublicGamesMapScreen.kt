@@ -104,7 +104,7 @@ fun PublicGamesMapScreen(
     )
 
     val allGames = (uiState as? PublicGamesMapUiState.Success)?.games ?: emptyList()
-    val filteredGames = applyFilters(allGames, filters)
+    val filteredGames = remember(allGames, filters) { applyFilters(allGames, filters) }
 
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
@@ -346,15 +346,12 @@ private fun MapFiltersOverlay(filters: MapFilters, onFiltersChange: (MapFilters)
 }
 
 private fun applyFilters(games: List<MapGameMarker>, filters: MapFilters): List<MapGameMarker> {
-    var result = games
-    if (filters.showOnlyWithVacancies) {
-        result = result.filter { it.hasVacancies }
+    if (!filters.showOnlyWithVacancies && !filters.showOnlyFree && filters.gameTypes.isEmpty()) {
+        return games
     }
-    if (filters.showOnlyFree) {
-        result = result.filter { it.price == 0.0 }
+    return games.filter { game ->
+        (!filters.showOnlyWithVacancies || game.hasVacancies) &&
+            (!filters.showOnlyFree || game.price == 0.0) &&
+            (filters.gameTypes.isEmpty() || game.gameType in filters.gameTypes)
     }
-    if (filters.gameTypes.isNotEmpty()) {
-        result = result.filter { it.gameType in filters.gameTypes }
-    }
-    return result
 }

@@ -2618,3 +2618,10 @@ Decisão:
 - Estender `Location` e `Field` de forma retrocompatível (Functions, `firestore.rules`, `firestore.indexes.json`, KMP `shared/`, Web e Android) com as 20 melhorias estruturais (horários por dia, preços dinâmicos, política de chuva, piso/cobertura agregados, ratings por dimensão, confiabilidade de GPS, score 0–100 de completude, blackouts, correções da comunidade, QR Code fixo, demanda local e deduplicação Haversine).
 - Desindexar `locations.external_data` (`fieldOverrides` com `indexes: []`) para comportar `field_provenance` detalhada por campo sem amplificação de escrita.
 - Construir `multi_source_enricher.py` + `apply-enrichment-r10.ts` não-destrutivo cruzando datasets curados, Maps evidence, OSM/Overpass, ViaCEP/BrasilAPI, sites oficiais (JSON-LD + citação literal) e telemetria interna de produção (`games`, `confirmations`, `reviews`), respeitando campos preenchidos/travados por donos.
+
+## 2026-12-12: 5 Rodadas de Usabilidade, Performance e Lógica (spec `perf-2026-12-12-5-rounds-ux-perf-logic`)
+
+Decisão: aplicar melhorias cirúrgicas sem breaking changes nas 4 camadas (Functions, Web, Shared KMP e Android):
+- Backend: paralelizar `getLocationLocalDemand`, `member-departure-cleanup` (`runWithConcurrency`) e `deleteLocation`, filtrar jogos cancelados/excluídos na demanda local e usar fuso IANA do local em vez de UTC.
+- Web: i18n completo (PT-BR/EN/ES) em `LocationEnhancementsPanel`, CRUD completo de blackouts + cópia rápida de QR em `OwnerLocationToolsPanel`, cache de `Intl.DateTimeFormat` e estabilização de refs + `limit(200)` em `useAutoInviteMembers`.
+- Android/KMP: helpers compartilhados de WhatsApp/chuva em `LocationCompletenessCalculator`, `stringResource` + proteção `runCatching` no intent WhatsApp e filtros de passo único em `PublicGamesMapScreen` e `UpcomingGamesSection`.

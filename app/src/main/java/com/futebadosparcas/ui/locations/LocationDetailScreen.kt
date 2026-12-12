@@ -306,7 +306,11 @@ fun LocationDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (isPartnerVerified) "Parceiro Verificado · $displayScore%" else "Completude da ficha: $displayScore%",
+                                    text = if (isPartnerVerified) {
+                                        stringResource(R.string.location_partner_verified_score, displayScore)
+                                    } else {
+                                        stringResource(R.string.location_completeness_score, displayScore)
+                                    },
                                     style = MaterialTheme.typography.titleSmall,
                                     color = if (isPartnerVerified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -318,7 +322,7 @@ fun LocationDetailScreen(
                                         onClick = {},
                                         label = {
                                             Text(
-                                                "Quadra coberta",
+                                                text = stringResource(R.string.location_has_covered_field),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
@@ -330,9 +334,28 @@ fun LocationDetailScreen(
                                 progress = { (displayScore.coerceIn(0, 100)) / 100f },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            currentLocation.rainPolicy?.takeIf { it.isNotBlank() }?.let { policy ->
+                            if (currentLocation.activeFieldSurfaces.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    currentLocation.activeFieldSurfaces.forEach { surfaceKey ->
+                                        AssistChip(
+                                            onClick = {},
+                                            label = {
+                                                Text(
+                                                    text = LocationCompletenessCalculator.friendlySurfaceLabel(surfaceKey),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            LocationCompletenessCalculator.friendlyRainPolicyLabel(currentLocation.rainPolicy)?.let { policyLabel ->
                                 Text(
-                                    text = "Política de chuva: $policy",
+                                    text = stringResource(R.string.location_rain_policy_prefix, policyLabel),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2,
@@ -341,23 +364,31 @@ fun LocationDetailScreen(
                             }
                             val rawWhatsapp = currentLocation.whatsapp?.takeIf { it.isNotBlank() }
                                 ?: currentLocation.phone?.takeIf { it.isNotBlank() }
-                            if (rawWhatsapp != null) {
-                                val waDigits = rawWhatsapp.filter { it.isDigit() }.let { d ->
-                                    if (!d.startsWith("55") && d.length in 10..11) "55$d" else d
-                                }
-                                if (waDigits.length >= 10) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            val text = Uri.encode("Olá! Vi a quadra ${currentLocation.name} no Futeba dos Parças e quero consultar horários.")
-                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waDigits?text=$text"))
-                                            context.startActivity(intent)
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                    ) {
-                                        Text("Consultar no WhatsApp")
-                                    }
+                            val waDigits = remember(rawWhatsapp) {
+                                LocationCompletenessCalculator.formatBrazilianWhatsAppDigits(rawWhatsapp)
+                            }
+                            if (waDigits != null) {
+                                val waMessage = stringResource(R.string.location_whatsapp_message, currentLocation.name)
+                                val waOpenError = stringResource(R.string.location_whatsapp_open_error)
+                                OutlinedButton(
+                                    onClick = {
+                                        val intent = Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://wa.me/$waDigits?text=${Uri.encode(waMessage)}")
+                                        )
+                                        runCatching { context.startActivity(intent) }.onFailure {
+                                            Toast.makeText(context, waOpenError, Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.location_whatsapp_cta),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }

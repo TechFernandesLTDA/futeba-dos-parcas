@@ -1,7 +1,27 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-06T04:30:02.538Z",
+  "generatedAt": "2026-12-12T16:42:59.141Z",
   "notes": [
+    {
+      "version": "1.66.1",
+      "buildNumber": null,
+      "releaseDate": "2026-12-12",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Painel de quadras, bloqueios de horário, QR de portaria e traduções ficaram mais rápidos e práticos de usar.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "Donos agora visualizam e removem bloqueios futuros de manutenção diretamente no modal de bloqueios.",
+        "Botões de cópia rápida no modal de QR Code de check-in na portaria e links diretos nas sugestões de quadras duplicadas.",
+        "Tradução completa (PT-BR, EN e ES) dos selos, notas detalhadas, política de chuva e formulário de reporte."
+      ],
+      "fixed": [
+        "Telefones brasileiros com zero à esquerda ou DDI +55 passam a abrir o WhatsApp sem erro de formatação."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.66.0",
       "buildNumber": null,

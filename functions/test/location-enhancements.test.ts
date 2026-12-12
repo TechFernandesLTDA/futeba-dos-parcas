@@ -1,4 +1,4 @@
-import {FieldValue} from "firebase-admin/firestore";
+import {FieldValue, Timestamp} from "firebase-admin/firestore";
 
 type StoredDoc = Record<string, unknown>;
 
@@ -153,11 +153,13 @@ import {
   buildLocationReviewDimensionAggregates,
 } from "../src/locations/location-aggregates";
 import {
+  extractGameDateHour,
   findDuplicateLocations,
   getLocationCheckinQrPayload,
   getLocationLocalDemand,
   haversineMeters,
   manageLocationBlackout,
+  normalizeBrPhoneDigits,
   scoreLocationDuplicate,
   submitLocationCorrection,
 } from "../src/locations/location-enrichment-ops";
@@ -529,5 +531,57 @@ describe("Location 20 improvements & enrichment ops", () => {
 
   test("FieldValue sentinel smoke", () => {
     expect(FieldValue.serverTimestamp()).toBeDefined();
+  });
+
+  test("normalizeBrPhoneDigits strips +55 and trunk 0 cleanly", () => {
+    expect(normalizeBrPhoneDigits("+55 (41) 99999-1234")).toBe("41999991234");
+    expect(normalizeBrPhoneDigits("041 99999-1234")).toBe("41999991234");
+    expect(normalizeBrPhoneDigits("41999991234")).toBe("41999991234");
+  });
+
+  test("extractGameDateHour converts Firestore Timestamp using venue timezone", () => {
+    // 2026-12-12T22:30:00Z is 19:30 in America/Sao_Paulo (-03:00)
+    const ts = Timestamp.fromDate(new Date("2026-12-12T22:30:00Z"));
+    const parsed = extractGameDateHour({dateTime: ts}, "America/Sao_Paulo");
+    expect(parsed).toEqual({dateIso: "2026-12-12", hour: 19});
+  });
+
+  test("getLocationLocalDemand excludes cancelled and soft-deleted games", async () => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    firestoreStore.set("locations/loc_1", {
+      name: "Arena Pro",
+      city: "Curitiba",
+      owner_id: "owner_1",
+    });
+    firestoreStore.set("games/g_active", {
+      location_id: "loc_1",
+      date: todayIso,
+      time: "20:00",
+      status: "CONFIRMED",
+    });
+    firestoreStore.set("games/g_cancelled", {
+      location_id: "loc_1",
+      date: todayIso,
+      time: "20:00",
+      status: "CANCELLED",
+    });
+    firestoreStore.set("games/g_deleted", {
+      location_id: "loc_1",
+      date: todayIso,
+      time: "20:00",
+      status: "FINISHED",
+      deleted_at: todayIso,
+    });
+
+    const demandFn = getLocationLocalDemand as unknown as CallableHandler<
+      {locationId: string},
+      {gamesAtLocation: number; totalGamesInCity: number}
+    >;
+    const res = await demandFn({
+      auth: {uid: "owner_1"},
+      data: {locationId: "loc_1"},
+    });
+    expect(res.gamesAtLocation).toBe(1);
+    expect(res.totalGamesInCity).toBe(1);
   });
 });

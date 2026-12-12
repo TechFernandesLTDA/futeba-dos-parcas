@@ -770,7 +770,16 @@ export const LocationFormScreen: React.FC = () => {
                       </Typography>
                       <Stack spacing={0.5} sx={{ mt: 0.5 }}>
                         {duplicateCandidates.map((dup) => (
-                          <Typography key={dup.id} variant="caption">
+                          <Typography
+                            key={dup.id}
+                            variant="caption"
+                            component="a"
+                            href={`/location/${dup.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            color="inherit"
+                            sx={{ textDecoration: 'underline', display: 'block' }}
+                          >
                             • {dup.name} ({[dup.city, dup.state].filter(Boolean).join('/')})
                             {dup.distanceMeters !== null ? ` · ${dup.distanceMeters}m` : ''}
                           </Typography>

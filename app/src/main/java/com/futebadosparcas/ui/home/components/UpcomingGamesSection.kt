@@ -87,17 +87,19 @@ fun UpcomingGamesSection(
     // e remember sem key captura referência inicial. Resultado: dados stale
     // quando parent passa nova lista.
     // Correto: remember(games) re-roda quando referência muda.
-    val pendingGames = remember(games) {
-        games.filter {
-            val gameStatus = it.game.getStatusEnum()
-            !it.isUserConfirmed && gameStatus == GameStatus.SCHEDULED
+    val (pendingGames, confirmedGames) = remember(games) {
+        val pending = ArrayList<GameWithConfirmations>()
+        val confirmed = ArrayList<GameWithConfirmations>()
+        for (item in games) {
+            val gameStatus = item.game.getStatusEnum()
+            if (!item.isUserConfirmed && gameStatus == GameStatus.SCHEDULED) {
+                pending.add(item)
+            }
+            if (item.isUserConfirmed || gameStatus == GameStatus.CONFIRMED) {
+                confirmed.add(item)
+            }
         }
-    }
-    val confirmedGames = remember(games) {
-        games.filter {
-            val gameStatus = it.game.getStatusEnum()
-            it.isUserConfirmed || gameStatus == GameStatus.CONFIRMED
-        }
+        pending to confirmed
     }
 
     Column(modifier = modifier) {

@@ -55,4 +55,21 @@ class LocationCompletenessCalculatorTest {
         assertEquals(100, result.score)
         assertTrue(result.missingKeys.isEmpty())
     }
+
+    @Test
+    fun formatBrazilianWhatsAppDigits_normalizesTrunkZeroAndCountryCode() {
+        assertEquals("5541999991234", LocationCompletenessCalculator.formatBrazilianWhatsAppDigits("(41) 99999-1234"))
+        assertEquals("5541999991234", LocationCompletenessCalculator.formatBrazilianWhatsAppDigits("041 99999-1234"))
+        assertEquals("5541999991234", LocationCompletenessCalculator.formatBrazilianWhatsAppDigits("+55 41 99999-1234"))
+        assertEquals(null, LocationCompletenessCalculator.formatBrazilianWhatsAppDigits("12345"))
+    }
+
+    @Test
+    fun friendlyLabels_formatRainPolicyAndSurfaceCleanly() {
+        assertEquals(
+            "Quadra coberta (não cancela por chuva)",
+            LocationCompletenessCalculator.friendlyRainPolicyLabel("COVERED")
+        )
+        assertEquals("Grama Sintética", LocationCompletenessCalculator.friendlySurfaceLabel("synthetic_grass"))
+    }
 }
