@@ -4982,4 +4982,12 @@ subir no ranking!</string>
     <string name="location_whatsapp_cta">Consultar no WhatsApp</string>
     <string name="location_whatsapp_message">Olá! Vi a quadra %1$s no Futeba dos Parças e quero consultar horários.</string>
     <string name="location_whatsapp_open_error">Não foi possível abrir o WhatsApp neste dispositivo.</string>
+    <string name="location_community_verified_count">Verificada %1$dx pela comunidade</string>
+    <string name="location_community_pending_suggestions">%1$d sugestão(ões) em votação</string>
+
+    <!-- Group WhatsApp summon & Cashbox statement -->
+    <string name="group_whatsapp_hub_title">Chamado rápido no WhatsApp</string>
+    <string name="group_whatsapp_summon_cta">Chamar pelada</string>
+    <string name="group_whatsapp_invite_cta">Convite WhatsApp</string>
+    <string name="cashbox_whatsapp_statement_cta">Prestação no WhatsApp</string>
 </resources>

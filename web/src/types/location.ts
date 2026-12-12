@@ -170,14 +170,22 @@ export interface Location {
   photoCategories?: Record<string, string[]>;
   operationalStatus?: string;
 
+  // Community validation ("Wiki de Quadras")
+  communityVerifiedCount?: number;
+  lastCommunityVerifiedAt?: Date | null;
+  freshnessStatus?: LocationFreshnessStatus;
+  pendingCorrectionsCount?: number;
+
   createdAt?: Date;
   updatedAt?: Date;
   updatedBy?: string;
 }
 
+export type LocationFreshnessStatus = 'FRESH' | 'AGING' | 'STALE';
+
 export type RainPolicy = 'COVERED' | 'FREE_RESCHEDULE' | 'CREDIT' | 'NO_REFUND';
 
-export type AllowedFootwear = 'SOCIETY' | 'FUTSAL' | 'CLEATS' | 'ANY';
+export type AllowedFootwear = 'SOCIETY' | 'FUTSAL' | 'CLEATS' | 'BAREFOOT' | 'ANY';
 
 export type WeekdayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
 
@@ -209,6 +217,12 @@ export interface LocationBlackout {
   createdBy: string;
 }
 
+export interface LocationCorrectionVote {
+  vote: 'CONFIRM' | 'REJECT';
+  weight: number;
+  hasCheckinEvidence?: boolean;
+}
+
 export interface LocationCorrectionReport {
   id?: string;
   locationId: string;
@@ -217,7 +231,13 @@ export interface LocationCorrectionReport {
   suggestedValue: string;
   notes?: string | null;
   hasCheckinEvidence: boolean;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  confirmWeight?: number;
+  rejectWeight?: number;
+  confirmCount?: number;
+  rejectCount?: number;
+  voters?: Record<string, LocationCorrectionVote>;
+  status: 'PENDING' | 'APPROVED' | 'AUTO_APPROVED' | 'REJECTED';
+  createdAt?: Date | null;
 }
 
 export interface Field {

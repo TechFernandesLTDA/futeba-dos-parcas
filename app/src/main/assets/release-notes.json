@@ -1,7 +1,25 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-12T16:42:59.133Z",
+  "generatedAt": "2026-12-12T19:43:30.880Z",
   "notes": [
+    {
+      "version": "1.51.0",
+      "buildNumber": 105,
+      "releaseDate": "2026-12-12",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Chamado rápido no WhatsApp nos grupos, prestação de contas em 1 toque no caixa e selos de verificação comunitária nas quadras.",
+      "highlights": [],
+      "added": [
+        "Detalhe do grupo agora conta com o card Chamado rápido no WhatsApp com atalhos diretos para convocar a pelada ou enviar o convite do grupo.",
+        "Caixa do grupo ganhou o botão Prestação no WhatsApp com saldo atual, entradas, saídas e link direto para o extrato transparente.",
+        "Detalhe da quadra passa a exibir os selos de verificação da comunidade e sugestões em votação."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.50.1",
       "buildNumber": 104,

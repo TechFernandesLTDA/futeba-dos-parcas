@@ -2625,3 +2625,10 @@ Decisão: aplicar melhorias cirúrgicas sem breaking changes nas 4 camadas (Func
 - Backend: paralelizar `getLocationLocalDemand`, `member-departure-cleanup` (`runWithConcurrency`) e `deleteLocation`, filtrar jogos cancelados/excluídos na demanda local e usar fuso IANA do local em vez de UTC.
 - Web: i18n completo (PT-BR/EN/ES) em `LocationEnhancementsPanel`, CRUD completo de blackouts + cópia rápida de QR em `OwnerLocationToolsPanel`, cache de `Intl.DateTimeFormat` e estabilização de refs + `limit(200)` em `useAutoInviteMembers`.
 - Android/KMP: helpers compartilhados de WhatsApp/chuva em `LocationCompletenessCalculator`, `stringResource` + proteção `runCatching` no intent WhatsApp e filtros de passo único em `PublicGamesMapScreen` e `UpcomingGamesSection`.
+
+## 2026-12-12: Enriquecimento R11 de Quadras, Validação Comunitária e Hub de Grupos/WhatsApp (spec `feat-2026-12-12-venues-r11-community-and-group-hub`)
+
+Decisão:
+- Rodar enriquecimento não-destrutivo R11 sobre todos os 490 locais e 689 campos em produção (derivando `allowed_footwear`, promovendo celulares para `whatsapp`, extraindo `amenities`/`rain_policy`/`opening_hours_by_day` de descrições e sites com evidência, normalizando `street`/`number`/`district`/`neighborhood`/`cep` e fechando geocodificação e `surface`).
+- Abrir colaboração contínua da comunidade nas quadras via `verifyLocationFreshness`, `voteLocationCorrection` (com consenso automático seguro em campos não-críticos peso >= 3, 2x para check-in real), `reviewLocationCorrection` e `submitLocationQuickContribution`, mantendo `verifications` e campos de frescor protegidos contra escrita direta nas `firestore.rules`.
+- Unificar templates de WhatsApp (chamado da pelada, convite, cobrança individual/mensalidade, prestação de contas do caixa e resenha) em `groupWhatsApp.ts` (Web) e `GroupWhatsAppBuilder.kt` (KMP), integrando com `GroupDetailScreen`, `GroupWallTab` (filtros, busca, fixados e templates rápidos) e `CashboxScreen`/`MonthlyFinancePanel`.

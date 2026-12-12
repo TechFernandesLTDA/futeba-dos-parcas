@@ -9,3 +9,4 @@ export * from "./location-billing";
 export * from "./location-publication-ownership";
 export * from "./location-auto-ratings";
 export * from "./location-enrichment-ops";
+export * from "./location-community-ops";

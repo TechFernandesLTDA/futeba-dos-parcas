@@ -998,3 +998,65 @@ export const getLocationCheckinQrPayload = httpsCallable<
     generatedAtIso: string;
   }
 >(functions, 'getLocationCheckinQrPayload');
+
+export const verifyLocationFreshness = httpsCallable<
+  { locationId: string; stillActive?: boolean; notes?: string },
+  {
+    alreadyVerifiedRecently: boolean;
+    locationId: string;
+    nextEligibleAtIso?: string;
+    hasCheckinEvidence?: boolean;
+    communityVerifiedCount: number;
+    freshnessStatus: 'FRESH' | 'AGING' | 'STALE';
+  }
+>(functions, 'verifyLocationFreshness');
+
+export const voteLocationCorrection = httpsCallable<
+  { locationId: string; reportId: string; vote: 'CONFIRM' | 'REJECT' },
+  {
+    locationId: string;
+    reportId: string;
+    vote: 'CONFIRM' | 'REJECT';
+    weight: number;
+    hasCheckinEvidence: boolean;
+    status: 'PENDING' | 'AUTO_APPROVED' | 'REJECTED';
+    confirmWeight: number;
+    rejectWeight: number;
+    confirmCount: number;
+    rejectCount: number;
+    applied: boolean;
+    completenessScore: number | null;
+  }
+>(functions, 'voteLocationCorrection');
+
+export const reviewLocationCorrection = httpsCallable<
+  {
+    locationId: string;
+    reportId: string;
+    decision: 'APPROVE' | 'REJECT';
+    reviewNotes?: string;
+  },
+  {
+    locationId: string;
+    reportId: string;
+    status: 'APPROVED' | 'REJECTED';
+    applied: boolean;
+    completenessScore: number | null;
+    pendingCorrectionsCount: number;
+  }
+>(functions, 'reviewLocationCorrection');
+
+export const submitLocationQuickContribution = httpsCallable<
+  {
+    locationId: string;
+    contributions: Array<{ fieldKey: string; value: unknown }>;
+    notes?: string;
+  },
+  {
+    locationId: string;
+    appliedFields: string[];
+    queuedReports: Array<{ fieldKey: string; reportId: string }>;
+    hasCheckinEvidence: boolean;
+    completenessScore: number | null;
+  }
+>(functions, 'submitLocationQuickContribution');

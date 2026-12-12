@@ -1,6 +1,11 @@
 package com.futebadosparcas.ui.groups
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import com.futebadosparcas.ui.theme.AppDimensions
+import androidx.compose.ui.platform.LocalContext
+import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -591,6 +596,103 @@ private fun GroupDetailContent(
                 onCashboxClick = onCashboxClick,
                 onCreateGameClick = onCreateGameClick
             )
+        }
+
+        // Chamado rápido no WhatsApp para membros do grupo
+        if (isMember) {
+            item {
+                val context = LocalContext.current
+                val whatsAppError = stringResource(R.string.location_whatsapp_open_error)
+                val openWhatsAppMessage: (String) -> Unit = { message ->
+                    val url = GroupWhatsAppBuilder.buildWhatsAppShareUrl(message)
+                    val launched = runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }.isSuccess
+                    if (!launched) {
+                        val fallback = runCatching {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, message)
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, null))
+                        }.isSuccess
+                        if (!fallback) {
+                            Toast.makeText(context, whatsAppError, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.group_whatsapp_hub_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    openWhatsAppMessage(
+                                        GroupWhatsAppBuilder.buildGameSummonMessage(
+                                            groupName = group.name
+                                        )
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.group_whatsapp_summon_cta),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    openWhatsAppMessage(
+                                        GroupWhatsAppBuilder.buildGroupInviteMessage(
+                                            groupId = group.id,
+                                            groupName = group.name,
+                                            description = group.description,
+                                            memberCount = members.size
+                                        )
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.group_whatsapp_invite_cta),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // Seção de membros

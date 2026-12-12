@@ -18,6 +18,7 @@ import {
   Divider,
   Stack,
   IconButton,
+  InputAdornment,
   Link,
   useTheme,
   useMediaQuery,
@@ -39,7 +40,13 @@ import {
   Block as VoidIcon,
   Settings as SettingsIcon,
   Refresh as RefreshIcon,
+  Search as SearchIcon,
+  WhatsApp as WhatsAppIcon,
 } from '@mui/icons-material';
+import {
+  buildCashboxStatementMessage,
+  buildWhatsAppShareUrl,
+} from '../../utils/groupWhatsApp';
 import { doc, getDoc } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { db } from '../../services/firebase';
@@ -116,6 +123,8 @@ export const CashboxScreen: React.FC = () => {
 
   const [isAdminOrOwner, setIsAdminOrOwner] = useState(false);
   const [isConfirmedMember, setIsConfirmedMember] = useState(false);
+  const [groupName, setGroupName] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [transactionType, setTransactionType] = useState<'INCOME' | 'EXPENSE'>('INCOME');
   const [amount, setAmount] = useState('');
@@ -205,6 +214,9 @@ export const CashboxScreen: React.FC = () => {
       const isActiveMember = memberStatus === 'ACTIVE';
       const isOwnerByGroupDoc = groupDoc.exists() &&
         groupDoc.data().owner_id === currentUserId;
+      if (groupDoc.exists() && typeof groupDoc.data().name === 'string') {
+        setGroupName(groupDoc.data().name as string);
+      }
       setIsAdminOrOwner(
         isOwnerByGroupDoc ||
         (isActiveMember && (memberRole === 'ADMIN' || memberRole === 'OWNER'))
@@ -231,11 +243,42 @@ export const CashboxScreen: React.FC = () => {
   }, [groupId, isAdminOrOwner, retryCount, showError, summaryNeedsReconciliation, t]);
 
   const displayedTransactions = transactions.filter((transaction) => {
-    if (filter === 'VOIDED') return transaction.status === 'VOIDED';
-    if (transaction.status === 'VOIDED') return false;
-    if (filter === 'ALL') return true;
-    return transaction.type === filter;
+    const matchesStatus = filter === 'VOIDED'
+      ? transaction.status === 'VOIDED'
+      : transaction.status !== 'VOIDED' && (filter === 'ALL' || transaction.type === filter);
+    if (!matchesStatus) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      transaction.description.toLowerCase().includes(q) ||
+      transaction.createdByName.toLowerCase().includes(q)
+    );
   });
+
+  const handleShareStatementWhatsApp = () => {
+    if (!groupId) return;
+    const activeEntries = transactions.filter((tr) => tr.status !== 'VOIDED');
+    const totalIncome = activeEntries
+      .filter((tr) => tr.type === 'INCOME')
+      .reduce((acc, tr) => acc + Math.abs(tr.amount), 0);
+    const totalExpense = activeEntries
+      .filter((tr) => tr.type === 'EXPENSE')
+      .reduce((acc, tr) => acc + Math.abs(tr.amount), 0);
+    const msg = buildCashboxStatementMessage({
+      groupId,
+      groupName: groupName || t('cashbox.groupTitle'),
+      balance,
+      totalIncome,
+      totalExpense,
+      recentEntries: activeEntries.slice(0, 5).map((tr) => ({
+        type: tr.type,
+        amount: tr.amount,
+        description: tr.description,
+        dateLabel: tr.createdAt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+      })),
+    });
+    window.open(buildWhatsAppShareUrl(msg), '_blank', 'noopener,noreferrer');
+  };
 
   const handleReceiptChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -458,28 +501,47 @@ export const CashboxScreen: React.FC = () => {
       <PageContainer maxWidth="form">
         <Card sx={{ mb: 2, bgcolor: balance >= 0 ? alpha(theme.palette.success.main, 0.1) : alpha(theme.palette.error.main, 0.1) }}>
           <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <PaymentsIcon sx={{ fontSize: 40, color: balance >= 0 ? 'success.main' : 'error.main' }} />
-              <Box>
-                <Typography variant="body2" color="text.secondary">
-                  {t('cashbox.currentBalance')}
-                </Typography>
-                {/* #1343 (a11y): saldo não pode depender só de cor. Prefixo
-                    "+" no positivo (negativo já vem com "-" do Intl) + label
-                    textual para leitores de tela = sinal não-cromático. */}
-                <Typography
-                  variant="h4"
-                  fontWeight={700}
-                  color={balance >= 0 ? 'success.main' : 'error.main'}
-                  aria-label={t('cashbox.balanceAriaLabel', {
-                    status: balance >= 0 ? t('cashbox.balancePositive') : t('cashbox.balanceNegative'),
-                    value: formatCurrency(balance),
-                  })}
-                >
-                  {balance >= 0 ? '+' : ''}{formatCurrency(balance)}
-                </Typography>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+              justifyContent="space-between"
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <PaymentsIcon sx={{ fontSize: 40, color: balance >= 0 ? 'success.main' : 'error.main' }} />
+                <Box>
+                  <Typography variant="body2" color="text.secondary">
+                    {t('cashbox.currentBalance')}
+                  </Typography>
+                  {/* #1343 (a11y): saldo não pode depender só de cor. Prefixo
+                      "+" no positivo (negativo já vem com "-" do Intl) + label
+                      textual para leitores de tela = sinal não-cromático. */}
+                  <Typography
+                    variant="h4"
+                    fontWeight={700}
+                    color={balance >= 0 ? 'success.main' : 'error.main'}
+                    aria-label={t('cashbox.balanceAriaLabel', {
+                      status: balance >= 0 ? t('cashbox.balancePositive') : t('cashbox.balanceNegative'),
+                      value: formatCurrency(balance),
+                    })}
+                  >
+                    {balance >= 0 ? '+' : ''}{formatCurrency(balance)}
+                  </Typography>
+                </Box>
               </Box>
-            </Box>
+              {groupId && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="success"
+                  startIcon={<WhatsAppIcon />}
+                  onClick={handleShareStatementWhatsApp}
+                  aria-label={t('cashbox.shareStatementWhatsAppAria')}
+                >
+                  {t('cashbox.shareStatementWhatsApp')}
+                </Button>
+              )}
+            </Stack>
           </CardContent>
         </Card>
 
@@ -569,6 +631,8 @@ export const CashboxScreen: React.FC = () => {
           ) : isAdminOrOwner && monthlyFinance.input ? (
             <MonthlyFinancePanel
               input={monthlyFinance.input}
+              groupId={groupId}
+              groupName={groupName || undefined}
               canManage={canEditMonthlyRoster}
               canManageGames={canEditMonthlyGames}
               canSettle={canSettleMonthly}
@@ -631,18 +695,43 @@ export const CashboxScreen: React.FC = () => {
           </Box>
         )}
 
-        <Stack direction="row" spacing={1} sx={{ mb: 2, overflowX: 'auto', pb: 0.5 }} aria-label={t('cashbox.filtersAria')}>
-          {(['ALL', 'INCOME', 'EXPENSE', 'VOIDED'] as CashboxFilter[]).map((item) => (
-            <Chip
-              key={item}
-              label={t(`cashbox.filters.${item.toLowerCase()}`)}
-              clickable
-              color={filter === item ? 'primary' : 'default'}
-              variant={filter === item ? 'filled' : 'outlined'}
-              onClick={() => setFilter(item)}
-              sx={{ flexShrink: 0 }}
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          alignItems={{ xs: 'stretch', sm: 'center' }}
+          justifyContent="space-between"
+          sx={{ mb: 2 }}
+        >
+          <Stack direction="row" spacing={1} sx={{ overflowX: 'auto', pb: 0.5 }} aria-label={t('cashbox.filtersAria')}>
+            {(['ALL', 'INCOME', 'EXPENSE', 'VOIDED'] as CashboxFilter[]).map((item) => (
+              <Chip
+                key={item}
+                label={t(`cashbox.filters.${item.toLowerCase()}`)}
+                clickable
+                color={filter === item ? 'primary' : 'default'}
+                variant={filter === item ? 'filled' : 'outlined'}
+                onClick={() => setFilter(item)}
+                sx={{ flexShrink: 0 }}
+              />
+            ))}
+          </Stack>
+          {transactions.length > 0 && (
+            <TextField
+              size="small"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('cashbox.searchPlaceholder')}
+              aria-label={t('cashbox.searchAria')}
+              sx={{ minWidth: { xs: '100%', sm: 220 } }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" color="action" />
+                  </InputAdornment>
+                ),
+              }}
             />
-          ))}
+          )}
         </Stack>
 
         {dataError ? (

@@ -2,6 +2,8 @@ import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Box,
+  Chip,
+  Stack,
   TextField,
   IconButton,
   CircularProgress,
@@ -35,6 +37,7 @@ interface WallPostComposerProps {
   onDiscardRestoredDraft?: () => Promise<void> | void;
   onSubmit: (text: string, mediaFile?: File) => Promise<void>;
   onCancel?: () => void;
+  showQuickTemplates?: boolean;
 }
 
 export const WallPostComposer: React.FC<WallPostComposerProps> = ({
@@ -46,6 +49,7 @@ export const WallPostComposer: React.FC<WallPostComposerProps> = ({
   onDiscardRestoredDraft,
   onSubmit,
   onCancel,
+  showQuickTemplates = false,
 }) => {
   const { t } = useTranslation();
   const { showError } = useToast();
@@ -346,6 +350,33 @@ export const WallPostComposer: React.FC<WallPostComposerProps> = ({
           </Box>
         </Button>
       </Box>
+
+      {showQuickTemplates && !initialText && (
+        <Stack
+          direction="row"
+          spacing={0.75}
+          sx={{ mt: 1, overflowX: 'auto', pb: 0.25 }}
+          aria-label={t('groupWall.templatesAria')}
+        >
+          {([
+            { key: 'summon', labelKey: 'groupWall.templateSummonLabel', bodyKey: 'groupWall.templateSummonBody' },
+            { key: 'resenha', labelKey: 'groupWall.templateResenhaLabel', bodyKey: 'groupWall.templateResenhaBody' },
+            { key: 'cashbox', labelKey: 'groupWall.templateCashboxLabel', bodyKey: 'groupWall.templateCashboxBody' },
+            { key: 'venue', labelKey: 'groupWall.templateVenueLabel', bodyKey: 'groupWall.templateVenueBody' },
+          ] as const).map((tpl) => (
+            <Chip
+              key={tpl.key}
+              size="small"
+              variant="outlined"
+              clickable
+              disabled={sending}
+              label={t(tpl.labelKey)}
+              onClick={() => setText(t(tpl.bodyKey))}
+              sx={{ flexShrink: 0 }}
+            />
+          ))}
+        </Stack>
+      )}
 
       {showUploadProgress && (
         <Box

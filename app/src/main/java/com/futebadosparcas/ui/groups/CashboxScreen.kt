@@ -1,6 +1,11 @@
 package com.futebadosparcas.ui.groups
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextOverflow
+import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -252,7 +257,10 @@ fun CashboxScreen(
                     }
                 }
                 is CashboxSummaryState.Success -> {
-                    SummaryCard(summary = summary.summary)
+                    SummaryCard(
+                        summary = summary.summary,
+                        groupId = groupId
+                    )
                 }
                 is CashboxSummaryState.Error -> {
                     Text(
@@ -420,9 +428,15 @@ private fun CashboxTopBar(
 }
 
 @Composable
-private fun SummaryCard(summary: AndroidCashboxSummary) {
+private fun SummaryCard(
+    summary: AndroidCashboxSummary,
+    groupId: String
+) {
     // Evitar alocação de NumberFormat a cada recomposição (#1553)
     val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR")) }
+    val context = LocalContext.current
+    val defaultGroupLabel = stringResource(R.string.cashbox_title)
+    val whatsAppError = stringResource(R.string.location_whatsapp_open_error)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -511,6 +525,51 @@ private fun SummaryCard(summary: AndroidCashboxSummary) {
                         color = MaterialTheme.colorScheme.error
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            OutlinedButton(
+                onClick = {
+                    val message = GroupWhatsAppBuilder.buildCashboxStatementMessage(
+                        groupId = groupId,
+                        groupName = defaultGroupLabel,
+                        balance = summary.balance,
+                        totalIncome = summary.totalIncome,
+                        totalExpense = summary.totalExpense
+                    )
+                    val url = GroupWhatsAppBuilder.buildWhatsAppShareUrl(message)
+                    val launched = runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }.isSuccess
+                    if (!launched) {
+                        val fallback = runCatching {
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, message)
+                            }
+                            context.startActivity(Intent.createChooser(shareIntent, null))
+                        }.isSuccess
+                        if (!fallback) {
+                            Toast.makeText(context, whatsAppError, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.cashbox_whatsapp_statement_cta),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

@@ -12,6 +12,7 @@ import {
   Divider,
   IconButton,
   InputAdornment,
+  LinearProgress,
   List,
   ListItem,
   ListItemAvatar,
@@ -34,7 +35,13 @@ import {
   Restore as RestoreIcon,
   Save as SaveIcon,
   SportsSoccer as SportsSoccerIcon,
+  WhatsApp as WhatsAppIcon,
 } from '@mui/icons-material';
+import {
+  buildDebtReminderMessage,
+  buildMonthlySummaryMessage,
+  buildWhatsAppShareUrl,
+} from '../../utils/groupWhatsApp';
 import { parseCashboxAmountToCents } from '../../utils/cashboxAmount';
 import {
   calculateMonthlyFinance,
@@ -65,6 +72,8 @@ export interface MonthlyGameOverrideChange {
 
 export interface MonthlyFinancePanelProps {
   input: MonthlyFinanceInput;
+  groupId?: string;
+  groupName?: string;
   canManage: boolean;
   canManageGames?: boolean;
   canSettle?: boolean;
@@ -339,6 +348,8 @@ function memberSecondaryText(member: MonthlyMemberShare, locale: string) {
 
 export function MonthlyFinancePanel({
   input,
+  groupId,
+  groupName,
   canManage,
   canManageGames = canManage,
   canSettle = canManage,
@@ -589,6 +600,64 @@ export function MonthlyFinancePanel({
               </Typography>
             </Box>
           </Stack>
+          {summary.payingMonthlyMembersCount > 0 && (() => {
+            const paidMembersCount = sortedMembers.filter(
+              (m) => m.isMonthly && m.status === 'PAID',
+            ).length;
+            const completionPct = Math.min(
+              100,
+              Math.round((paidMembersCount / summary.payingMonthlyMembersCount) * 100),
+            );
+            const periodLabel = formatPeriod(summary.periodKey, locale);
+            return (
+              <Box mt={1.5}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} mb={0.5}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    {t('cashbox.monthlyProgress', {
+                      paid: paidMembersCount,
+                      total: summary.payingMonthlyMembersCount,
+                      percent: completionPct,
+                    })}
+                  </Typography>
+                  {groupId && (
+                    <Button
+                      size="small"
+                      color="success"
+                      variant="text"
+                      startIcon={<WhatsAppIcon fontSize="small" />}
+                      aria-label={t('cashbox.shareMonthlyWhatsAppAria')}
+                      onClick={() => {
+                        const msg = buildMonthlySummaryMessage({
+                          groupId,
+                          groupName: groupName || t('cashbox.groupTitle'),
+                          periodLabel,
+                          receivedCents: summary.receivedCents,
+                          openCents: summary.openCents,
+                          members: sortedMembers
+                            .filter((m) => m.isMonthly)
+                            .map((m) => ({
+                              name: m.name,
+                              status: m.status,
+                              openCents: m.openCents,
+                              expectedCents: m.expectedCents,
+                            })),
+                        });
+                        window.open(buildWhatsAppShareUrl(msg), '_blank', 'noopener,noreferrer');
+                      }}
+                    >
+                      {t('cashbox.shareMonthlyWhatsApp')}
+                    </Button>
+                  )}
+                </Stack>
+                <LinearProgress
+                  variant="determinate"
+                  value={completionPct}
+                  color={completionPct === 100 ? 'success' : 'primary'}
+                  sx={{ height: 6, borderRadius: 3 }}
+                />
+              </Box>
+            );
+          })()}
         </Box>
 
         <Divider sx={{ my: 2 }} />
@@ -654,26 +723,50 @@ export function MonthlyFinancePanel({
                     sx={{ pr: canManage ? 6 : 0 }}
                   />
                 </ListItem>
-                {canSettleMember && (
-                  <Box sx={{ mt: -0.75, mb: 1.25, ml: 7 }}>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      color="success"
-                      startIcon={isBusy ? <CircularProgress size={14} /> : <CheckCircleIcon />}
-                      disabled={isBusy}
-                      onClick={() => onSettleMember?.({
-                        periodKey: summary.periodKey,
-                        userId: member.userId,
-                        userName: member.name,
-                        expectedCents: member.expectedCents,
-                        alreadyPaidCents: member.paidCents,
-                        amountToSettleCents: member.openCents,
-                      })}
-                    >
-                      Dar baixa de {formatCurrency(member.openCents, locale)}
-                    </Button>
-                  </Box>
+                {(canSettleMember || (groupId && member.isMonthly && member.openCents > 0 && (member.status === 'PENDING' || member.status === 'PARTIAL'))) && (
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: -0.75, mb: 1.25, ml: 7 }}>
+                    {canSettleMember && (
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        color="success"
+                        startIcon={isBusy ? <CircularProgress size={14} /> : <CheckCircleIcon />}
+                        disabled={isBusy}
+                        onClick={() => onSettleMember?.({
+                          periodKey: summary.periodKey,
+                          userId: member.userId,
+                          userName: member.name,
+                          expectedCents: member.expectedCents,
+                          alreadyPaidCents: member.paidCents,
+                          amountToSettleCents: member.openCents,
+                        })}
+                      >
+                        Dar baixa de {formatCurrency(member.openCents, locale)}
+                      </Button>
+                    )}
+                    {groupId && member.isMonthly && member.openCents > 0 &&
+                      (member.status === 'PENDING' || member.status === 'PARTIAL') && (
+                      <Button
+                        size="small"
+                        variant="text"
+                        color="success"
+                        startIcon={<WhatsAppIcon fontSize="small" />}
+                        aria-label={t('cashbox.remindMemberWhatsAppAria', { name: member.name })}
+                        onClick={() => {
+                          const msg = buildDebtReminderMessage({
+                            groupId,
+                            groupName: groupName || t('cashbox.groupTitle'),
+                            memberName: member.name,
+                            amountCents: member.openCents,
+                            periodLabel: formatPeriod(summary.periodKey, locale),
+                          });
+                          window.open(buildWhatsAppShareUrl(msg), '_blank', 'noopener,noreferrer');
+                        }}
+                      >
+                        {t('cashbox.remindMemberWhatsApp')}
+                      </Button>
+                    )}
+                  </Stack>
                 )}
               </Box>
             );

@@ -25,6 +25,11 @@ class FakeDocRef {
     firestoreStore.set(this.path, data);
   }
 
+  async update(data: StoredDoc) {
+    const existing = firestoreStore.get(this.path) || {};
+    firestoreStore.set(this.path, {...existing, ...data});
+  }
+
   async delete() {
     firestoreStore.delete(this.path);
   }

@@ -11,29 +11,40 @@ import {
   Divider,
   Chip,
   CircularProgress,
+  InputAdornment,
+  TextField,
   Typography,
   useTheme,
   useMediaQuery,
+  alpha,
 } from '@mui/material';
 import {
   Chat as WallIcon,
+  PermMedia as MediaIcon,
+  PushPin as PinIcon,
   Refresh as RefreshIcon,
+  Search as SearchIcon,
 } from '@mui/icons-material';
 import { ShimmerLoading } from '../../components/common/GameCard';
 import { EmptyState } from '../../components/common/EmptyState';
 import { iconSizes } from '../../theme/iconSizes';
 import { useGroupWall, useCreateWallPost, useDeleteWallPost, WallPost } from '../../hooks/useGroupWall';
+import { buildWallPostShareMessage, buildWhatsAppShareUrl } from '../../utils/groupWhatsApp';
 import { WallPostCard } from './WallPostCard';
 import { WallPostComposer } from './WallPostComposer';
 
+type WallFilter = 'ALL' | 'PINNED' | 'MEDIA';
+
 interface GroupWallTabProps {
   groupId: string;
+  groupName?: string;
   isMember: boolean;
   isAdmin: boolean;
 }
 
 export const GroupWallTab: React.FC<GroupWallTabProps> = ({
   groupId,
+  groupName = 'Futeba dos Parças',
   isMember,
   isAdmin,
 }) => {
@@ -63,16 +74,42 @@ export const GroupWallTab: React.FC<GroupWallTabProps> = ({
   const { remove, deleting } = useDeleteWallPost(groupId);
   const [editingPost, setEditingPost] = useState<WallPost | null>(null);
   const [showNewPosts, setShowNewPosts] = useState(false);
+  const [wallFilter, setWallFilter] = useState<WallFilter>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const timelineStartRef = useRef<HTMLDivElement | null>(null);
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   const latestVisibleRef = useRef(true);
   const supportsIntersectionObserver = typeof window !== 'undefined' && 'IntersectionObserver' in window;
 
   const canPost = isMember || isAdmin;
-  const timelinePosts = useMemo(
+  const sortedPosts = useMemo(
     () => [...posts].sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0)),
     [posts],
   );
+  const pinnedPosts = useMemo(
+    () => sortedPosts.filter((p) => p.pinned && !p.deletedAt),
+    [sortedPosts],
+  );
+  const timelinePosts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return sortedPosts.filter((post) => {
+      if (wallFilter === 'PINNED' && !post.pinned) return false;
+      if (wallFilter === 'MEDIA' && !post.mediaUrl) return false;
+      if (!q) return true;
+      const hay = `${post.authorName || ''} ${post.text || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [sortedPosts, wallFilter, searchQuery]);
+
+  const handleSharePostWhatsApp = (post: WallPost) => {
+    const text = buildWallPostShareMessage({
+      groupId,
+      groupName,
+      authorName: post.authorName,
+      text: post.text || '',
+    });
+    window.open(buildWhatsAppShareUrl(text), '_blank', 'noopener,noreferrer');
+  };
 
   const latestPostId = timelinePosts[0]?.id ?? null;
   const previousLatestPostRef = useRef<string | null>(null);
@@ -158,7 +195,105 @@ export const GroupWallTab: React.FC<GroupWallTabProps> = ({
               restoredDraft={restoredMediaDraft}
               onDiscardRestoredDraft={discardRestoredMediaDraft}
               onSubmit={handleCreate}
+              showQuickTemplates
             />
+          </Box>
+        )}
+
+        {!loading && !error && posts.length > 0 && (
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+            justifyContent="space-between"
+          >
+            <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap aria-label={t('groupWall.filtersAria')}>
+              <Chip
+                size="small"
+                clickable
+                color={wallFilter === 'ALL' ? 'primary' : 'default'}
+                variant={wallFilter === 'ALL' ? 'filled' : 'outlined'}
+                label={t('groupWall.filterAll', { count: sortedPosts.length })}
+                onClick={() => setWallFilter('ALL')}
+              />
+              <Chip
+                size="small"
+                clickable
+                icon={<PinIcon fontSize="small" />}
+                color={wallFilter === 'PINNED' ? 'primary' : 'default'}
+                variant={wallFilter === 'PINNED' ? 'filled' : 'outlined'}
+                label={t('groupWall.filterPinned', { count: pinnedPosts.length })}
+                onClick={() => setWallFilter('PINNED')}
+              />
+              <Chip
+                size="small"
+                clickable
+                icon={<MediaIcon fontSize="small" />}
+                color={wallFilter === 'MEDIA' ? 'primary' : 'default'}
+                variant={wallFilter === 'MEDIA' ? 'filled' : 'outlined'}
+                label={t('groupWall.filterMedia')}
+                onClick={() => setWallFilter('MEDIA')}
+              />
+            </Stack>
+            <TextField
+              size="small"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('groupWall.searchPlaceholder')}
+              aria-label={t('groupWall.searchAria')}
+              sx={{ minWidth: { xs: '100%', sm: 220 } }}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" color="action" />
+                  </InputAdornment>
+                ),
+              }}
+            />
+          </Stack>
+        )}
+
+        {!loading && !error && wallFilter === 'ALL' && !searchQuery.trim() && pinnedPosts.length > 0 && (
+          <Box
+            sx={{
+              p: 1.25,
+              borderRadius: 2,
+              border: `1px solid ${alpha(theme.palette.primary.main, 0.3)}`,
+              bgcolor: alpha(theme.palette.primary.main, 0.04),
+            }}
+          >
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+              justifyContent="space-between"
+              sx={{ mb: 0.75 }}
+            >
+              <Stack direction="row" spacing={0.75} alignItems="center">
+                <PinIcon fontSize="small" color="primary" />
+                <Typography variant="subtitle2" fontWeight={700} color="primary">
+                  {t('groupWall.pinnedHighlightTitle', { count: pinnedPosts.length })}
+                </Typography>
+              </Stack>
+              <Button size="small" onClick={() => setWallFilter('PINNED')}>
+                {t('groupWall.filterPinned', { count: pinnedPosts.length })}
+              </Button>
+            </Stack>
+            <Stack spacing={0.5}>
+              {pinnedPosts.slice(0, 2).map((pinned) => (
+                <Typography
+                  key={`pinned-summary-${pinned.id}`}
+                  variant="body2"
+                  color="text.secondary"
+                  noWrap
+                >
+                  <Box component="strong" sx={{ color: 'text.primary' }}>
+                    {pinned.authorName}:
+                  </Box>{' '}
+                  {pinned.text}
+                </Typography>
+              ))}
+            </Stack>
           </Box>
         )}
 
@@ -179,6 +314,14 @@ export const GroupWallTab: React.FC<GroupWallTabProps> = ({
             icon={<WallIcon sx={{ fontSize: iconSizes.xxl, color: 'text.disabled' }} />}
             title={t('groupWall.emptyTitle')}
             description={t('groupWall.emptyDesc')}
+          />
+        )}
+
+        {!loading && !error && posts.length > 0 && timelinePosts.length === 0 && (
+          <EmptyState
+            icon={<SearchIcon sx={{ fontSize: iconSizes.xl, color: 'text.disabled' }} />}
+            title={t('groupWall.noFilterResultsTitle')}
+            description={t('groupWall.noFilterResultsDesc')}
           />
         )}
 
@@ -222,6 +365,7 @@ export const GroupWallTab: React.FC<GroupWallTabProps> = ({
                       onEdit={post.authorId === currentUserId ? setEditingPost : undefined}
                       onDelete={post.authorId === currentUserId || isAdmin ? remove : undefined}
                       onTogglePin={isAdmin ? togglePin : undefined}
+                      onShareWhatsApp={handleSharePostWhatsApp}
                     />
                   </React.Fragment>
                 );

@@ -1029,6 +1029,7 @@ service cloud.firestore {
                        !('deletedAt' in request.resource.data) &&
                        !('followers_count' in request.resource.data) &&
                        !('following_count' in request.resource.data) &&
+                       !('venue_contributions_count' in request.resource.data) &&
                        !('is_mock' in request.resource.data) &&
                        !('isMock' in request.resource.data) &&
                        !('demo_data' in request.resource.data) &&
@@ -1117,7 +1118,7 @@ service cloud.firestore {
           'reputation_overall_avg', 'reputation_punctuality_avg',
           'reputation_respect_avg', 'reputation_commitment_avg',
           'reputation_reviews_count', 'reputation_updated_at',
-          'followers_count', 'following_count',
+          'followers_count', 'following_count', 'venue_contributions_count',
           'email', 'fcm_token', 'birth_date', 'height_cm', 'weight_kg', 'gender',
           'verified', 'verifiedAt', 'cpfVerifiedAt', 'phone', 'phone_verified'
         ]) &&
@@ -2260,7 +2261,11 @@ service cloud.firestore {
           'rating_facilities',
           'rating_service',
           'gps_checkin_reliability',
-          'recommended_checkin_method'
+          'recommended_checkin_method',
+          'community_verified_count',
+          'last_community_verified_at',
+          'freshness_status',
+          'pending_corrections_count'
         ]);
       }
 
@@ -2277,7 +2282,11 @@ service cloud.firestore {
           'rating_facilities',
           'rating_service',
           'gps_checkin_reliability',
-          'recommended_checkin_method'
+          'recommended_checkin_method',
+          'community_verified_count',
+          'last_community_verified_at',
+          'freshness_status',
+          'pending_corrections_count'
         ]);
       }
 
@@ -2640,30 +2649,30 @@ service cloud.firestore {
       }
 
       // ==========================================
+      // SUB-COLECAO: verifications (verificacao comunitaria de atualidade)
+      // ==========================================
+      match /verifications/{userId} {
+        allow read: if isAuthenticated();
+
+        // Escrita exclusiva via Cloud Function verifyLocationFreshness (Admin SDK)
+        allow write: if false;
+      }
+
+      // ==========================================
       // SUB-COLECAO: correction_reports (reportes de correcao da comunidade)
       // ==========================================
       match /correction_reports/{reportId} {
-        function isValidCorrectionReportUpdate() {
-          let data = request.resource.data;
-          return onlyAllowedFields(['status', 'updated_at', 'reviewed_by']) &&
-            data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
-            (!('updated_at' in data) || data.updated_at is timestamp) &&
-            (!('reviewed_by' in data) ||
-             (data.reviewed_by is string && data.reviewed_by.size() > 0 && data.reviewed_by.size() <= 128));
-        }
-
         allow read: if isAuthenticated() && (
           isAdmin() ||
-          (resource != null && resource.data.reporter_user_id == userId()) ||
+          resource.data.status == 'PENDING' ||
+          resource.data.reporter_user_id == userId() ||
           isLocationOwnerOrManager(locationId)
         );
 
-        // Criacao e delecao exclusivas via Cloud Function submitLocationCorrection (Admin SDK)
-        allow create, delete: if false;
-
-        allow update: if isAuthenticated() &&
-          (isAdmin() || isLocationOwnerOrManager(locationId)) &&
-          isValidCorrectionReportUpdate();
+        // Criacao, votacao e revisao exclusivas via Cloud Functions
+        // (submitLocationCorrection, voteLocationCorrection,
+        // reviewLocationCorrection, submitLocationQuickContribution)
+        allow create, update, delete: if false;
       }
     }
 

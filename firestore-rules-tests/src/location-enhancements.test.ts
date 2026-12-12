@@ -4,13 +4,16 @@
  * Cobre:
  * - locations/{locationId}/blackouts: leitura autenticada, escrita para owner/manager/admin,
  *   negação para terceiros e formatos inválidos de data/hora/reason
- * - locations/{locationId}/correction_reports: create/delete negados no cliente, leitura para
- *   reporter/owner/manager/admin (negada a terceiros), update de status para owner/manager/admin
- *   (negada ao reporter e em campos protegidos)
+ * - locations/{locationId}/verifications: leitura autenticada, escrita bloqueada
+ *   (exclusiva da Cloud Function verifyLocationFreshness)
+ * - locations/{locationId}/correction_reports: leitura de PENDING para qualquer
+ *   autenticado (votação comunitária), leitura de APPROVED/REJECTED restrita a
+ *   reporter/owner/manager/admin; create/update/delete negados no cliente
  * - locations/{locationId}: proteção contra forja de campos computados pelo backend
- *   (profile_completeness_score, is_partner_verified, etc.) e permissão dos metadados
- *   editáveis pelo owner (opening_hours_by_day, rain_policy, allowed_footwear, ball_provided,
- *   bibs_provided, photo_categories)
+ *   (profile_completeness_score, is_partner_verified, community_verified_count,
+ *   last_community_verified_at, freshness_status, pending_corrections_count, etc.)
+ *   e permissão dos metadados editáveis pelo owner
+ * - users/{userId}: proteção contra spoofing de venue_contributions_count
  * - fields/{fieldId} (subcoleção e raiz): suporte a pricing_rules (list <= 20) para owner/manager/admin
  */
 
@@ -41,6 +44,9 @@ const FIELD_SUB_ID = "field-enh-sub-001";
 const FIELD_ROOT_ID = "field-enh-root-001";
 const BLACKOUT_SEEDED_ID = "blackout-seeded-001";
 const REPORT_SEEDED_ID = "report-seeded-001";
+const REPORT_REJECTED_ID = "report-rejected-001";
+const REPORT_APPROVED_ID = "report-approved-001";
+const VERIFICATION_SEEDED_UID = UID_PLAYER_B;
 
 beforeAll(async () => {
   testEnv = await initTestEnv();
@@ -98,6 +104,44 @@ beforeAll(async () => {
     status: "PENDING",
     created_at: new Date(),
     updated_at: new Date(),
+  });
+
+  await seedDoc(testEnv, `locations/${LOC_OWNER_A}/correction_reports/${REPORT_REJECTED_ID}`, {
+    location_id: LOC_OWNER_A,
+    reporter_user_id: UID_PLAYER_B,
+    field_key: "phone",
+    suggested_value: "4133330000",
+    status: "REJECTED",
+    created_at: new Date(),
+    updated_at: new Date(),
+  });
+
+  await seedDoc(testEnv, `locations/${LOC_OWNER_A}/correction_reports/${REPORT_APPROVED_ID}`, {
+    location_id: LOC_OWNER_A,
+    reporter_user_id: UID_PLAYER_B,
+    field_key: "website",
+    suggested_value: "https://arena.example.com",
+    status: "APPROVED",
+    created_at: new Date(),
+    updated_at: new Date(),
+  });
+
+  await seedDoc(testEnv, `locations/${LOC_OWNER_A}/verifications/${VERIFICATION_SEEDED_UID}`, {
+    location_id: LOC_OWNER_A,
+    user_id: VERIFICATION_SEEDED_UID,
+    still_active: true,
+    has_checkin_evidence: true,
+    verified_at: new Date(),
+    updated_at: new Date(),
+  });
+
+  await seedDoc(testEnv, `users/${UID_PLAYER_B}`, {
+    name: "Jogador B",
+    email: null,
+    role: "PLAYER",
+    is_searchable: true,
+    venue_contributions_count: 1,
+    created_at: new Date(),
   });
 });
 
@@ -220,13 +264,54 @@ describe("locations/blackouts — leitura, escrita e validação", () => {
 });
 
 // ============================================================
+// VERIFICATIONS (Wiki de Quadras)
+// ============================================================
+
+describe("locations/verifications — leitura autenticada e escrita server-only", () => {
+  const verificationsCol = `locations/${LOC_OWNER_A}/verifications`;
+
+  it("usuário autenticado pode ler verifications e anônimo é negado", async () => {
+    await assertSucceeds(asPlayerC(testEnv).doc(`${verificationsCol}/${VERIFICATION_SEEDED_UID}`).get());
+    await assertFails(asAnon(testEnv).doc(`${verificationsCol}/${VERIFICATION_SEEDED_UID}`).get());
+  });
+
+  it("nega criação, atualização e deleção direta no cliente (inclusive owner e admin)", async () => {
+    const payload = {
+      location_id: LOC_OWNER_A,
+      user_id: UID_PLAYER_C,
+      still_active: true,
+      verified_at: serverTimestamp(),
+    };
+
+    await assertFails(asPlayerC(testEnv).doc(`${verificationsCol}/${UID_PLAYER_C}`).set(payload));
+    await assertFails(asFieldOwner(testEnv).doc(`${verificationsCol}/${UID_FIELD_OWNER}`).set(payload));
+    await assertFails(asAdmin(testEnv).doc(`${verificationsCol}/${UID_ADMIN}`).set(payload));
+
+    await assertFails(
+      asPlayerB(testEnv).doc(`${verificationsCol}/${VERIFICATION_SEEDED_UID}`).update({
+        still_active: false,
+      })
+    );
+    await assertFails(
+      asAdmin(testEnv).doc(`${verificationsCol}/${VERIFICATION_SEEDED_UID}`).update({
+        still_active: false,
+      })
+    );
+
+    await assertFails(asPlayerB(testEnv).doc(`${verificationsCol}/${VERIFICATION_SEEDED_UID}`).delete());
+    await assertFails(asFieldOwner(testEnv).doc(`${verificationsCol}/${VERIFICATION_SEEDED_UID}`).delete());
+    await assertFails(asAdmin(testEnv).doc(`${verificationsCol}/${VERIFICATION_SEEDED_UID}`).delete());
+  });
+});
+
+// ============================================================
 // CORRECTION REPORTS
 // ============================================================
 
-describe("locations/correction_reports — leitura, create bloqueado e moderação", () => {
+describe("locations/correction_reports — leitura comunitária de PENDING e escrita server-only", () => {
   const reportsCol = `locations/${LOC_OWNER_A}/correction_reports`;
 
-  it("nega criação direta no cliente (até para admin) e deleção direta", async () => {
+  it("nega criação, atualização e deleção direta no cliente (até para owner/admin)", async () => {
     const payload = {
       location_id: LOC_OWNER_A,
       reporter_user_id: UID_PLAYER_B,
@@ -239,22 +324,6 @@ describe("locations/correction_reports — leitura, create bloqueado e moderaç�
     await assertFails(asFieldOwner(testEnv).doc(`${reportsCol}/rep-client-2`).set(payload));
     await assertFails(asAdmin(testEnv).doc(`${reportsCol}/rep-client-3`).set(payload));
 
-    await assertFails(asPlayerB(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).delete());
-    await assertFails(asFieldOwner(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).delete());
-    await assertFails(asAdmin(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).delete());
-  });
-
-  it("permite leitura para reporter, owner, manager e admin; nega para terceiros e anônimo", async () => {
-    await assertSucceeds(asPlayerB(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).get());
-    await assertSucceeds(asFieldOwner(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).get());
-    await assertSucceeds(asPlayerA(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).get());
-    await assertSucceeds(asAdmin(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).get());
-
-    await assertFails(asPlayerC(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).get());
-    await assertFails(asAnon(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).get());
-  });
-
-  it("permite update de status para owner, manager e admin; nega para reporter e terceiros", async () => {
     await assertFails(
       asPlayerB(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).update({
         status: "APPROVED",
@@ -262,46 +331,52 @@ describe("locations/correction_reports — leitura, create bloqueado e moderaç�
       })
     );
     await assertFails(
-      asPlayerC(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).update({
-        status: "REJECTED",
-      })
-    );
-
-    await assertSucceeds(
       asFieldOwner(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).update({
         status: "APPROVED",
         updated_at: serverTimestamp(),
         reviewed_by: UID_FIELD_OWNER,
       })
     );
-    await assertSucceeds(
+    await assertFails(
       asPlayerA(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).update({
         status: "REJECTED",
         updated_at: serverTimestamp(),
         reviewed_by: UID_PLAYER_A,
       })
     );
-    await assertSucceeds(
+    await assertFails(
       asAdmin(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).update({
-        status: "PENDING",
+        status: "APPROVED",
         updated_at: serverTimestamp(),
         reviewed_by: UID_ADMIN,
       })
     );
+
+    await assertFails(asPlayerB(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).delete());
+    await assertFails(asFieldOwner(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).delete());
+    await assertFails(asAdmin(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).delete());
   });
 
-  it("nega update de campos não permitidos ou status inválido em correction_reports", async () => {
-    await assertFails(
-      asFieldOwner(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).update({
-        status: "INVALID_STATUS",
-      })
+  it("permite a qualquer autenticado ler PENDING (get e query) para votação comunitária; nega anônimo", async () => {
+    await assertSucceeds(asPlayerC(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).get());
+    await assertSucceeds(
+      asPlayerC(testEnv).collection(reportsCol).where("status", "==", "PENDING").get()
     );
-    await assertFails(
-      asFieldOwner(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).update({
-        status: "APPROVED",
-        has_checkin_evidence: false,
-      })
-    );
+    await assertFails(asAnon(testEnv).doc(`${reportsCol}/${REPORT_SEEDED_ID}`).get());
+  });
+
+  it("restringe leitura de REJECTED/APPROVED a reporter, owner, manager e admin (nega terceiros)", async () => {
+    await assertSucceeds(asPlayerB(testEnv).doc(`${reportsCol}/${REPORT_REJECTED_ID}`).get());
+    await assertSucceeds(asFieldOwner(testEnv).doc(`${reportsCol}/${REPORT_REJECTED_ID}`).get());
+    await assertSucceeds(asPlayerA(testEnv).doc(`${reportsCol}/${REPORT_REJECTED_ID}`).get());
+    await assertSucceeds(asAdmin(testEnv).doc(`${reportsCol}/${REPORT_REJECTED_ID}`).get());
+
+    await assertSucceeds(asPlayerB(testEnv).doc(`${reportsCol}/${REPORT_APPROVED_ID}`).get());
+    await assertSucceeds(asFieldOwner(testEnv).doc(`${reportsCol}/${REPORT_APPROVED_ID}`).get());
+
+    await assertFails(asPlayerC(testEnv).doc(`${reportsCol}/${REPORT_REJECTED_ID}`).get());
+    await assertFails(asPlayerC(testEnv).doc(`${reportsCol}/${REPORT_APPROVED_ID}`).get());
+    await assertFails(asAnon(testEnv).doc(`${reportsCol}/${REPORT_REJECTED_ID}`).get());
   });
 });
 
@@ -401,6 +476,60 @@ describe("locations — proteção de enriquecimento e metadados do owner", () =
       asAdmin(testEnv).doc(`locations/${LOC_OWNER_A}`).update({
         profile_completeness_score: 95,
         is_partner_verified: true,
+      })
+    );
+  });
+
+  it("não-admin NÃO pode forjar campos comunitários de freshness/fila no create/update", async () => {
+    const ownerDb = asFieldOwner(testEnv);
+
+    await assertFails(
+      ownerDb.doc("locations/loc-forge-freshness-create").set({
+        name: "Arena Freshness Forjada",
+        owner_id: UID_FIELD_OWNER,
+        is_active: true,
+        is_verified: false,
+        community_verified_count: 50,
+      })
+    );
+    await assertFails(
+      ownerDb.doc("locations/loc-forge-queue-create").set({
+        name: "Arena Queue Forjada",
+        owner_id: UID_FIELD_OWNER,
+        is_active: true,
+        is_verified: false,
+        freshness_status: "FRESH",
+        pending_corrections_count: 0,
+      })
+    );
+
+    await assertFails(
+      ownerDb.doc(`locations/${LOC_OWNER_A}`).update({
+        community_verified_count: 99,
+      })
+    );
+    await assertFails(
+      ownerDb.doc(`locations/${LOC_OWNER_A}`).update({
+        last_community_verified_at: serverTimestamp(),
+      })
+    );
+    await assertFails(
+      asPlayerA(testEnv).doc(`locations/${LOC_OWNER_A}`).update({
+        freshness_status: "FRESH",
+      })
+    );
+    await assertFails(
+      asPlayerA(testEnv).doc(`locations/${LOC_OWNER_A}`).update({
+        pending_corrections_count: 0,
+      })
+    );
+  });
+
+  it("usuário NÃO pode falsificar venue_contributions_count em users/{userId}", async () => {
+    await assertFails(
+      asPlayerB(testEnv).doc(`users/${UID_PLAYER_B}`).update({
+        name: "Jogador B",
+        venue_contributions_count: 999,
       })
     );
   });

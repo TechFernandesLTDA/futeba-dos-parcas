@@ -204,6 +204,7 @@ export const FOOTWEAR_LABELS: Record<AllowedFootwear, string> = {
   SOCIETY: 'Chuteira Society (cravos baixos)',
   FUTSAL: 'Tênis Futsal (solado liso)',
   CLEATS: 'Travas altas (campo)',
+  BAREFOOT: 'Descalço / Areia',
   ANY: 'Qualquer calçado esportivo',
 };
 

@@ -268,6 +268,7 @@ export const LOCATION_SUBCOLLECTIONS = [
   "availability",
   "blackouts",
   "correction_reports",
+  "verifications",
   "audit_logs",
   "commercial_events",
   "publication_requests",
@@ -341,7 +342,7 @@ export interface LocationCorrectionReport {
   suggested_value: string;
   notes?: string;
   has_checkin_evidence: boolean;
-  status: "PENDING" | "APPROVED" | "REJECTED";
+  status: "PENDING" | "APPROVED" | "AUTO_APPROVED" | "REJECTED";
 }
 
 export interface CompletenessResult {

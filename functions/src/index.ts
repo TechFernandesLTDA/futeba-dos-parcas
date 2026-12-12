@@ -1258,6 +1258,12 @@ export {
   getLocationLocalDemand,
   getLocationCheckinQrPayload,
 } from "./locations/location-enrichment-ops";
+export {
+  verifyLocationFreshness,
+  voteLocationCorrection,
+  reviewLocationCorrection,
+  submitLocationQuickContribution,
+} from "./locations/location-community-ops";
 // #4408: prévia Open Graph + JSON público do jogo (rewrite do Hosting).
 export {publicGamePage} from "./games/public-game-page";
 
