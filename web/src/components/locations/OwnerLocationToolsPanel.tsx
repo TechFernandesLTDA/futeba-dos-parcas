@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   Alert,
   Box,
@@ -8,6 +8,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
+  IconButton,
+  InputAdornment,
+  List,
+  ListItem,
+  ListItemText,
   MenuItem,
   Paper,
   Stack,
@@ -16,11 +22,15 @@ import {
 } from '@mui/material';
 import {
   Block as BlackoutIcon,
+  ContentCopy as CopyIcon,
+  DeleteOutline as DeleteIcon,
   Insights as DemandIcon,
   QrCode2 as QrCodeIcon,
 } from '@mui/icons-material';
+import { collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../contexts/ToastContext';
+import { db } from '../../services/firebase';
 import {
   getLocationCheckinQrPayload,
   getLocationLocalDemand,
@@ -32,6 +42,15 @@ import { Field, Location } from '../../types/location';
 interface OwnerLocationToolsPanelProps {
   location: Pick<Location, 'id' | 'name'> & { city?: string };
   fields: Field[];
+}
+
+interface ExistingBlackoutItem {
+  id: string;
+  fieldId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  reason?: string;
 }
 
 export const OwnerLocationToolsPanel: React.FC<OwnerLocationToolsPanelProps> = ({
@@ -48,6 +67,9 @@ export const OwnerLocationToolsPanel: React.FC<OwnerLocationToolsPanelProps> = (
   const [endTime, setEndTime] = useState('20:00');
   const [reason, setReason] = useState('Manutenção');
   const [savingBlackout, setSavingBlackout] = useState(false);
+  const [blackoutsLoading, setBlackoutsLoading] = useState(false);
+  const [deletingBlackoutId, setDeletingBlackoutId] = useState<string | null>(null);
+  const [blackouts, setBlackouts] = useState<ExistingBlackoutItem[]>([]);
 
   const [demandOpen, setDemandOpen] = useState(false);
   const [demandLoading, setDemandLoading] = useState(false);
@@ -61,14 +83,51 @@ export const OwnerLocationToolsPanel: React.FC<OwnerLocationToolsPanelProps> = (
     webUrl: string;
   } | null>(null);
 
+  const loadUpcomingBlackouts = useCallback(async () => {
+    setBlackoutsLoading(true);
+    try {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const snap = await getDocs(
+        query(
+          collection(db, 'locations', location.id, 'blackouts'),
+          where('date', '>=', todayIso),
+          orderBy('date', 'asc'),
+          limit(20),
+        ),
+      );
+      setBlackouts(
+        snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            fieldId: String(data.field_id ?? data.fieldId ?? ''),
+            date: String(data.date ?? ''),
+            startTime: String(data.start_time ?? data.startTime ?? ''),
+            endTime: String(data.end_time ?? data.endTime ?? ''),
+            reason: typeof data.reason === 'string' ? data.reason : undefined,
+          };
+        }),
+      );
+    } catch {
+      setBlackouts([]);
+    } finally {
+      setBlackoutsLoading(false);
+    }
+  }, [location.id]);
+
   const handleOpenBlackout = () => {
     setFieldId(fields[0]?.id || '');
     setBlackoutOpen(true);
+    void loadUpcomingBlackouts();
   };
 
   const handleCreateBlackout = async () => {
     if (!fieldId) {
       showError(t('locations.enhancements.blackoutSelectField'));
+      return;
+    }
+    if (startTime >= endTime) {
+      showError(t('locations.enhancements.blackoutInvalidRange'));
       return;
     }
     setSavingBlackout(true);
@@ -83,11 +142,37 @@ export const OwnerLocationToolsPanel: React.FC<OwnerLocationToolsPanelProps> = (
         reason: reason.trim() || undefined,
       });
       showSuccess(t('locations.enhancements.blackoutCreated'));
-      setBlackoutOpen(false);
+      await loadUpcomingBlackouts();
     } catch {
       showError(t('locations.enhancements.blackoutError'));
     } finally {
       setSavingBlackout(false);
+    }
+  };
+
+  const handleDeleteBlackout = async (blackoutId: string) => {
+    setDeletingBlackoutId(blackoutId);
+    try {
+      await manageLocationBlackout({
+        action: 'DELETE',
+        locationId: location.id,
+        blackoutId,
+      });
+      setBlackouts((prev) => prev.filter((item) => item.id !== blackoutId));
+      showSuccess(t('locations.enhancements.blackoutDeleted'));
+    } catch {
+      showError(t('locations.enhancements.blackoutDeleteError'));
+    } finally {
+      setDeletingBlackoutId(null);
+    }
+  };
+
+  const handleCopyText = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      showSuccess(t('locations.enhancements.copiedSuccess'));
+    } catch {
+      showError(t('locations.enhancements.copiedError'));
     }
   };
 
@@ -116,6 +201,9 @@ export const OwnerLocationToolsPanel: React.FC<OwnerLocationToolsPanelProps> = (
       setQrLoading(false);
     }
   };
+
+  const fieldNameById = (id: string) =>
+    fields.find((f) => f.id === id)?.name || id;
 
   return (
     <>
@@ -206,11 +294,57 @@ export const OwnerLocationToolsPanel: React.FC<OwnerLocationToolsPanelProps> = (
               onChange={(e) => setReason(e.target.value)}
               fullWidth
             />
+
+            <Divider />
+            <Box>
+              <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                {t('locations.enhancements.upcomingBlackoutsTitle')}
+              </Typography>
+              {blackoutsLoading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 1.5 }}>
+                  <CircularProgress size={20} />
+                </Box>
+              ) : blackouts.length === 0 ? (
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                  {t('locations.enhancements.upcomingBlackoutsEmpty')}
+                </Typography>
+              ) : (
+                <List dense disablePadding sx={{ mt: 0.5 }}>
+                  {blackouts.map((item) => (
+                    <ListItem
+                      key={item.id}
+                      disableGutters
+                      secondaryAction={
+                        <IconButton
+                          edge="end"
+                          size="small"
+                          color="error"
+                          aria-label={t('locations.enhancements.deleteBlackoutAria')}
+                          disabled={deletingBlackoutId === item.id}
+                          onClick={() => handleDeleteBlackout(item.id)}
+                        >
+                          {deletingBlackoutId === item.id ? (
+                            <CircularProgress size={16} />
+                          ) : (
+                            <DeleteIcon fontSize="small" />
+                          )}
+                        </IconButton>
+                      }
+                    >
+                      <ListItemText
+                        primary={`${item.date} · ${item.startTime}–${item.endTime}`}
+                        secondary={`${fieldNameById(item.fieldId)}${item.reason ? ` · ${item.reason}` : ''}`}
+                      />
+                    </ListItem>
+                  ))}
+                </List>
+              )}
+            </Box>
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setBlackoutOpen(false)} disabled={savingBlackout}>
-            {t('common.cancel')}
+            {t('common.close')}
           </Button>
           <Button
             variant="contained"
@@ -244,16 +378,18 @@ export const OwnerLocationToolsPanel: React.FC<OwnerLocationToolsPanelProps> = (
                 {t('locations.enhancements.peakHoursTitle')}
               </Typography>
               <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                {Object.entries(demand.peakHours).map(([hour, count]) => (
-                  <Paper key={hour} variant="outlined" sx={{ px: 1.5, py: 0.75 }}>
-                    <Typography variant="caption" display="block" color="text.secondary">
-                      {hour}
-                    </Typography>
-                    <Typography variant="body2" fontWeight={700}>
-                      {count} jogos
-                    </Typography>
-                  </Paper>
-                ))}
+                {Object.entries(demand.peakHours)
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([hour, count]) => (
+                    <Paper key={hour} variant="outlined" sx={{ px: 1.5, py: 0.75 }}>
+                      <Typography variant="caption" display="block" color="text.secondary">
+                        {hour}
+                      </Typography>
+                      <Typography variant="body2" fontWeight={700}>
+                        {t('locations.enhancements.gamesCount', { count })}
+                      </Typography>
+                    </Paper>
+                  ))}
               </Stack>
             </Stack>
           ) : null}
@@ -277,16 +413,44 @@ export const OwnerLocationToolsPanel: React.FC<OwnerLocationToolsPanelProps> = (
               </Typography>
               <Alert severity="info">{t('locations.enhancements.qrInstructions')}</Alert>
               <TextField
-                label="Payload Check-in App"
+                label={t('locations.enhancements.qrPayloadLabel')}
                 value={qrData.qrPayload}
-                InputProps={{ readOnly: true }}
+                InputProps={{
+                  readOnly: true,
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        edge="end"
+                        size="small"
+                        aria-label={t('locations.enhancements.copyQrPayloadAria')}
+                        onClick={() => handleCopyText(qrData.qrPayload)}
+                      >
+                        <CopyIcon fontSize="small" />
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
                 fullWidth
                 size="small"
               />
               <TextField
-                label="URL Web"
+                label={t('locations.enhancements.qrWebUrlLabel')}
                 value={qrData.webUrl}
-                InputProps={{ readOnly: true }}
+                InputProps={{
+                  readOnly: true,
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        edge="end"
+                        size="small"
+                        aria-label={t('locations.enhancements.copyQrUrlAria')}
+                        onClick={() => handleCopyText(qrData.webUrl)}
+                      >
+                        <CopyIcon fontSize="small" />
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
                 fullWidth
                 size="small"
               />

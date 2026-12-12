@@ -38,6 +38,29 @@ function parseHm(value: unknown): number | null {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
+const openNowFormatters = new Map<string, Intl.DateTimeFormat | null>();
+
+function getOpenNowFormatter(timeZone: string): Intl.DateTimeFormat | null {
+  if (openNowFormatters.has(timeZone)) {
+    return openNowFormatters.get(timeZone) ?? null;
+  }
+  try {
+    const formatter = new Intl.DateTimeFormat('en-US-u-ca-gregory-nu-latn', {
+      timeZone,
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    formatter.format(new Date(0));
+    openNowFormatters.set(timeZone, formatter);
+    return formatter;
+  } catch {
+    openNowFormatters.set(timeZone, null);
+    return null;
+  }
+}
+
 export function isLocationOpenNowEnhanced(
   location: Pick<
     Location,
@@ -47,24 +70,13 @@ export function isLocationOpenNowEnhanced(
 ): boolean {
   if (location.isActive === false) return false;
   const tz = location.timeZone?.trim() || 'America/Sao_Paulo';
-  let weekday = 'Mon';
-  let hour = 0;
-  let minute = 0;
+  const formatter = getOpenNowFormatter(tz);
+  if (!formatter) return false;
 
-  try {
-    const parts = new Intl.DateTimeFormat('en-US-u-ca-gregory-nu-latn', {
-      timeZone: tz,
-      weekday: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(now);
-    weekday = parts.find((p) => p.type === 'weekday')?.value || 'Mon';
-    hour = Number(parts.find((p) => p.type === 'hour')?.value || 0);
-    minute = Number(parts.find((p) => p.type === 'minute')?.value || 0);
-  } catch {
-    return false;
-  }
+  const parts = formatter.formatToParts(now);
+  const weekday = parts.find((p) => p.type === 'weekday')?.value || 'Mon';
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value || 0);
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value || 0);
 
   const key = WEEKDAY_MAP[weekday] || 'mon';
   const nowMinutes = (hour % 24) * 60 + minute;
@@ -169,6 +181,9 @@ export function buildWhatsAppVenueUrl(
 ): string | null {
   if (!rawPhone) return null;
   let digits = rawPhone.replace(/\D/g, '');
+  if (digits.startsWith('0') && (digits.length === 11 || digits.length === 12)) {
+    digits = digits.slice(1);
+  }
   if (digits.length < 10) return null;
   if (!digits.startsWith('55') && digits.length <= 11) {
     digits = `55${digits}`;

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Box,
@@ -48,17 +48,17 @@ interface LocationEnhancementsPanelProps {
   canEdit: boolean;
 }
 
-const CORRECTION_FIELDS = [
-  { value: 'phone', label: 'Telefone / Contato' },
-  { value: 'whatsapp', label: 'WhatsApp' },
-  { value: 'opening_time', label: 'Horário de funcionamento' },
-  { value: 'address', label: 'Endereço / Bairro / CEP' },
-  { value: 'rain_policy', label: 'Política de chuva' },
-  { value: 'allowed_footwear', label: 'Calçado permitido' },
-  { value: 'website', label: 'Site oficial' },
-  { value: 'instagram', label: 'Instagram' },
-  { value: 'is_active', label: 'Local fechado / inativo' },
-  { value: 'amenities', label: 'Comodidades' },
+const CORRECTION_FIELD_KEYS = [
+  'phone',
+  'whatsapp',
+  'opening_time',
+  'address',
+  'rain_policy',
+  'allowed_footwear',
+  'website',
+  'instagram',
+  'is_active',
+  'amenities',
 ] as const;
 
 export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps> = ({
@@ -75,29 +75,47 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const openNow = isLocationOpenNowEnhanced(location);
-  const partnerVerified = isPartnerVerifiedLocation(location);
-  const completeness = computeLocationCompletenessClient(location);
+  const openNow = useMemo(() => isLocationOpenNowEnhanced(location), [location]);
+  const partnerVerified = useMemo(() => isPartnerVerifiedLocation(location), [location]);
+  const completeness = useMemo(() => computeLocationCompletenessClient(location), [location]);
 
-  const whatsappUrl = buildWhatsAppVenueUrl(
-    location.whatsapp || location.phone,
-    location.name,
+  const whatsappUrl = useMemo(
+    () => buildWhatsAppVenueUrl(location.whatsapp || location.phone, location.name),
+    [location.whatsapp, location.phone, location.name],
   );
 
-  const surfaces = Array.from(
-    new Set([
-      ...(location.activeFieldSurfaces || []),
-      ...fields.filter((f) => f.isActive !== false && f.surface).map((f) => f.surface!),
-    ]),
+  const surfaces = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...(location.activeFieldSurfaces || []),
+          ...fields.filter((f) => f.isActive !== false && f.surface).map((f) => f.surface!),
+        ]),
+      ),
+    [location.activeFieldSurfaces, fields],
   );
-  const hasCovered = location.hasCoveredField || fields.some((f) => f.isActive !== false && f.isCovered);
 
-  const dimensionRatings = [
-    { key: 'pitch', label: 'Gramado / Piso', value: location.ratingPitch },
-    { key: 'lighting', label: 'Iluminação', value: location.ratingLighting },
-    { key: 'facilities', label: 'Estrutura / Vestiário', value: location.ratingFacilities },
-    { key: 'service', label: 'Atendimento', value: location.ratingService },
-  ].filter((d) => typeof d.value === 'number' && Number.isFinite(d.value));
+  const hasCovered = useMemo(
+    () => location.hasCoveredField || fields.some((f) => f.isActive !== false && f.isCovered),
+    [location.hasCoveredField, fields],
+  );
+
+  const dimensionRatings = useMemo(
+    () =>
+      [
+        { key: 'pitch', label: t('locations.enhancements.ratingPitch'), value: location.ratingPitch },
+        { key: 'lighting', label: t('locations.enhancements.ratingLighting'), value: location.ratingLighting },
+        { key: 'facilities', label: t('locations.enhancements.ratingFacilities'), value: location.ratingFacilities },
+        { key: 'service', label: t('locations.enhancements.ratingService'), value: location.ratingService },
+      ].filter((d) => typeof d.value === 'number' && Number.isFinite(d.value)),
+    [
+      location.ratingPitch,
+      location.ratingLighting,
+      location.ratingFacilities,
+      location.ratingService,
+      t,
+    ],
+  );
 
   const handleSubmitReport = async () => {
     const trimmed = suggestedValue.trim();
@@ -138,7 +156,7 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
                 size="small"
                 color="primary"
                 icon={<VerifiedIcon />}
-                label="Parceiro Verificado"
+                label={t('locations.enhancements.partnerVerified')}
               />
             )}
             <Chip
@@ -146,10 +164,19 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
               color={openNow ? 'success' : 'default'}
               variant={openNow ? 'filled' : 'outlined'}
               icon={<ScheduleIcon />}
-              label={openNow ? 'Aberto agora' : 'Fechado no momento'}
+              label={
+                openNow
+                  ? t('locations.enhancements.openNow')
+                  : t('locations.enhancements.closedNow')
+              }
             />
             {hasCovered && (
-              <Chip size="small" variant="outlined" color="info" label="Possui quadra coberta" />
+              <Chip
+                size="small"
+                variant="outlined"
+                color="info"
+                label={t('locations.enhancements.hasCoveredField')}
+              />
             )}
             {surfaces.map((surface) => (
               <Chip
@@ -170,14 +197,16 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <RainIcon fontSize="small" color="info" />
                   <Typography variant="body2" color="text.secondary">
-                    Chuva: {RAIN_POLICY_LABELS[location.rainPolicy]}
+                    {t('locations.enhancements.rainPrefix', {
+                      policy: RAIN_POLICY_LABELS[location.rainPolicy],
+                    })}
                   </Typography>
                 </Stack>
               )}
               {location.allowedFootwear && location.allowedFootwear.length > 0 && (
                 <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap" alignItems="center">
                   <Typography variant="caption" color="text.secondary">
-                    Calçado permitido:
+                    {t('locations.enhancements.allowedFootwearPrefix')}
                   </Typography>
                   {location.allowedFootwear.map((fw) => (
                     <Chip
@@ -197,7 +226,11 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
                       size="small"
                       color={location.ballProvided ? 'success' : 'default'}
                       variant="outlined"
-                      label={location.ballProvided ? 'Bola fornecida' : 'Levar própria bola'}
+                      label={
+                        location.ballProvided
+                          ? t('locations.enhancements.ballProvidedYes')
+                          : t('locations.enhancements.ballProvidedNo')
+                      }
                     />
                   )}
                   {location.bibsProvided !== undefined && (
@@ -205,7 +238,11 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
                       size="small"
                       color={location.bibsProvided ? 'success' : 'default'}
                       variant="outlined"
-                      label={location.bibsProvided ? 'Coletes fornecidos' : 'Sem coletes no local'}
+                      label={
+                        location.bibsProvided
+                          ? t('locations.enhancements.bibsProvidedYes')
+                          : t('locations.enhancements.bibsProvidedNo')
+                      }
                     />
                   )}
                 </Stack>
@@ -216,7 +253,7 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
           {dimensionRatings.length > 0 && (
             <Box>
               <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>
-                Avaliação detalhada
+                {t('locations.enhancements.detailedRatingTitle')}
               </Typography>
               <Grid container spacing={1}>
                 {dimensionRatings.map((item) => (
@@ -246,11 +283,12 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
                 )
               }
             >
-              Confiabilidade de check-in GPS:{' '}
-              <strong>{Math.round(location.gpsCheckinReliability * 100)}%</strong>
+              {t('locations.enhancements.gpsReliabilityLabel', {
+                pct: Math.round(location.gpsCheckinReliability * 100),
+              })}{' '}
               {location.recommendedCheckinMethod === 'QR'
-                ? ' · Recomendado usar QR Code fixo na portaria.'
-                : ' · Sinal GPS estável para presença automática.'}
+                ? t('locations.enhancements.gpsRecommendQr')
+                : t('locations.enhancements.gpsRecommendGps')}
             </Alert>
           )}
 
@@ -258,7 +296,7 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
             <Box>
               <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.5 }}>
                 <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                  Completude da ficha
+                  {t('locations.enhancements.completenessLabel')}
                 </Typography>
                 <Typography variant="caption" color="text.secondary" fontWeight={700}>
                   {completeness.score}%
@@ -272,7 +310,9 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
               />
               {canEdit && completeness.missingKeys.length > 0 && (
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                  Pendências para 100%: {completeness.missingKeys.join(', ')}
+                  {t('locations.enhancements.completenessMissing', {
+                    items: completeness.missingKeys.join(', '),
+                  })}
                 </Typography>
               )}
             </Box>
@@ -290,7 +330,7 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
                 rel="noopener noreferrer"
                 sx={{ minHeight: 44 }}
               >
-                Consultar no WhatsApp
+                {t('locations.enhancements.whatsappCta')}
               </Button>
             )}
             <Button
@@ -300,39 +340,39 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
               aria-label={t('locations.enhancements.reportActionAria')}
               sx={{ minHeight: 44 }}
             >
-              Reportar informação desatualizada
+              {t('locations.enhancements.reportButton')}
             </Button>
           </Stack>
         </Stack>
       </CardContent>
 
       <Dialog open={reportOpen} onClose={() => !submitting && setReportOpen(false)} fullWidth maxWidth="xs">
-        <DialogTitle>Reportar informação desatualizada</DialogTitle>
+        <DialogTitle>{t('locations.enhancements.reportButton')}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
               select
-              label="Campo para corrigir"
+              label={t('locations.enhancements.reportFieldLabel')}
               value={fieldKey}
               onChange={(e) => setFieldKey(e.target.value)}
               fullWidth
             >
-              {CORRECTION_FIELDS.map((opt) => (
-                <MenuItem key={opt.value} value={opt.value}>
-                  {opt.label}
+              {CORRECTION_FIELD_KEYS.map((key) => (
+                <MenuItem key={key} value={key}>
+                  {t(`locations.enhancements.reportFields.${key}`)}
                 </MenuItem>
               ))}
             </TextField>
             <TextField
-              label="Informação atual / sugerida"
+              label={t('locations.enhancements.reportValueLabel')}
               value={suggestedValue}
               onChange={(e) => setSuggestedValue(e.target.value)}
-              placeholder="Ex.: (41) 99999-0000 ou Fecha às 23:30"
+              placeholder={t('locations.enhancements.reportValuePlaceholder')}
               fullWidth
               required
             />
             <TextField
-              label="Observações (opcional)"
+              label={t('locations.enhancements.reportNotesLabel')}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               multiline
@@ -343,7 +383,7 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setReportOpen(false)} disabled={submitting}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button
             variant="contained"
@@ -351,7 +391,7 @@ export const LocationEnhancementsPanel: React.FC<LocationEnhancementsPanelProps>
             disabled={submitting}
             startIcon={submitting ? <CircularProgress size={16} /> : null}
           >
-            Enviar sugestão
+            {t('locations.enhancements.reportSubmit')}
           </Button>
         </DialogActions>
       </Dialog>

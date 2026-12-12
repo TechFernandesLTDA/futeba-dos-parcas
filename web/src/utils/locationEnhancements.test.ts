@@ -88,8 +88,14 @@ describe('locationEnhancements utilities', () => {
     expect(isPartnerVerifiedLocation(incomplete)).toBe(false);
   });
 
-  it('builds pre-filled Brazilian WhatsApp URLs cleanly', () => {
+  it('builds pre-filled Brazilian WhatsApp URLs cleanly including trunk 0 and +55', () => {
     expect(buildWhatsAppVenueUrl('(41) 99999-1234', 'Arena Sul')).toBe(
+      'https://wa.me/5541999991234?text=Ol%C3%A1!%20Vi%20a%20quadra%20Arena%20Sul%20no%20Futeba%20dos%20Par%C3%A7as%20e%20gostaria%20de%20consultar%20hor%C3%A1rios%20dispon%C3%ADveis.',
+    );
+    expect(buildWhatsAppVenueUrl('041 99999-1234', 'Arena Sul')).toBe(
+      'https://wa.me/5541999991234?text=Ol%C3%A1!%20Vi%20a%20quadra%20Arena%20Sul%20no%20Futeba%20dos%20Par%C3%A7as%20e%20gostaria%20de%20consultar%20hor%C3%A1rios%20dispon%C3%ADveis.',
+    );
+    expect(buildWhatsAppVenueUrl('+55 (41) 99999-1234', 'Arena Sul')).toBe(
       'https://wa.me/5541999991234?text=Ol%C3%A1!%20Vi%20a%20quadra%20Arena%20Sul%20no%20Futeba%20dos%20Par%C3%A7as%20e%20gostaria%20de%20consultar%20hor%C3%A1rios%20dispon%C3%ADveis.',
     );
     expect(buildWhatsAppVenueUrl('123', 'Arena Sul')).toBeNull();

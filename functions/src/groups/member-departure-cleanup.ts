@@ -33,6 +33,7 @@ import {
   releaseNotificationEvent,
 } from "../notifications/dedup";
 import {promoteWaitlistOnVacancy} from "../notifications/game-notifications";
+import {runWithConcurrency} from "../utils/firestore-batch";
 import {toMillis} from "../utils/timestamp";
 
 export {toMillis};
@@ -122,11 +123,13 @@ export async function cleanupDepartedMemberGames(
     return createdMs <= cutoffMs;
   };
 
-  const gamesSnap = await firestore
+  const baseGamesQuery = firestore
     .collection("games")
     .where("group_id", "==", groupId)
-    .where("status", "in", ACTIVE_GAME_STATUSES)
-    .get();
+    .where("status", "in", ACTIVE_GAME_STATUSES);
+  const gamesSnap = await (typeof baseGamesQuery.limit === "function" ?
+    baseGamesQuery.limit(200) :
+    baseGamesQuery).get();
   const games = gamesSnap.docs
     .map((gameDoc) => ({
       id: gameDoc.id,
@@ -135,8 +138,10 @@ export async function cleanupDepartedMemberGames(
     .filter(({data}) => !data.deleted_at && !data.deletedAt);
   result.games = games.length;
 
-  for (const {id: gameId, data: game} of games) {
-    const confirmationsSnap = await firestore
+  let firstError: unknown = null;
+  await runWithConcurrency(games, 5, async ({id: gameId, data: game}) => {
+    try {
+      const confirmationsSnap = await firestore
       .collection("confirmations")
       .where("game_id", "==", gameId)
       .where("user_id", "==", userId)
@@ -176,16 +181,16 @@ export async function cleanupDepartedMemberGames(
       undefined;
     const waitlistStatus = waitlistData ? String(waitlistData.status) : null;
     if (!waitlistStatus || !WAITLIST_ACTIVE_STATUSES.has(waitlistStatus)) {
-      continue;
+      return;
     }
     if (!keepsPublicItem(game, waitlistData?.added_at)) {
       result.publicSkipped += 1;
-      continue;
+      return;
     }
     if (dryRun) {
       if (waitlistStatus === "NOTIFIED") result.promotions += 1;
       result.waitlistRemoved += 1;
-      continue;
+      return;
     }
 
     // Quem foi chamado (NOTIFIED) segurava a vaga até o prazo. Sem a
@@ -214,8 +219,12 @@ export async function cleanupDepartedMemberGames(
       tx.delete(waitlistRef);
       return true;
     });
-    if (removed) result.waitlistRemoved += 1;
-  }
+      if (removed) result.waitlistRemoved += 1;
+    } catch (error) {
+      if (!firstError) firstError = error;
+    }
+  });
+  if (firstError) throw firstError;
 
   return result;
 }

@@ -100,6 +100,23 @@ export function digitsOnly(value: unknown): string {
 }
 
 /**
+ * Normalizes Brazilian phone digits by stripping +55 country code and trunk 0.
+ *
+ * @param {unknown} value Raw phone string.
+ * @return {string} Canonical national digits (10-11 digits when BR).
+ */
+export function normalizeBrPhoneDigits(value: unknown): string {
+  let digits = digitsOnly(value);
+  if (digits.startsWith("55") && digits.length >= 12) {
+    digits = digits.slice(2);
+  }
+  if (digits.startsWith("0") && (digits.length === 11 || digits.length === 12)) {
+    digits = digits.slice(1);
+  }
+  return digits;
+}
+
+/**
  * Computes Haversine great-circle distance in meters between two coordinates.
  *
  * @param {number} lat1 Origin latitude.
@@ -156,8 +173,10 @@ export function scoreLocationDuplicate(
     reasons.push("exact_place_id");
   }
 
-  const candPhone = digitsOnly(candidate.phone);
-  const existingPhone = digitsOnly(existing.phone) || digitsOnly(existing.whatsapp);
+  const candPhone = normalizeBrPhoneDigits(candidate.phone);
+  const existingPhone =
+    normalizeBrPhoneDigits(existing.phone) ||
+    normalizeBrPhoneDigits(existing.whatsapp);
   if (candPhone.length >= 8 && existingPhone.length >= 8) {
     const tail = Math.min(8, candPhone.length, existingPhone.length);
     if (candPhone.slice(-tail) === existingPhone.slice(-tail)) {
@@ -472,14 +491,52 @@ export const manageLocationBlackout = secureCallable<{
   }
 );
 
+const demandFormatters = new Map<string, Intl.DateTimeFormat>();
+
 /**
- * Extracts YYYY-MM-DD date and hour (0..23) from a Firestore game document.
+ * Returns a cached Intl.DateTimeFormat for local YYYY-MM-DD and 24h hour extraction.
+ *
+ * @param {string} timeZone IANA timezone string.
+ * @return {Intl.DateTimeFormat} Cached formatter.
+ */
+function getDemandFormatter(timeZone: string): Intl.DateTimeFormat {
+  const cached = demandFormatters.get(timeZone);
+  if (cached) return cached;
+  let fmt: Intl.DateTimeFormat;
+  try {
+    fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    });
+  } catch {
+    fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    });
+  }
+  demandFormatters.set(timeZone, fmt);
+  return fmt;
+}
+
+/**
+ * Extracts YYYY-MM-DD date and hour (0..23) from a Firestore game document
+ * using the venue's civil timezone when falling back to a Timestamp.
  *
  * @param {FirebaseFirestore.DocumentData} game Game document data.
+ * @param {string} timeZone Venue IANA timezone.
  * @return {object | null} Normalized date and hour if parseable.
  */
-function extractGameDateHour(
-  game: FirebaseFirestore.DocumentData
+export function extractGameDateHour(
+  game: FirebaseFirestore.DocumentData,
+  timeZone: string = "America/Sao_Paulo"
 ): {dateIso: string; hour: number} | null {
   if (typeof game.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(game.date)) {
     const timeStr = typeof game.time === "string" ? game.time.trim() : "19:00";
@@ -489,6 +546,14 @@ function extractGameDateHour(
   }
   if (game.dateTime instanceof Timestamp) {
     const dt = game.dateTime.toDate();
+    const parts = getDemandFormatter(timeZone).formatToParts(dt);
+    const year = parts.find((p) => p.type === "year")?.value;
+    const month = parts.find((p) => p.type === "month")?.value;
+    const day = parts.find((p) => p.type === "day")?.value;
+    const hour = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+    if (year && month && day) {
+      return {dateIso: `${year}-${month}-${day}`, hour};
+    }
     return {
       dateIso: dt.toISOString().slice(0, 10),
       hour: dt.getUTCHours(),
@@ -526,6 +591,10 @@ export const getLocationLocalDemand = secureCallable<{
     assertLocationOperator(request, locData, "view local demand analytics");
 
     const city = typeof locData.city === "string" ? locData.city.trim() : "";
+    const timeZone =
+      typeof locData.time_zone === "string" && locData.time_zone.trim() ?
+        locData.time_zone.trim() :
+        "America/Sao_Paulo";
     const cutoffIso = new Date(Date.now() - windowDays * DAY_MS).toISOString().slice(0, 10);
 
     const peerLocationIds = new Set<string>([locationId]);
@@ -543,15 +612,34 @@ export const getLocationLocalDemand = secureCallable<{
     let totalGamesInCity = 0;
     let gamesAtLocation = 0;
 
-    for (const chunk of chunkArray(Array.from(peerLocationIds), 10)) {
-      const gamesSnap = await db()
-        .collection("games")
-        .where("location_id", "in", chunk)
-        .limit(200)
-        .get();
+    const chunkSnapshots = await Promise.all(
+      chunkArray(Array.from(peerLocationIds), 10).map((chunk) =>
+        db()
+          .collection("games")
+          .where("location_id", "in", chunk)
+          .select(
+            "location_id",
+            "locationId",
+            "date",
+            "time",
+            "dateTime",
+            "group_id",
+            "status",
+            "deleted_at",
+            "deletedAt"
+          )
+          .limit(200)
+          .get()
+      )
+    );
+
+    for (const gamesSnap of chunkSnapshots) {
       for (const doc of gamesSnap.docs) {
         const game = doc.data();
-        const parsed = extractGameDateHour(game);
+        if (game.deleted_at || game.deletedAt || game.status === "CANCELLED") {
+          continue;
+        }
+        const parsed = extractGameDateHour(game, timeZone);
         if (!parsed || parsed.dateIso < cutoffIso) continue;
 
         totalGamesInCity++;

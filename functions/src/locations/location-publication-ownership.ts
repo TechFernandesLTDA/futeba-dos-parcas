@@ -94,11 +94,12 @@ export const deleteLocation = secureCallable<DeleteLocationRequest>(
     }
 
     const locData = locDoc.data() || {};
-    let deletedCount = 0;
-
-    for (const sub of LOCATION_SUBCOLLECTIONS) {
-      deletedCount += await deleteLocationSubcollection(locationId, sub);
-    }
+    const subCounts = await Promise.all(
+      LOCATION_SUBCOLLECTIONS.map((sub) =>
+        deleteLocationSubcollection(locationId, sub)
+      )
+    );
+    let deletedCount = subCounts.reduce((sum, count) => sum + count, 0);
 
     await locRef.delete();
     deletedCount += 1;
