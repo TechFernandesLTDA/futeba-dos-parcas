@@ -279,7 +279,21 @@ data class Location(
     var gpsCheckinReliability: Double? = null,
     @get:PropertyName("recommended_checkin_method")
     @set:PropertyName("recommended_checkin_method")
-    var recommendedCheckinMethod: String? = null
+    var recommendedCheckinMethod: String? = null,
+
+    // Validação comunitária ("Wiki de Quadras")
+    @get:PropertyName("community_verified_count")
+    @set:PropertyName("community_verified_count")
+    var communityVerifiedCount: Int = 0,
+    @get:PropertyName("last_community_verified_at")
+    @set:PropertyName("last_community_verified_at")
+    var lastCommunityVerifiedAt: Date? = null,
+    @get:PropertyName("freshness_status")
+    @set:PropertyName("freshness_status")
+    var freshnessStatus: String? = null,
+    @get:PropertyName("pending_corrections_count")
+    @set:PropertyName("pending_corrections_count")
+    var pendingCorrectionsCount: Int = 0
 ) {
     // Bloco de inicializacao para normalizar valores
     init {

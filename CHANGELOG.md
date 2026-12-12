@@ -37,6 +37,12 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.51.0][android-1.51.0] - 2026-12-12
+
+#### Adicionado
+- `shared/.../domain/util/GroupWhatsAppBuilder.kt` (KMP) com templates compartilhados e testes em `GroupWhatsAppBuilderTest.kt`.
+- Integração de chamado WhatsApp em `GroupDetailScreen.kt` e prestação de contas em `CashboxScreen.kt` com fallback seguro via `ACTION_SEND` e campos comunitários em `Location.kt`.
+
 ### [1.50.1][android-1.50.1] - 2026-12-12
 
 #### Mudado
@@ -608,6 +614,13 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.67.0][web-1.67.0] - 2026-12-12
+
+#### Adicionado
+- `web/src/components/locations/LocationCommunityHub.tsx` integrado a `LocationDetailScreen.tsx` consumindo `verifyLocationFreshness`, `voteLocationCorrection`, `reviewLocationCorrection` e `submitLocationQuickContribution`.
+- `web/src/utils/groupWhatsApp.ts` + `web/src/components/group/GroupInteractionHub.tsx` integrados ao `GroupDetailScreen.tsx`, `GroupWallTab.tsx`, `WallPostComposer.tsx`, `WallPostCard.tsx`, `CashboxScreen.tsx` e `MonthlyFinancePanel.tsx`.
+- Traduções completas adicionadas em `web/src/i18n/locales/{pt-BR,en,es}.json`.
 
 ### [1.66.1][web-1.66.1] - 2026-12-12
 
@@ -2621,6 +2634,12 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.16.0][ios-1.16.0] - 2026-12-12
+
+#### Adicionado
+- Campos `communityVerifiedCount`, `lastCommunityVerifiedAt`, `freshnessStatus` e `pendingCorrectionsCount` em `shared/.../domain/model/Location.kt`.
+- `GroupWhatsAppBuilder.kt` em `shared/src/commonMain` com formatação BRL, percent-encoding UTF-8 KMP-puro e testes unitários multiplataforma.
+
 ### [1.15.1][ios-1.15.1] - 2026-12-12
 
 #### Mudado
@@ -2814,6 +2833,13 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.22.0][functions-1.22.0] - 2026-12-12
+
+#### Adicionado
+- `functions/src/locations/location-community-ops.ts`: `verifyLocationFreshness`, `voteLocationCorrection`, `reviewLocationCorrection` e `submitLocationQuickContribution` com consenso seguro (`confirm_weight >= 3 && reject_weight == 0`), cooldown de 30 dias em `locations/{id}/verifications/{uid}` e proveniência em `external_data.field_provenance`.
+- Atualização de `firestore.rules` (via `firestore-rules-author`) blindando campos de frescor comunitário, `venue_contributions_count` e leitura controlada de `correction_reports` pendentes.
+- Suíte `functions/test/location-community-ops.test.ts` + `17` testes em `firestore-rules-tests/src/location-enhancements.test.ts`.
 
 ### [1.21.1][functions-1.21.1] - 2026-12-12
 
@@ -3812,6 +3838,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.51.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.51.0.md
 [android-1.50.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.50.1.md
 [android-1.50.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.50.0.md
 [android-1.49.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.49.0.md
@@ -3857,6 +3884,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.67.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.67.0.md
 [web-1.66.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.66.1.md
 [web-1.66.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.66.0.md
 [web-1.65.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.65.0.md
@@ -4045,6 +4073,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.16.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.16.0.md
 [ios-1.15.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.15.1.md
 [ios-1.15.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.15.0.md
 [ios-1.14.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.14.0.md
@@ -4063,6 +4092,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.22.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.22.0.md
 [functions-1.21.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.21.1.md
 [functions-1.21.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.21.0.md
 [functions-1.20.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.20.0.md

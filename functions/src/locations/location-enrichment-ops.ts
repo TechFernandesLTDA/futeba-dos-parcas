@@ -19,6 +19,7 @@ const ALLOWED_CORRECTION_FIELDS = new Set([
   "name",
   "address",
   "neighborhood",
+  "district",
   "city",
   "state",
   "cep",
@@ -377,8 +378,18 @@ export const submitLocationCorrection = secureCallable<{
       suggested_value: suggestedValue,
       notes,
       has_checkin_evidence: hasCheckinEvidence,
+      confirm_weight: 0,
+      reject_weight: 0,
+      confirm_count: 0,
+      reject_count: 0,
+      voters: {},
       status: "PENDING",
       created_at: FieldValue.serverTimestamp(),
+      updated_at: FieldValue.serverTimestamp(),
+    });
+
+    await locRef.update({
+      pending_corrections_count: FieldValue.increment(1),
       updated_at: FieldValue.serverTimestamp(),
     });
 

@@ -28,6 +28,7 @@ import {
   VisibilityOff as HideIcon,
   OpenInFull as OpenInFullIcon,
   Close as CloseIcon,
+  WhatsApp as WhatsAppIcon,
 } from '@mui/icons-material';
 import { PlayerAvatar } from '../../components/common/GameCard';
 import { ReactionBar } from '../../components/reactions/ReactionBar';
@@ -48,6 +49,7 @@ interface WallPostCardProps {
   onOpenOrigin?: () => void;
   onHide?: (post: WallPost) => void;
   onReport?: (post: WallPost) => void;
+  onShareWhatsApp?: (post: WallPost) => void;
   resolveStorageUrl?: (path: string) => Promise<string>;
 }
 
@@ -62,6 +64,7 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
   onOpenOrigin,
   onHide,
   onReport,
+  onShareWhatsApp,
   resolveStorageUrl,
 }) => {
   const { t, i18n } = useTranslation();
@@ -316,10 +319,25 @@ export const WallPostCard: React.FC<WallPostCardProps> = ({
             )}
 
             {!post.deletedAt && (
-              <ReactionBar
-                targetPath={`groups/${post.groupId}/wall_posts/${post.id}`}
-                reactions={post.reactions ?? undefined}
-              />
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+                <ReactionBar
+                  targetPath={`groups/${post.groupId}/wall_posts/${post.id}`}
+                  reactions={post.reactions ?? undefined}
+                />
+                {onShareWhatsApp && post.text && (
+                  <Button
+                    size="small"
+                    color="success"
+                    variant="text"
+                    startIcon={<WhatsAppIcon fontSize="small" />}
+                    onClick={() => onShareWhatsApp(post)}
+                    aria-label={t('groupWall.shareWhatsAppAria')}
+                    sx={{ ml: 'auto', minHeight: 36 }}
+                  >
+                    {t('groupWall.shareWhatsApp')}
+                  </Button>
+                )}
+              </Box>
             )}
           </Stack>
         </CardContent>

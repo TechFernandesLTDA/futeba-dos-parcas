@@ -362,6 +362,43 @@ fun LocationDetailScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            if (currentLocation.communityVerifiedCount > 0 || currentLocation.pendingCorrectionsCount > 0) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    if (currentLocation.communityVerifiedCount > 0) {
+                                        AssistChip(
+                                            onClick = {},
+                                            label = {
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.location_community_verified_count,
+                                                        currentLocation.communityVerifiedCount
+                                                    ),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        )
+                                    }
+                                    if (currentLocation.pendingCorrectionsCount > 0) {
+                                        AssistChip(
+                                            onClick = {},
+                                            label = {
+                                                Text(
+                                                    text = stringResource(
+                                                        R.string.location_community_pending_suggestions,
+                                                        currentLocation.pendingCorrectionsCount
+                                                    ),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                             val rawWhatsapp = currentLocation.whatsapp?.takeIf { it.isNotBlank() }
                                 ?: currentLocation.phone?.takeIf { it.isNotBlank() }
                             val waDigits = remember(rawWhatsapp) {

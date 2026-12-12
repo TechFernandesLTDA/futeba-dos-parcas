@@ -1,7 +1,21 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-12T16:42:59.143Z",
+  "generatedAt": "2026-12-12T19:43:30.894Z",
   "notes": [
+    {
+      "version": "1.16.0",
+      "buildNumber": 40,
+      "releaseDate": "2026-12-12",
+      "type": "minor",
+      "showPopup": false,
+      "published": true,
+      "headline": "Modelos de quadras atualizados com validação comunitária e motor compartilhado de mensagens WhatsApp para grupos e caixa.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.15.1",
       "buildNumber": 39,

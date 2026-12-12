@@ -1,7 +1,28 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-12T16:42:59.141Z",
+  "generatedAt": "2026-12-12T19:43:30.892Z",
   "notes": [
+    {
+      "version": "1.67.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-12",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Quadras sempre atualizadas pela comunidade, +759 informações enriquecidas e novo Hub de Chamado no WhatsApp para grupos, resenha e caixa.",
+      "highlights": [],
+      "added": [
+        "Wiki de Quadras: agora qualquer jogador pode confirmar que os dados da quadra estão atualizados, completar informações faltantes em 2 toques e votar em sugestões de correção abertas pela comunidade.",
+        "Hub de Chamado no WhatsApp no detalhe do grupo com pulso de ritmo e lotação, além de mensagens prontas e editáveis para Chamado da Pelada, Última Chamada, Convite do Grupo e Prestação de Contas.",
+        "Resenha turbinada com filtros rápidos (Tudo, Fixados e Com mídia), busca instantânea por texto ou autor, faixa de avisos fixados, atalhos de postagem rápida e compartilhamento direto no WhatsApp.",
+        "Caixa e Mensalidades com barra de progresso de quitação do mês, busca no histórico, botão individual Cobrar no WhatsApp, Resumo de Mensalidades e Prestação de Contas em 1 toque."
+      ],
+      "improved": [
+        "Mais de 750 dados das 490 quadras cadastradas foram enriquecidos e corrigidos, alcançando 100% de geolocalização, pisos ativos e calçados permitidos, além de quase quadruplicar os contatos diretos de WhatsApp."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.66.1",
       "buildNumber": null,

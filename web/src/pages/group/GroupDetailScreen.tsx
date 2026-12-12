@@ -91,6 +91,7 @@ import { iconSizes } from '../../theme/iconSizes';
 import { formatDateShort } from '../../utils/dateFormatters';
 import { db } from '../../services/firebase';
 import { GroupWallTab } from './GroupWallTab';
+import { GroupInteractionHub } from '../../components/group/GroupInteractionHub';
 import { canInviteGroupMembers } from './groupInvitePermissions';
 
 interface TabPanelProps {
@@ -1022,6 +1023,23 @@ export const GroupDetailScreen: React.FC = () => {
 
         {isMember && <GroupQuickActions actions={quickActions} />}
 
+        {isMember && groupId && (
+          <GroupInteractionHub
+            groupId={groupId}
+            groupName={group.name}
+            groupDescription={group.description}
+            inviteCode={inviteCode || group.inviteCode}
+            activeMembersCount={activeMembersCount}
+            games={games}
+            nextGame={nextGame}
+            balanceCents={balanceCents}
+            onOpenGame={(gId) => navigate(`/game/${gId}`)}
+            onCreateGame={() => navigate(`/game/create?groupId=${groupId}`)}
+            onOpenCashbox={() => navigate(`/group/${groupId}/cashbox`)}
+            onSelectTab={(nextTab) => setTabValue(nextTab)}
+          />
+        )}
+
         {shouldTrackJoinRequest && (
           <Card variant="outlined" sx={{ mb: 2 }}>
             <CardContent>
@@ -1112,7 +1130,7 @@ export const GroupDetailScreen: React.FC = () => {
         </Box>
 
         <TabPanel value={tabValue} index={0}>
-          <GroupWallTab groupId={groupId!} isMember={isMember} isAdmin={isAdmin} />
+          <GroupWallTab groupId={groupId!} groupName={group.name} isMember={isMember} isAdmin={isAdmin} />
         </TabPanel>
 
         <TabPanel value={tabValue} index={1}>

@@ -127,7 +127,14 @@ vi.mock('../../utils/logger', () => ({
 }));
 
 vi.mock('../../services/firebase', () => ({ db: {} }));
-vi.mock('../../services/cloudFunctions', () => ({ getCallable: () => vi.fn() }));
+vi.mock('../../services/cloudFunctions', () => ({
+  getCallable: () => vi.fn(),
+  submitLocationCorrection: vi.fn(),
+  verifyLocationFreshness: vi.fn(),
+  voteLocationCorrection: vi.fn(),
+  reviewLocationCorrection: vi.fn(),
+  submitLocationQuickContribution: vi.fn(),
+}));
 
 vi.mock('firebase/firestore', () => ({
   collection: firestoreMocks.collectionMock,
@@ -136,6 +143,7 @@ vi.mock('firebase/firestore', () => ({
   onSnapshot: firestoreMocks.onSnapshotMock,
   orderBy: firestoreMocks.orderByMock,
   query: firestoreMocks.queryMock,
+  where: vi.fn((field: string, op: string, value: unknown) => ({ field, op, value })),
   serverTimestamp: () => firestoreMocks.serverTimestampValue,
   setDoc: firestoreMocks.setDocMock,
   updateDoc: firestoreMocks.updateDocMock,

@@ -129,6 +129,12 @@ data class Location(
     @SerialName("recommended_checkin_method") val recommendedCheckinMethod: String? = null,
     @SerialName("photo_categories") val photoCategories: Map<String, List<String>> = emptyMap(),
 
+    // Validação comunitária ("Wiki de Quadras")
+    @SerialName("community_verified_count") val communityVerifiedCount: Int = 0,
+    @SerialName("last_community_verified_at") val lastCommunityVerifiedAt: Long? = null,
+    @SerialName("freshness_status") val freshnessStatus: String? = null,
+    @SerialName("pending_corrections_count") val pendingCorrectionsCount: Int = 0,
+
     // Auditoria
     val createdAt: Long? = null,
     val updatedAt: Long? = null
