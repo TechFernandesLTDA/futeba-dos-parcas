@@ -239,7 +239,7 @@ export function applySeoMetadata(pathname: string): SeoRouteMetadata {
     '@id': `${SEO_SITE_URL}/#software-application`,
     name: SEO_SITE_NAME,
     applicationCategory: 'SportsApplication',
-    operatingSystem: 'Web, Android',
+    operatingSystem: 'Web, Android, iOS',
     url: `${SEO_SITE_URL}/`,
     description: DEFAULT_DESCRIPTION,
     inLanguage: 'pt-BR',

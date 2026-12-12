@@ -153,7 +153,7 @@ export const ConnectedAccounts: React.FC = () => {
         <Typography variant="body2" color="text.secondary" sx={{mb: 1.5}}>
           {t('settings.connectedAccounts.subtitle')}
         </Typography>
-        <Alert severity="info" variant="outlined" sx={{mb: 2, py: 0.5}}>
+        <Alert severity="info" variant="outlined" role="note" sx={{mb: 2, py: 0.5}}>
           <Typography variant="caption">
             {t('settings.connectedAccounts.crossPlatformSyncNote')}
           </Typography>

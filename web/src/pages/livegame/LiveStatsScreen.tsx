@@ -359,7 +359,7 @@ export const LiveStatsScreen: React.FC = () => {
             {t('games.liveStats.title')}
           </Typography>
           {gameMeta?.status === 'LIVE' && (
-            <Chip label={t('games.status.LIVE', { defaultValue: 'AO VIVO' })} color="error" size="small" sx={{ mr: 1, fontWeight: 700 }} />
+            <Chip label={t('games.statusLive')} color="error" size="small" sx={{ mr: 1, fontWeight: 700 }} />
           )}
         </Box>
         {!error && !loading && (

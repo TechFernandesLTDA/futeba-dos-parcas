@@ -62,10 +62,12 @@ export function useDeleteAccount(): UseDeleteAccountResult {
   const [blockingGroups, setBlockingGroups] = useState<OwnedGroupRef[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const providerIds = (auth.currentUser?.providerData ?? []).map((p) => p.providerId);
-  const hasPasswordProvider = providerIds.includes(PASSWORD_PROVIDER_ID);
-  const hasGoogleProvider = providerIds.includes(GOOGLE_PROVIDER_ID);
-  const hasAppleProvider = providerIds.includes(APPLE_PROVIDER_ID);
+  const providerIdSet = new Set(
+    (auth.currentUser?.providerData ?? []).map((p) => p.providerId),
+  );
+  const hasPasswordProvider = providerIdSet.has(PASSWORD_PROVIDER_ID);
+  const hasGoogleProvider = providerIdSet.has(GOOGLE_PROVIDER_ID);
+  const hasAppleProvider = providerIdSet.has(APPLE_PROVIDER_ID);
   const reauthMethods = useMemo(
     () => ({ password: hasPasswordProvider, google: hasGoogleProvider, apple: hasAppleProvider }),
     [hasPasswordProvider, hasGoogleProvider, hasAppleProvider],

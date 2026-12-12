@@ -50,13 +50,13 @@ const PLATFORMS = [
     // filosofia do #3934: validar o que RENDERIZA, não vals mortos.
     staticPalette: false,
     // Os únicos hexes de gamificação que o composeApp de fato renderiza são as
-    // medalhas do pódio (PostGameReportScreen, #4096). checkGamificationParity
-    // valida esses vals contra gamification.gold/silver/bronze.
+    // medalhas do pódio (`PodiumMedalColors` em Color.kt, usado por PostGameReportScreen).
+    // checkGamificationParity valida esses vals contra gamification.gold/silver/bronze.
     gamificationFile: path.join(
       ROOT,
-      'composeApp', 'src', 'commonMain', 'kotlin', 'com', 'futebadosparcas', 'ui', 'core', 'PostGameReportScreen.kt'
+      'composeApp', 'src', 'commonMain', 'kotlin', 'com', 'futebadosparcas', 'ui', 'theme', 'Color.kt'
     ),
-    gamificationVals: { MedalGold: 'gold', MedalSilver: 'silver', MedalBronze: 'bronze' },
+    gamificationVals: { Gold: 'gold', Silver: 'silver', Bronze: 'bronze' },
   },
 ];
 
