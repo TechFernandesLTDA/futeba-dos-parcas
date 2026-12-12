@@ -24,11 +24,13 @@ $env:WSL_UTF8 = '1'
 #              portas fixas dos emuladores não colidem com o mac-futeba-1.
 #              11G: com 9G o java do Gradle (-Xmx6144m + daemon Kotlin) levou
 #              OOM-kill em builds de release (03/12 e 2x em 11/12/2026).
-# pc-futeba-2: pool leve (Functions, Web, Semgrep, gitleaks, automações).
+# pc-futeba-2: segundo pesado (futeba-general, sem emuladores: portas fixas) + pool leve.
+#              Desde 12/12/2026; antes só o pc-futeba-1 pegava futeba-general e a fila
+#              de release/deploy andava em série. Pede .wslconfig com memory=22GB.
 # pc-futeba-poller-1: só polling do E2E Gate.
 $Runners = @(
   'pc-futeba-1|futeba-general,futeba-emulators,futeba-linux,pc-wsl|11G|800%'
-  'pc-futeba-2|futeba-linux,pc-wsl|4G|400%'
+  'pc-futeba-2|futeba-general,futeba-linux,pc-wsl|10G|600%'
   'pc-futeba-3|futeba-linux,pc-wsl|3G|300%'
   'pc-futeba-poller-1|futeba-poller,pc-wsl|1G|50%'
 ) -join ';'
