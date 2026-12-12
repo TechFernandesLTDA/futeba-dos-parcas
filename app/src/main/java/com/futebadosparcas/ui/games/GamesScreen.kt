@@ -686,8 +686,8 @@ private fun GamesEmptyState(
         FilledTonalButton(
             onClick = onCreateGameClick,
             modifier = Modifier
-                .fillMaxWidth(0.6f)
-                .height(AppDimensions.height_button_large)
+                .fillMaxWidth(0.75f)
+                .heightIn(min = AppDimensions.height_button_large)
         ) {
             Icon(Icons.Default.Add, contentDescription = stringResource(R.string.create_game), modifier = Modifier.size(AppDimensions.spacing_medium))
             Spacer(modifier = Modifier.width(AppDimensions.spacing_small))
@@ -796,10 +796,14 @@ private fun getStatusText(status: String): String = when (status.uppercase()) {
     else -> status
 }
 
+private val gameDateTimeFormatter = object : ThreadLocal<java.text.SimpleDateFormat>() {
+    override fun initialValue(): java.text.SimpleDateFormat =
+        java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
+}
+
 /**
- * Formata data/hora do jogo
+ * Formata data/hora do jogo sem realocar SimpleDateFormat a cada recomposição/scroll.
  */
 private fun formatGameDateTime(timestamp: Long): String {
-    val sdf = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
-    return sdf.format(java.util.Date(timestamp))
+    return gameDateTimeFormatter.get()?.format(java.util.Date(timestamp)).orEmpty()
 }

@@ -13,11 +13,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.data.local.dao.GameDao
 import com.futebadosparcas.domain.repository.LocationRepository
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.auth.LoginActivityCompose
+import com.futebadosparcas.ui.components.design.AppTopBar
 import com.futebadosparcas.util.PreferencesManager
 import kotlinx.coroutines.launch
 import com.futebadosparcas.R
@@ -65,7 +70,14 @@ fun DevToolsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.dev_tools_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.dev_tools_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -74,9 +86,7 @@ fun DevToolsScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+                colors = AppTopBar.surfaceColors()
             )
         }
     ) { paddingValues ->
@@ -84,6 +94,7 @@ fun DevToolsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .adaptiveContentWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -94,7 +105,9 @@ fun DevToolsScreen(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier
+                    .padding(bottom = 8.dp)
+                    .semantics { heading() }
             )
 
             Card(

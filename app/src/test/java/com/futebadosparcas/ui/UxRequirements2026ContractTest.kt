@@ -85,4 +85,77 @@ class UxRequirements2026ContractTest {
         assertEquals(NavigationSuiteType.NavigationRail, resolveAdaptiveNavigationSuiteType(840))
         assertEquals(NavigationSuiteType.NavigationRail, resolveAdaptiveNavigationSuiteType(1200))
     }
+
+    @Test
+    fun `adaptiveContentWidth relaxes minWidth with wrapContentWidth before widthIn for tablets`() {
+        val windowSizeClassFile = resolveRepoFile(
+            "app/src/main/java/com/futebadosparcas/ui/adaptive/WindowSizeClass.kt"
+        )
+        assertTrue(windowSizeClassFile.exists())
+        val content = windowSizeClassFile.readText(StandardCharsets.UTF_8)
+        val fnBody = content.substringAfter("fun Modifier.adaptiveContentWidth()")
+        val wrapIdx = fnBody.indexOf(".wrapContentWidth(Alignment.CenterHorizontally)")
+        val widthInIdx = fnBody.indexOf(".widthIn(max = maxWidth)")
+        assertTrue(wrapIdx >= 0 && widthInIdx > wrapIdx, "wrapContentWidth deve preceder widthIn para evitar no-op após fillMaxSize()")
+    }
+
+    @Test
+    fun `Android UI files outside ui theme contain zero hardcoded Color hex literals`() {
+        val uiRoot = resolveRepoFile("app/src/main/java/com/futebadosparcas/ui")
+        assertTrue(uiRoot.isDirectory)
+        val hexRegex = Regex("""Color\(\s*0x[0-9A-Fa-f]{6,8}\s*\)""")
+        val offenders = uiRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && !it.path.replace('\\', '/').contains("/ui/theme/") }
+            .filter { hexRegex.containsMatchIn(it.readText(StandardCharsets.UTF_8)) }
+            .map { it.name }
+            .toList()
+        assertEquals(emptyList<String>(), offenders, "Nenhuma cor hexadecimal literal é permitida fora de ui/theme/: $offenders")
+    }
+
+    @Test
+    fun `Android TopAppBars do not apply duplicate statusBarsPadding`() {
+        val uiRoot = resolveRepoFile("app/src/main/java/com/futebadosparcas/ui")
+        assertTrue(uiRoot.isDirectory)
+        val dupRegex = Regex("""TopAppBar\s*\([^)]{0,200}statusBarsPadding\(\)""")
+        val offenders = uiRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .filter { dupRegex.containsMatchIn(it.readText(StandardCharsets.UTF_8)) }
+            .map { it.name }
+            .toList()
+        assertEquals(emptyList<String>(), offenders, "TopAppBar já aplica statusBars insets nativamente: $offenders")
+    }
+
+    @Test
+    fun `Android canonical UI and composeApp files avoid hardcoded Color hex literals outside theme`() {
+        val composeRoot = resolveRepoFile("composeApp/src/commonMain/kotlin")
+        assertTrue(composeRoot.isDirectory)
+        val hexRegex = Regex("""Color\(\s*0x[0-9A-Fa-f]{6,8}\s*\)""")
+        val offenders = composeRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && !it.path.replace('\\', '/').contains("/ui/theme/") }
+            .filter { hexRegex.containsMatchIn(it.readText(StandardCharsets.UTF_8)) }
+            .map { it.name }
+            .toList()
+        assertEquals(emptyList<String>(), offenders, "Nenhuma cor hexadecimal literal é permitida fora de composeApp ui/theme/: $offenders")
+    }
+
+    @Test
+    fun `Android canonical top bars and navigation apply heading semantics and ellipsis overflow`() {
+        val appTopBars = resolveRepoFile(
+            "app/src/main/java/com/futebadosparcas/ui/components/design/AppTopBars.kt"
+        ).readText(StandardCharsets.UTF_8)
+        assertTrue(appTopBars.contains("heading()"), "AppTopBars deve aplicar semantics { heading() }")
+        assertTrue(appTopBars.contains("TextOverflow.Ellipsis"), "AppTopBars deve aplicar TextOverflow.Ellipsis")
+
+        val adaptiveNav = resolveRepoFile(
+            "app/src/main/java/com/futebadosparcas/ui/components/modern/AdaptiveNavigation.kt"
+        ).readText(StandardCharsets.UTF_8)
+        assertTrue(adaptiveNav.contains("TextOverflow.Ellipsis"), "AdaptiveNavigation deve aplicar TextOverflow.Ellipsis nos rótulos de aba")
+
+        val platformChrome = resolveRepoFile(
+            "composeApp/src/commonMain/kotlin/com/futebadosparcas/ui/adaptive/PlatformChrome.kt"
+        ).readText(StandardCharsets.UTF_8)
+        assertTrue(platformChrome.contains("fun Modifier.adaptiveContentWidth"), "PlatformChrome deve expor Modifier.adaptiveContentWidth")
+        assertTrue(platformChrome.contains("fun AdaptiveContentContainer"), "PlatformChrome deve expor AdaptiveContentContainer")
+        assertTrue(platformChrome.contains("TextOverflow.Ellipsis"), "AdaptiveTopBar deve aplicar TextOverflow.Ellipsis")
+    }
 }

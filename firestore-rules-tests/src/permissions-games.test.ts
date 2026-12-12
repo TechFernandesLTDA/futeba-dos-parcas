@@ -282,8 +282,8 @@ describe("confirmação de presença", () => {
     );
   });
 
-  it("dono grava gols em jogo FINISHED, mas NÃO injeta is_mvp nem grava em jogo agendado", async () => {
-    await assertSucceeds(
+  it("dono NAO grava gols/is_mvp diretamente em confirmations pelo cliente (somente Cloud Functions)", async () => {
+    await assertFails(
       dono().doc(`confirmations/${JOGO_FINALIZADO}_${UID_MEMBRO}`).update({ goals: 2, updated_at: new Date() })
     );
     await assertFails(

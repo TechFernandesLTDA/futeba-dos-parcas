@@ -1,24 +1,24 @@
-# App Store: ficha e ASO (atualizada em 08/12/2026)
+# App Store: ficha e ASO (atualizada em 12/12/2026)
 
-App ID `6833514168`. Versão publicada (`READY_FOR_SALE`): `1.11.3` (build `35`). Próxima versão preparada no repositório: `1.15.0` (build `38`).
+App ID `6833514168`. Versão publicada anteriormente (`READY_FOR_SALE`): `1.11.3` (build `35`). Nova versão lançada em `12/12/2026`: `1.17.0` (build `41`).
 
-## Textos prontos para a próxima versão (1.15.0)
+## Textos e mídia da versão `1.17.0` (build `41`)
 
 | Campo | Arquivo | Tamanho / limite |
 |---|---|---|
 | Nome | `textos/nome.txt` | 17 / 30 (sem mudança) |
 | Subtítulo | `textos/subtitulo.txt` | 27 / 30 |
-| Palavras-chave | `textos/palavras-chave.txt` | 96 / 100 (sem repetir palavras do nome/subtítulo) |
-| Texto promocional | `textos/texto-promocional.txt` | 148 / 170 |
-| Descrição | `textos/descricao.txt` | 1613 / 4000 (mantém bloco Apple 3.1.2, R$ 9,90/ano) |
-| Capturas iPhone 6,9" | `iphone-6-9/01..04` | 1320x2868, com legenda |
+| Palavras-chave | `textos/palavras-chave.txt` | 98 / 100 (sem repetir palavras do nome/subtítulo) |
+| Texto promocional | `textos/texto-promocional.txt` | 157 / 170 |
+| Descrição | `textos/descricao.txt` | 2012 / 4000 (mantém bloco Apple 3.1.2, R$ 9,90/ano) |
+| Capturas iPhone 6,9" | `iphone-6-9/01..04` | 1320x2868, PNG de 24 bits com legenda |
+| Prévia de vídeo iPhone 6,9" | `video/futeba-ios-886x1920.mp4` | 886x1920, H.264 30 fps, AAC 44,1 kHz estéreo, ~20 s |
 
-Ordem das capturas: 01 criar jogo, 02 grupos, 03 perfil, 04 entrada. São as capturas reais já publicadas, com legenda por cima.
+Ordem das capturas: `01-criar-jogo.png`, `02-grupos.png`, `03-perfil.png`, `04-entrada.png` (legendas regeneradas em `12/12/2026` por `docs/lojas/ferramentas/gerar-imagens.mjs`).
 
-## Falta fazer na próxima versão (App Store Connect)
+## Capacidades e envio (`1.17.0`, build `41`)
 
-- Aplicar `subtitulo.txt`, `palavras-chave.txt`, `texto-promocional.txt` e `descricao.txt` na versão `1.15.0` no App Store Connect (subtítulo, palavras-chave e descrição só mudam em nova versão).
-- Preencher "Novidades desta versão" (`pt-BR`) no envio da `1.15.0` (a publicação atual está com `1.11.3`; o código traz as melhorias acumuladas desde `1.12.0`: layout adaptativo, acessibilidade, hardening de XP/ranking, modelos de quadras, convite único "Sem anúncios" pós-primeira vitória e paywall melhorado).
-- Conferir se a assinatura `futeba_sem_anuncios_anual` (R$ 9,90/ano) segue vinculada/ativa e garantir que `ADMOB_APP_ID` / `ADMOB_BANNER_UNIT_ID` reais sejam passados ao workflow `ios-testflight.yml` / archive de produção.
-- Recapturar a tela Início no iPhone (a publicada mostra o selo "Ao vivo", que saiu do app) e acrescentar ranking e presença, para chegar a 6 capturas.
-- Prévia de vídeo (886x1920, 15 a 30 s): precisa de gravação do app iOS; não foi feita.
+- Capability **`APPLE_ID_AUTH` (Sign in with Apple)** ativada no Bundle ID `3Z36H3ULL2` (`com.futebadosparcas`) em `12/12/2026`, acompanhada por `com.apple.developer.applesignin` em `iosApp.entitlements` e `REVERSED_CLIENT_ID` em `Info.plist` para Google Sign-In nativo (`GIDSignIn`).
+- Archive Release compilado com os IDs reais do AdMob (`ADMOB_APP_ID` e `ADMOB_BANNER_UNIT_ID`), `aps-environment=production`, `appattest-environment=production`, `associated-domains` e `com.apple.developer.applesignin=["Default"]`.
+- Assinatura `futeba_sem_anuncios_anual` (R$ 9,90/ano) vinculada e ativa no grupo `22568565`.
+- Metadados `pt-BR` (`subtitulo.txt`, `palavras-chave.txt`, `texto-promocional.txt`, `descricao.txt`, novidades `1.17.0`) e capturas `iphone-6-9/01..04` aplicados via App Store Connect API antes da submissão à revisão.

@@ -49,13 +49,13 @@ const FIREBASE_AUTH_ERRORS: Record<string, string> = {
   'auth/network-request-failed': 'Erro de conexão. Verifique sua internet',
   'auth/popup-closed-by-user': 'Login cancelado',
   'auth/popup-blocked': 'Pop-up bloqueado pelo navegador. Permita pop-ups e tente novamente',
-  'auth/account-exists-with-different-credential': 'Já existe uma conta com este email usando outro método de login',
-  // #3189: Google já vinculado a outra conta — orientação de recovery
-  'auth/credential-already-in-use': 'Esta conta Google já está vinculada a outra conta. Entre com seu login original e vincule o Google pelo perfil.',
+  'auth/account-exists-with-different-credential': 'Já existe uma conta com este email usando outro método (Google, Apple ou senha). Entre com seu método original e vincule o novo provedor em Configurações > Contas conectadas.',
+  // #3189: provedor federado (Google/Apple) já vinculado a outra conta — orientação de recovery
+  'auth/credential-already-in-use': 'Esta conta Google ou Apple já está vinculada a outro perfil. Entre com seu login original e gerencie o vínculo em Configurações > Contas conectadas.',
   'auth/requires-recent-login': 'Sessão expirada. Faça login novamente',
-  'auth/operation-not-allowed': 'Método de login não habilitado',
+  'auth/operation-not-allowed': 'Método de login não habilitado no servidor',
   // Domain migration: domínio não autorizado no Firebase Console (Authorized Domains)
-  'auth/unauthorized-domain': 'Login com Google não está disponível neste domínio. Tente novamente mais tarde.',
+  'auth/unauthorized-domain': 'Login social não está disponível neste domínio. Tente novamente mais tarde.',
 };
 
 const FIREBASE_FIRESTORE_ERRORS: Record<string, string> = {

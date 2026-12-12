@@ -45,6 +45,9 @@ vi.mock('firebase/auth', () => ({
   // #3186: fluxo Google usa isNewUser pra decidir se deleta conta Auth rejeitada
   getAdditionalUserInfo: (...args: unknown[]) => mockGetAdditionalUserInfo(...args),
   GoogleAuthProvider: vi.fn(),
+  OAuthProvider: vi.fn(),
+  linkWithPopup: vi.fn(),
+  unlink: vi.fn(),
 }));
 
 const mockGetDoc = vi.fn();
@@ -86,6 +89,7 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('../services/firebase', () => ({
   auth: { currentUser: null },
   googleProvider: {},
+  appleProvider: {},
   db: {},
   // #2430: cloudFunctions.ts importa `functions` em tempo de módulo;
   // sem este campo o Vitest lança "No 'functions' export" ao avaliar cloudFunctions.ts

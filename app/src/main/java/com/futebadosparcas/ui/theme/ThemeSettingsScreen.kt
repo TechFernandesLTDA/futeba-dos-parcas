@@ -3,13 +3,16 @@ package com.futebadosparcas.ui.theme
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,14 +22,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koin.compose.viewmodel.koinViewModel
 import com.futebadosparcas.domain.model.ThemeMode
 import com.futebadosparcas.domain.model.ContrastLevel
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.util.ContrastHelper
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ThemeSettingsScreen(
     viewModel: ThemeViewModel = koinViewModel(),
@@ -37,17 +47,28 @@ fun ThemeSettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .adaptiveContentWidth()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+            .padding(AppDimensions.spacing_medium),
+        verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_medium)
     ) {
         // Theme Mode
-        Card {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.theme_mode), style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ThemeMode.values().forEach { mode ->
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        ) {
+            Column(modifier = Modifier.padding(AppDimensions.spacing_medium)) {
+                Text(
+                    text = stringResource(R.string.theme_mode),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Spacer(modifier = Modifier.height(AppDimensions.spacing_small))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AppDimensions.spacing_small),
+                    verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_small)
+                ) {
+                    ThemeMode.entries.forEach { mode ->
                         val modeLabel = when (mode) {
                             ThemeMode.LIGHT -> stringResource(R.string.theme_mode_light)
                             ThemeMode.DARK -> stringResource(R.string.theme_mode_dark)
@@ -56,7 +77,13 @@ fun ThemeSettingsScreen(
                         FilterChip(
                             selected = config.mode == mode,
                             onClick = { viewModel.setThemeMode(mode) },
-                            label = { Text(modeLabel) }
+                            label = {
+                                Text(
+                                    text = modeLabel,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         )
                     }
                 }
@@ -136,13 +163,23 @@ fun ThemeSettingsScreen(
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             ),
-            modifier = Modifier.fillMaxWidth().height(100.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp)
         ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Text(stringResource(R.string.theme_settings_preview_label), color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AppDimensions.spacing_large)
+            ) {
+                Text(
+                    text = stringResource(R.string.theme_settings_preview_label),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = stringResource(R.string.theme_settings_preview_note),
@@ -152,13 +189,19 @@ fun ThemeSettingsScreen(
 
         Button(
             onClick = { viewModel.resetTheme() },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = AppDimensions.height_button_large),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             )
         ) {
-            Text(stringResource(R.string.theme_settings_action_reset))
+            Text(
+                text = stringResource(R.string.theme_settings_action_reset),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -171,25 +214,53 @@ fun ColorPickerSection(
 ) {
     val presets = com.futebadosparcas.ui.theme.ThemePresets.All
 
-    Card {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(16.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(presets, key = { it.toArgb() }) { color ->
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(modifier = Modifier.padding(AppDimensions.spacing_medium)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() }
+            )
+            Spacer(modifier = Modifier.height(AppDimensions.spacing_medium))
+            LazyRow(
+                modifier = Modifier.selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                itemsIndexed(presets, key = { _, it -> it.toArgb() }) { index, color ->
                     val isSelected = selectedColor == color.toArgb()
+                    val checkTint = ContrastHelper.getContrastingTextColor(color)
+                    val swatchDesc = "$title ${index + 1}"
                     Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(AppDimensions.height_button_large)
                             .clip(CircleShape)
                             .background(color)
                             .border(
-                                width = if (isSelected) 3.dp else 0.dp,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                width = if (isSelected) 3.dp else 1.dp,
+                                color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
                                 shape = CircleShape
                             )
-                            .clickable { onColorSelected(color.toArgb()) }
-                    )
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.RadioButton,
+                                onClick = { onColorSelected(color.toArgb()) }
+                            )
+                            .semantics {
+                                contentDescription = swatchDesc
+                            }
+                    ) {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = checkTint,
+                                modifier = Modifier.size(AppDimensions.icon_medium)
+                            )
+                        }
+                    }
                 }
             }
         }

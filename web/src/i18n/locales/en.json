@@ -475,7 +475,9 @@
     "register": "Sign Up",
     "registerFailed": "Failed to create account. Please try again",
     "showPassword": "Show password",
-    "tagline": "Organize your pickup games!"
+    "tagline": "Organize your pickup games!",
+    "continueWithApple": "Continue with Apple",
+    "appleLoginFailed": "Failed to sign in with Apple"
   },
   "badges": {
     "categories": {
@@ -1580,7 +1582,7 @@
       "liveStream": "Live Stream",
       "mustBeConfirmedToStart": "The game must be confirmed before it can start",
       "deleteEvent": "Remove event",
-      "deleteEventConfirm": "Remove this event? The score and statistics will be recalculated.",
+      "deleteEventConfirm": "Remove this match event?",
       "invalidAssist": "The assist must be credited to another player from the same team.",
       "noAssist": "No assist",
       "noEvents": "No events recorded",
@@ -1597,7 +1599,15 @@
       "unknownTeam": "Team not identified",
       "playerName": "Player Name",
       "minute": "Minute",
-      "team": "Team {{team}}"
+      "team": "Team {{team}}",
+      "earlyFinishWarning": "This match has been live for less than 10 minutes. Finishing too early may hold XP for anti-fraud review.",
+      "verifiedLiveBadge": "Server-verified scoreboard",
+      "quickGoal": "+ Goal",
+      "quickSave": "+ Save",
+      "assistOptional": "Assist (optional)",
+      "eventDeleted": "Event removed successfully",
+      "eventDeleteError": "Could not remove event.",
+      "onlyWhileLive": "Events can only be recorded while the match is live."
     },
     "liveNow": "Game live!",
     "liveStats": {
@@ -2905,7 +2915,13 @@
     "concludeError": "Could not close voting.",
     "resultsAvailable": "Voting is closed and the result is available.",
     "viewResults": "View results",
-    "availableAfterFinish": "Voting becomes available as soon as the match is finished."
+    "availableAfterFinish": "Voting becomes available as soon as the match is finished.",
+    "deadlineRemaining": "Time remaining: {{time}}",
+    "deadlineExpired": "24h window ended — awaiting final tally.",
+    "votesProgress": "{{count}} of {{total}} participants have voted",
+    "xpHeldNotice": "This match is under anti-fraud integrity review. Votes are recorded normally, and XP bonus is released after approval.",
+    "validationVerified": "Verified match",
+    "validationHeld": "Under anti-fraud review"
   },
   "nav": {
     "badges": "Badges",
@@ -3573,7 +3589,17 @@
       "unlinkConfirmTitle": "Unlink Google account?",
       "unlinkError": "Could not unlink the Google account. Try again.",
       "unlinkGoogle": "Unlink Google",
-      "unlinkSuccess": "Google account unlinked."
+      "unlinkSuccess": "Google account unlinked.",
+      "providerApple": "Apple Account",
+      "linkApple": "Link Apple",
+      "unlinkApple": "Unlink Apple",
+      "linkAppleSuccess": "Apple Account linked successfully!",
+      "linkAppleError": "Could not link your Apple Account.",
+      "unlinkAppleSuccess": "Apple Account unlinked successfully.",
+      "unlinkAppleError": "Could not unlink your Apple Account.",
+      "unlinkAppleConfirmTitle": "Unlink Apple Account?",
+      "unlinkAppleConfirmDesc": "You can still sign in using your other linked methods.",
+      "crossPlatformSyncNote": "Link Google and Apple to the same profile to sign in seamlessly across Web, Android, and iOS with all your matches, groups, and XP synced."
     },
     "customizeAppearance": "Customize appearance",
     "defaultUserName": "User",
@@ -3709,7 +3735,9 @@
     "exportMyDataPartial": "File downloaded, but some parts could not be included. Try again later to get the complete copy.",
     "exportMyDataRateLimited": "You reached the limit of 3 exports per day. Try again tomorrow.",
     "exportMyDataSuccess": "File with your data downloaded.",
-    "exportMyDataTooLarge": "Your data is larger than the maximum size for direct download. Contact support to receive the copy."
+    "exportMyDataTooLarge": "Your data is larger than the maximum size for direct download. Contact support to receive the copy.",
+    "deleteReauthApple": "Confirm with Apple",
+    "deleteReauthAppleAria": "Reauthenticate with Apple Account"
   },
   "shortcuts": {
     "closeOrBack": "Close modal or return to previous focus",

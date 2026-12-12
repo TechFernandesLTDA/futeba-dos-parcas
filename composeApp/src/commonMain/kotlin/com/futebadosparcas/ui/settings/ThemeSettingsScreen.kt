@@ -175,7 +175,8 @@ private fun ThemeSettingsForm(
     BoxWithConstraints(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(16.dp),
+        contentAlignment = Alignment.TopCenter
     ) {
         // Tablet/landscape: limita a largura do formulário para manter a leitura confortável.
         Column(
@@ -196,9 +197,15 @@ private fun ThemeSettingsForm(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
                 ),
-                modifier = Modifier.fillMaxWidth().height(96.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp)
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 96.dp)
+                        .padding(16.dp)
+                ) {
                     Text(
                         text = stringResource(Res.string.theme_settings_preview_label),
                         color = MaterialTheme.colorScheme.onPrimaryContainer,

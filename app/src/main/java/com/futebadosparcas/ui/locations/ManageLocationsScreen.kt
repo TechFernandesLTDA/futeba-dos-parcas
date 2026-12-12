@@ -20,6 +20,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -93,7 +95,14 @@ fun ManageLocationsScreen(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.manage_locations)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.manage_locations),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
@@ -342,8 +351,13 @@ private fun ManageLocationsContent(
 
     val listContent: @Composable ((String) -> Unit) -> Unit = { onLocationSelected ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().adaptiveContentWidth(),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxSize().adaptiveContentWidth().imePadding(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = 8.dp,
+                end = 16.dp,
+                bottom = com.futebadosparcas.ui.theme.AppDimensions.fab_clearance
+            ),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(locations, key = { it.location.id }) { locationWithFields ->

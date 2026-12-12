@@ -13,11 +13,11 @@ struct ContentView: View {
 
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        // Pontes dos SDKs nativos (AdMob + UMP/ATT e StoreKit 2). Quem decide quando usá-las é o
-        // Kotlin (MonetizationController): depois da primeira vitória e nunca para assinante.
+        // Pontes dos SDKs nativos (AdMob + UMP/ATT, StoreKit 2 e Sign in with Apple / Google).
         MainViewControllerKt.MainViewController(
             adsBridge: AdsService.shared,
-            storeBridge: StoreService.shared
+            storeBridge: StoreService.shared,
+            socialAuthBridge: SocialAuthService.shared
         )
     }
 

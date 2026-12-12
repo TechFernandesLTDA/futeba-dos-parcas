@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -131,7 +132,10 @@ object AppTopBar {
                 Text(
                     text = stringResource(R.string.app_name),
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
             },
             actions = {
@@ -190,7 +194,8 @@ object AppTopBar {
                 Text(
                     text = title,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
             },
             navigationIcon = {
@@ -262,7 +267,8 @@ object AppTopBar {
                 Text(
                     text = title,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
             },
             actions = actions ?: {},
@@ -356,7 +362,8 @@ object AppTopBar {
                 Text(
                     text = title,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
             },
             navigationIcon = { navigationIcon?.invoke() },
@@ -503,12 +510,13 @@ fun SettingsIconButton(onClick: () -> Unit) {
 @Composable
 fun MenuIconButton(
     onClick: () -> Unit,
-    contentDescription: String = "Menu"
+    contentDescription: String? = null
 ) {
+    val resolvedDescription = contentDescription ?: stringResource(R.string.cd_menu)
     IconButton(onClick = onClick) {
         Icon(
             imageVector = Icons.Default.MoreVert,
-            contentDescription = contentDescription
+            contentDescription = resolvedDescription
         )
     }
 }

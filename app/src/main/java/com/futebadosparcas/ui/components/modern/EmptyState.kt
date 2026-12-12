@@ -6,6 +6,8 @@ package com.futebadosparcas.ui.components.modern
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
@@ -16,10 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.R
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.artes.ArteDeEstado
 import com.futebadosparcas.ui.components.artes.arteDoIcone
+import com.futebadosparcas.ui.theme.AppDimensions
 import androidx.compose.ui.res.stringResource
 /**
  * Empty state moderno com ilustração, mensagem e CTA
@@ -44,7 +49,9 @@ fun EmptyState(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .adaptiveContentWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(AppDimensions.spacing_large),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -89,12 +96,15 @@ fun EmptyState(
             FilledTonalButton(
                 onClick = onAction,
                 modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(48.dp)
+                    .widthIn(min = 160.dp, max = 320.dp)
+                    .heightIn(min = AppDimensions.height_button_large)
             ) {
                 Text(
                     text = actionText,
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -206,7 +216,9 @@ fun EmptyGroupsState(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .adaptiveContentWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(AppDimensions.spacing_large),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -242,8 +254,8 @@ fun EmptyGroupsState(
             FilledTonalButton(
                 onClick = onCreateGroup,
                 modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(48.dp)
+                    .fillMaxWidth(0.75f)
+                    .heightIn(min = AppDimensions.height_button_large)
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -253,7 +265,9 @@ fun EmptyGroupsState(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.empty_state_no_groups_action),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -264,8 +278,8 @@ fun EmptyGroupsState(
             OutlinedButton(
                 onClick = onJoinGroup,
                 modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(48.dp)
+                    .fillMaxWidth(0.75f)
+                    .heightIn(min = AppDimensions.height_button_large)
             ) {
                 Icon(
                     imageVector = Icons.Default.GroupAdd,
@@ -275,7 +289,9 @@ fun EmptyGroupsState(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.empty_state_no_groups_join_action),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

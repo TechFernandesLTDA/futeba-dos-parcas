@@ -21,6 +21,11 @@ export interface GameValidationSignalsInput {
   manualPresenceCount?: number;
   lowConfidencePresenceCount?: number;
   finishedTooEarly?: boolean;
+  finishedBeforeScheduledStart?: boolean;
+  impossibleLiveDuration?: boolean;
+  liveDurationSeconds?: number;
+  impossibleGoalVelocity?: boolean;
+  selfRecordedEventsRatio?: number;
 }
 
 export interface GameValidationSignalsSummary {
@@ -36,6 +41,8 @@ export interface GameValidationSignalsSummary {
   late_checkin_count: number;
   manual_presence_count: number;
   low_confidence_presence_count: number;
+  live_duration_seconds?: number;
+  self_recorded_events_ratio?: number;
 }
 
 export interface GameValidationScoreResult {
@@ -198,7 +205,43 @@ export function calculateGameValidationScore(
     reasons.push("FINISH_TOO_EARLY");
   }
 
-  const validationScore = clampScore(score);
+  let hasHardAntiFraudAnomaly = false;
+
+  if (input.finishedBeforeScheduledStart === true) {
+    score -= 35;
+    reasons.push("FINISHED_BEFORE_SCHEDULED_START");
+    hasHardAntiFraudAnomaly = true;
+  }
+
+  if (input.impossibleLiveDuration === true) {
+    score -= 35;
+    reasons.push("IMPOSSIBLE_LIVE_DURATION");
+    hasHardAntiFraudAnomaly = true;
+  }
+
+  if (input.impossibleGoalVelocity === true) {
+    score -= 30;
+    reasons.push("IMPOSSIBLE_GOAL_VELOCITY");
+    hasHardAntiFraudAnomaly = true;
+  }
+
+  const selfRecordedRatio =
+    typeof input.selfRecordedEventsRatio === "number" &&
+    Number.isFinite(input.selfRecordedEventsRatio) ?
+      Math.max(0, Math.min(1, input.selfRecordedEventsRatio)) :
+      undefined;
+  if (selfRecordedRatio !== undefined && selfRecordedRatio >= 0.5) {
+    score -= 25;
+    reasons.push("SELF_RECORDED_EVENTS");
+  }
+
+  // Anomalias graves de jogo falso (terminou antes do horário marcado, durou
+  // menos que o mínimo real ao vivo ou ritmo fisicamente impossível de gols)
+  // SEMPRE exigem revisão humana antes de liberar XP.
+  const clamped = clampScore(score);
+  const validationScore = hasHardAntiFraudAnomaly ?
+    Math.min(clamped, REVIEW_REQUIRED_SCORE_THRESHOLD - 1) :
+    clamped;
   const validationSignalsSummary: GameValidationSignalsSummary = {
     confirmed_count: confirmedCount,
     checked_in_count: checkedInCount,
@@ -216,6 +259,20 @@ export function calculateGameValidationScore(
   if (typeof input.scoreEventConsistent === "boolean") {
     validationSignalsSummary.score_event_consistent =
       input.scoreEventConsistent;
+  }
+  if (
+    typeof input.liveDurationSeconds === "number" &&
+    Number.isFinite(input.liveDurationSeconds) &&
+    input.liveDurationSeconds >= 0
+  ) {
+    validationSignalsSummary.live_duration_seconds = Math.floor(
+      input.liveDurationSeconds,
+    );
+  }
+  if (selfRecordedRatio !== undefined) {
+    validationSignalsSummary.self_recorded_events_ratio = Number(
+      selfRecordedRatio.toFixed(4),
+    );
   }
 
   return {

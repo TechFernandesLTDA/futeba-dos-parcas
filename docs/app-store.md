@@ -8,7 +8,7 @@ Registro de 11/11/2026. Só iPhone, família desligada, Team ID `8HMZ5L98YQ`. Na
 |---|---|
 | App na App Store Connect | **Futeba dos Parças**, Apple ID `6833514168`, SKU `futeba-dos-parcas-ios`, idioma principal pt-BR, acesso total |
 | Bundle ID | `com.futebadosparcas` (App ID `3Z36H3ULL2`, nome "XC com futebadosparcas", criado pelo Xcode na exportação) |
-| Capacidades do App ID (ligadas em 11/11) | Push Notifications, Associated Domains, App Attest (In-App Purchase já vem ligado) |
+| Capacidades do App ID (ligadas em 11/11 e 12/12) | Push Notifications, Associated Domains, App Attest, Sign in with Apple (`APPLE_ID_AUTH`, ativada em 12/12/2026) e In-App Purchase |
 | Versão / build | 1.10.0 (27) enviado e ligado à versão em 11/11/2026 à tarde, **não enviado à revisão**. O build 26 foi enviado às 11:39 (registro da manhã) |
 | Grupo de assinaturas | "Sem anúncios", ID `22568565` |
 | Assinatura | "Sem anúncios anual", Apple ID `6833515836`, produto `futeba_sem_anuncios_anual`, 1 ano, R$ 9,90 (Brasil, 1 ano antecipado), nome de exibição "Sem anúncios", descrição "Tire os banners do app por 1 ano", família desligada |
@@ -106,3 +106,10 @@ Build 29 processado (VALID) e ligado à versão 1.10.0 (`PREPARE_FOR_SUBMISSION`
 - Archive Release do commit `aed1fb6e` (o merge só mudou `scripts/artes/gerar.mjs`, fora do app), AdMob real, sem `NSUserTrackingUsageDescription` e sem `NSMicrophoneUsageDescription`; `codesign` com `aps-environment=production`, App Attest e os 3 domínios. Upload por `exportArchive` com a chave da API, de primeira. Build `5bedbd48` VALID, criptografia isenta.
 - Versão `0cfe6d61-810a-4fce-a032-6df605e72824` (liberação automática após aprovação), novidades em pt-BR escritas a partir de `release-notes/ios/1.11.0.md`, notas e conta de revisão copiadas da 1.10.1. Enviada à revisão: `reviewSubmission` `464c1365-cffd-40e6-ab1b-20cf0817557f` (WAITING_FOR_REVIEW).
 - Simulador: só a boas-vindas foi conferida (sem `GoogleService-Info.plist` no Debug). As telas depois do login não têm captura.
+
+## Versão 1.17.0 (build 41, 12/12/2026)
+
+- **Conteúdo**: reformulação completa UX/UI padrão 2027 (`composeApp`), login nativo com **Sign in with Apple** (`ASAuthorizationAppleIDProvider`) e **Google Sign-In** (`GIDSignIn`) sincronizado com Android e Web via `SocialAuthService` / `SocialAuthBridge`, proteção antifraude no placar ao vivo/votação/XP, validação comunitária das quadras e Hub de WhatsApp para grupos.
+- **Capabilities & Info.plist**: capability `APPLE_ID_AUTH` ativada no App ID `3Z36H3ULL2` via ASC API (`3Z36H3ULL2_APPLE_ID_AUTH`); `com.apple.developer.applesignin` (`["Default"]`) adicionado ao `iosApp.entitlements` e ao `codesign` de release; esquema `REVERSED_CLIENT_ID` adicionado em `CFBundleURLTypes` no `iosApp/iosApp/Info.plist`.
+- **Archive & Upload**: gerado a partir do `master` com AdMob real (`ADMOB_APP_ID` + `ADMOB_BANNER_UNIT_ID`), entitlements completos (`aps-environment=production`, `appattest-environment=production`, `com.apple.developer.applesignin`, `associated-domains`) e enviado via `xcodebuild -exportArchive` com a chave ASC `X9RJ3A672K`.
+- **Ficha e mídia**: textos `pt-BR` (`docs/lojas/app-store/textos/`), capturas 6,9" (`docs/lojas/app-store/iphone-6-9/01..04.png`) e prévia de vídeo (`docs/lojas/app-store/video/futeba-ios-886x1920.mp4`) atualizados antes da submissão.

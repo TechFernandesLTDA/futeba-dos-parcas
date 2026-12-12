@@ -285,3 +285,44 @@ object BadgeRarityColorsDark {
     val Epic = Color(0xFFCE93D8)
     val Legendary = Color(0xFFFFB74D)
 }
+
+/**
+ * Paletas centralizadas para animações de celebração (confete), evitando hex
+ * espalhados fora da camada de tema.
+ */
+object ConfettiPalette {
+    val Default = listOf(
+        Color(0xFFFFD700),
+        Color(0xFFFF6B6B),
+        Color(0xFF4ECDC4),
+        Color(0xFFFFE66D),
+        Color(0xFF95E1D3),
+        Color(0xFFF38181),
+        Color(0xFFAA96DA),
+        Color(0xFFFCBAD3)
+    )
+
+    val Gold = listOf(
+        Color(0xFFFFD700),
+        Color(0xFFFFC107),
+        Color(0xFFFFB300),
+        Color(0xFFFF8F00),
+        Color(0xFFFFE082)
+    )
+
+    val Success = listOf(
+        Color(0xFF4CAF50),
+        Color(0xFF8BC34A),
+        Color(0xFFCDDC39),
+        Color(0xFF00BCD4),
+        Color(0xFF03A9F4)
+    )
+
+    val Mvp = listOf(
+        Color(0xFFFFD700),
+        Color(0xFFE0E0E0),
+        Color(0xFFFF9800),
+        Color(0xFFFFC107),
+        Color(0xFFFFEB3B)
+    )
+}

@@ -86,6 +86,7 @@ export const SettingsScreen: React.FC = () => {
     start: startDeleteAccount,
     reauthenticateWithPassword,
     reauthenticateWithGoogle,
+    reauthenticateWithApple,
     reset: resetDeleteAccount,
   } = useDeleteAccount();
   const deleting = deleteStatus === 'deleting';
@@ -538,6 +539,7 @@ export const SettingsScreen: React.FC = () => {
         methods={reauthMethods}
         onSubmitPassword={(password) => { void reauthenticateWithPassword(password); }}
         onGoogle={() => { void reauthenticateWithGoogle(); }}
+        onApple={() => { void reauthenticateWithApple(); }}
         onCancel={closeDeleteFlow}
       />
 

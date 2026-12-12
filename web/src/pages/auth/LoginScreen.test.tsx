@@ -16,11 +16,13 @@ vi.mock('react-router-dom', async () => {
 
 const mockSignIn = vi.fn();
 const mockSignInWithGoogle = vi.fn();
+const mockSignInWithApple = vi.fn();
 
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({
     signIn: mockSignIn,
     signInWithGoogle: mockSignInWithGoogle,
+    signInWithApple: mockSignInWithApple,
     user: null,
     loading: false,
   }),
@@ -63,6 +65,11 @@ describe('LoginScreen', () => {
   it('renderiza botão de login com Google', () => {
     renderLoginScreen();
     expect(screen.getByRole('button', { name: /continuar com google/i })).toBeInTheDocument();
+  });
+
+  it('renderiza botão de login com Apple', () => {
+    renderLoginScreen();
+    expect(screen.getByRole('button', { name: /continuar com a apple/i })).toBeInTheDocument();
   });
 
   it('renderiza link de esqueci a senha', () => {

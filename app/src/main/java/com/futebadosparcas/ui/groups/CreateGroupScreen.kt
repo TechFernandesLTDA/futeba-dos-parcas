@@ -25,6 +25,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
+import com.futebadosparcas.ui.components.design.AppTopBar
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -148,7 +151,14 @@ fun CreateGroupScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.create_group_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.create_group_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                },
                 navigationIcon = {
                     val closeCd = stringResource(R.string.create_group_cd_close)
                     IconButton(
@@ -160,9 +170,7 @@ fun CreateGroupScreen(
                         Icon(Icons.Default.Close, contentDescription = null)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+                colors = AppTopBar.surfaceColors()
             )
         }
     ) { paddingValues ->

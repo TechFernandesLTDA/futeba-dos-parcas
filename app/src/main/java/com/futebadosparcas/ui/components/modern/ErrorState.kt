@@ -6,6 +6,8 @@ package com.futebadosparcas.ui.components.modern
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Error
@@ -23,8 +25,11 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.R
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.theme.AppDimensions
 import androidx.compose.ui.res.stringResource
 /**
  * Tipos de erro com ícones e mensagens apropriadas
@@ -73,7 +78,9 @@ fun ErrorState(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .adaptiveContentWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(AppDimensions.spacing_large)
             // Live region Assertive: TalkBack anuncia erros imediatamente (#2736)
             // error() seta o flag de erro semântico para tecnologias assistivas
             .semantics {
@@ -119,12 +126,15 @@ fun ErrorState(
             FilledTonalButton(
                 onClick = onRetry,
                 modifier = Modifier
-                    .fillMaxWidth(0.6f)
-                    .height(48.dp)
+                    .widthIn(min = 160.dp, max = 320.dp)
+                    .heightIn(min = AppDimensions.height_button_large)
             ) {
                 Text(
                     text = actionText,
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
                 )
             }
         }

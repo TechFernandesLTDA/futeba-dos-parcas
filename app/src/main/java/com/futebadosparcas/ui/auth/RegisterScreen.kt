@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -235,7 +236,7 @@ private fun RegisterForm(
                         onRegisterWithEmail(email, password, name)
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(AppDimensions.height_button_large),
+                modifier = Modifier.fillMaxWidth().heightIn(min = AppDimensions.height_button_large),
                 shape = RoundedCornerShape(AppDimensions.radius_medium),
                 enabled = email.isNotBlank() && password.isNotBlank() && name.isNotBlank() && uiState !is RegisterState.Loading
             ) {

@@ -272,7 +272,7 @@ private fun PixGeneratedContent(
             enabled = isCopied,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(stringResource(R.string.payment_confirm_button))

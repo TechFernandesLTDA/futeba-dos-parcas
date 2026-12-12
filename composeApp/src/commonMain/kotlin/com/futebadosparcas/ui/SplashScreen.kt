@@ -13,9 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.futebadosparcas.compose.resources.Res
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.compose.resources.splash_app_name
 import com.futebadosparcas.compose.resources.splash_logo_content_description
 import com.futebadosparcas.compose.resources.splash_platform_ready
@@ -29,11 +30,14 @@ fun SplashScreen() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .systemBarsPadding()
-            .background(MaterialTheme.colorScheme.primary),
+            .background(MaterialTheme.colorScheme.primary)
+            .systemBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(
+            modifier = Modifier
+                .adaptiveContentWidth(maxWidth = 560.dp)
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -52,19 +56,22 @@ fun SplashScreen() {
             }
             Text(
                 text = stringResource(Res.string.splash_app_name),
-                fontSize = 32.sp,
+                style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onPrimary
             )
             Text(
                 text = stringResource(Res.string.splash_tagline),
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
             )
             Text(
                 text = stringResource(Res.string.splash_platform_ready, getPlatformName()),
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.68f)
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f)
             )
         }
     }

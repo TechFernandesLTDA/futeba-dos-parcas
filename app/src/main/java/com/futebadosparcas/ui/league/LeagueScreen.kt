@@ -108,6 +108,7 @@ fun LeagueScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 when (uiState) {

@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
@@ -119,7 +120,14 @@ fun AdaptiveNavigationScaffold(
                             contentDescription = null
                         )
                     },
-                    label = { Text(destination.label) }
+                    label = {
+                        Text(
+                            text = destination.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 )
             }
         },
@@ -190,7 +198,14 @@ fun ManualAdaptiveNavigation(
                                 contentDescription = null
                             )
                         },
-                        label = { Text(destination.label) }
+                        label = {
+                        Text(
+                            text = destination.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     )
                 }
             }
@@ -214,7 +229,14 @@ fun ManualAdaptiveNavigation(
                                 contentDescription = null
                             )
                         },
-                        label = { Text(destination.label) }
+                        label = {
+                        Text(
+                            text = destination.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     )
                 }
             }
@@ -241,7 +263,14 @@ fun ManualAdaptiveNavigation(
                                         contentDescription = null
                                     )
                                 },
-                                label = { Text(destination.label) }
+                                label = {
+                        Text(
+                            text = destination.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                             )
                         }
                     }
@@ -269,7 +298,14 @@ fun ManualAdaptiveNavigation(
                                 contentDescription = null
                             )
                         },
-                        label = { Text(destination.label) }
+                        label = {
+                        Text(
+                            text = destination.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     )
                 }
             }

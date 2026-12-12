@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,21 +53,17 @@ import com.futebadosparcas.compose.resources.report_player_goals
 import com.futebadosparcas.compose.resources.share
 import com.futebadosparcas.domain.model.*
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.theme.DynamicThemeEngine
+import com.futebadosparcas.ui.theme.PodiumMedalColors
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import org.jetbrains.compose.resources.stringResource
 
 // Log: removeu imports java.*, resources android, etc.
 
-// #4096/#4098: cores fixas das medalhas do pódio (ouro/prata/bronze). São fundos OPACOS,
-// portanto independentes do tema — por isso ficam como literais, definidos uma única vez
-// aqui (a paleta GamificationColors do módulo foi removida em #4098 por não ter
-// consumidores). O foreground do número NUNCA é hardcoded: é escolhido em runtime por
-// DynamicThemeEngine.onColorFor(medalColor), que garante o maior contraste WCAG.
-private val MedalGold = Color(0xFFFFD700)
-private val MedalSilver = Color(0xFFE0E0E0)
-private val MedalBronze = Color(0xFFCD7F32)
+// Paleta das medalhas do pódio centralizada em com.futebadosparcas.ui.theme.PodiumMedalColors
+// (foreground contrast-aware resolvido por DynamicThemeEngine.onColorFor).
 // Substituiu formatacao monetaria por funcao local
 
 /**
@@ -82,6 +80,15 @@ data class PostGameReport(
     val topAssists: List<Pair<GameConfirmation, Int>> = emptyList(),
     val yellowCards: Int = 0,
     val redCards: Int = 0
+)
+
+private data class PostGamePartition(
+    val present: List<GameConfirmation>,
+    val absent: List<GameConfirmation>,
+    val paid: List<GameConfirmation>,
+    val unpaid: List<GameConfirmation>,
+    val totalCollected: Double,
+    val totalPending: Double
 )
 
 // Funcao local para formatar moeda (BRL) com arredondamento exato de centavos
@@ -142,22 +149,35 @@ fun PostGameReportScreen(
     onShare: () -> Unit,
     onShareWhatsApp: () -> Unit
 ) {
-    val presentPlayers = report.confirmations.filter {
-        it.status == ConfirmationStatus.CONFIRMED.name && it.wasPresent
+    val summaryPartition = remember(report.confirmations, report.game.dailyPrice) {
+        val present = mutableListOf<GameConfirmation>()
+        val absent = mutableListOf<GameConfirmation>()
+        val paid = mutableListOf<GameConfirmation>()
+        val unpaid = mutableListOf<GameConfirmation>()
+        for (c in report.confirmations) {
+            val isConfirmed = c.status == ConfirmationStatus.CONFIRMED.name
+            val isPaid = c.paymentStatus == PaymentStatus.PAID.name
+            if (isPaid) paid += c
+            if (isConfirmed) {
+                if (c.wasPresent) present += c else absent += c
+                if (!isPaid) unpaid += c
+            }
+        }
+        PostGamePartition(
+            present = present,
+            absent = absent,
+            paid = paid,
+            unpaid = unpaid,
+            totalCollected = paid.size * report.game.dailyPrice,
+            totalPending = unpaid.size * report.game.dailyPrice
+        )
     }
-    val absentPlayers = report.confirmations.filter {
-        it.status == ConfirmationStatus.CONFIRMED.name && !it.wasPresent
-    }
-    val paidPlayers = report.confirmations.filter {
-        it.paymentStatus == PaymentStatus.PAID.name
-    }
-    val unpaidPlayers = report.confirmations.filter {
-        it.status == ConfirmationStatus.CONFIRMED.name &&
-        it.paymentStatus != PaymentStatus.PAID.name
-    }
-
-    val totalCollected = paidPlayers.size * report.game.dailyPrice
-    val totalPending = unpaidPlayers.size * report.game.dailyPrice
+    val presentPlayers = summaryPartition.present
+    val absentPlayers = summaryPartition.absent
+    val paidPlayers = summaryPartition.paid
+    val unpaidPlayers = summaryPartition.unpaid
+    val totalCollected = summaryPartition.totalCollected
+    val totalPending = summaryPartition.totalPending
 
     Scaffold(
         topBar = {
@@ -198,7 +218,7 @@ fun PostGameReportScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .widthIn(max = 920.dp),
+                .adaptiveContentWidth(maxWidth = 920.dp),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -268,7 +288,8 @@ fun PostGameReportScreen(
                 Text(
                     text = stringResource(Res.string.owner_present_players, presentPlayers.size),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() }
                 )
             }
             items(presentPlayers, key = { "present_${it.userId}" }, contentType = { "player_row" }) { player ->
@@ -561,9 +582,9 @@ private fun ReportTopPlayersCard(
                 ) {
                     // Medal/position
                     val medalColor = when (index) {
-                        0 -> MedalGold
-                        1 -> MedalSilver
-                        2 -> MedalBronze
+                        0 -> PodiumMedalColors.Gold
+                        1 -> PodiumMedalColors.Silver
+                        2 -> PodiumMedalColors.Bronze
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     }
                     Box(

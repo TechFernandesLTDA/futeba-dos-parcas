@@ -1,41 +1,43 @@
-O Futeba dos Parças organiza a pelada do seu grupo, do convite ao ranking.
+O Futeba dos Parças organiza a pelada do seu grupo, do convite ao ranking final.
 
-Chega de lista perdida no meio da conversa. Crie o jogo, chame o grupo e veja em uma tela quem confirmou, onde é a quadra e a que horas começa.
+Chega de lista perdida no meio da conversa. Crie o jogo, chame a galera no WhatsApp e acompanhe em uma tela quem confirmou, onde é a quadra, o placar ao vivo e o ranking da temporada.
 
 O QUE VOCÊ FAZ NO APP
 
-Jogos e times equilibrados
+Jogos, times equilibrados e placar ao vivo seguro
 - Crie a partida com local, quadra, data, horário e limite de vagas.
-- Confirme presença e escolha se joga na linha ou no gol.
-- Veja os jogos que esperam sua confirmação e partidas abertas na região.
-- Sorteie times equilibrados por posição e nível para deixar a rodada disputada.
+- Confirme presença na linha ou no gol e acompanhe a lista de espera.
+- Veja partidas abertas na sua região e sorteie times equilibrados por posição e nível.
+- Acompanhe placar, gols, assistências e defesas ao vivo com auditoria no servidor contra placares inventados e manipulação de resultados.
 
-Quadras e locais das peladas
-- Consulte ficha da arena com horários por dia, tipo de piso e quadra coberta.
-- Veja a política para dias de chuva e fale direto no WhatsApp da quadra.
-- Registre sua presença no local por check-in.
+Quadras e locais verificados pela comunidade
+- Consulte a ficha completa da arena com horários por dia, tipo de piso, cobertura, estrutura e política para dias de chuva.
+- Fale direto no WhatsApp da quadra e confirme sua presença no local por check-in.
+- Confirme dados atualizados, complete informações faltantes e vote em correções da comunidade para manter todas as quadras sempre em dia.
 
-Grupos e financeiro
-- Monte o grupo da pelada e convide os amigos por código ou link.
-- Defina quem é dono, administrador e membro.
-- Acompanhe o caixa do grupo, com entradas, saídas e pagamentos da rodada.
+Grupos, resenha, WhatsApp e financeiro
+- Monte o grupo da pelada e convide os amigos por código ou link direto.
+- Use o Hub de WhatsApp com mensagens prontas para Chamado da Pelada, Última Chamada, convite e prestação de contas em um toque.
+- Movimente o mural da resenha com filtros, busca e avisos fixados.
+- Controle o caixa do grupo, mensalidades, entradas, saídas e cobranças de forma transparente.
 
-Ranking, XP e evolução
+Ranking, XP e evolução justa
 - Ranking de gols, assistências, defesas, vitórias e Craque da partida (MVP) por semana, mês, ano ou geral.
-- Ganhe XP a cada jogo, suba de nível e avance pelas divisões da liga.
-- Vote no melhor em campo e no Bola Murcha depois do apito final.
+- Ganhe XP a cada partida válida, suba de nível e avance pelas divisões da liga.
+- Vote no Craque da partida e no Bola Murcha após o apito final com apuração auditada.
 - Desbloqueie conquistas e acompanhe suas estatísticas completas por posição.
 
-Para o dia a dia
-- Avisos de jogos, convites e alterações de horário.
-- Tema claro, escuro ou do sistema, adaptado para celular e tablet.
+Visual moderno e conta sincronizada
+- Entre com sua conta Google ou Apple e mantenha o mesmo perfil, XP e grupos sincronizados entre Android, iOS e site.
+- Interface renovada, acessível e adaptada para celular, dobrável e tablet, com tema claro, escuro ou do sistema.
+- Receba avisos de jogos, convites e alterações de horário.
 
 Sua conta e seus dados
-- Para criar e participar de jogos, o app confirma seu telefone e seu CPF para evitar contas falsas.
-- Você pode bloquear jogadores, baixar uma cópia dos seus dados e excluir sua conta quando quiser.
+- Para manter partidas reais e justas, o app confirma telefone e CPF contra contas falsas.
+- Você pode denunciar ou bloquear jogadores, baixar uma cópia dos seus dados e excluir sua conta quando quiser.
 
 PARA QUEM É
-Grupos de amigos que jogam futsal, society ou futebol de campo toda semana ou de vez em quando, e querem menos bagunça para marcar a pelada.
+Grupos de amigos que jogam futsal, society ou futebol de campo toda semana ou de vez em quando, e querem organização, resenha e ranking justo.
 
 Banners discretos aparecem nas telas principais. Se preferir, assine "Sem anúncios" e tire os banners.
 

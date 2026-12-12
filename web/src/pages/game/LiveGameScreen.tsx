@@ -42,6 +42,7 @@ import {
   History as HistoryIcon,
   ArrowBack as BackIcon,
   DeleteOutline as DeleteIcon,
+  VerifiedUser as VerifiedIcon,
 } from '@mui/icons-material';
 import { ScreenHeader } from '../../components/common/ScreenHeader';
 import { PageContainer } from '../../components/common/PageContainer';
@@ -191,15 +192,20 @@ function formatClock(seconds: number): string {
 // Relógio isolado: o setInterval de 1s re-renderiza apenas este chip, não a tela inteira.
 const GameTimer: React.FC<{ isRunning: boolean; startedAtMs?: number }> = React.memo(
   function GameTimer({ isRunning, startedAtMs }) {
-    const [elapsedTime, setElapsedTime] = useState(0);
+    const computeElapsed = useCallback(
+      () => (isRunning && startedAtMs ? Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000)) : 0),
+      [isRunning, startedAtMs],
+    );
+    const [elapsedTime, setElapsedTime] = useState<number>(computeElapsed);
 
     useEffect(() => {
+      setElapsedTime(computeElapsed());
       if (!isRunning || !startedAtMs) return undefined;
       const timer = setInterval(() => {
-        setElapsedTime(Math.floor((Date.now() - startedAtMs) / 1000));
+        setElapsedTime(computeElapsed());
       }, 1000);
       return () => clearInterval(timer);
-    }, [isRunning, startedAtMs]);
+    }, [isRunning, startedAtMs, computeElapsed]);
 
     return (
       <Chip
@@ -247,8 +253,25 @@ export const LiveGameScreen: React.FC = () => {
 
   const isAdmin = user?.role === 'ADMIN';
   const canManage = canManageGame(game, uid, isAdmin);
-  const isConfirmedPlayer = Boolean(uid && confirmedPlayers.some((player) => player.id === uid));
+  // Infere teamId a partir da collection teams quando confirmations não tem team_id gravado.
+  const resolvedConfirmedPlayers = useMemo<ConfirmedPlayer[]>(() => {
+    const teamList = Object.values(teamsById);
+    return confirmedPlayers.map((player) => {
+      if (player.teamId) return player;
+      const inferredTeam = teamList.find((team) => team.playerIds.includes(player.id));
+      return inferredTeam ? { ...player, teamId: inferredTeam.id } : player;
+    });
+  }, [confirmedPlayers, teamsById]);
+  const isConfirmedPlayer = Boolean(uid && resolvedConfirmedPlayers.some((player) => player.id === uid));
   const canSubmitEvents = canManage || isConfirmedPlayer;
+  const selectableEventPlayers = useMemo(() => {
+    // Anti-auto-farm alinhado com live-events.ts: jogador não-gestor não pode
+    // creditar gols ou defesas para si próprio.
+    if (canManage || !uid || (selectedEventType !== 'GOAL' && selectedEventType !== 'SAVE')) {
+      return resolvedConfirmedPlayers;
+    }
+    return resolvedConfirmedPlayers.filter((player) => player.id !== uid);
+  }, [resolvedConfirmedPlayers, canManage, uid, selectedEventType]);
 
   // #3942: resolve a lista ordenada de placares (2-4 times) combinando o mapa
   // canônico de live_scores, os times da collection teams e os nomes legados do
@@ -545,8 +568,10 @@ export const LiveGameScreen: React.FC = () => {
     });
   }, []);
 
-  const openAddEventDialog = () => {
+  const openAddEventDialog = (presetType?: GameEventType) => {
     eventRequestIdRef.current = createEventRequestId();
+    if (presetType) setSelectedEventType(presetType);
+    setSelectedPlayer('');
     setSelectedAssist('');
     setAddEventDialog(true);
   };
@@ -574,14 +599,14 @@ export const LiveGameScreen: React.FC = () => {
 
     setActionLoading(true);
     try {
-      const player = confirmedPlayers.find((p) => p.id === selectedPlayer);
+      const player = resolvedConfirmedPlayers.find((p) => p.id === selectedPlayer);
       if (!player?.teamId) {
         showError('Selecione um jogador confirmado com time definido para registrar o evento.');
         return;
       }
 
       const assistant = selectedEventType === 'GOAL' && selectedAssist
-        ? confirmedPlayers.find((candidate) => candidate.id === selectedAssist)
+        ? resolvedConfirmedPlayers.find((candidate) => candidate.id === selectedAssist)
         : undefined;
       if (assistant && (assistant.id === player.id || assistant.teamId !== player.teamId)) {
         showError(t('games.live.invalidAssist', { defaultValue: 'A assistência deve ser de outro jogador do mesmo time.' }));
@@ -614,7 +639,10 @@ export const LiveGameScreen: React.FC = () => {
   };
 
   const canDeleteEvent = (event: GameEvent) => (
-    canManage || Boolean(uid && isConfirmedPlayer && event.createdBy === uid)
+    isRunning && (canManage || Boolean(uid && isConfirmedPlayer && event.createdBy === uid))
+  );
+  const isUnderMinimumLiveDuration = Boolean(
+    isRunning && startedAtMs && (Date.now() - startedAtMs) < 10 * 60 * 1000,
   );
 
   const handleDeleteEvent = async () => {
@@ -743,10 +771,45 @@ export const LiveGameScreen: React.FC = () => {
           }}
         >
           <CardContent>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+              <Chip
+                size="small"
+                icon={<VerifiedIcon />}
+                label={t('games.live.verifiedLiveBadge', { defaultValue: 'Placar auditado no servidor' })}
+                color="success"
+                variant="outlined"
+              />
+            </Box>
             {/* #3942: placar ao vivo para 2-4 times. LiveScoreboard resolve o
                 layout (clássico de 2 ou grid de 3-4) e a acessibilidade
                 (role=group + região aria-live). */}
             <LiveScoreboard teamScores={teamScores} isLive={isRunning} />
+
+            {/* Atalhos rápidos de marcação ao vivo (1 toque) */}
+            {isRunning && canSubmitEvents && (
+              <Box sx={{ display: 'flex', gap: 1, mt: 2, flexWrap: 'wrap' }}>
+                <Button
+                  size="small"
+                  variant="contained"
+                  color="success"
+                  startIcon={<SoccerIcon />}
+                  onClick={() => openAddEventDialog('GOAL')}
+                  sx={{ flex: 1, minHeight: 44 }}
+                >
+                  {t('games.live.quickGoal', { defaultValue: '+ Gol' })}
+                </Button>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="primary"
+                  startIcon={<SaveIcon />}
+                  onClick={() => openAddEventDialog('SAVE')}
+                  sx={{ flex: 1, minHeight: 44 }}
+                >
+                  {t('games.live.quickSave', { defaultValue: '+ Defesa' })}
+                </Button>
+              </Box>
+            )}
 
             {/* O placar segue apenas eventos validados no servidor. */}
             {canManage && isRunning && (
@@ -805,8 +868,8 @@ export const LiveGameScreen: React.FC = () => {
                           {/* Backend só suporta GOAL, SAVE, YELLOW_CARD, RED_CARD
                               (functions/src/games/live-events.ts SUPPORTED_EVENT_TYPES). */}
                           {event.eventType === 'GOAL' && <SoccerIcon aria-label={t('games.events.goal')} />}
-                          {/* warning.light sobre warning.main = ~1.7:1 no dark; warning.main isolado mantém amarelo legível */}
-                          {event.eventType === 'YELLOW_CARD' && <YellowCardIcon aria-label={t('games.events.yellow_card')} sx={{ color: 'warning.main' }} />}
+                          {/* Alto contraste sobre Avatar warning.main (warning.contrastText) */}
+                          {event.eventType === 'YELLOW_CARD' && <YellowCardIcon aria-label={t('games.events.yellow_card')} sx={{ color: 'warning.contrastText' }} />}
                           {event.eventType === 'RED_CARD' && <RedCardIcon aria-label={t('games.events.red_card')} />}
                           {event.eventType === 'SAVE' && <SaveIcon aria-label={t('games.events.save')} />}
                         </Avatar>
@@ -873,7 +936,7 @@ export const LiveGameScreen: React.FC = () => {
               {isRunning ? (
                 <>
                   {canSubmitEvents && (
-                    <Button variant="outlined" startIcon={<AddIcon />} onClick={openAddEventDialog} fullWidth>
+                    <Button variant="outlined" startIcon={<AddIcon />} onClick={() => openAddEventDialog()} fullWidth>
                       {t('games.live.addEvent')}
                     </Button>
                   )}
@@ -914,6 +977,13 @@ export const LiveGameScreen: React.FC = () => {
           <Typography>
             {t('games.live.finishConfirm')}
           </Typography>
+          {isUnderMinimumLiveDuration && (
+            <Alert severity="warning" sx={{ mt: 2 }}>
+              {t('games.live.earlyFinishWarning', {
+                defaultValue: 'A partida está ao vivo há menos de 10 minutos. Encerrar muito cedo pode reter o XP para auditoria anti-fraude.',
+              })}
+            </Alert>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmFinishOpen(false)}>{t('common.cancel')}</Button>
@@ -959,8 +1029,10 @@ export const LiveGameScreen: React.FC = () => {
               error={!selectedPlayer && actionLoading}
               helperText={!selectedPlayer && actionLoading ? t('validation.selectRequired') : ' '}
             >
-              {confirmedPlayers.map((p) => (
-                <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>
+              {selectableEventPlayers.map((p) => (
+                <MenuItem key={p.id} value={p.id}>
+                  {p.teamId && teamsById[p.teamId]?.name ? `${p.name} (${teamsById[p.teamId].name})` : p.name}
+                </MenuItem>
               ))}
             </TextField>
             {selectedEventType === 'GOAL' && selectedPlayer && (
@@ -975,10 +1047,16 @@ export const LiveGameScreen: React.FC = () => {
                 })}
               >
                 <MenuItem value="">{t('games.live.noAssist', { defaultValue: 'Sem assistência' })}</MenuItem>
-                {confirmedPlayers
+                {resolvedConfirmedPlayers
                   .filter((candidate) => {
-                    const scorer = confirmedPlayers.find((player) => player.id === selectedPlayer);
-                    return candidate.id !== selectedPlayer && Boolean(scorer?.teamId) && candidate.teamId === scorer?.teamId;
+                    const scorer = resolvedConfirmedPlayers.find((player) => player.id === selectedPlayer);
+                    const isSelfAssistByNonManager = !canManage && Boolean(uid) && candidate.id === uid;
+                    return (
+                      !isSelfAssistByNonManager
+                      && candidate.id !== selectedPlayer
+                      && Boolean(scorer?.teamId)
+                      && candidate.teamId === scorer?.teamId
+                    );
                   })
                   .map((candidate) => (
                     <MenuItem key={candidate.id} value={candidate.id}>{candidate.name}</MenuItem>

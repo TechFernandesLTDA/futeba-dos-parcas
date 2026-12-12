@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -216,7 +217,7 @@ fun WelcomeCarousel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AppDimensions.spacing_huge)
-                        .height(AppDimensions.height_input)
+                        .heightIn(min = AppDimensions.height_input)
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_start),
@@ -241,7 +242,7 @@ fun WelcomeCarousel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AppDimensions.spacing_huge)
-                        .height(AppDimensions.height_input)
+                        .heightIn(min = AppDimensions.height_input)
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_next),

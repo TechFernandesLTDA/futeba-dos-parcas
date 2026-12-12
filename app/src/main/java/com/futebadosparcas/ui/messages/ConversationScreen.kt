@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,7 +18,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,14 +38,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.R
 import com.futebadosparcas.data.repository.DirectMessage
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
+import com.futebadosparcas.ui.components.design.AppTopBar
 import com.futebadosparcas.ui.components.states.LoadingItemType
 import com.futebadosparcas.ui.components.states.LoadingState
 import org.koin.compose.viewmodel.koinViewModel
@@ -66,6 +70,11 @@ fun ConversationScreen(
     val peerName = peerId?.let { state.chat?.participantNames?.get(it) }
         ?: stringResource(R.string.direct_messages_title)
 
+    val currentLocale = LocalConfiguration.current.locales[0]
+    val timeFormatter = remember(currentLocale) {
+        SimpleDateFormat("dd/MM HH:mm", currentLocale)
+    }
+
     LaunchedEffect(chatId) {
         viewModel.observe(chatId)
     }
@@ -77,7 +86,8 @@ fun ConversationScreen(
                     Text(
                         text = peerName,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
                     )
                 },
                 navigationIcon = {
@@ -87,41 +97,50 @@ fun ConversationScreen(
                             contentDescription = stringResource(R.string.back)
                         )
                     }
-                }
+                },
+                colors = AppTopBar.surfaceColors()
             )
         },
         bottomBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding()
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                OutlinedTextField(
-            // FIX #4137: teclado com capitalização para campos de texto livre.
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    value = text,
-                    onValueChange = { text = it.take(1000) },
-                    placeholder = { Text(stringResource(R.string.direct_messages_placeholder)) },
-                    supportingText = {
-                        Text(stringResource(R.string.direct_messages_counter, text.length, 1000))
-                    },
-                    maxLines = 4,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
-                    enabled = text.isNotBlank() && !state.sending,
-                    onClick = {
-                        viewModel.send(text)
-                        text = ""
-                    }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .adaptiveContentWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (state.sending) {
-                        CircularProgressIndicator(strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.direct_messages_send))
+                    OutlinedTextField(
+                        // FIX #4137: teclado com capitalização para campos de texto livre.
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        value = text,
+                        onValueChange = { text = it.take(1000) },
+                        placeholder = { Text(stringResource(R.string.direct_messages_placeholder)) },
+                        supportingText = {
+                            Text(stringResource(R.string.direct_messages_counter, text.length, 1000))
+                        },
+                        maxLines = 4,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        enabled = text.isNotBlank() && !state.sending,
+                        onClick = {
+                            viewModel.send(text)
+                            text = ""
+                        }
+                    ) {
+                        if (state.sending) {
+                            CircularProgressIndicator(strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.direct_messages_send))
+                        }
                     }
                 }
             }
@@ -168,12 +187,15 @@ fun ConversationScreen(
                         bottom = paddingValues.calculateBottomPadding() + 12.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .adaptiveContentWidth()
                 ) {
                     items(state.messages, key = { it.id }) { message ->
                         MessageBubble(
                             message = message,
                             isOwn = message.senderId == currentUserId,
+                            formattedTime = message.createdAt?.toDate()?.let { timeFormatter.format(it) }.orEmpty(),
                             onDelete = { viewModel.delete(message.id) }
                         )
                     }
@@ -187,10 +209,10 @@ fun ConversationScreen(
 private fun MessageBubble(
     message: DirectMessage,
     isOwn: Boolean,
+    formattedTime: String,
     onDelete: () -> Unit
 ) {
     val deleted = message.deletedAt != null
-    val currentLocale = LocalConfiguration.current.locales[0]
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isOwn) Arrangement.End else Arrangement.Start
@@ -210,9 +232,7 @@ private fun MessageBubble(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = message.createdAt?.toDate()?.let {
-                            SimpleDateFormat("dd/MM HH:mm", currentLocale).format(it)
-                        }.orEmpty(),
+                        text = formattedTime,
                         style = MaterialTheme.typography.labelSmall
                     )
                     if (isOwn && !deleted) {

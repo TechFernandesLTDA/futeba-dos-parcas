@@ -55,6 +55,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.futebadosparcas.ui.components.design.AppTopBar
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.futebadosparcas.util.ContrastHelper
@@ -105,7 +108,14 @@ fun VoteResultScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.mvp_results_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.mvp_results_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -114,10 +124,7 @@ fun VoteResultScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                )
+                colors = AppTopBar.surfaceColors()
             )
         }
     ) { padding ->

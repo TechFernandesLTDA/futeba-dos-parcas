@@ -1,19 +1,20 @@
-O Futeba dos Parças organiza a pelada do seu grupo, do convite ao ranking.
+O Futeba dos Parças organiza a pelada do seu grupo, do convite ao ranking final.
 
-Chega de lista perdida no meio da conversa. Crie o jogo, chame o grupo e veja em uma tela quem confirmou, onde é a quadra e a que horas começa.
+Chega de lista perdida no meio da conversa. Crie o jogo, chame a galera e acompanhe em uma tela quem confirmou, onde é a quadra, o placar ao vivo e a tabela da temporada.
 
 O QUE VOCÊ FAZ NO APP
-- Crie o jogo com quadra, data, horário e vagas, ou entre em partidas abertas.
-- Confirme presença na linha ou no gol e acompanhe a lista de espera.
-- Monte times equilibrados para deixar a rodada disputada.
-- Crie grupos e convide os amigos por link direto.
-- Consulte locais com informações de piso, cobertura e estrutura da arena.
-- Acompanhe ranking da temporada, XP, estatísticas, relatório pós-jogo e conquistas.
-- Controle o caixa do grupo e as movimentações financeiras da pelada.
-- Denuncie ou bloqueie jogadores e gerencie sua conta, seus dados e sua privacidade.
+- Entre com sua conta Apple ou Google e mantenha o mesmo perfil, grupos, histórico e XP sincronizados no iPhone, no Android e no site.
+- Crie o jogo com quadra, data, horário e vagas, ou entre em partidas abertas na região.
+- Confirme presença na linha ou no gol, acompanhe a lista de espera e monte times equilibrados.
+- Acompanhe placar, gols, assistências e defesas ao vivo com validação no servidor contra resultados falsos.
+- Vote no Craque da partida (MVP) e no Bola Murcha com apuração segura e justa.
+- Reúna os amigos em grupos com convites por link, mural da resenha, mensagens prontas para WhatsApp e controle transparente do caixa.
+- Consulte quadras com piso, cobertura, horários, estrutura e validação atualizada pela comunidade.
+- Acompanhe ranking da temporada, XP, níveis, estatísticas, relatório pós-jogo e conquistas.
+- Denuncie ou bloqueie jogadores e gerencie sua conta, seus dados e sua privacidade com facilidade.
 
 PARA QUEM É
-Grupos de amigos que jogam futsal, society ou campo e querem menos bagunça para marcar o jogo e acompanhar a resenha da temporada.
+Grupos de amigos que jogam futsal, society ou campo e querem organização, placar ao vivo confiável e a resenha completa da temporada.
 
 Banners discretos aparecem nas telas principais. Se preferir, assine "Sem anúncios" e tire os banners.
 

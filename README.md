@@ -24,12 +24,12 @@ Plataforma para organizar peladas, grupos e temporadas com confirmação de pres
 
 ## Produto
 
-- Gestão de jogos, confirmações, check-in, escalações e eventos ao vivo.
-- Grupos com mural, convites, caixa, mensalistas com rateio exato, enquetes,
-  desafios e comunicação direta.
-- XP, níveis, badges, divisões, rankings sazonais, MVP, bônus por performance,
-  aderência e histórico estatístico.
-- Aplicações Web/PWA, Android e iOS/CMP apoiadas por Firebase e Cloud Functions.
+- Login unificado com **Google e Apple** sincronizado entre Web (PWA), Android e iOS/CMP sem duplicação de contas (`account-merge`).
+- Gestão de jogos, confirmações, check-in, escalações equilibradas e placar ao vivo em tempo real com auditoria antifraude no servidor.
+- Quadras com ficha completa, check-in verificado e validação comunitária com consenso ponderado e proveniência de campos.
+- Grupos com Hub de WhatsApp, mural da resenha, convites, caixa transparente, mensalistas com rateio exato, enquetes e desafios.
+- XP, níveis, badges, divisões, rankings sazonais, votação de MVP e Bola Murcha blindada no servidor, aderência e histórico estatístico.
+- Aplicações Web/PWA, Android e iOS/CMP no padrão UX/UI 2026–2027 (adaptativo, WCAG 2.2 AA, edge-to-edge) apoiadas por Firebase e Cloud Functions.
 
 As versões vigentes são independentes por plataforma. Consulte [`versions.json`](versions.json) e as fontes em [`release-notes/`](release-notes/) em vez de copiar números de versão para documentação secundária.
 

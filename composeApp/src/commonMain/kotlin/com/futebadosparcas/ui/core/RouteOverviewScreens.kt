@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Flag
@@ -55,7 +57,9 @@ import com.futebadosparcas.domain.repository.CashboxRepository
 import com.futebadosparcas.domain.repository.GamificationRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.RankingRepository
+import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.compose.resources.Res
 import com.futebadosparcas.compose.resources.back
 import com.futebadosparcas.compose.resources.report_action_player_cd
@@ -145,7 +149,7 @@ fun RankingRouteScreen(
             onRetry = { retryKey += 1 }
         ) { ranking ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize().widthIn(max = 880.dp),
+                modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 880.dp),
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -278,7 +282,7 @@ fun BadgesRouteScreen(
             onRetry = { retryKey += 1 }
         ) { collection ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize().widthIn(max = 880.dp),
+                modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 880.dp),
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -389,7 +393,7 @@ fun PlayerStatsRouteScreen(
             onRetry = { retryKey += 1 }
         ) { summary ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize().widthIn(max = 880.dp),
+                modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 880.dp),
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -574,7 +578,7 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
             onRetry = { retryKey += 1 }
         ) { locations ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize().widthIn(max = 880.dp),
+                modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 880.dp),
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -617,7 +621,9 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
                                     Text(
                                         text = location.name,
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = location.getFullAddress(),
@@ -626,6 +632,27 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    val metaParts = buildList {
+                                        if (location.communityVerifiedCount > 0) {
+                                            add("Verificada pela comunidade (${location.communityVerifiedCount})")
+                                        }
+                                        if (location.allowedFootwear.isNotEmpty()) {
+                                            add(location.allowedFootwear.take(2).joinToString(" • "))
+                                        }
+                                        if (!location.whatsapp.isNullOrBlank()) {
+                                            add("WhatsApp")
+                                        }
+                                    }
+                                    if (metaParts.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = metaParts.joinToString(" · "),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -639,7 +666,8 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
 @Composable
 fun CashboxRouteScreen(
     groupId: String?,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onShareStatement: ((String) -> Unit)? = null
 ) {
     val repository: CashboxRepository? = koinInjectOrNull<CashboxRepository>()
     var retryKey by remember { mutableStateOf(0) }
@@ -674,7 +702,7 @@ fun CashboxRouteScreen(
             onRetry = { retryKey += 1 }
         ) { (summary, history) ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize().widthIn(max = 880.dp),
+                modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 880.dp),
                 contentPadding = PaddingValues(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -692,6 +720,36 @@ fun CashboxRouteScreen(
                             CashboxMetric("Receitas", formatCurrency(summary.totalIncome))
                             CashboxMetric("Despesas", formatCurrency(summary.totalExpense))
                             CashboxMetric("Entradas", summary.entryCount.toString())
+                            if (onShareStatement != null && !groupId.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                OutlinedButton(
+                                    onClick = {
+                                        val msg = GroupWhatsAppBuilder.buildCashboxStatementMessage(
+                                            groupId = groupId,
+                                            groupName = "Grupo",
+                                            balance = summary.balance,
+                                            totalIncome = summary.totalIncome,
+                                            totalExpense = summary.totalExpense
+                                        )
+                                        onShareStatement(msg)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Enviar prestação no WhatsApp",
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -783,7 +841,7 @@ private fun <T> OverviewBody(
         modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         contentAlignment = Alignment.TopCenter
     ) {
         when (state) {

@@ -9,7 +9,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.domain.model.Location
@@ -18,7 +20,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
-import com.futebadosparcas.ui.theme.statusBarsPadding
+import com.futebadosparcas.ui.components.design.AppTopBar
 
 /**
  * LocationsMapScreen - Mapa com locais de pelada
@@ -41,8 +43,14 @@ fun LocationsMapScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                modifier = Modifier.statusBarsPadding(),
-                title = { Text(stringResource(R.string.locations_map_title)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.locations_map_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -51,11 +59,7 @@ fun LocationsMapScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface
-                )
+                colors = AppTopBar.surfaceColors()
             )
         }
     ) { paddingValues ->

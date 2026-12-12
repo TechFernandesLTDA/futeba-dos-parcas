@@ -1,5 +1,6 @@
 package com.futebadosparcas.data.repository
 
+import android.app.Activity
 import com.futebadosparcas.data.firestore.AndroidEscritoresFirestore
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.util.AppLogger
@@ -7,6 +8,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
@@ -35,6 +37,14 @@ class AuthRepository constructor(
 ) {
     companion object {
         private const val TAG = "AuthRepository"
+        private const val GOOGLE_PROVIDER_ID = "google.com"
+        private const val APPLE_PROVIDER_ID = "apple.com"
+        private const val PASSWORD_PROVIDER_ID = "password"
+        private val PRIMARY_PROVIDER_IDS = setOf(
+            PASSWORD_PROVIDER_ID,
+            GOOGLE_PROVIDER_ID,
+            APPLE_PROVIDER_ID
+        )
     }
 
     private val usersCollection = firestore.collection("users")
@@ -258,9 +268,26 @@ class AuthRepository constructor(
         }
     }
 
-    /** Provedores de reautenticação suportados pelo app: "google.com" e/ou "password". */
+    /** Provedores de reautenticação suportados pelo app: "google.com", "apple.com" e/ou "password". */
     fun getReauthProviders(): List<String> =
-        getLinkedProviders().filter { it == "google.com" || it == "password" }
+        getLinkedProviders().filter { it in PRIMARY_PROVIDER_IDS }
+
+    /** Reautentica com Conta Apple via OAuthProvider e renova o ID token (`auth_time`). */
+    suspend fun reauthenticateWithApple(activity: Activity): Result<Unit> {
+        val user = auth.currentUser ?: return Result.failure(IllegalStateException("Not authenticated"))
+        return try {
+            val provider = OAuthProvider.newBuilder(APPLE_PROVIDER_ID)
+                .setScopes(listOf("email", "name"))
+                .addCustomParameter("locale", "pt")
+                .build()
+            user.startActivityForReauthenticateWithProvider(activity, provider).await()
+            user.getIdToken(true).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "reauthenticateWithApple failed: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
 
     /** Reautentica com um Google ID token e renova o ID token (atualiza `auth_time`). */
     suspend fun reauthenticateWithGoogle(idToken: String): Result<Unit> {
@@ -333,26 +360,54 @@ class AuthRepository constructor(
     }
 
     /**
-     * #3190: Desvincula a conta Google. Guard: só permite se sobrar um
-     * método de login primário (password); telefone NÃO conta como primário.
+     * #3190 + Multi-provider: Desvincula a conta Google. Guard: só permite se
+     * restar outro método de login primário (password ou apple.com); telefone não conta.
      */
-    suspend fun unlinkGoogleAccount(): Result<Unit> {
+    suspend fun unlinkGoogleAccount(): Result<Unit> = unlinkPrimaryProvider(GOOGLE_PROVIDER_ID)
+
+    /**
+     * Vincula uma Conta Apple (`apple.com`) à conta atual via Firebase OAuthProvider.
+     */
+    suspend fun linkAppleAccount(activity: Activity): Result<Unit> {
         val currentUser = auth.currentUser
-        if (currentUser == null) {
-            return Result.failure(IllegalStateException("Not authenticated"))
-        }
-        val providers = currentUser.providerData.map { it.providerId }
-        val hasPassword = providers.contains("password")
-        if (!hasPassword) {
-            return Result.failure(IllegalStateException("app/require-primary-method"))
-        }
+            ?: return Result.failure(IllegalStateException("Not authenticated"))
         return try {
-            currentUser.unlink("google.com").await()
+            val provider = OAuthProvider.newBuilder(APPLE_PROVIDER_ID)
+                .setScopes(listOf("email", "name"))
+                .addCustomParameter("locale", "pt")
+                .build()
+            currentUser.startActivityForLinkWithProvider(activity, provider).await()
             currentUser.reload().await()
             currentUser.getIdToken(true).await()
             Result.success(Unit)
         } catch (e: Exception) {
-            AppLogger.e(TAG, "unlinkGoogleAccount failed: ${e.message}", e)
+            AppLogger.e(TAG, "linkAppleAccount failed: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Desvincula a Conta Apple. Guard: só permite se restar outro método
+     * de login primário (password ou google.com); telefone não conta.
+     */
+    suspend fun unlinkAppleAccount(): Result<Unit> = unlinkPrimaryProvider(APPLE_PROVIDER_ID)
+
+    private suspend fun unlinkPrimaryProvider(providerId: String): Result<Unit> {
+        val currentUser = auth.currentUser
+            ?: return Result.failure(IllegalStateException("Not authenticated"))
+        val otherPrimaryProviders = currentUser.providerData
+            .map { it.providerId }
+            .filter { it in PRIMARY_PROVIDER_IDS && it != providerId }
+        if (otherPrimaryProviders.isEmpty()) {
+            return Result.failure(IllegalStateException("app/require-primary-method"))
+        }
+        return try {
+            currentUser.unlink(providerId).await()
+            currentUser.reload().await()
+            currentUser.getIdToken(true).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "unlinkPrimaryProvider($providerId) failed: ${e.message}", e)
             Result.failure(e)
         }
     }

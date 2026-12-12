@@ -11,6 +11,7 @@ import {
   TextField,
 } from '@mui/material';
 import { Google as GoogleIcon } from '@mui/icons-material';
+import { AppleIcon } from '../common/AppleIcon';
 import { useTranslation } from 'react-i18next';
 
 interface DeleteAccountReauthDialogProps {
@@ -18,9 +19,10 @@ interface DeleteAccountReauthDialogProps {
   /** true enquanto reautentica ou repete a exclusão. */
   busy: boolean;
   errorMessage: string | null;
-  methods: { password: boolean; google: boolean };
+  methods: { password: boolean; google: boolean; apple?: boolean };
   onSubmitPassword: (password: string) => void;
   onGoogle: () => void;
+  onApple?: () => void;
   onCancel: () => void;
 }
 
@@ -35,6 +37,7 @@ export const DeleteAccountReauthDialog: React.FC<DeleteAccountReauthDialogProps>
   methods,
   onSubmitPassword,
   onGoogle,
+  onApple,
   onCancel,
 }) => {
   const { t } = useTranslation();
@@ -45,7 +48,7 @@ export const DeleteAccountReauthDialog: React.FC<DeleteAccountReauthDialogProps>
     if (!open) setPassword('');
   }, [open]);
 
-  const hasAnyMethod = methods.password || methods.google;
+  const hasAnyMethod = methods.password || methods.google || Boolean(methods.apple);
 
   return (
     <Dialog
@@ -93,6 +96,19 @@ export const DeleteAccountReauthDialog: React.FC<DeleteAccountReauthDialogProps>
             aria-label={t('settings.deleteReauthGoogleAria')}
           >
             {t('settings.deleteReauthGoogle')}
+          </Button>
+        )}
+        {methods.apple && onApple && (
+          <Button
+            fullWidth
+            variant="outlined"
+            startIcon={<AppleIcon />}
+            onClick={onApple}
+            disabled={busy}
+            sx={{ mt: methods.password || methods.google ? 1.5 : 0 }}
+            aria-label={t('settings.deleteReauthAppleAria')}
+          >
+            {t('settings.deleteReauthApple')}
           </Button>
         )}
       </DialogContent>

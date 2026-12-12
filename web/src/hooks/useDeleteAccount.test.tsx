@@ -39,6 +39,7 @@ vi.mock('../services/firebase', () => ({
     },
   },
   googleProvider: { providerId: 'google.com' },
+  appleProvider: { providerId: 'apple.com' },
 }));
 vi.mock('firebase/auth', () => ({
   browserPopupRedirectResolver: {},
@@ -112,7 +113,7 @@ describe('useDeleteAccount (#4391)', () => {
       await result.current.start();
     });
     expect(result.current.status).toBe('needs-reauth');
-    expect(result.current.reauthMethods).toEqual({ password: true, google: false });
+    expect(result.current.reauthMethods).toEqual({ password: true, google: false, apple: false });
     expect(mockLogout).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -141,6 +142,30 @@ describe('useDeleteAccount (#4391)', () => {
     });
 
     expect(mockReauthPopup).toHaveBeenCalledTimes(1);
+    expect(mockCallable).toHaveBeenCalledTimes(2);
+    expect(mockLogout).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires-recent-login com Apple: usa reauthenticateWithPopup com appleProvider e repete', async () => {
+    setUser(['apple.com']);
+    mockCallable
+      .mockRejectedValueOnce(functionsError('failed-precondition', { reason: 'requires-recent-login' }))
+      .mockResolvedValueOnce({ data: { success: true } });
+    const { result } = renderHook(() => useDeleteAccount());
+
+    await act(async () => {
+      await result.current.start();
+    });
+    expect(result.current.reauthMethods).toEqual({ password: false, google: false, apple: true });
+    await act(async () => {
+      await result.current.reauthenticateWithApple();
+    });
+
+    expect(mockReauthPopup).toHaveBeenCalledWith(
+      mockCurrentUser.value,
+      { providerId: 'apple.com' },
+      {},
+    );
     expect(mockCallable).toHaveBeenCalledTimes(2);
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });

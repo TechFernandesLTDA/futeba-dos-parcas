@@ -25,6 +25,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Chip,
 } from '@mui/material';
 import {
   ArrowBack as BackIcon,
@@ -239,6 +240,24 @@ export const MVPVoteScreen: React.FC = () => {
     )
   );
   const votingConcluded = Boolean(game?.votingConcluded || game?.votingStatus === 'CONCLUDED');
+  const votingSubmittedCount = Number((game as unknown as { votingSubmittedCount?: number } | null)?.votingSubmittedCount ?? 0);
+  const xpRewardStatus = (game as unknown as { xpRewardStatus?: string } | null)?.xpRewardStatus;
+  const isXpHeldForReview = xpRewardStatus === 'HELD_FOR_REVIEW';
+  const votingDeadlineInfo = useMemo(() => {
+    const startDate = game?.dateTime instanceof Date ? game.dateTime : null;
+    if (!startDate || Number.isNaN(startDate.getTime())) return null;
+    const durationMin = Number((game as unknown as { durationMinutes?: number })?.durationMinutes ?? 90);
+    const deadlineMs = startDate.getTime() + (durationMin + 24 * 60) * 60 * 1000;
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs <= 0) {
+      return { expired: true, label: '' };
+    }
+    const totalMinutes = Math.ceil(remainingMs / 60000);
+    const hours = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
+    const label = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+    return { expired: false, label };
+  }, [game]);
   const hasVoteConflict = hasContradictoryVoteSelection(
     mvpVote,
     bestGkVote,
@@ -472,6 +491,44 @@ export const MVPVoteScreen: React.FC = () => {
           <Alert severity="warning" sx={{ mb: 2 }}>
             {t('feedback.games.onlyConfirmedCanVote')}
           </Alert>
+        )}
+        {isXpHeldForReview && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            {t('mvp.xpHeldNotice', {
+              defaultValue: 'Esta partida está em revisão de integridade anti-fraude. Os votos são registrados normalmente, mas o bônus de XP só é liberado após aprovação.',
+            })}
+          </Alert>
+        )}
+        {(votingDeadlineInfo || confirmations.length > 0) && (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+            {confirmations.length > 0 && (
+              <Chip
+                size="small"
+                variant="outlined"
+                color="primary"
+                label={t('mvp.votesProgress', {
+                  count: votingSubmittedCount,
+                  total: confirmations.length,
+                  defaultValue: `${votingSubmittedCount} de ${confirmations.length} participantes já votaram`,
+                })}
+              />
+            )}
+            {votingDeadlineInfo && (
+              <Chip
+                size="small"
+                variant="outlined"
+                color={votingDeadlineInfo.expired ? 'warning' : 'default'}
+                label={
+                  votingDeadlineInfo.expired
+                    ? t('mvp.deadlineExpired', { defaultValue: 'Prazo de 24h encerrado — aguardando apuração final.' })
+                    : t('mvp.deadlineRemaining', {
+                        time: votingDeadlineInfo.label,
+                        defaultValue: `Prazo restante: ${votingDeadlineInfo.label}`,
+                      })
+                }
+              />
+            )}
+          </Box>
         )}
         <Alert severity="info" id="vote-conflict-help" role="note" sx={{ mb: 2 }}>
           {t('mvp.conflictingVotesHelp')}

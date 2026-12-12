@@ -33,7 +33,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -48,7 +50,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.heading
@@ -70,7 +75,9 @@ import com.futebadosparcas.compose.resources.auth_hide_password
 import com.futebadosparcas.compose.resources.auth_login_tagline
 import com.futebadosparcas.compose.resources.auth_logo_description
 import com.futebadosparcas.compose.resources.auth_no_account_register
+import com.futebadosparcas.compose.resources.auth_or_social
 import com.futebadosparcas.compose.resources.auth_show_password
+import com.futebadosparcas.compose.resources.auth_sign_in_apple
 import com.futebadosparcas.compose.resources.auth_sign_in_description
 import com.futebadosparcas.compose.resources.auth_sign_in_email
 import com.futebadosparcas.compose.resources.auth_sign_in_google
@@ -102,7 +109,10 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToMain: () -> Unit,
     passwordResetMessage: String? = null,
-    showGoogleSignIn: Boolean = true
+    showGoogleSignIn: Boolean = true,
+    showAppleSignIn: Boolean = false,
+    onAppleSignInClick: () -> Unit = {},
+    defaultShowEmailForm: Boolean = !showGoogleSignIn
 ) {
     // Navegar automaticamente quando login for bem-sucedido
     LaunchedEffect(uiState) {
@@ -133,6 +143,7 @@ fun LoginScreen(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
+                    .imePadding()
             ) {
                 val compactWidth = maxWidth < 420.dp
                 val horizontalPadding = if (compactWidth) 16.dp else 24.dp
@@ -183,7 +194,10 @@ fun LoginScreen(
                         passwordResetMessage = passwordResetMessage,
                         contentPadding = if (compactWidth) 20.dp else 32.dp,
                         showGoogleSignIn = showGoogleSignIn,
+                        showAppleSignIn = showAppleSignIn,
+                        defaultShowEmailForm = defaultShowEmailForm,
                         onGoogleSignInClick = onGoogleSignInClick,
+                        onAppleSignInClick = onAppleSignInClick,
                         onEmailPasswordSignIn = onEmailPasswordSignIn,
                         onForgotPassword = onForgotPassword,
                         onNavigateToRegister = onNavigateToRegister
@@ -228,13 +242,16 @@ private fun LoginCard(
     passwordResetMessage: String? = null,
     contentPadding: androidx.compose.ui.unit.Dp,
     showGoogleSignIn: Boolean,
+    showAppleSignIn: Boolean,
+    defaultShowEmailForm: Boolean,
     onGoogleSignInClick: () -> Unit,
+    onAppleSignInClick: () -> Unit,
     onEmailPasswordSignIn: (email: String, password: String) -> Unit,
     onForgotPassword: (email: String) -> Unit,
     onNavigateToRegister: () -> Unit
 ) {
-    // Sem o botão do Google, o formulário de e-mail e senha já abre aberto.
-    var showEmailForm by remember { mutableStateOf(!showGoogleSignIn) }
+    val hasSocialSignIn = showGoogleSignIn || showAppleSignIn
+    var showEmailForm by remember { mutableStateOf(defaultShowEmailForm || !hasSocialSignIn) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
@@ -280,7 +297,17 @@ private fun LoginCard(
                     enter = fadeIn() + scaleIn(),
                     exit = fadeOut() + scaleOut()
                 ) {
-                    GoogleSignInButton(onClick = onGoogleSignInClick)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (showAppleSignIn) {
+                            AppleSignInButton(onClick = onAppleSignInClick)
+                        }
+                        if (showGoogleSignIn) {
+                            GoogleSignInButton(onClick = onGoogleSignInClick)
+                        }
+                    }
                 }
 
                 TextButton(onClick = { showEmailForm = true }) {
@@ -332,11 +359,15 @@ private fun LoginCard(
 
                 Button(
                     onClick = { onEmailPasswordSignIn(email, password) },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(12.dp),
                     enabled = email.isNotBlank() && password.isNotBlank() && uiState !is LoginState.Loading
                 ) {
-                    Text(stringResource(Res.string.auth_sign_in_title))
+                    Text(
+                        text = stringResource(Res.string.auth_sign_in_title),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 TextButton(
@@ -348,9 +379,18 @@ private fun LoginCard(
                     Text(stringResource(Res.string.auth_forgot_password))
                 }
 
-                if (showGoogleSignIn) {
-                    TextButton(onClick = { showEmailForm = false }) {
-                        Text(stringResource(Res.string.auth_back_to_google))
+                if (hasSocialSignIn) {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Text(
+                        text = stringResource(Res.string.auth_or_social),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (showAppleSignIn) {
+                        AppleSignInButton(onClick = onAppleSignInClick)
+                    }
+                    if (showGoogleSignIn) {
+                        GoogleSignInButton(onClick = onGoogleSignInClick)
                     }
                 }
             }
@@ -429,12 +469,41 @@ private fun LoginCard(
 }
 
 @Composable
+private fun AppleSignInButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag("login-apple"),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 2.dp,
+            pressedElevation = 6.dp
+        )
+    ) {
+        Text(
+            text = stringResource(Res.string.auth_sign_in_apple),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
 private fun GoogleSignInButton(onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
+            .heightIn(min = 56.dp),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surface,

@@ -1,6 +1,8 @@
 package com.futebadosparcas.ui.components.states
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -14,10 +16,13 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.R
 import com.futebadosparcas.domain.artes.ArteId
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.artes.ArteDeEstado
+import com.futebadosparcas.ui.theme.AppDimensions
 import androidx.compose.ui.res.stringResource
 
 @Deprecated(
@@ -59,8 +64,10 @@ fun ErrorState(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .adaptiveContentWidth()
             .systemBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = AppDimensions.spacing_large, vertical = AppDimensions.spacing_medium)
             // Live region Assertive: TalkBack anuncia erros imediatamente (#2736)
             // error() seta o flag de erro semântico para tecnologias assistivas
             .semantics {
@@ -104,6 +111,7 @@ fun ErrorState(
 
         Button(
             onClick = onRetry,
+            modifier = Modifier.heightIn(min = AppDimensions.height_button_large),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.error
             )
@@ -113,8 +121,12 @@ fun ErrorState(
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(retryButtonText)
+            Spacer(modifier = Modifier.width(AppDimensions.spacing_small))
+            Text(
+                text = retryButtonText,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -213,8 +225,10 @@ fun PermissionDeniedErrorState(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .adaptiveContentWidth()
             .systemBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = AppDimensions.spacing_large, vertical = AppDimensions.spacing_medium),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

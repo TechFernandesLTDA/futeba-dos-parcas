@@ -39,7 +39,6 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
       >
         <Box
           component="nav"
-          role="navigation"
           aria-label={t('a11y.mainMenu')}
           sx={{ display: 'flex', flexShrink: 0 }}
         >
@@ -47,7 +46,6 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
         </Box>
         <Box
           component="main"
-          role="main"
           id="main-content"
           tabIndex={-1}
           sx={{

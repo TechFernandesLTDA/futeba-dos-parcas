@@ -1321,4 +1321,102 @@ describe("live game event callables", () => {
     }
     expect(events.size).toBe(1100);
   }, 30000);
+
+  test("anti-auto-farm: jogador comum confirmado nao pode registrar gol ou assistencia para si proprio", async () => {
+    const txSet = jest.fn();
+    mockRunTransaction.mockImplementation(async (callback: any) => callback({
+      get: jest.fn((ref: {path: string}) => {
+        if (ref.path === "games/game1") {
+          return Promise.resolve(makeSnapshot({
+            owner_id: "owner1",
+            status: "LIVE",
+            co_organizers: [],
+          }));
+        }
+        if (ref.path === "live_scores/game1") {
+          return Promise.resolve(makeSnapshot({
+            team1_id: "teamA",
+            team2_id: "teamB",
+            team1_score: 0,
+            team2_score: 0,
+          }));
+        }
+        if (ref.path === "teams/teamA") {
+          return Promise.resolve(makeSnapshot({
+            game_id: "game1",
+            player_ids: ["player1", "player2"],
+          }));
+        }
+        return Promise.resolve(makeSnapshot({status: "CONFIRMED"}));
+      }),
+      set: txSet,
+      update: jest.fn(),
+    }));
+
+    const {submitLiveGameEvent} = require("../src/games/live-events");
+    await expect(submitLiveGameEvent({
+      auth: {uid: "player1", token: {role: "PLAYER", profileComplete: true}},
+      data: {
+        gameId: "game1",
+        eventType: "GOAL",
+        playerId: "player1",
+        playerName: "Player 1",
+        teamId: "teamA",
+      },
+    })).rejects.toMatchObject({code: "permission-denied"});
+    expect(txSet).not.toHaveBeenCalled();
+  });
+
+  test("tetos anti-fraude: rejeita gol alem do limite por jogador (MAX_GOALS_PER_GAME) e 3o cartao amarelo", async () => {
+    const txSet = jest.fn();
+    mockRunTransaction.mockImplementation(async (callback: any) => callback({
+      get: jest.fn((ref: {path: string}) => {
+        if (ref.path === "games/game1") {
+          return Promise.resolve(makeSnapshot({
+            owner_id: "owner1",
+            status: "LIVE",
+            co_organizers: [],
+          }));
+        }
+        if (ref.path === "live_scores/game1") {
+          return Promise.resolve(makeSnapshot({
+            team1_id: "teamA",
+            team2_id: "teamB",
+            team1_score: 15,
+            team2_score: 0,
+          }));
+        }
+        if (ref.path === "teams/teamA") {
+          return Promise.resolve(makeSnapshot({
+            game_id: "game1",
+            player_ids: ["player1"],
+          }));
+        }
+        if (ref.path === "live_player_stats/game1_player1") {
+          return Promise.resolve(makeSnapshot({goals: 15, yellow_cards: 2}));
+        }
+        return Promise.resolve(makeSnapshot({status: "CONFIRMED"}));
+      }),
+      set: txSet,
+      update: jest.fn(),
+    }));
+
+    const {submitLiveGameEvent} = require("../src/games/live-events");
+    await expect(submitLiveGameEvent(makeRequest({
+      gameId: "game1",
+      eventType: "GOAL",
+      playerId: "player1",
+      playerName: "Player 1",
+      teamId: "teamA",
+    }))).rejects.toMatchObject({code: "failed-precondition"});
+
+    await expect(submitLiveGameEvent(makeRequest({
+      gameId: "game1",
+      eventType: "YELLOW_CARD",
+      playerId: "player1",
+      playerName: "Player 1",
+      teamId: "teamA",
+    }))).rejects.toMatchObject({code: "failed-precondition"});
+    expect(txSet).not.toHaveBeenCalled();
+  });
 });

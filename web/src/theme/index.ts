@@ -709,12 +709,18 @@ export const futebaTheme = createTheme({
         // (acima) que não herda de html.
         'html[data-resolved-theme="light"], html[data-resolved-theme="light"] body, html[data-resolved-theme="light"] #root': {
           colorScheme: 'light',
+          accentColor: primary.main,
+          scrollbarWidth: 'thin',
+          scrollbarColor: `${alpha(darkPrimary.contrastText, 0.28)} transparent`,
         },
         'html[data-resolved-theme="light"]': {
           backgroundColor: '#FCFCFC',
         },
         'html[data-resolved-theme="dark"], html[data-resolved-theme="dark"] body, html[data-resolved-theme="dark"] #root': {
           colorScheme: 'dark',
+          accentColor: darkPrimary.main,
+          scrollbarWidth: 'thin',
+          scrollbarColor: `${alpha(primary.contrastText, 0.28)} transparent`,
         },
         '@supports not (overflow: clip)': {
           'html, body, #root': {
@@ -736,12 +742,12 @@ export const futebaTheme = createTheme({
         '.MuiTypography-root, .MuiListItemText-primary, .MuiListItemText-secondary, .MuiChip-label': {
           overflowWrap: 'anywhere',
         },
-        // #2208: transição suave ao alternar tema (light/dark/OLED). Limitada a
-        // propriedades de cor para evitar footgun de perf de `transition: all`.
-        // Composição com prefers-reduced-motion abaixo desativa a animação.
-        'body, body *': {
+        // #2208 + 2027 perf: transição suave apenas em superfícies raiz (sem
+        // seletor universal `body *`, evitando custo de style recalc em toda a
+        // árvore DOM e interferência em scrollbars nativas).
+        'body, .MuiPaper-root, .MuiAppBar-root, .MuiDrawer-paper, .MuiCard-root': {
           transitionProperty: 'background-color, color, border-color',
-          transitionDuration: '0.25s',
+          transitionDuration: '0.2s',
           transitionTimingFunction: 'ease',
         },
         // #2725: View Transitions API — cross-fade em navegações (Chrome 111+)

@@ -29,7 +29,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -115,10 +118,16 @@ fun ProfileSetupScreen(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding(),
+            contentAlignment = Alignment.TopCenter
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .adaptiveContentWidth(maxWidth = 640.dp)
                     .verticalScroll(scrollState)
                     .heightIn(min = maxHeight)
                     .padding(24.dp),
@@ -301,7 +310,7 @@ fun ProfileSetupScreen(
                         enabled = !isSaving,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp),
+                            .heightIn(min = 56.dp),
                         shape = RoundedCornerShape(16.dp)
                     ) {
                         if (isSaving) {
@@ -313,7 +322,9 @@ fun ProfileSetupScreen(
                         } else {
                             Text(
                                 text = stringResource(Res.string.continue_button),
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }

@@ -475,7 +475,9 @@
     "register": "Registrarse",
     "registerFailed": "Error al crear la cuenta. Inténtalo de nuevo",
     "showPassword": "Mostrar contraseña",
-    "tagline": "¡Organiza tus partidos!"
+    "tagline": "¡Organiza tus partidos!",
+    "continueWithApple": "Continuar con Apple",
+    "appleLoginFailed": "Error al iniciar sesión con Apple"
   },
   "badges": {
     "categories": {
@@ -1580,7 +1582,7 @@
       "liveStream": "Transmisión en Vivo",
       "mustBeConfirmedToStart": "El partido debe estar confirmado para poder iniciarse",
       "deleteEvent": "Eliminar evento",
-      "deleteEventConfirm": "¿Deseas eliminar este evento? El marcador y las estadísticas se recalcularán.",
+      "deleteEventConfirm": "¿Eliminar este evento del partido?",
       "invalidAssist": "La asistencia debe acreditarse a otro jugador del mismo equipo.",
       "noAssist": "Sin asistencia",
       "noEvents": "Ningún evento registrado",
@@ -1597,7 +1599,15 @@
       "unknownTeam": "Equipo no identificado",
       "playerName": "Nombre del Jugador",
       "minute": "Minuto",
-      "team": "Equipo {{team}}"
+      "team": "Equipo {{team}}",
+      "earlyFinishWarning": "El partido lleva menos de 10 minutos en vivo. Finalizarlo demasiado pronto puede retener el XP para auditoría antifraude.",
+      "verifiedLiveBadge": "Marcador verificado en el servidor",
+      "quickGoal": "+ Gol",
+      "quickSave": "+ Atajada",
+      "assistOptional": "Asistencia (opcional)",
+      "eventDeleted": "Evento eliminado con éxito",
+      "eventDeleteError": "No se pudo eliminar el evento.",
+      "onlyWhileLive": "Los eventos solo se pueden registrar mientras el partido está en vivo."
     },
     "liveNow": "¡Partido en vivo!",
     "liveStats": {
@@ -2905,7 +2915,13 @@
     "concludeError": "No se pudo cerrar la votación.",
     "resultsAvailable": "La votación terminó y el resultado está disponible.",
     "viewResults": "Ver resultados",
-    "availableAfterFinish": "La votación estará disponible cuando finalice el partido."
+    "availableAfterFinish": "La votación estará disponible cuando finalice el partido.",
+    "deadlineRemaining": "Tiempo restante: {{time}}",
+    "deadlineExpired": "Plazo de 24h cerrado — esperando escrutinio final.",
+    "votesProgress": "{{count}} de {{total}} participantes ya votaron",
+    "xpHeldNotice": "Este partido está en revisión antifraude. Los votos se registran normalmente y el XP se libera tras la aprobación.",
+    "validationVerified": "Partido validado",
+    "validationHeld": "En revisión antifraude"
   },
   "nav": {
     "badges": "Insignias",
@@ -3573,7 +3589,17 @@
       "unlinkConfirmTitle": "¿Desvincular cuenta de Google?",
       "unlinkError": "No se pudo desvincular la cuenta de Google. Inténtalo de nuevo.",
       "unlinkGoogle": "Desvincular Google",
-      "unlinkSuccess": "Cuenta de Google desvinculada."
+      "unlinkSuccess": "Cuenta de Google desvinculada.",
+      "providerApple": "Cuenta de Apple",
+      "linkApple": "Vincular Apple",
+      "unlinkApple": "Desvincular Apple",
+      "linkAppleSuccess": "¡Cuenta de Apple vinculada con éxito!",
+      "linkAppleError": "No se pudo vincular tu cuenta de Apple.",
+      "unlinkAppleSuccess": "Cuenta de Apple desvinculada con éxito.",
+      "unlinkAppleError": "No se pudo desvincular tu cuenta de Apple.",
+      "unlinkAppleConfirmTitle": "¿Desvincular cuenta de Apple?",
+      "unlinkAppleConfirmDesc": "Aún podrás iniciar sesión usando tus otros métodos vinculados.",
+      "crossPlatformSyncNote": "Vincula Google y Apple al mismo perfil para acceder en Web, Android e iOS con tus partidos, grupos y XP sincronizados."
     },
     "customizeAppearance": "Personalizar apariencia",
     "defaultUserName": "Usuario",
@@ -3709,7 +3735,9 @@
     "exportMyDataPartial": "Archivo descargado, pero algunas partes no se pudieron incluir. Inténtalo más tarde para obtener la copia completa.",
     "exportMyDataRateLimited": "Alcanzaste el límite de 3 exportaciones por día. Inténtalo de nuevo mañana.",
     "exportMyDataSuccess": "Archivo con tus datos descargado.",
-    "exportMyDataTooLarge": "Tus datos superan el tamaño máximo para descarga directa. Contacta al soporte para recibir la copia."
+    "exportMyDataTooLarge": "Tus datos superan el tamaño máximo para descarga directa. Contacta al soporte para recibir la copia.",
+    "deleteReauthApple": "Confirmar con Apple",
+    "deleteReauthAppleAria": "Reautenticar con cuenta de Apple"
   },
   "shortcuts": {
     "closeOrBack": "Cerrar modal o volver al foco anterior",

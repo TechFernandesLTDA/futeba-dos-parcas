@@ -1,6 +1,8 @@
 package com.futebadosparcas.ui.settings
 
-import androidx.compose.foundation.background
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,7 +21,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.theme.AppDimensions
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -33,11 +38,17 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingExcept
 import kotlinx.coroutines.launch
 
 private const val TAG = "ConnectedAccountsScreen"
+private val PRIMARY_PROVIDER_IDS = setOf("password", "google.com", "apple.com")
+
+private tailrec fun Context.findActivityOrNull(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivityOrNull()
+    else -> null
+}
 
 /**
- * #3190: Tela "Contas conectadas" — lista provedores de login vinculados e
- * permite vincular/desvincular Google. Renderizada dentro de SecondaryScreenWrapper
- * (que fornece a top bar com botão de voltar).
+ * #3190 + Multi-provider: Tela "Contas conectadas" — lista provedores vinculados e
+ * permite vincular/desvincular Google e Conta Apple sincronizados entre Android, iOS e Web.
  */
 @Composable
 fun ConnectedAccountsScreen(
@@ -64,10 +75,13 @@ fun ConnectedAccountsScreen(
     val success = uiState as? ConnectedAccountsUiState.Success
     val providers = success?.providers ?: emptyList()
     val hasGoogle = providers.contains("google.com")
-    val hasPassword = providers.contains("password")
-    val canUnlinkGoogle = hasGoogle && hasPassword
+    val hasApple = providers.contains("apple.com")
+    val primaryCount = providers.count { it in PRIMARY_PROVIDER_IDS }
+    val canUnlinkGoogle = hasGoogle && primaryCount > 1
+    val canUnlinkApple = hasApple && primaryCount > 1
+    val isBusy = (success?.isLinking == true) || (success?.isUnlinking == true)
 
-    var confirmUnlinkOpen by remember { mutableStateOf(false) }
+    var confirmUnlinkProvider by remember { mutableStateOf<String?>(null) }
 
     // Lança o fluxo do Credential Manager para obter o idToken do Google.
     fun startGoogleLink() {
@@ -97,13 +111,23 @@ fun ConnectedAccountsScreen(
                     snackbarHostState.showSnackbar(resources.getString(R.string.connected_accounts_link_error))
                 }
             } catch (e: GetCredentialException) {
-                // Usuário cancelou o seletor — não é erro (padrão do projeto)
                 AppLogger.d(TAG) { "Google link credential cancelled: ${e.message}" }
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Google link credential failed", e)
                 snackbarHostState.showSnackbar(resources.getString(R.string.connected_accounts_link_error))
             }
         }
+    }
+
+    fun startAppleLink() {
+        val activity = context.findActivityOrNull()
+        if (activity == null) {
+            scope.launch {
+                snackbarHostState.showSnackbar(resources.getString(R.string.connected_accounts_link_apple_error))
+            }
+            return
+        }
+        viewModel.linkAppleAccount(activity)
     }
 
     Scaffold(
@@ -113,16 +137,29 @@ fun ConnectedAccountsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .adaptiveContentWidth()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(AppDimensions.spacing_medium),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = stringResource(R.string.connected_accounts_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 16.dp)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+            ) {
+                Text(
+                    text = stringResource(R.string.connected_accounts_sync_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
 
             // Lista de provedores vinculados
             Card(
@@ -145,92 +182,174 @@ fun ConnectedAccountsScreen(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
-
-            // Ações
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (!hasGoogle) {
-                    Button(
-                        onClick = { startGoogleLink() },
-                        enabled = !(success?.isLinking ?: false) && !(success?.isUnlinking ?: false),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        if (success?.isLinking == true) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_google),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.connected_accounts_link_google))
-                        }
+            // Ações Google
+            if (!hasGoogle) {
+                Button(
+                    onClick = { startGoogleLink() },
+                    enabled = !isBusy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AppDimensions.height_button_large)
+                ) {
+                    if (success?.isLinking == true) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_google),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.connected_accounts_link_google),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
-                if (hasGoogle) {
-                    OutlinedButton(
-                        onClick = { confirmUnlinkOpen = true },
-                        enabled = canUnlinkGoogle &&
-                            !(success?.isLinking ?: false) &&
-                            !(success?.isUnlinking ?: false),
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
+            } else {
+                OutlinedButton(
+                    onClick = { confirmUnlinkProvider = "google.com" },
+                    enabled = canUnlinkGoogle && !isBusy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AppDimensions.height_button_large),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    if (success?.isUnlinking == true) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
                         )
-                    ) {
-                        if (success?.isUnlinking == true) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(Icons.Default.LinkOff, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.connected_accounts_unlink_google))
-                        }
+                    } else {
+                        Icon(Icons.Default.LinkOff, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.connected_accounts_unlink_google),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
 
-            if (hasGoogle && !canUnlinkGoogle) {
+            // Ações Apple
+            if (!hasApple) {
+                Button(
+                    onClick = { startAppleLink() },
+                    enabled = !isBusy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AppDimensions.height_button_large),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onSurface,
+                        contentColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    if (success?.isLinking == true) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.surface
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_apple),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.connected_accounts_link_apple),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            } else {
+                OutlinedButton(
+                    onClick = { confirmUnlinkProvider = "apple.com" },
+                    enabled = canUnlinkApple && !isBusy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AppDimensions.height_button_large),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    if (success?.isUnlinking == true) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.Default.LinkOff, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.connected_accounts_unlink_apple),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            if ((hasGoogle && !canUnlinkGoogle) || (hasApple && !canUnlinkApple)) {
                 Text(
                     text = stringResource(R.string.connected_accounts_cannot_unlink),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
     }
 
-    if (confirmUnlinkOpen) {
+    val pendingProvider = confirmUnlinkProvider
+    if (pendingProvider != null) {
+        val isAppleDialog = pendingProvider == "apple.com"
         AlertDialog(
-            onDismissRequest = { confirmUnlinkOpen = false },
-            title = { Text(stringResource(R.string.connected_accounts_unlink_confirm_title)) },
-            text = { Text(stringResource(R.string.connected_accounts_unlink_confirm_desc)) },
+            onDismissRequest = { confirmUnlinkProvider = null },
+            title = {
+                Text(
+                    stringResource(
+                        if (isAppleDialog) R.string.connected_accounts_unlink_apple_confirm_title
+                        else R.string.connected_accounts_unlink_confirm_title
+                    )
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (isAppleDialog) R.string.connected_accounts_unlink_apple_confirm_desc
+                        else R.string.connected_accounts_unlink_confirm_desc
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        confirmUnlinkOpen = false
-                        viewModel.unlinkGoogleAccount()
+                        confirmUnlinkProvider = null
+                        if (isAppleDialog) viewModel.unlinkAppleAccount()
+                        else viewModel.unlinkGoogleAccount()
                     }
                 ) {
                     Text(
-                        stringResource(R.string.connected_accounts_unlink_google),
+                        stringResource(
+                            if (isAppleDialog) R.string.connected_accounts_unlink_apple
+                            else R.string.connected_accounts_unlink_google
+                        ),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmUnlinkOpen = false }) {
+                TextButton(onClick = { confirmUnlinkProvider = null }) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -243,6 +362,7 @@ private fun ProviderRow(providerId: String) {
     val labelRes: Int? = when (providerId) {
         "password" -> R.string.connected_accounts_provider_password
         "google.com" -> R.string.connected_accounts_provider_google
+        "apple.com" -> R.string.connected_accounts_provider_apple
         "phone" -> R.string.connected_accounts_provider_phone
         else -> null
     }
@@ -255,14 +375,18 @@ private fun ProviderRow(providerId: String) {
         modifier = Modifier.fillMaxWidth().padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (providerId == "google.com") {
-            Icon(
+        when (providerId) {
+            "google.com" -> Icon(
                 painter = painterResource(R.drawable.ic_google),
                 contentDescription = null,
                 modifier = Modifier.size(24.dp)
             )
-        } else {
-            icon?.let {
+            "apple.com" -> Icon(
+                painter = painterResource(R.drawable.ic_apple),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp)
+            )
+            else -> icon?.let {
                 Icon(it, contentDescription = null, modifier = Modifier.size(24.dp))
             }
         }

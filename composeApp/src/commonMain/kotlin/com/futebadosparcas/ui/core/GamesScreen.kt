@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -95,13 +96,14 @@ fun GamesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background)
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter
         ) {
             val contentMaxWidth = if (maxWidth >= 840.dp) 920.dp else 720.dp
             when (val state = uiState) {
                 is GamesUiState.Loading -> {
                     Box(
-                        modifier = Modifier.fillMaxSize().widthIn(max = contentMaxWidth),
+                        modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = contentMaxWidth),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator()
@@ -146,7 +148,7 @@ private fun GamesList(
     maxWidth: androidx.compose.ui.unit.Dp
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().widthIn(max = maxWidth),
+        modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = maxWidth),
         contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -363,12 +365,16 @@ private fun GamesEmptyState(
         FilledTonalButton(
             onClick = onCreateGameClick,
             modifier = Modifier
-                .fillMaxWidth(0.6f)
-                .height(48.dp)
+                .fillMaxWidth(0.75f)
+                .heightIn(min = 48.dp)
         ) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(Res.string.games_create_new_game))
+            Text(
+                text = stringResource(Res.string.games_create_new_game),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

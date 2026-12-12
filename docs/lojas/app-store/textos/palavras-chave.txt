@@ -1,1 +1,1 @@
-futebol,racha,futsal,society,baba,amador,jogo,grupo,quadra,artilharia,presença,sorteio,craque,xp
+futebol,racha,futsal,society,baba,jogo,grupo,quadra,times,sorteio,presença,gols,craque,mvp,ranking

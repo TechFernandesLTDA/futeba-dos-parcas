@@ -88,6 +88,7 @@ fun UserManagementScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .imePadding()
         ) {
             // Campo de busca
             SearchField(
