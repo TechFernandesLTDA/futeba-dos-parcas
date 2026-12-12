@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -42,6 +43,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
@@ -95,6 +98,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -118,6 +122,7 @@ import com.futebadosparcas.compose.resources.game_detail_rewards_min_players_bod
 import com.futebadosparcas.compose.resources.profile_hub_action_remove_ads
 import com.futebadosparcas.compose.resources.profile_hub_action_remove_ads_active
 import com.futebadosparcas.compose.resources.profile_hub_action_remove_ads_body
+import com.futebadosparcas.compose.auth.SocialAuthHolder
 import com.futebadosparcas.compose.monetization.MonetizationController
 import com.futebadosparcas.compose.monetization.MonetizationHolder
 import com.futebadosparcas.compose.monetization.MonetizationUiState
@@ -228,6 +233,7 @@ import com.futebadosparcas.domain.model.VoteCategory
 import com.futebadosparcas.domain.model.WaitlistStatus
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.ThemeRepository
+import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
 import com.futebadosparcas.platform.PlatformShareFactory
 import com.futebadosparcas.platform.storage.PreferencesService
@@ -239,9 +245,11 @@ import com.futebadosparcas.ui.account.DeleteAccountViewModel
 import com.futebadosparcas.ui.account.ExportMyDataError
 import com.futebadosparcas.ui.account.ExportMyDataUiState
 import com.futebadosparcas.ui.account.ExportMyDataViewModel
+import com.futebadosparcas.ui.adaptive.AdaptiveContentContainer
 import com.futebadosparcas.ui.adaptive.AdaptiveNavItem
 import com.futebadosparcas.ui.adaptive.AdaptivePrimaryContainer
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.auth.RegisterScreen
 import com.futebadosparcas.ui.auth.RegisterViewModel
 import com.futebadosparcas.ui.core.BlockedPlayerData
@@ -277,6 +285,7 @@ import com.futebadosparcas.ui.settings.ThemeSettingsViewModel
 import com.futebadosparcas.ui.settings.applyPlatformThemeMode
 import com.futebadosparcas.ui.theme.FutebaTheme
 import com.futebadosparcas.ui.theme.MotionSpring
+import com.futebadosparcas.ui.theme.TeamVestPalette
 import com.futebadosparcas.ui.theme.rememberReduceMotion
 import com.futebadosparcas.ui.whatsnew.WhatsNewPopupHost
 import com.futebadosparcas.ui.whatsnew.WhatsNewScreen
@@ -603,13 +612,34 @@ fun AppNavigation(
                 }
             }
 
+            val socialBridge = SocialAuthHolder.bridge
+            val isIos = getPlatformName() == "iOS"
             LoginScreen(
                 uiState = uiState,
                 versionName = appVersionName(),
-                // iOS: sem "Entrar com Google" (não há Client ID nativo e a diretriz 4.8 pediria
-                // Sign in with Apple); fica só e-mail e senha. Android e web não mudam.
-                showGoogleSignIn = getPlatformName() != "iOS",
-                onGoogleSignInClick = { vm?.onGoogleSignInUnavailable() },
+                showGoogleSignIn = if (isIos) (socialBridge?.googleSignInAvailable == true) else true,
+                showAppleSignIn = socialBridge?.appleSignInAvailable == true,
+                defaultShowEmailForm = isIos,
+                onGoogleSignInClick = {
+                    val bridge = socialBridge
+                    if (bridge != null && bridge.googleSignInAvailable) {
+                        vm?.onSocialAuthStarted()
+                        bridge.signInWithGoogle { outcome, error ->
+                            vm?.onSocialAuthOutcome(outcome, error)
+                        }
+                    } else {
+                        vm?.onGoogleSignInUnavailable()
+                    }
+                },
+                onAppleSignInClick = {
+                    val bridge = socialBridge
+                    if (bridge != null && bridge.appleSignInAvailable) {
+                        vm?.onSocialAuthStarted()
+                        bridge.signInWithApple { outcome, error ->
+                            vm?.onSocialAuthOutcome(outcome, error)
+                        }
+                    }
+                },
                 onEmailPasswordSignIn = { email, password -> vm?.signInWithEmailAndPassword(email, password) },
                 onForgotPassword = { email -> vm?.sendPasswordResetEmail(email) },
                 // #4424: "Criar conta" abre o cadastro, não o setup de perfil.
@@ -1074,9 +1104,11 @@ fun AppNavigation(
             val reportDataSource = koinInjectOrNull<FirebaseDataSource>()
             val reportPreferences = koinInjectOrNull<PreferencesService>()
             val reporterId = authRepository?.getCurrentUserId() ?: reportDataSource?.getCurrentUserId()
+            val groupShareScope = rememberCoroutineScope()
+            val groupDisplayTitle = stringResource(Res.string.group_detail_title)
             var showGroupReport by remember { mutableStateOf(false) }
             FeatureHubScreen(
-                title = stringResource(Res.string.group_detail_title),
+                title = groupDisplayTitle,
                 body = stringResource(Res.string.group_detail_body),
                 onNavigateBack = { navController.popBackStack() },
                 actions = listOf(
@@ -1087,6 +1119,40 @@ fun AppNavigation(
                         onClick = {
                             selectedGroupId = effectiveGroupId
                             navController.navigate(AppRoutes.CREATE_GAME)
+                        }
+                    ),
+                    FeatureHubAction(
+                        label = "Chamar pelada no WhatsApp",
+                        description = "Enviar chamado pronto para confirmar presença",
+                        icon = Icons.AutoMirrored.Filled.Chat,
+                        onClick = {
+                            val message = GroupWhatsAppBuilder.buildGameSummonMessage(
+                                groupName = groupDisplayTitle
+                            )
+                            groupShareScope.launch {
+                                platformShare?.share(
+                                    text = message,
+                                    title = "Chamado da pelada"
+                                )
+                            }
+                        }
+                    ),
+                    FeatureHubAction(
+                        label = "Convite no WhatsApp",
+                        description = "Compartilhar link oficial do grupo com novos parças",
+                        icon = Icons.Filled.Group,
+                        onClick = {
+                            val targetId = effectiveGroupId.orEmpty()
+                            val message = GroupWhatsAppBuilder.buildGroupInviteMessage(
+                                groupId = targetId,
+                                groupName = groupDisplayTitle
+                            )
+                            groupShareScope.launch {
+                                platformShare?.share(
+                                    text = message,
+                                    title = "Convite do grupo"
+                                )
+                            }
                         }
                     ),
                     FeatureHubAction(
@@ -1446,9 +1512,18 @@ fun AppNavigation(
 
         // Cashbox
         composable(AppRoutes.CASHBOX) {
+            val cashboxShareScope = rememberCoroutineScope()
             CashboxRouteScreen(
                 groupId = selectedGroupId,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onShareStatement = { message ->
+                    cashboxShareScope.launch {
+                        platformShare?.share(
+                            text = message,
+                            title = "Prestação de contas"
+                        )
+                    }
+                }
             )
         }
 
@@ -2291,30 +2366,8 @@ private fun TeamFormationScreen(
     }
 }
 
-private fun parseTeamColorOrNull(rawColor: String): Color? {
-    val trimmed = rawColor.trim()
-    if (trimmed.isEmpty()) return null
-    if (trimmed.startsWith("#")) {
-        val hex = trimmed.removePrefix("#")
-        val value = hex.toLongOrNull(16) ?: return null
-        return when (hex.length) {
-            6 -> Color(0xFF000000L or value)
-            8 -> Color(value)
-            else -> null
-        }
-    }
-    return when (trimmed.lowercase()) {
-        "azul", "blue" -> Color(0xFF1CB0F6)
-        "vermelho", "red" -> Color(0xFFFF4B4B)
-        "verde", "green" -> Color(0xFF58CC02)
-        "amarelo", "yellow" -> Color(0xFFFFD600)
-        "laranja", "orange" -> Color(0xFFFF9600)
-        "roxo", "purple" -> Color(0xFFCE82FF)
-        "preto", "black" -> Color(0xFF1F2937)
-        "branco", "white" -> Color(0xFFE5E7EB)
-        else -> null
-    }
-}
+private fun parseTeamColorOrNull(rawColor: String): Color? =
+    TeamVestPalette.parseOrNull(rawColor)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2341,11 +2394,18 @@ private fun RouteLoadingScreen(
             }
         }
     ) { paddingValues ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(paddingValues),
+        AdaptiveContentContainer(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator()
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
         }
     }
 }
@@ -2377,14 +2437,21 @@ private fun UnavailableRouteScreen(
             }
         }
     ) { paddingValues ->
-        Column(
+        AdaptiveContentContainer(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(paddingValues),
+            maxWidth = 640.dp,
+            contentAlignment = Alignment.Center
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
             // O ID interno (jogo/grupo) não aparece mais na tela: é dado técnico, não ajuda
             // o usuário e expunha identificadores do Firestore (#4401).
             Text(
@@ -2414,6 +2481,7 @@ private fun UnavailableRouteScreen(
                         Text(stringResource(Res.string.route_unavailable_back))
                     }
                 }
+            }
             }
         }
     }
@@ -2520,7 +2588,8 @@ private fun GameDetailHub(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(16.dp),
+            contentAlignment = Alignment.TopCenter
         ) {
             val expandedLayout = maxWidth >= 840.dp
             val organizerActions = listOf(
@@ -2819,9 +2888,10 @@ private fun CreateGameRoute(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .imePadding()
+                .adaptiveContentWidth(maxWidth = 680.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp)
-                .widthIn(max = 680.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
@@ -3066,15 +3136,16 @@ private fun MvpVotingRoute(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
+                        .adaptiveContentWidth(maxWidth = 720.dp)
                         .verticalScroll(rememberScrollState())
-                        .padding(20.dp)
-                        .widthIn(max = 720.dp),
+                        .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text(
                         text = game.locationName.ifBlank { stringResource(Res.string.game_detail_fallback_title) },
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() }
                     )
 
                     if (!isFinished) {
@@ -3275,12 +3346,16 @@ private fun FeatureHubScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp)
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter
         ) {
             val expandedLayout = maxWidth >= 840.dp
+            val horizontalPadding = if (expandedLayout) 24.dp else 16.dp
             Column(
-                modifier = Modifier.widthIn(max = 960.dp),
+                modifier = Modifier
+                    .widthIn(max = 960.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPadding, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
             Text(
@@ -3369,6 +3444,8 @@ private fun FeatureHubActionButton(
                     text = action.label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     color = if (action.destructive) {
                         MaterialTheme.colorScheme.error
                     } else {
@@ -3378,9 +3455,17 @@ private fun FeatureHubActionButton(
                 Text(
                     text = action.description,
                     style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -8,6 +8,8 @@ import { ConnectedAccounts } from './ConnectedAccounts';
 
 const mockLinkGoogle = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockUnlinkGoogle = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const mockLinkApple = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const mockUnlinkApple = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockShowSuccess = vi.hoisted(() => vi.fn());
 const mockShowError = vi.hoisted(() => vi.fn());
 
@@ -25,6 +27,8 @@ vi.mock('../../contexts/AuthContext', () => ({
     firebaseUser: { providerData: authState.providers },
     linkGoogleAccount: (...args: any[]) => mockLinkGoogle(...args),
     unlinkGoogleAccount: (...args: any[]) => mockUnlinkGoogle(...args),
+    linkAppleAccount: (...args: any[]) => mockLinkApple(...args),
+    unlinkAppleAccount: (...args: any[]) => mockUnlinkApple(...args),
   }),
 }));
 
@@ -60,6 +64,8 @@ describe('ConnectedAccounts', () => {
     vi.clearAllMocks();
     mockLinkGoogle.mockResolvedValue(undefined);
     mockUnlinkGoogle.mockResolvedValue(undefined);
+    mockLinkApple.mockResolvedValue(undefined);
+    mockUnlinkApple.mockResolvedValue(undefined);
     authState.providers = [];
   });
 
@@ -151,5 +157,33 @@ describe('ConnectedAccounts', () => {
     const unlinkButtons = await screen.findAllByRole('button', { name: /unlinkGoogle/i });
     await user.click(unlinkButtons[unlinkButtons.length - 1]);
     await waitFor(() => expect(mockShowError).toHaveBeenCalledTimes(1));
+  });
+
+  it('permite vincular Conta Apple e desvincular Google quando Apple e Google estao ambos vinculados', async () => {
+    const user = userEvent.setup();
+    authState.providers = [{ providerId: 'google.com', email: 'u@t.com' }];
+    renderWithProviders();
+
+    await user.click(screen.getByRole('button', { name: 'settings.connectedAccounts.linkApple' }));
+    await waitFor(() => expect(mockLinkApple).toHaveBeenCalledTimes(1));
+    expect(mockShowSuccess).toHaveBeenCalledWith('settings.connectedAccounts.linkAppleSuccess');
+  });
+
+  it('habilita desvincular Apple quando Google + Apple estao vinculados (sem senha)', async () => {
+    const user = userEvent.setup();
+    authState.providers = [
+      { providerId: 'google.com', email: 'u@t.com' },
+      { providerId: 'apple.com', email: 'u@privaterelay.appleid.com' },
+    ];
+    renderWithProviders();
+
+    expect(screen.getByRole('button', { name: /unlinkGoogle/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /unlinkApple/i })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: /unlinkApple/i }));
+    const confirmButtons = await screen.findAllByRole('button', { name: /unlinkApple/i });
+    await user.click(confirmButtons[confirmButtons.length - 1]);
+    await waitFor(() => expect(mockUnlinkApple).toHaveBeenCalledTimes(1));
+    expect(mockShowSuccess).toHaveBeenCalledWith('settings.connectedAccounts.unlinkAppleSuccess');
   });
 });

@@ -35,6 +35,7 @@ import {
   SportsSoccer as SoccerIcon,
   TrendingUp as TrendingIcon,
   Person as PersonIcon,
+  DeleteOutline as DeleteIcon,
 } from '@mui/icons-material';
 import {
   collection,
@@ -52,7 +53,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { db } from '../../services/firebase';
-import { submitLiveGameEvent } from '../../services/cloudFunctions';
+import { deleteLiveGameEvent, submitLiveGameEvent } from '../../services/cloudFunctions';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { LoadingState } from '../../components/common/GameCard';
@@ -84,7 +85,10 @@ interface GameEvent {
   playerId: string;
   playerName: string;
   playerPhoto?: string;
+  assistedById?: string;
+  assistedByName?: string;
   teamId?: string;
+  createdBy?: string;
   minute: number;
   createdAt: Date;
 }
@@ -102,6 +106,9 @@ interface RawGameOwner {
   owner_id?: string;
   coOrganizers?: string[];
   co_organizers?: string[];
+  status?: string;
+  liveStartedAt?: { toDate?: () => Date };
+  live_started_at?: { toDate?: () => Date };
 }
 
 function mapGameEvent(eventDoc: QueryDocumentSnapshot<DocumentData>): GameEvent {
@@ -112,8 +119,17 @@ function mapGameEvent(eventDoc: QueryDocumentSnapshot<DocumentData>): GameEvent 
     type: String(converted.eventType ?? converted.type ?? 'GOAL') as GameEvent['type'],
     playerId: String(converted.playerId ?? raw.player_id ?? ''),
     playerName: String(converted.playerName ?? raw.player_name ?? 'Jogador'),
+    assistedById: typeof (converted.assistedById ?? raw.assisted_by_id) === 'string'
+      ? String(converted.assistedById ?? raw.assisted_by_id)
+      : undefined,
+    assistedByName: typeof (converted.assistedByName ?? raw.assisted_by_name) === 'string'
+      ? String(converted.assistedByName ?? raw.assisted_by_name)
+      : undefined,
     teamId: typeof (converted.teamId ?? raw.team_id) === 'string'
       ? String(converted.teamId ?? raw.team_id)
+      : undefined,
+    createdBy: typeof (converted.createdBy ?? raw.created_by) === 'string'
+      ? String(converted.createdBy ?? raw.created_by)
       : undefined,
     minute: Number(converted.minute ?? raw.minute ?? 0),
     createdAt: (raw.created_at || raw.createdAt)?.toDate?.() || new Date(),
@@ -137,18 +153,23 @@ export const LiveEventsScreen: React.FC = () => {
   const [eventsError, setEventsError] = useState<string | null>(null);
   const [eventsRetryKey, setEventsRetryKey] = useState(0);
   const [canManage, setCanManage] = useState(false);
+  const [isLive, setIsLive] = useState(true);
+  const [liveStartedAtMs, setLiveStartedAtMs] = useState<number | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [eventType, setEventType] = useState<'GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'SAVE'>('GOAL');
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
+  const [selectedAssistId, setSelectedAssistId] = useState('');
   const [minute, setMinute] = useState('0');
   const [players, setPlayers] = useState<EventPlayerOption[]>([]);
   const [teamsById, setTeamsById] = useState<Record<string, Team>>({});
   const [selectedPlayerTouched, setSelectedPlayerTouched] = useState(false);
   const [minuteTouched, setMinuteTouched] = useState(false); // #2231
   const [submitting, setSubmitting] = useState(false);
+  const [eventToDelete, setEventToDelete] = useState<GameEvent | null>(null);
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
   const [rosterError, setRosterError] = useState<string | null>(null);
   const [rosterRetryKey, setRosterRetryKey] = useState(0);
-  const { showError } = useToast();
+  const { showError, showSuccess } = useToast();
   const showErrorRef = useRef(showError);
   showErrorRef.current = showError;
   const oldestEventDocRef = useRef<QueryDocumentSnapshot<DocumentData> | null>(null);
@@ -157,6 +178,10 @@ export const LiveEventsScreen: React.FC = () => {
   const pendingEventRequestIdRef = useRef<string | null>(null);
   const openEventDialog = () => {
     pendingEventRequestIdRef.current ??= createEventRequestId();
+    if (liveStartedAtMs) {
+      const elapsedMin = Math.max(0, Math.min(200, Math.floor((Date.now() - liveStartedAtMs) / 60000)));
+      setMinute(String(elapsedMin));
+    }
     setDialogOpen(true);
   };
   const closeEventDialog = () => {
@@ -164,6 +189,7 @@ export const LiveEventsScreen: React.FC = () => {
     setDialogOpen(false);
     setSelectedPlayerTouched(false);
     setMinuteTouched(false);
+    setSelectedAssistId('');
   };
   const retryRosterListeners = () => {
     setRosterError(null);
@@ -181,11 +207,16 @@ export const LiveEventsScreen: React.FC = () => {
       try {
         const gameDoc = await getDoc(doc(db, 'games', gameId));
         if (gameDoc.exists() && !cancelled) {
-          const gameData = snakeToCamel<RawGameOwner>(gameDoc.data());
+          const rawGame = gameDoc.data();
+          const gameData = snakeToCamel<RawGameOwner>(rawGame);
           const ownerId = gameData.ownerId || gameData.owner_id;
           const coOrganizers = gameData.coOrganizers ?? gameData.co_organizers ?? [];
           const isAdminRole = user?.role === 'ADMIN';
           setCanManage(user.id === ownerId || coOrganizers.includes(user.id) || isAdminRole);
+          const status = (rawGame.status ?? gameData.status) as string | undefined;
+          setIsLive(!status || status === 'LIVE');
+          const startedAt = (rawGame.live_started_at ?? gameData.liveStartedAt)?.toDate?.();
+          setLiveStartedAtMs(startedAt ? startedAt.getTime() : null);
         }
       } catch (err) {
         logger.error('Erro ao verificar permissão de gerenciamento:', err);
@@ -409,6 +440,10 @@ export const LiveEventsScreen: React.FC = () => {
         return;
       }
 
+      const assistant = eventType === 'GOAL' && selectedAssistId
+        ? players.find((p) => p.id === selectedAssistId && p.teamId === selectedPlayer.teamId && p.id !== selectedPlayer.id)
+        : undefined;
+
       const requestId = pendingEventRequestIdRef.current ?? createEventRequestId();
       pendingEventRequestIdRef.current = requestId;
       await submitLiveGameEvent({
@@ -419,14 +454,34 @@ export const LiveEventsScreen: React.FC = () => {
         playerName: selectedPlayer.name,
         teamId: selectedPlayer.teamId,
         minute: parseInt(minute, 10) || 0,
+        ...(assistant ? { assistedById: assistant.id, assistedByName: assistant.name } : {}),
       });
       closeEventDialog();
       setSelectedPlayerId('');
+      setSelectedAssistId('');
       setMinute('0');
     } catch (err: unknown) {
       showError(getFirestoreErrorMessage(err, 'Erro ao adicionar evento'));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const canDeleteEvent = (event: GameEvent) => (
+    isLive && (canManage || Boolean(user?.id && event.createdBy === user.id))
+  );
+
+  const handleDeleteEvent = async () => {
+    if (!gameId || !eventToDelete) return;
+    setDeletingEventId(eventToDelete.id);
+    try {
+      await deleteLiveGameEvent({ gameId, eventId: eventToDelete.id });
+      showSuccess?.(t('games.live.eventDeleted', { defaultValue: 'Evento removido com sucesso' }));
+      setEventToDelete(null);
+    } catch (err: unknown) {
+      showError(getFirestoreErrorMessage(err, t('games.live.eventDeleteError', { defaultValue: 'Não foi possível remover o evento.' })));
+    } finally {
+      setDeletingEventId(null);
     }
   };
 
@@ -511,7 +566,7 @@ export const LiveEventsScreen: React.FC = () => {
           <Typography component="h1" variant="h6" noWrap sx={{ ml: 1, flex: 1, minWidth: 0 }}>
             {t('games.live.gameEvents')}
           </Typography>
-          {canManage && (
+          {canManage && isLive && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -587,12 +642,26 @@ export const LiveEventsScreen: React.FC = () => {
                           />
                         </Box>
                       }
-                      secondary={event.teamId
-                        ? (teamsById[event.teamId]?.name ?? event.teamId)
-                        : t('games.live.unknownTeam', { defaultValue: 'Time não identificado' })}
+                      secondary={
+                        (event.teamId
+                          ? (teamsById[event.teamId]?.name ?? event.teamId)
+                          : t('games.live.unknownTeam', { defaultValue: 'Time não identificado' }))
+                        + (event.assistedByName ? ` · ${t('games.events.assist')}: ${event.assistedByName}` : '')
+                      }
                       sx={{ minWidth: 0 }}
                     />
                     <Chip label={`${event.minute}'`} variant="outlined" sx={{ flexShrink: 0, ml: 1 }} />
+                    {canDeleteEvent(event) && (
+                      <IconButton
+                        size="small"
+                        aria-label={t('games.live.deleteEvent', { defaultValue: 'Remover evento' })}
+                        onClick={() => setEventToDelete(event)}
+                        disabled={deletingEventId === event.id}
+                        sx={{ ml: 0.5, minWidth: 40, minHeight: 40 }}
+                      >
+                        {deletingEventId === event.id ? <CircularProgress size={18} /> : <DeleteIcon fontSize="small" />}
+                      </IconButton>
+                    )}
                   </ListItem>
                 </Card>
                 );
@@ -620,7 +689,7 @@ export const LiveEventsScreen: React.FC = () => {
       </PageContainer>
 
       {/* #2178: ScreenFab padronizado — #2161: acima da bottom nav */}
-      {canManage && (
+      {canManage && isLive && (
         <ScreenFab
           icon={<AddIcon />}
           aria-label={t('a11y.addEvent')}
@@ -653,7 +722,12 @@ export const LiveEventsScreen: React.FC = () => {
             <ToggleButtonGroup
               value={eventType}
               exclusive
-              onChange={(_, v) => v && setEventType(v)}
+              onChange={(_, v) => {
+                if (v) {
+                  setEventType(v);
+                  setSelectedAssistId('');
+                }
+              }}
               fullWidth
               sx={{ mb: 2 }}
               aria-label={t('a11y.eventType')}
@@ -670,7 +744,10 @@ export const LiveEventsScreen: React.FC = () => {
               label="Jogador confirmado"
               value={selectedPlayerId}
               disabled={Boolean(rosterError)}
-              onChange={(e) => setSelectedPlayerId(e.target.value)}
+              onChange={(e) => {
+                setSelectedPlayerId(e.target.value);
+                setSelectedAssistId('');
+              }}
               onBlur={() => setSelectedPlayerTouched(true)}
               error={selectedPlayerTouched && !selectedPlayerId}
               helperText={selectedPlayerTouched && !selectedPlayerId ? t('validation.selectRequired') : ' '}
@@ -682,6 +759,31 @@ export const LiveEventsScreen: React.FC = () => {
                 </MenuItem>
               ))}
             </TextField>
+
+            {eventType === 'GOAL' && selectedPlayerId && (
+              <TextField
+                select
+                fullWidth
+                label={t('games.live.assistOptional', { defaultValue: 'Assistência (opcional)' })}
+                value={selectedAssistId}
+                onChange={(e) => setSelectedAssistId(e.target.value)}
+                sx={{ mb: 2 }}
+              >
+                <MenuItem value="">
+                  {t('games.live.noAssist', { defaultValue: 'Sem assistência' })}
+                </MenuItem>
+                {players
+                  .filter((candidate) => {
+                    const scorer = players.find((p) => p.id === selectedPlayerId);
+                    return candidate.id !== selectedPlayerId && Boolean(scorer?.teamId) && candidate.teamId === scorer?.teamId;
+                  })
+                  .map((candidate) => (
+                    <MenuItem key={candidate.id} value={candidate.id}>
+                      {candidate.name}
+                    </MenuItem>
+                  ))}
+              </TextField>
+            )}
 
             <TextField
               fullWidth
@@ -705,6 +807,37 @@ export const LiveEventsScreen: React.FC = () => {
             startIcon={submitting ? <CircularProgress size={16} /> : undefined}
           >
             {submitting ? t('common.loading') : t('games.live.add')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(eventToDelete)}
+        onClose={() => !deletingEventId && setEventToDelete(null)}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="delete-live-event-title"
+      >
+        <DialogTitle id="delete-live-event-title">
+          {t('games.live.deleteEvent', { defaultValue: 'Remover evento' })}
+        </DialogTitle>
+        <DialogContent>
+          <Typography>
+            {t('games.live.deleteEventConfirm', { defaultValue: 'Remover este evento do jogo?' })}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEventToDelete(null)} disabled={Boolean(deletingEventId)}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={() => void handleDeleteEvent()}
+            disabled={Boolean(deletingEventId)}
+            startIcon={deletingEventId ? <CircularProgress size={16} color="inherit" /> : <DeleteIcon />}
+          >
+            {t('common.delete')}
           </Button>
         </DialogActions>
       </Dialog>

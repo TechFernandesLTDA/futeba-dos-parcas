@@ -11,6 +11,7 @@ type FirestoreData = Record<string, unknown>;
 export interface BuildGameValidationFromFirestoreInput {
   game?: object;
   confirmations: FirestoreData[];
+  events?: FirestoreData[];
   eventCount?: number;
   scoreEventConsistent?: boolean;
   mode?: GameValidationMode;
@@ -18,6 +19,10 @@ export interface BuildGameValidationFromFirestoreInput {
 
 const DEFAULT_GAME_DURATION_MINUTES = 90;
 const FINISH_TOO_EARLY_RATIO = 0.5;
+export const MIN_REAL_LIVE_DURATION_SECONDS = 10 * 60;
+const MAX_GOALS_PER_MINUTE_THRESHOLD = 1.5;
+const MIN_GOALS_FOR_VELOCITY_CHECK = 10;
+const MIN_NON_MANAGER_EVENTS_FOR_SELF_RATIO = 3;
 
 /**
  * Resolve duracao agendada do jogo em minutos.
@@ -68,7 +73,68 @@ function getScheduledDurationMinutes(game: object): number {
 }
 
 /**
- * Detecta encerramento muito antes da duracao agendada.
+ * Detecta quando a partida foi encerrada ANTES do horário agendado de início.
+ *
+ * @param {FirestoreData | undefined} game Dados do jogo.
+ * @return {boolean} true quando finished_at <= dateTime.
+ */
+export function didFinishBeforeScheduledStart(
+  game: object | undefined,
+): boolean {
+  if (!game) return false;
+  const gameData = game as FirestoreData;
+  const start = toMillis(gameData.dateTime ?? gameData.date_time);
+  const finishedAt = toMillis(gameData.finished_at ?? gameData.finishedAt);
+  if (!start || !finishedAt) return false;
+  return finishedAt <= start;
+}
+
+/**
+ * Resolve a duração real ao vivo (em segundos) a partir de `live_duration_seconds`
+ * ou da diferença `finished_at - live_started_at`.
+ *
+ * @param {FirestoreData | undefined} game Dados do jogo.
+ * @return {number | undefined} Duração em segundos quando disponível.
+ */
+export function resolveLiveDurationSeconds(
+  game: object | undefined,
+): number | undefined {
+  if (!game) return undefined;
+  const gameData = game as FirestoreData;
+  const explicitSeconds = gameData.live_duration_seconds;
+  if (
+    typeof explicitSeconds === "number" &&
+    Number.isFinite(explicitSeconds) &&
+    explicitSeconds >= 0
+  ) {
+    return Math.floor(explicitSeconds);
+  }
+  const liveStartedAt = toMillis(
+    gameData.live_started_at ?? gameData.liveStartedAt,
+  );
+  const finishedAt = toMillis(gameData.finished_at ?? gameData.finishedAt);
+  if (!liveStartedAt || !finishedAt) return undefined;
+  return Math.max(0, Math.floor((finishedAt - liveStartedAt) / 1000));
+}
+
+/**
+ * Detecta jogos iniciados e encerrados em menos de 10 minutos reais ao vivo
+ * (forte indício de partida falsa / speedrun de XP).
+ *
+ * @param {FirestoreData | undefined} game Dados do jogo.
+ * @return {boolean} true quando a duração real ao vivo é menor que o mínimo.
+ */
+export function hasImpossibleLiveDuration(
+  game: object | undefined,
+): boolean {
+  const durationSeconds = resolveLiveDurationSeconds(game);
+  if (durationSeconds === undefined) return false;
+  return durationSeconds < MIN_REAL_LIVE_DURATION_SECONDS;
+}
+
+/**
+ * Detecta encerramento muito antes da duracao agendada (inclusive antes
+ * mesmo do horário agendado iniciar).
  *
  * @param {FirestoreData | undefined} game Dados do jogo.
  * @return {boolean} true quando o jogo terminou antes de metade da duracao.
@@ -81,13 +147,88 @@ export function didFinishTooEarly(
   const gameData = game as FirestoreData;
   const start = toMillis(gameData.dateTime ?? gameData.date_time);
   const finishedAt = toMillis(gameData.finished_at ?? gameData.finishedAt);
-  if (!start || !finishedAt || finishedAt <= start) return false;
+  if (!start || !finishedAt) return false;
+  if (finishedAt <= start) return true;
 
   const scheduledDurationMs =
     getScheduledDurationMinutes(game) * 60 * 1000;
   const elapsedMs = finishedAt - start;
 
   return elapsedMs < scheduledDurationMs * FINISH_TOO_EARLY_RATIO;
+}
+
+function analyzeEventAntiFraudSignals(
+  game: object | undefined,
+  events: FirestoreData[] | undefined,
+  liveDurationSeconds: number | undefined,
+): {
+  impossibleGoalVelocity: boolean;
+  selfRecordedEventsRatio?: number;
+} {
+  if (!events || events.length === 0) {
+    return {impossibleGoalVelocity: false};
+  }
+
+  const gameData = (game ?? {}) as FirestoreData;
+  const managerIds = new Set<string>();
+  if (typeof gameData.owner_id === "string" && gameData.owner_id) {
+    managerIds.add(gameData.owner_id);
+  }
+  if (Array.isArray(gameData.co_organizers)) {
+    for (const coOrg of gameData.co_organizers) {
+      if (typeof coOrg === "string" && coOrg) managerIds.add(coOrg);
+    }
+  }
+
+  let goalCount = 0;
+  let nonManagerStatEvents = 0;
+  let nonManagerSelfStatEvents = 0;
+
+  for (const event of events) {
+    const type = event.event_type ?? event.type;
+    if (type === "GOAL") {
+      goalCount += 1;
+    }
+    if (type === "GOAL" || type === "SAVE") {
+      const createdBy =
+        typeof event.created_by === "string" ? event.created_by : "";
+      const playerId =
+        typeof event.player_id === "string" ? event.player_id : "";
+      const assistedById =
+        typeof event.assisted_by_id === "string" ? event.assisted_by_id : "";
+      if (createdBy && !managerIds.has(createdBy)) {
+        nonManagerStatEvents += 1;
+        if (createdBy === playerId || createdBy === assistedById) {
+          nonManagerSelfStatEvents += 1;
+        }
+      }
+    }
+  }
+
+  let impossibleGoalVelocity = false;
+  if (liveDurationSeconds !== undefined) {
+    if (liveDurationSeconds === 0 && goalCount >= 3) {
+      impossibleGoalVelocity = true;
+    } else if (
+      goalCount >= MIN_GOALS_FOR_VELOCITY_CHECK &&
+      liveDurationSeconds > 0
+    ) {
+      const goalsPerMinute = goalCount / (liveDurationSeconds / 60);
+      if (goalsPerMinute > MAX_GOALS_PER_MINUTE_THRESHOLD) {
+        impossibleGoalVelocity = true;
+      }
+    }
+  }
+
+  const selfRecordedEventsRatio =
+    nonManagerStatEvents >= MIN_NON_MANAGER_EVENTS_FOR_SELF_RATIO ?
+      nonManagerSelfStatEvents / nonManagerStatEvents :
+      undefined;
+
+  return {
+    impossibleGoalVelocity,
+    selfRecordedEventsRatio,
+  };
 }
 
 /**
@@ -137,13 +278,22 @@ export function buildGameValidationFromFirestore(
     ) lowConfidencePresenceCount += 1;
   }
 
+  const liveDurationSeconds = resolveLiveDurationSeconds(input.game);
+  const finishedBeforeScheduledStart = didFinishBeforeScheduledStart(input.game);
+  const impossibleLiveDuration = hasImpossibleLiveDuration(input.game);
+  const eventSignals = analyzeEventAntiFraudSignals(
+    input.game,
+    input.events,
+    liveDurationSeconds,
+  );
+
   return calculateGameValidationScore(
     {
       confirmedCount: confirmations.length,
       checkedInCount,
       qrCheckinCount,
       gpsCheckinCount,
-      eventCount: input.eventCount ?? 0,
+      eventCount: input.eventCount ?? input.events?.length ?? 0,
       scoreEventConsistent: input.scoreEventConsistent,
       suspiciousOverlapCount,
       impossibleTravelCount,
@@ -151,6 +301,11 @@ export function buildGameValidationFromFirestore(
       manualPresenceCount,
       lowConfidencePresenceCount,
       finishedTooEarly: didFinishTooEarly(input.game),
+      finishedBeforeScheduledStart,
+      impossibleLiveDuration,
+      liveDurationSeconds,
+      impossibleGoalVelocity: eventSignals.impossibleGoalVelocity,
+      selfRecordedEventsRatio: eventSignals.selfRecordedEventsRatio,
     },
     input.mode ?? "AUDIT_ONLY",
   );

@@ -1,12 +1,16 @@
 package com.futebadosparcas.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -16,12 +20,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.R
 import com.futebadosparcas.domain.artes.ArteId
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.artes.ArteDeEstado
 import com.futebadosparcas.ui.components.artes.arteDoIcone
+import com.futebadosparcas.ui.theme.AppDimensions
+import com.futebadosparcas.ui.theme.rememberReduceMotion
 
 @Deprecated(
     message = "Use modern/EmptyState instead",
@@ -92,10 +104,11 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     visible: Boolean = true
 ) {
+    val reduceMotion = rememberReduceMotion()
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn() + scaleIn(),
-        exit = fadeOut() + scaleOut(),
+        enter = if (reduceMotion) EnterTransition.None else fadeIn() + scaleIn(),
+        exit = if (reduceMotion) ExitTransition.None else fadeOut() + scaleOut(),
         modifier = modifier
     ) {
         when (type) {
@@ -117,7 +130,8 @@ fun EmptyState(
                 description = type.description,
                 iconTint = MaterialTheme.colorScheme.error,
                 actionLabel = type.actionLabel ?: stringResource(R.string.action_try_again),
-                onAction = type.onRetry
+                onAction = type.onRetry,
+                isError = true
             )
 
             is EmptyStateType.NoConnection -> EmptyStateContent(
@@ -155,12 +169,21 @@ private fun EmptyStateContent(
     iconTint: Color,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    isError: Boolean = false
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .adaptiveContentWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = AppDimensions.spacing_large, vertical = AppDimensions.spacing_medium)
+            .semantics {
+                if (isError) {
+                    liveRegion = LiveRegionMode.Assertive
+                    error(description)
+                }
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -203,12 +226,18 @@ private fun EmptyStateContent(
 
             FilledTonalButton(
                 onClick = onAction,
+                modifier = Modifier.heightIn(min = AppDimensions.height_button_large),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = iconTint.copy(alpha = 0.12f),
                     contentColor = iconTint
                 )
             ) {
-                Text(text = actionLabel)
+                Text(
+                    text = actionLabel,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }

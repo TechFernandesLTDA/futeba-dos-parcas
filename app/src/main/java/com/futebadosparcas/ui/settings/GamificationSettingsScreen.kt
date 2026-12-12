@@ -14,14 +14,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.domain.model.GamificationSettings
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.components.modern.ErrorState
 import com.futebadosparcas.ui.components.states.LoadingState
 import com.futebadosparcas.ui.components.states.LoadingItemType
 import com.futebadosparcas.ui.theme.imePadding
@@ -54,7 +58,10 @@ fun GamificationSettingsScreen(
                 }
             }
             is SettingsUiState.Error -> {
-                ErrorMessage(state.message) { viewModel.loadSettings() }
+                ErrorState(
+                    message = state.message,
+                    onRetry = { viewModel.loadSettings() }
+                )
             }
             is SettingsUiState.Saved -> {
                 SuccessMessage {
@@ -76,10 +83,12 @@ fun SettingsForm(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .adaptiveContentWidth()
+            .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(AppDimensions.spacing_medium),
+        verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_medium)
     ) {
         // Categoria: Partida e Resultado
         SectionCard(title = stringResource(R.string.gamification_section_match_result), icon = Icons.Filled.EmojiEvents) {
@@ -107,10 +116,16 @@ fun SettingsForm(
             onClick = { onSave(settings) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(12.dp)
+                .heightIn(min = 56.dp),
+            shape = RoundedCornerShape(AppDimensions.radius_medium)
         ) {
-            Text(stringResource(R.string.edit_profile_save_changes).uppercase(), fontWeight = FontWeight.Bold, fontSize = MaterialTheme.typography.bodyLarge.fontSize)
+            Text(
+                text = stringResource(R.string.edit_profile_save_changes),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         
         Spacer(modifier = Modifier.height(32.dp))
@@ -140,9 +155,10 @@ fun SectionCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     title,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    fontSize = MaterialTheme.typography.titleMedium.fontSize,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() }
                 )
             }
             HorizontalDivider(
@@ -193,11 +209,11 @@ fun SettingsInput(
                     it.toIntOrNull()?.let { num -> onValueChange(num) }
                 }
             },
-            modifier = Modifier.width(80.dp),
+            modifier = Modifier.widthIn(min = 88.dp, max = 120.dp),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
-            textStyle = LocalTextStyle.current.copy(fontSize = MaterialTheme.typography.bodyMedium.fontSize, fontWeight = FontWeight.Bold),
-            shape = RoundedCornerShape(8.dp)
+            textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            shape = RoundedCornerShape(AppDimensions.radius_small)
         )
     }
 }

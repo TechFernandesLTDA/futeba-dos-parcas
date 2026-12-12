@@ -32,6 +32,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.auth
 import com.google.firebase.Firebase
 import kotlinx.coroutines.launch
@@ -95,6 +96,7 @@ class LoginActivityCompose : AppCompatActivity() {
                     uiState = uiState,
                     versionName = BuildConfig.VERSION_NAME,
                     onGoogleSignInClick = { signInWithGoogle() },
+                    onAppleSignInClick = { signInWithApple() },
                     onEmailPasswordSignIn = { email, password ->
                         viewModel.signInWithEmailAndPassword(email, password)
                     },
@@ -149,11 +151,62 @@ class LoginActivityCompose : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Recupera resultado pendente do fluxo OAuth da Apple caso a Activity tenha sido recriada.
+        auth.pendingAuthResult?.addOnSuccessListener {
+            viewModel.onGoogleSignInSuccess()
+        }?.addOnFailureListener { error ->
+            AppLogger.e(TAG, "Apple pendingAuthResult failed: ${error.message}", error)
+            val errorResId = AuthErrorMapper.mapAuthError(error)
+            showToast(getString(errorResId))
+            viewModel.onGoogleSignInError(errorResId)
+        }
         // Check if user is already signed in
         val currentUser = auth.currentUser
         if (currentUser != null) {
             viewModel.onGoogleSignInSuccess()
         }
+    }
+
+    /**
+     * Inicia o fluxo de Sign in with Apple via Firebase OAuthProvider (Custom Tabs).
+     * Sincroniza automaticamente com a mesma conta Apple usada no iOS e na Web.
+     */
+    private fun signInWithApple() {
+        val pendingTask = auth.pendingAuthResult
+        if (pendingTask != null) {
+            pendingTask
+                .addOnSuccessListener { viewModel.onGoogleSignInSuccess() }
+                .addOnFailureListener { handleAppleAuthError(it) }
+            return
+        }
+
+        val provider = OAuthProvider.newBuilder("apple.com")
+            .setScopes(listOf("email", "name"))
+            .addCustomParameter("locale", "pt")
+            .build()
+
+        auth.startActivityForSignInWithProvider(this, provider)
+            .addOnSuccessListener {
+                viewModel.onGoogleSignInSuccess()
+            }
+            .addOnFailureListener { error ->
+                handleAppleAuthError(error)
+            }
+    }
+
+    private fun handleAppleAuthError(error: Exception) {
+        val message = error.message.orEmpty()
+        if (message.contains("canceled", ignoreCase = true) ||
+            message.contains("cancelled", ignoreCase = true)
+        ) {
+            AppLogger.d(TAG) { "Apple Sign-In cancelado pelo usuário" }
+            viewModel.resetState()
+            return
+        }
+        AppLogger.e(TAG, "Apple Sign-In failed: ${error.message}", error)
+        val errorResId = AuthErrorMapper.mapAuthError(error)
+        showToast(getString(errorResId))
+        viewModel.onGoogleSignInError(errorResId)
     }
 
     /**

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,7 +47,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import com.futebadosparcas.R
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
-import com.futebadosparcas.ui.theme.statusBarsPadding
+import com.futebadosparcas.ui.components.design.AppTopBar
 
 /**
  * LiveGameScreen - Tela principal de jogo ao vivo em Jetpack Compose
@@ -151,6 +153,7 @@ fun LiveGameScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .imePadding()
         ) {
             when (val state = uiState) {
                 is LiveGameUiState.Loading -> {
@@ -241,26 +244,33 @@ private fun LiveGameTopBar(
     onNavigateBack: () -> Unit
 ) {
     TopAppBar(
-        modifier = Modifier.statusBarsPadding(),
         title = {
             if (uiState is LiveGameUiState.Success) {
                 Column {
                     Text(
                         text = stringResource(R.string.live_game_label),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
                     )
                     Text(
                         text = "${uiState.game.locationName} - ${uiState.game.fieldName}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             } else {
                 Text(
                     text = stringResource(R.string.live_game_label),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
             }
         },
@@ -272,10 +282,7 @@ private fun LiveGameTopBar(
                 )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            titleContentColor = MaterialTheme.colorScheme.onSurface
-        )
+        colors = AppTopBar.surfaceColors()
     )
 }
 

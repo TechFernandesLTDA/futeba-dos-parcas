@@ -1,7 +1,28 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-12T19:43:30.892Z",
+  "generatedAt": "2026-12-12T22:42:50.482Z",
   "notes": [
+    {
+      "version": "1.68.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-12",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Site reformulado no padrão 2027 com login unificado Google e Apple, placar ao vivo em tempo real com proteção antifraude e votação de MVP blindada.",
+      "highlights": [],
+      "added": [
+        "**Login com Google e Apple**: entre no site com Google ou Apple mantendo a mesma conta, perfil, grupos, histórico e XP sincronizados automaticamente com Android e iOS.",
+        "**Placar ao vivo dinâmico em tempo real**: eventos de gol, assistência e defesa, estatísticas da partida e painel ao vivo sincronizam instantaneamente entre todos os jogadores via servidor seguro.",
+        "**Votação de Craque (MVP) e Bola Murcha auditada**: contagem e apuração validadas no servidor com bloqueio a votos duplicados, auto-voto ou manipulação de resultados."
+      ],
+      "improved": [
+        "Tema, contraste, foco de teclado, acessibilidade WCAG 2.2 AA e performance de renderização revisados em toda a aplicação Web e PWA.",
+        "Fluxos de confirmação, envio e recuperação de erro mais claros com estados completos em telas de login, partida ao vivo e votação."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.67.0",
       "buildNumber": null,

@@ -47,7 +47,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.heading
@@ -104,6 +107,7 @@ fun RegisterScreen(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
+                    .imePadding()
             ) {
                 val compactWidth = maxWidth < 420.dp
                 val horizontalPadding = if (compactWidth) 16.dp else 24.dp
@@ -244,11 +248,15 @@ private fun RegisterForm(
 
             Button(
                 onClick = { onRegisterWithEmail(email, password, name) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shape = RoundedCornerShape(12.dp),
                 enabled = email.isNotBlank() && password.isNotBlank() && name.isNotBlank() && uiState !is RegisterState.Loading
             ) {
-                Text(stringResource(Res.string.auth_create_account))
+                Text(
+                    text = stringResource(Res.string.auth_create_account),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             AnimatedVisibility(

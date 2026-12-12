@@ -422,6 +422,7 @@ async function getGameEvidence(
     validationResult: buildGameValidationFromFirestore({
       game: gameData,
       confirmations,
+      events: gameEventsSnap.docs.map((doc) => doc.data()),
       eventCount: gameEventsSnap.size,
       scoreEventConsistent,
       mode: "SOFT_GATE",

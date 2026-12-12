@@ -1941,6 +1941,8 @@ subir no ranking!</string>
     <string name="auth_sign_in_email">Entrar com email</string>
     <string name="auth_authenticating">Autenticando…</string>
     <string name="auth_sign_in_google">Entrar com Google</string>
+    <string name="auth_sign_in_apple">Continuar com a Apple</string>
+    <string name="auth_or_social">ou continue com</string>
     <string name="auth_forgot_password">Esqueceu sua senha?</string>
     <string name="auth_back_to_google">Voltar para login com Google</string>
     <string name="auth_no_account_register">Não tem uma conta? Cadastre-se</string>

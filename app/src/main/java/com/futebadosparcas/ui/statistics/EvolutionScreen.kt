@@ -35,6 +35,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.data.model.MilestoneType
 import com.futebadosparcas.domain.model.XpLog
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
 import com.futebadosparcas.ui.components.ShimmerBox
@@ -109,6 +110,7 @@ private fun EvolutionLoadingState(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
+            .adaptiveContentWidth()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -161,6 +163,8 @@ private fun EvolutionSuccessContent(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
+            .adaptiveContentWidth()
+            .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),

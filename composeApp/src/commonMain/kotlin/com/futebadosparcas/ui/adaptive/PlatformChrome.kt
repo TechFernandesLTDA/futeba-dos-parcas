@@ -3,6 +3,7 @@ package com.futebadosparcas.ui.adaptive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.compose.resources.Res
 import com.futebadosparcas.compose.resources.a11y_state_not_selected
@@ -150,6 +154,8 @@ fun AdaptiveTopBar(
             title = {
                 Text(
                     text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
                 )
             },
@@ -166,6 +172,8 @@ fun AdaptiveTopBar(
                             Text(
                                 text = title,
                                 fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.semantics { heading() }
                             )
                         },
@@ -178,6 +186,8 @@ fun AdaptiveTopBar(
                             Text(
                                 text = title,
                                 fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.semantics { heading() }
                             )
                         },
@@ -250,8 +260,8 @@ fun AdaptiveTabBar(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 62.dp)
-                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                            .heightIn(min = 64.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -487,7 +497,7 @@ private fun CupertinoSheetGrabber(increaseContrast: Boolean) {
     val grabberAlpha = if (increaseContrast) 0.78f else 0.42f
     Box(
         modifier = Modifier
-            .padding(top = 10.dp, bottom = 8.dp)
+            .padding(top = 8.dp, bottom = 8.dp)
             .width(44.dp)
             .height(5.dp)
             .clip(RoundedCornerShape(percent = 50))
@@ -501,4 +511,40 @@ private object CupertinoChromeAlpha {
     const val TopBar = 0.86f
     const val TabBar = 0.88f
     const val Sheet = 0.94f
+}
+
+/**
+ * Modifier adaptativo canônico (padrão 2027) para listas e colunas CMP/iOS:
+ * centraliza o conteúdo com largura máxima legível (45–75ch / 840dp) em iPads,
+ * dobráveis e paisagem, mantendo 100% de largura em celulares retrato.
+ */
+fun Modifier.adaptiveContentWidth(maxWidth: Dp = 840.dp): Modifier = this
+    .fillMaxWidth()
+    .wrapContentWidth(Alignment.CenterHorizontally)
+    .widthIn(max = maxWidth)
+    .fillMaxWidth()
+
+/**
+ * Container adaptativo canônico (padrão 2027) para telas CMP/iOS:
+ * centraliza o conteúdo com largura máxima legível (45–75ch / 840dp) em iPads,
+ * dobráveis e paisagem, mantendo 100% de largura em celulares retrato.
+ */
+@Composable
+fun AdaptiveContentContainer(
+    modifier: Modifier = Modifier,
+    maxWidth: Dp = 840.dp,
+    contentAlignment: Alignment = Alignment.TopCenter,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = contentAlignment
+    ) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = maxWidth)
+                .fillMaxWidth(),
+            content = content
+        )
+    }
 }

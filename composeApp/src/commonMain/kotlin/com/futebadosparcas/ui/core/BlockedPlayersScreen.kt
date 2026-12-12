@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -159,7 +160,8 @@ fun BlockedPlayersScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .widthIn(max = 920.dp),
+                        .imePadding()
+                        .adaptiveContentWidth(maxWidth = 920.dp),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

@@ -100,18 +100,18 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = if (expandedLayout) 28.dp else 20.dp, vertical = 16.dp),
+                    .padding(horizontal = if (expandedLayout) 24.dp else 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (expandedLayout) {
                     Row(
                         modifier = Modifier.widthIn(max = contentMaxWidth),
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Column(
                             modifier = Modifier.weight(1.12f),
-                            verticalArrangement = Arrangement.spacedBy(20.dp)
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             HomeHeroCard(
                                 stackActions = false,
@@ -127,7 +127,7 @@ fun HomeScreen(
                         }
                         Column(
                             modifier = Modifier.weight(0.88f),
-                            verticalArrangement = Arrangement.spacedBy(20.dp)
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             HomeInsightCard()
                             HomeToolsSection(

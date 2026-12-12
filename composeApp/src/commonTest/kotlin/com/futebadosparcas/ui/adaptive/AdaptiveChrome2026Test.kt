@@ -1,9 +1,14 @@
 package com.futebadosparcas.ui.adaptive
 
 import com.futebadosparcas.compose.navigation.AppRoutes
+import com.futebadosparcas.ui.theme.DynamicThemeEngine
+import com.futebadosparcas.ui.theme.PodiumMedalColors
+import com.futebadosparcas.ui.theme.TeamVestPalette
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AdaptiveChrome2026Test {
@@ -130,5 +135,28 @@ class AdaptiveChrome2026Test {
         assertFalse(AppRoutes.GROUP_DETAIL in AppRoutes.TOP_LEVEL_ROUTES)
         assertFalse(AppRoutes.DELETE_ACCOUNT in AppRoutes.TOP_LEVEL_ROUTES)
         assertFalse(AppRoutes.THEME_SETTINGS in AppRoutes.TOP_LEVEL_ROUTES)
+    }
+
+    @Test
+    fun teamVestPalette_parsesNamedAndHexColorsCleanly() {
+        assertEquals(TeamVestPalette.Blue, TeamVestPalette.parseOrNull("azul"))
+        assertEquals(TeamVestPalette.Blue, TeamVestPalette.parseOrNull(" BLUE "))
+        assertEquals(TeamVestPalette.Red, TeamVestPalette.parseOrNull("vermelho"))
+        assertEquals(TeamVestPalette.Green, TeamVestPalette.parseOrNull("verde"))
+        assertNotNull(TeamVestPalette.parseOrNull("#1CB0F6"))
+        assertNotNull(TeamVestPalette.parseOrNull("#FF1CB0F6"))
+        assertNull(TeamVestPalette.parseOrNull(""))
+        assertNull(TeamVestPalette.parseOrNull("#ZZZZZZ"))
+        assertNull(TeamVestPalette.parseOrNull("cor-inexistente"))
+    }
+
+    @Test
+    fun podiumMedalColors_areOpaqueAndResolveContrastingForegrounds() {
+        val medals = listOf(PodiumMedalColors.Gold, PodiumMedalColors.Silver, PodiumMedalColors.Bronze)
+        medals.forEach { medal ->
+            assertEquals(1f, medal.alpha)
+            val fg = DynamicThemeEngine.onColorFor(medal)
+            assertEquals(1f, fg.alpha)
+        }
     }
 }

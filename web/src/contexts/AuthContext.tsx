@@ -3,6 +3,7 @@ import {
 
   User as FirebaseUser,
   type UserCredential,
+  type AuthProvider as FirebaseAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -19,7 +20,7 @@ import {
 } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { doc, getDoc, getDocs, updateDoc, runTransaction, serverTimestamp, query, collection, where, limit, onSnapshot } from 'firebase/firestore';
-import { auth, googleProvider, db } from '../services/firebase';
+import { auth, googleProvider, appleProvider, db } from '../services/firebase';
 import { queryClient } from '../services/queryClient';
 import { User } from '../types';
 import type { UserRole } from '../types/user';
@@ -43,11 +44,46 @@ const USER_ROLES: UserRole[] = ['PLAYER', 'FIELD_OWNER', 'ADMIN'];
 const INVITE_REQUIRED_MESSAGE = 'Para criar sua conta, abra um convite de outro membro do Futeba dos Parças.';
 const INVITE_INVALID_MESSAGE = 'Convite inválido ou expirado. Peça um novo convite para quem te chamou.';
 const AUTH_STARTUP_WATCHDOG_MS = 8_000;
-// #3192: persiste o convite pendente entre o redirect do Google e o retorno.
+// #3192: persiste o convite pendente entre o redirect OAuth (Google/Apple) e o retorno.
 // O signInWithRedirect recarrega a página inteira — refs/state do React não
 // sobrevivem. sessionStorage (escopo da aba) carrega o convite até que
 // getRedirectResult processe o resultado.
 const PENDING_GOOGLE_INVITE_KEY = 'futeba:pending-google-invite';
+const PRIMARY_AUTH_PROVIDERS = new Set(['password', 'google.com', 'apple.com']);
+
+type FederatedMethod = 'google' | 'apple';
+
+function extractAdditionalProfileName(result: UserCredential): string | undefined {
+  const profile = getAdditionalUserInfo(result)?.profile as Record<string, unknown> | null | undefined;
+  if (!profile) return undefined;
+  const directName = typeof profile.name === 'string' ? profile.name.trim() : '';
+  if (directName) return directName;
+  const first = typeof profile.first_name === 'string'
+    ? profile.first_name.trim()
+    : typeof profile.given_name === 'string'
+      ? profile.given_name.trim()
+      : '';
+  const last = typeof profile.last_name === 'string'
+    ? profile.last_name.trim()
+    : typeof profile.family_name === 'string'
+      ? profile.family_name.trim()
+      : '';
+  const combined = `${first} ${last}`.trim();
+  return combined || undefined;
+}
+
+async function ensureFederatedDisplayName(result: UserCredential): Promise<string | undefined> {
+  const existing = result.user.displayName?.trim();
+  if (existing) return existing;
+  const extracted = extractAdditionalProfileName(result);
+  if (!extracted) return undefined;
+  try {
+    await updateProfile(result.user, { displayName: extracted });
+  } catch (err) {
+    logger.debug('Não foi possível sincronizar displayName no Auth após login federado:', err);
+  }
+  return extracted;
+}
 // ID tokens do Firebase duram uma hora. Aos 55 minutos, getIdToken(false)
 // renova apenas quando o token está vencido ou a até cinco minutos de vencer.
 const AUTH_TOKEN_REFRESH_INTERVAL_MS = 55 * 60 * 1_000;
@@ -164,6 +200,7 @@ interface AuthContextType {
   // Auth methods
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (inviteCode?: string) => Promise<void>;
+  signInWithApple: (inviteCode?: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, inviteCode?: string) => Promise<void>;
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -185,17 +222,28 @@ interface AuthContextType {
   refreshClaims: (options?: { expectedClaim?: string; expectedValue?: unknown }) => Promise<void>;
 
   /**
-   * #3189: Vincula uma conta Google à conta email/senha atual via linkWithPopup.
-   * Lança FirebaseError em falhas (auth/credential-already-in-use se o Google
-   * já pertence a outra conta; auth/popup-* ; auth/requires-recent-login).
+   * #3189: Vincula uma conta Google à conta atual via linkWithPopup.
+   * Lança FirebaseError em falhas (auth/credential-already-in-use, auth/popup-*, auth/requires-recent-login).
    */
   linkGoogleAccount: () => Promise<void>;
 
   /**
-   * #3189: Desvincula a conta Google. Guard: só permite se restar um método
-   * de login primário (password) — telefone NÃO conta como primário.
+   * #3189: Desvincula a conta Google. Guard: só permite se restar outro método
+   * de login primário (password ou apple.com) — telefone NÃO conta como primário.
    */
   unlinkGoogleAccount: () => Promise<void>;
+
+  /**
+   * Vincula uma Conta Apple (`apple.com`) à conta atual via linkWithPopup,
+   * permitindo login sincronizado entre Web, Android e iOS no mesmo UID.
+   */
+  linkAppleAccount: () => Promise<void>;
+
+  /**
+   * Desvincula a Conta Apple (`apple.com`). Guard: só permite se restar outro
+   * método primário (password ou google.com) — telefone NÃO conta como primário.
+   */
+  unlinkAppleAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -507,6 +555,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!result) return;
 
         const isNewAuthUser = getAdditionalUserInfo(result)?.isNewUser === true;
+        const redirectMethod: FederatedMethod =
+          result.providerId === 'apple.com' ? 'apple' : 'google';
+        const resolvedName = await ensureFederatedDisplayName(result);
         if (!isNewAuthUser) return;
 
         const pendingInvite = pendingInviteRef.current;
@@ -517,10 +568,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             await result.user.delete();
           } catch (deleteErr) {
-            logger.warn('Falha ao remover conta Auth recém-criada no redirect Google:', deleteErr);
+            logger.warn(`Falha ao remover conta Auth recém-criada no redirect ${redirectMethod}:`, deleteErr);
           }
           await signOut(auth).catch((signOutErr) => {
-            logger.warn('Falha ao encerrar sessão Google redirect:', signOutErr);
+            logger.warn(`Falha ao encerrar sessão ${redirectMethod} redirect:`, signOutErr);
           });
           queryClient.clear();
         };
@@ -528,7 +579,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const userSnap = await getDoc(doc(db, 'users', result.user.uid));
           if (userSnap.exists()) {
-            trackEvent('registration_completed', { method: 'google' });
+            trackEvent('registration_completed', { method: redirectMethod });
             return;
           }
 
@@ -546,7 +597,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             inviteValidation = await validateInviteCode({ inviteCode: pendingInvite.code });
           } catch (validationErr) {
-            logger.error('validateInviteCode falhou no redirect Google:', validationErr);
+            logger.error(`validateInviteCode falhou no redirect ${redirectMethod}:`, validationErr);
             await cleanupRejectedNewUser();
             setError(getAuthErrorMessage(
               new AppAuthError(APP_AUTH_ERROR_CODES.inviteInvalid, INVITE_INVALID_MESSAGE),
@@ -564,8 +615,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
 
           const created = await createUserDocumentRef.current(result.user, {
+            ...(resolvedName ? { name: resolvedName } : {}),
             invited_by_code: inviteValidation.data.inviteCode,
-            invite_source: 'google',
+            invite_source: redirectMethod,
           });
           if (!created) {
             await cleanupRejectedNewUser();
@@ -575,7 +627,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ));
             return;
           }
-          trackEvent('registration_completed', { method: 'google' });
+          trackEvent('registration_completed', { method: redirectMethod });
 
           const refreshed = await fetchUserDataRef.current(result.user.uid, { includeStats: true });
           if (refreshed) {
@@ -741,25 +793,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [t]);
 
-  // Sign in with Google
+  // Sign in federado (Google / Apple) com o mesmo fluxo seguro de convite + fallback redirect mobile.
   // #3186: para usuários NOVOS o convite é validado SERVER-SIDE (validateInviteCode)
-  // ANTES de criar o doc — antes só o fluxo email/senha validava, e o gate de
-  // convite podia ser contornado logando com Google.
-  const signInWithGoogle = useCallback(async (inviteCode?: string) => {
+  // ANTES de criar o doc — garantindo paridade entre email/senha, Google e Apple.
+  const signInWithFederatedProvider = useCallback(async (
+    provider: FirebaseAuthProvider,
+    method: FederatedMethod,
+    inviteCode?: string,
+  ) => {
+    const fallbackErrorKey = method === 'apple' ? 'auth.appleLoginFailed' : 'auth.googleLoginFailed';
     setError(null);
-      // FIX #3983: medir tempo até rejeição do popup. Em mobile, o fechamento
-      // automático do navegador ocorre em dezenas de ms; um cancelamento
-      // humano leva >1s. Só cair no redirect quando for curto — no desktop,
-      // fechar o pop-up volta a ser no-op silencioso (padrão do projeto,
-      // alinhado com linkGoogleAccount e firebaseErrors.ts).
-      const popupStartedAt = Date.now();
+    // FIX #3983: medir tempo até rejeição do popup. Em mobile, o fechamento
+    // automático do navegador ocorre em dezenas de ms; um cancelamento
+    // humano leva >1s. Só cair no redirect quando for curto — no desktop,
+    // fechar o pop-up volta a ser no-op silencioso.
+    const popupStartedAt = Date.now();
     try {
       const normalizedInviteCode = normalizeInviteCode(inviteCode);
       pendingInviteRef.current = normalizedInviteCode
-        ? { code: normalizedInviteCode, source: 'google_auth_observer' }
+        ? { code: normalizedInviteCode, source: `${method}_auth_observer` }
         : null;
-      const result = await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
+      const result = await signInWithPopup(auth, provider, browserPopupRedirectResolver);
       const isNewAuthUser = getAdditionalUserInfo(result)?.isNewUser === true;
+      const resolvedName = await ensureFederatedDisplayName(result);
+      addBreadcrumb('auth', `Login com ${method}`, { uid: result.user.uid });
 
       // Uma única leitura distingue usuário novo (sem doc) de existente.
       // Existente NÃO passa por checagem de convite; onAuthStateChanged carrega o perfil.
@@ -770,11 +827,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             try {
               await result.user.delete();
             } catch (deleteErr) {
-              logger.warn('Falha ao remover conta Auth recém-criada sem convite:', deleteErr);
+              logger.warn(`Falha ao remover conta Auth recém-criada sem convite (${method}):`, deleteErr);
             }
           }
           await signOut(auth).catch((signOutErr) => {
-            logger.warn('Falha ao encerrar sessão Google sem convite:', signOutErr);
+            logger.warn(`Falha ao encerrar sessão ${method} sem convite:`, signOutErr);
           });
         };
 
@@ -788,7 +845,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             inviteValidation = await validateInviteCode({ inviteCode: normalizedInviteCode });
           } catch (validationErr) {
-            logger.error('validateInviteCode falhou no fluxo Google:', validationErr);
+            logger.error(`validateInviteCode falhou no fluxo ${method}:`, validationErr);
             throw new AppAuthError(APP_AUTH_ERROR_CODES.inviteInvalid, INVITE_INVALID_MESSAGE);
           }
           if (!inviteValidation.data.valid || !inviteValidation.data.inviteCode) {
@@ -796,8 +853,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
 
           const created = await createUserDocumentRef.current(result.user, {
+            ...(resolvedName ? { name: resolvedName } : {}),
             invited_by_code: inviteValidation.data.inviteCode,
-            invite_source: 'google',
+            invite_source: method,
           });
           if (!created) {
             throw new AppAuthError(APP_AUTH_ERROR_CODES.inviteRequired, INVITE_REQUIRED_MESSAGE);
@@ -808,17 +866,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
       if (isNewAuthUser) {
-        trackEvent('registration_completed', { method: 'google' });
+        trackEvent('registration_completed', { method });
       }
       pendingInviteRef.current = null;
     } catch (err: unknown) {
-      // #3192: fallback para signInWithRedirect quando o popup falha — ocorre
-      // em navegadores mobile (iOS Safari, Chrome Android) e com bloqueadores
-      // de pop-up. auth/popup-closed-by-user também entra no fallback QUANDO
-      // o fechamento é automático do mobile (tempo < POPUP_AUTO_CLOSE_MS).
-      // No desktop, o usuário fechando o pop-up manualmente é cancelamento
-      // silencioso (return), alinhado com linkGoogleAccount e o padrão do
-      // projeto documentado em firebaseErrors.ts (#3983).
       const POPUP_AUTO_CLOSE_MS = 1500;
       const elapsedMs = Date.now() - popupStartedAt;
       const isAutoClosed = err instanceof FirebaseError &&
@@ -827,10 +878,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         err instanceof FirebaseError &&
         (err.code === 'auth/popup-blocked' || isAutoClosed)
       ) {
-        // Persiste o convite em sessionStorage — o redirect recarrega a página
-        // inteira e refs/state do React não sobrevivem. O AuthProvider restaura
-        // pendingInviteRef a partir do sessionStorage no startup, antes de
-        // onAuthStateChanged criar o perfil do novo usuário Google.
         const pendingInvite = pendingInviteRef.current;
         if (pendingInvite) {
           try {
@@ -843,21 +890,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
         try {
-          await signInWithRedirect(auth, googleProvider, browserPopupRedirectResolver);
-          // signInWithRedirect inicia a navegação para o Google. A página será
-          // recarregada no retorno; getRedirectResult + onAuthStateChanged
-          // processam o resultado. Retorna SEM limpar pendingInviteRef — ele
-          // será restaurado do sessionStorage no próximo carregamento.
+          await signInWithRedirect(auth, provider, browserPopupRedirectResolver);
           return;
         } catch (redirectErr) {
-          logger.error('signInWithRedirect falhou:', redirectErr);
+          logger.error(`signInWithRedirect (${method}) falhou:`, redirectErr);
           pendingInviteRef.current = null;
           try {
             sessionStorage.removeItem(PENDING_GOOGLE_INVITE_KEY);
           } catch {
             /* ignore */
           }
-          setError(getAuthErrorMessage(redirectErr, t('auth.googleLoginFailed')));
+          setError(getAuthErrorMessage(redirectErr, t(fallbackErrorKey)));
           throw redirectErr;
         }
       }
@@ -865,10 +908,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pendingInviteRef.current = null;
       // FIX #942 + #3187: sempre mapear pelo código (inclui account-exists-with-
       // different-credential e os códigos app/invite-*) — nunca mensagem crua.
-      setError(getAuthErrorMessage(err, t('auth.googleLoginFailed')));
+      setError(getAuthErrorMessage(err, t(fallbackErrorKey)));
       throw err;
     }
   }, [t]);
+
+  const signInWithGoogle = useCallback(
+    (inviteCode?: string) => signInWithFederatedProvider(googleProvider, 'google', inviteCode),
+    [signInWithFederatedProvider],
+  );
+
+  const signInWithApple = useCallback(
+    (inviteCode?: string) => signInWithFederatedProvider(appleProvider, 'apple', inviteCode),
+    [signInWithFederatedProvider],
+  );
 
   // Sign up with email/password
   const signUp = useCallback(async (email: string, password: string, name: string, inviteCode?: string) => {
@@ -1085,43 +1138,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user, refreshUser, t]);
 
-  // #3189: Vincular conta Google a uma conta email/senha existente.
-  const linkGoogleAccount = useCallback(async () => {
+  // #3189 + Multi-provider: Vincular conta federada (Google ou Apple) à conta atual.
+  const linkFederatedAccount = useCallback(async (
+    provider: FirebaseAuthProvider,
+    label: string,
+  ) => {
     const currentUser = firebaseUserRef.current;
     if (!currentUser) return;
     try {
-      await linkWithPopup(currentUser, googleProvider, browserPopupRedirectResolver);
+      await linkWithPopup(currentUser, provider, browserPopupRedirectResolver);
       // Recarrega o FirebaseUser para refletir o novo provider em providerData.
       await currentUser.reload();
+      await currentUser.getIdToken(true);
       setFirebaseUser({ ...currentUser } as FirebaseUser);
     } catch (err) {
       // Popup fechado pelo usuário não é erro — silencioso (padrão do projeto).
       if (err instanceof FirebaseError && err.code === 'auth/popup-closed-by-user') return;
-      logger.error('Error linking Google account:', err);
+      logger.error(`Error linking ${label} account:`, err);
       throw err;
     }
   }, []);
 
-  // #3189: Desvincular conta Google. Guard: nunca deixar a conta sem método
-  // de login primário (telefone não conta como primário).
-  const unlinkGoogleAccount = useCallback(async () => {
+  // Desvincular provedor federado. Guard: nunca deixar a conta sem outro método
+  // de login primário (password, google.com ou apple.com) — telefone não conta.
+  const unlinkFederatedAccount = useCallback(async (providerId: 'google.com' | 'apple.com') => {
     const currentUser = firebaseUserRef.current;
     if (!currentUser) return;
-    const providers = currentUser.providerData.map((p) => p.providerId);
-    const hasPassword = providers.includes('password');
-    if (!hasPassword) {
-      // Sem fallback de login por senha — bloqueia o desvinculamento.
+    const otherPrimaryProviders = currentUser.providerData.filter(
+      (p) => PRIMARY_AUTH_PROVIDERS.has(p.providerId) && p.providerId !== providerId,
+    );
+    if (otherPrimaryProviders.length === 0) {
       throw new Error('app/require-primary-method');
     }
     try {
-      await unlink(currentUser, 'google.com');
+      await unlink(currentUser, providerId);
       await currentUser.reload();
+      await currentUser.getIdToken(true);
       setFirebaseUser({ ...currentUser } as FirebaseUser);
     } catch (err) {
-      logger.error('Error unlinking Google account:', err);
+      logger.error(`Error unlinking ${providerId} account:`, err);
       throw err;
     }
   }, []);
+
+  const linkGoogleAccount = useCallback(
+    () => linkFederatedAccount(googleProvider, 'Google'),
+    [linkFederatedAccount],
+  );
+
+  const unlinkGoogleAccount = useCallback(
+    () => unlinkFederatedAccount('google.com'),
+    [unlinkFederatedAccount],
+  );
+
+  const linkAppleAccount = useCallback(
+    () => linkFederatedAccount(appleProvider, 'Apple'),
+    [linkFederatedAccount],
+  );
+
+  const unlinkAppleAccount = useCallback(
+    () => unlinkFederatedAccount('apple.com'),
+    [unlinkFederatedAccount],
+  );
 
   const value = useMemo<AuthContextType>(() => ({
     firebaseUser,
@@ -1131,6 +1209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     error,
     signIn,
     signInWithGoogle,
+    signInWithApple,
     signUp,
     logout,
     resetPassword,
@@ -1140,7 +1219,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshClaims,
     linkGoogleAccount,
     unlinkGoogleAccount,
-  }), [firebaseUser, user, loading, error, updatingProfile, signIn, signInWithGoogle, signUp, logout, resetPassword, updateUserProfile, refreshUser, refreshClaims, linkGoogleAccount, unlinkGoogleAccount]);
+    linkAppleAccount,
+    unlinkAppleAccount,
+  }), [firebaseUser, user, loading, error, updatingProfile, signIn, signInWithGoogle, signInWithApple, signUp, logout, resetPassword, updateUserProfile, refreshUser, refreshClaims, linkGoogleAccount, unlinkGoogleAccount, linkAppleAccount, unlinkAppleAccount]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

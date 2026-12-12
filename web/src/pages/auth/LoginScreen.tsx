@@ -33,6 +33,7 @@ import { getAuthErrorMessage } from '../../utils/firebaseErrors';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useTranslation } from 'react-i18next';
 import { AppLogo } from '../../components/common/AppLogo';
+import { AppleIcon } from '../../components/common/AppleIcon';
 import { InstallAppPrompt } from '../../components/common/InstallAppPrompt';
 import { sxPresets } from '../../theme/sxPresets';
 import { pageSpacing } from '../../theme/pageTokens';
@@ -48,7 +49,7 @@ export function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const { signIn, signInWithGoogle } = useAuth();
+  const { signIn, signInWithGoogle, signInWithApple } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -142,6 +143,21 @@ export function LoginScreen() {
       navigate(resolveRedirect(), { replace: true });
     } catch (err) {
       setError(getAuthErrorMessage(err, t('auth.googleLoginFailed')));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAppleLogin = async () => {
+    setLoading(true);
+    setError('');
+
+    try {
+      await signInWithApple();
+      if (!getAuth().currentUser) return;
+      navigate(resolveRedirect(), { replace: true });
+    } catch (err) {
+      setError(getAuthErrorMessage(err, t('auth.appleLoginFailed')));
     } finally {
       setLoading(false);
     }
@@ -250,8 +266,13 @@ export function LoginScreen() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
-              inputProps={{ maxLength: 254 }}
-              autoComplete="email"
+              inputProps={{
+                maxLength: 254,
+                spellCheck: false,
+                autoCapitalize: 'none',
+                enterKeyHint: 'next',
+              }}
+              autoComplete="username"
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -269,7 +290,7 @@ export function LoginScreen() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={loading}
-              inputProps={{ maxLength: 128 }}
+              inputProps={{ maxLength: 128, enterKeyHint: 'done' }}
               autoComplete="current-password"
               InputProps={{
                 startAdornment: (
@@ -329,29 +350,64 @@ export function LoginScreen() {
 
           <Divider sx={{ my: pageSpacing.sectionSpacing }}>{t('common.or')}</Divider>
 
-          <Button
-            fullWidth
-            variant="outlined"
-            size="large"
-            startIcon={loading ? <CircularProgress size={20} /> : <Google />}
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            sx={{
-              py: 1.5,
-              px: { xs: 1.25, sm: 2 },
-              fontSize: { xs: '0.95rem', sm: '1rem' },
-              whiteSpace: 'nowrap',
-              borderColor: theme.palette.info.main,
-              color: theme.palette.info.main,
-              '& .MuiButton-startIcon': { mr: { xs: 1, sm: 1.25 } },
-              '&:hover': {
-                borderColor: theme.palette.mode === 'dark' ? theme.palette.info.light : theme.palette.info.dark,
-                backgroundColor: alpha(theme.palette.info.main, 0.04),
-              },
-            }}
-          >
-            {t('auth.continueWithGoogle')}
-          </Button>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Button
+              fullWidth
+              variant="outlined"
+              size="large"
+              startIcon={loading ? <CircularProgress size={20} /> : <Google />}
+              onClick={handleGoogleLogin}
+              disabled={loading}
+              sx={{
+                minHeight: 48,
+                py: 1.5,
+                px: { xs: 1.25, sm: 2 },
+                fontSize: { xs: '0.95rem', sm: '1rem' },
+                whiteSpace: 'nowrap',
+                borderColor: theme.palette.info.main,
+                color: theme.palette.info.main,
+                '& .MuiButton-startIcon': { mr: { xs: 1, sm: 1.25 } },
+                '&:hover': {
+                  borderColor: theme.palette.mode === 'dark' ? theme.palette.info.light : theme.palette.info.dark,
+                  backgroundColor: alpha(theme.palette.info.main, 0.04),
+                },
+              }}
+            >
+              {t('auth.continueWithGoogle')}
+            </Button>
+
+            <Button
+              fullWidth
+              variant="contained"
+              size="large"
+              startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <AppleIcon />}
+              onClick={handleAppleLogin}
+              disabled={loading}
+              sx={{
+                minHeight: 48,
+                py: 1.5,
+                px: { xs: 1.25, sm: 2 },
+                fontSize: { xs: '0.95rem', sm: '1rem' },
+                whiteSpace: 'nowrap',
+                bgcolor: theme.palette.mode === 'dark'
+                  ? theme.palette.common.white
+                  : theme.palette.common.black,
+                color: theme.palette.mode === 'dark'
+                  ? theme.palette.common.black
+                  : theme.palette.common.white,
+                boxShadow: 'none',
+                '& .MuiButton-startIcon': { mr: { xs: 1, sm: 1.25 } },
+                '&:hover': {
+                  bgcolor: theme.palette.mode === 'dark'
+                    ? alpha(theme.palette.common.white, 0.88)
+                    : alpha(theme.palette.common.black, 0.86),
+                  boxShadow: 'none',
+                },
+              }}
+            >
+              {t('auth.continueWithApple')}
+            </Button>
+          </Box>
 
           <Box sx={{ textAlign: 'center', mt: 3 }}>
             <Typography variant="body2" color="text.secondary">

@@ -11,7 +11,11 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.futebadosparcas.ui.components.design.AppTopBar
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,7 +67,14 @@ fun BlockedPlayersRoute(
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(R.string.owner_blocked_players)) },
+                        title = {
+                            Text(
+                                text = stringResource(R.string.owner_blocked_players),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                        },
                         navigationIcon = {
                             IconButton(onClick = onNavigateBack) {
                                 Icon(
@@ -72,9 +83,7 @@ fun BlockedPlayersRoute(
                                 )
                             }
                         },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
+                        colors = AppTopBar.surfaceColors()
                     )
                 }
             ) { paddingValues ->
@@ -85,7 +94,14 @@ fun BlockedPlayersRoute(
             Scaffold(
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(R.string.owner_blocked_players)) },
+                        title = {
+                            Text(
+                                text = stringResource(R.string.owner_blocked_players),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                        },
                         navigationIcon = {
                             IconButton(onClick = onNavigateBack) {
                                 Icon(
@@ -94,9 +110,7 @@ fun BlockedPlayersRoute(
                                 )
                             }
                         },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
+                        colors = AppTopBar.surfaceColors()
                     )
                 }
             ) { paddingValues ->
@@ -157,7 +171,14 @@ fun BlockedPlayersScreen(
         },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.owner_blocked_players)) },
+                title = {
+                            Text(
+                                text = stringResource(R.string.owner_blocked_players),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                        },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -168,9 +189,7 @@ fun BlockedPlayersScreen(
                         Icon(Icons.Outlined.PersonAdd, contentDescription = stringResource(R.string.owner_block_player))
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+                colors = AppTopBar.surfaceColors()
             )
         }
     ) { paddingValues ->
@@ -192,6 +211,7 @@ fun BlockedPlayersScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
+                    .imePadding()
                     .adaptiveContentWidth()
                     .padding(paddingValues),
                 contentPadding = PaddingValues(16.dp),

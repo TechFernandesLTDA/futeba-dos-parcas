@@ -29,6 +29,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,17 +61,18 @@ fun WelcomeScreen(
         // Centraliza quando cabe e rola quando não cabe: com Dynamic Type grande (ou em
         // telas baixas) o botão "Começar" ficava cortado fora da área visível (#4401).
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
         ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .adaptiveContentWidth(maxWidth = 640.dp)
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight)
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
         ) {
             // Arte do campo (spec ARTES_DA_PELADA): o campo da pelada abre o app
             ArteDaPelada(
@@ -98,7 +101,7 @@ fun WelcomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(18.dp),
+                        .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     WelcomeFeatureItem(
@@ -128,7 +131,9 @@ fun WelcomeScreen(
             ) {
                 Text(
                     text = stringResource(Res.string.welcome_onboarding_action_start),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

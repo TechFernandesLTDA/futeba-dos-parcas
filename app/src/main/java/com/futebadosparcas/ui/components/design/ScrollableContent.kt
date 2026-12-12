@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 
 /**
  * Coluna rolável que mantém o conteúdo verticalmente centralizado quando ele
@@ -44,13 +46,19 @@ fun CenteredScrollColumn(
     verticalArrangement: Arrangement.Vertical = Arrangement.Center,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding(),
+        contentAlignment = Alignment.TopCenter
+    ) {
         // Altura da viewport disponível após insets/paddings do modifier.
         val viewportHeight = maxHeight
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .adaptiveContentWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = viewportHeight),
             horizontalAlignment = horizontalAlignment,

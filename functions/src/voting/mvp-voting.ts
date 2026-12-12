@@ -1435,6 +1435,14 @@ export const concludeMvpVoting =
               const votingXpHeld =
                 xpRewardStatus === "HELD_FOR_REVIEW" ||
                 xpRewardStatus === "REJECTED_BY_ADMIN";
+              const uniqueVoterIds = new Set<string>();
+              for (const vote of validVotes) {
+                const voterId = vote.voter_id || vote.voterId;
+                if (typeof voterId === "string" && voterId) {
+                  uniqueVoterIds.add(voterId);
+                }
+              }
+
               const gameUpdates:
                 Record<string, unknown> = {
                   voting_status: "CONCLUDED",
@@ -1445,6 +1453,8 @@ export const concludeMvpVoting =
                   voting_concluded_by:
                     userId,
                   total_votes: validVotes.length,
+                  eligible_voters_count: eligibleUserIds.size,
+                  unique_voters_count: uniqueVoterIds.size,
                   ignored_votes:
                     votes.length - validVotes.length,
                   mvp_votes: mvpWinnerVotes,

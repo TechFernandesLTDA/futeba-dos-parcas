@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {
+  Alert,
   Box,
   Card,
   CardContent,
@@ -24,6 +25,7 @@ import {
   LinkOutlined as LinkIcon,
   LinkOff as LinkOffIcon,
 } from '@mui/icons-material';
+import {AppleIcon} from '../common/AppleIcon';
 import {useAuth} from '../../contexts/AuthContext';
 import {useToast} from '../../contexts/ToastContext';
 import {useTranslation} from 'react-i18next';
@@ -32,68 +34,112 @@ import {getAuthErrorMessage} from '../../utils/firebaseErrors';
 
 const logger = createLogger('ConnectedAccounts');
 const GOOGLE_PROVIDER_ID = 'google.com';
+const APPLE_PROVIDER_ID = 'apple.com';
 const PASSWORD_PROVIDER_ID = 'password';
+const PRIMARY_PROVIDER_IDS = new Set([PASSWORD_PROVIDER_ID, GOOGLE_PROVIDER_ID, APPLE_PROVIDER_ID]);
 
-// #3189: provedores de login que sabemos exibir (senha, Google, telefone).
+type FederatedProviderId = typeof GOOGLE_PROVIDER_ID | typeof APPLE_PROVIDER_ID;
+
+// #3189 + Multi-provider: provedores de login que sabemos exibir (senha, Google, Apple, telefone).
 const PROVIDER_META: Record<string, {labelKey: string; Icon: React.ElementType}> = {
   password: {labelKey: 'settings.connectedAccounts.providerPassword', Icon: LockIcon},
   'google.com': {labelKey: 'settings.connectedAccounts.providerGoogle', Icon: GoogleIcon},
+  'apple.com': {labelKey: 'settings.connectedAccounts.providerApple', Icon: AppleIcon},
   phone: {labelKey: 'settings.connectedAccounts.providerPhone', Icon: PhoneIcon},
 };
 
 /**
- * #3189: Seção "Contas conectadas" — lista os provedores de login vinculados
- * à conta atual e permite vincular/desvincular Google. Desvincular Google só
- * é permitido se restar um método primário (senha); telefone não conta.
+ * #3189 + Multi-provider: Seção "Contas conectadas" — lista os provedores de login
+ * vinculados à conta atual e permite vincular/desvincular Google e Apple. Desvincular
+ * um provedor só é permitido se restar outro método primário (senha, Google ou Apple);
+ * telefone não conta como primário.
  */
 export const ConnectedAccounts: React.FC = () => {
   const {t} = useTranslation();
-  const {firebaseUser, linkGoogleAccount, unlinkGoogleAccount} = useAuth();
+  const {
+    firebaseUser,
+    linkGoogleAccount,
+    unlinkGoogleAccount,
+    linkAppleAccount,
+    unlinkAppleAccount,
+  } = useAuth();
   const {showSuccess, showError} = useToast();
-  const [linking, setLinking] = useState(false);
-  const [unlinking, setUnlinking] = useState(false);
-  const [confirmUnlinkOpen, setConfirmUnlinkOpen] = useState(false);
+  const [busyProvider, setBusyProvider] = useState<string | null>(null);
+  const [confirmUnlinkProvider, setConfirmUnlinkProvider] = useState<FederatedProviderId | null>(null);
 
   const providers = firebaseUser?.providerData ?? [];
   // Igualdade exata de identificador de provedor. Estes valores não são URLs;
   // evitar busca por substring também impede provedores com nomes parecidos.
   const hasGoogle = providers.some(({providerId}) => providerId === GOOGLE_PROVIDER_ID);
-  const hasPassword = providers.some(({providerId}) => providerId === PASSWORD_PROVIDER_ID);
-  // Guard: só permite desvincular Google se sobrar senha (método primário).
-  const canUnlinkGoogle = hasGoogle && hasPassword;
+  const hasApple = providers.some(({providerId}) => providerId === APPLE_PROVIDER_ID);
+  const primaryProviderCount = providers.filter(({providerId}) =>
+    PRIMARY_PROVIDER_IDS.has(providerId),
+  ).length;
+  // Guard: só permite desvincular se restar ao menos 1 outro método primário.
+  const canUnlinkGoogle = hasGoogle && primaryProviderCount > 1;
+  const canUnlinkApple = hasApple && primaryProviderCount > 1;
+  const isBusy = busyProvider !== null;
 
-  const handleLink = async () => {
-    setLinking(true);
+  const handleLink = async (providerId: FederatedProviderId) => {
+    setBusyProvider(`link:${providerId}`);
     try {
-      await linkGoogleAccount();
-      showSuccess(t('settings.connectedAccounts.linkSuccess'));
+      if (providerId === APPLE_PROVIDER_ID) {
+        await linkAppleAccount();
+        showSuccess(t('settings.connectedAccounts.linkAppleSuccess'));
+      } else {
+        await linkGoogleAccount();
+        showSuccess(t('settings.connectedAccounts.linkSuccess'));
+      }
     } catch (err) {
-      logger.error('linkGoogleAccount falhou:', err);
-      showError(getAuthErrorMessage(err, t('settings.connectedAccounts.linkError')));
+      logger.error(`link (${providerId}) falhou:`, err);
+      showError(
+        getAuthErrorMessage(
+          err,
+          providerId === APPLE_PROVIDER_ID
+            ? t('settings.connectedAccounts.linkAppleError')
+            : t('settings.connectedAccounts.linkError'),
+        ),
+      );
     } finally {
-      setLinking(false);
+      setBusyProvider(null);
     }
   };
 
   const handleUnlinkConfirm = async () => {
-    setConfirmUnlinkOpen(false);
-    setUnlinking(true);
+    const providerId = confirmUnlinkProvider;
+    if (!providerId) return;
+    setConfirmUnlinkProvider(null);
+    setBusyProvider(`unlink:${providerId}`);
     try {
-      await unlinkGoogleAccount();
-      showSuccess(t('settings.connectedAccounts.unlinkSuccess'));
+      if (providerId === APPLE_PROVIDER_ID) {
+        await unlinkAppleAccount();
+        showSuccess(t('settings.connectedAccounts.unlinkAppleSuccess'));
+      } else {
+        await unlinkGoogleAccount();
+        showSuccess(t('settings.connectedAccounts.unlinkSuccess'));
+      }
     } catch (err) {
-      logger.error('unlinkGoogleAccount falhou:', err);
+      logger.error(`unlink (${providerId}) falhou:`, err);
       const message = (err as Error)?.message || '';
       // Guard local de método primário — mensagem específica
       if (message === 'app/require-primary-method') {
         showError(t('settings.connectedAccounts.cannotUnlinkWithoutPrimary'));
       } else {
-        showError(getAuthErrorMessage(err, t('settings.connectedAccounts.unlinkError')));
+        showError(
+          getAuthErrorMessage(
+            err,
+            providerId === APPLE_PROVIDER_ID
+              ? t('settings.connectedAccounts.unlinkAppleError')
+              : t('settings.connectedAccounts.unlinkError'),
+          ),
+        );
       }
     } finally {
-      setUnlinking(false);
+      setBusyProvider(null);
     }
   };
+
+  const isAppleUnlinkDialog = confirmUnlinkProvider === APPLE_PROVIDER_ID;
 
   return (
     <Card sx={{mb: 2}}>
@@ -104,9 +150,14 @@ export const ConnectedAccounts: React.FC = () => {
             {t('settings.connectedAccounts.title')}
           </Typography>
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{mb: 2}}>
+        <Typography variant="body2" color="text.secondary" sx={{mb: 1.5}}>
           {t('settings.connectedAccounts.subtitle')}
         </Typography>
+        <Alert severity="info" variant="outlined" role="note" sx={{mb: 2, py: 0.5}}>
+          <Typography variant="caption">
+            {t('settings.connectedAccounts.crossPlatformSyncNote')}
+          </Typography>
+        </Alert>
 
         <List disablePadding aria-label={t('settings.connectedAccounts.title')}>
           {providers.map((provider) => {
@@ -143,11 +194,12 @@ export const ConnectedAccounts: React.FC = () => {
             <Button
               variant="outlined"
               size="small"
-              startIcon={linking ? <CircularProgress size={16} /> : <GoogleIcon />}
-              onClick={handleLink}
-              disabled={linking || unlinking}
+              startIcon={busyProvider === `link:${GOOGLE_PROVIDER_ID}` ? <CircularProgress size={16} /> : <GoogleIcon />}
+              onClick={() => void handleLink(GOOGLE_PROVIDER_ID)}
+              disabled={isBusy}
+              sx={{minHeight: 40}}
             >
-              {linking
+              {busyProvider === `link:${GOOGLE_PROVIDER_ID}`
                 ? t('common.loading')
                 : t('settings.connectedAccounts.linkGoogle')}
             </Button>
@@ -157,22 +209,59 @@ export const ConnectedAccounts: React.FC = () => {
               variant="outlined"
               size="small"
               color="error"
-              startIcon={unlinking ? <CircularProgress size={16} /> : <LinkOffIcon />}
-              onClick={() => setConfirmUnlinkOpen(true)}
-              disabled={unlinking || linking || !canUnlinkGoogle}
+              startIcon={busyProvider === `unlink:${GOOGLE_PROVIDER_ID}` ? <CircularProgress size={16} /> : <LinkOffIcon />}
+              onClick={() => setConfirmUnlinkProvider(GOOGLE_PROVIDER_ID)}
+              disabled={isBusy || !canUnlinkGoogle}
               title={
                 !canUnlinkGoogle
                   ? t('settings.connectedAccounts.cannotUnlinkWithoutPrimary')
                   : undefined
               }
+              sx={{minHeight: 40}}
             >
-              {unlinking
+              {busyProvider === `unlink:${GOOGLE_PROVIDER_ID}`
                 ? t('common.loading')
                 : t('settings.connectedAccounts.unlinkGoogle')}
             </Button>
           )}
-          {!canUnlinkGoogle && hasGoogle && (
-            <Typography variant="caption" color="text.secondary" sx={{alignSelf: 'center'}}>
+
+          {!hasApple && (
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={busyProvider === `link:${APPLE_PROVIDER_ID}` ? <CircularProgress size={16} /> : <AppleIcon />}
+              onClick={() => void handleLink(APPLE_PROVIDER_ID)}
+              disabled={isBusy}
+              sx={{minHeight: 40}}
+            >
+              {busyProvider === `link:${APPLE_PROVIDER_ID}`
+                ? t('common.loading')
+                : t('settings.connectedAccounts.linkApple')}
+            </Button>
+          )}
+          {hasApple && (
+            <Button
+              variant="outlined"
+              size="small"
+              color="error"
+              startIcon={busyProvider === `unlink:${APPLE_PROVIDER_ID}` ? <CircularProgress size={16} /> : <LinkOffIcon />}
+              onClick={() => setConfirmUnlinkProvider(APPLE_PROVIDER_ID)}
+              disabled={isBusy || !canUnlinkApple}
+              title={
+                !canUnlinkApple
+                  ? t('settings.connectedAccounts.cannotUnlinkWithoutPrimary')
+                  : undefined
+              }
+              sx={{minHeight: 40}}
+            >
+              {busyProvider === `unlink:${APPLE_PROVIDER_ID}`
+                ? t('common.loading')
+                : t('settings.connectedAccounts.unlinkApple')}
+            </Button>
+          )}
+
+          {((hasGoogle && !canUnlinkGoogle) || (hasApple && !canUnlinkApple)) && (
+            <Typography variant="caption" color="text.secondary" sx={{alignSelf: 'center', width: '100%'}}>
               {t('settings.connectedAccounts.cannotUnlinkWithoutPrimary')}
             </Typography>
           )}
@@ -180,28 +269,34 @@ export const ConnectedAccounts: React.FC = () => {
       </CardContent>
 
       <Dialog
-        open={confirmUnlinkOpen}
-        onClose={() => setConfirmUnlinkOpen(false)}
+        open={confirmUnlinkProvider !== null}
+        onClose={() => setConfirmUnlinkProvider(null)}
         fullWidth
         maxWidth="xs"
         role="alertdialog"
-        aria-labelledby="unlink-google-title"
-        aria-describedby="unlink-google-desc"
+        aria-labelledby="unlink-provider-title"
+        aria-describedby="unlink-provider-desc"
       >
-        <DialogTitle id="unlink-google-title">
-          {t('settings.connectedAccounts.unlinkConfirmTitle')}
+        <DialogTitle id="unlink-provider-title">
+          {isAppleUnlinkDialog
+            ? t('settings.connectedAccounts.unlinkAppleConfirmTitle')
+            : t('settings.connectedAccounts.unlinkConfirmTitle')}
         </DialogTitle>
         <DialogContent>
-          <DialogContentText id="unlink-google-desc">
-            {t('settings.connectedAccounts.unlinkConfirmDesc')}
+          <DialogContentText id="unlink-provider-desc">
+            {isAppleUnlinkDialog
+              ? t('settings.connectedAccounts.unlinkAppleConfirmDesc')
+              : t('settings.connectedAccounts.unlinkConfirmDesc')}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirmUnlinkOpen(false)} autoFocus>
+          <Button onClick={() => setConfirmUnlinkProvider(null)} autoFocus>
             {t('common.cancel')}
           </Button>
           <Button onClick={handleUnlinkConfirm} color="error" variant="contained" startIcon={<LinkOffIcon />}>
-            {t('settings.connectedAccounts.unlinkGoogle')}
+            {isAppleUnlinkDialog
+              ? t('settings.connectedAccounts.unlinkApple')
+              : t('settings.connectedAccounts.unlinkGoogle')}
           </Button>
         </DialogActions>
       </Dialog>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.*
@@ -594,7 +595,9 @@ fun MainScreen(
                     AppNavHost(navController = navController)
                     SnackbarHost(
                         hostState = snackbarHostState,
-                        modifier = Modifier.align(Alignment.BottomCenter)
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .then(if (!showNavigation) Modifier.navigationBarsPadding() else Modifier)
                     )
                 }
                 // Banner AdMob só nas telas raiz da lista de permissão (AdsPolicy): nunca em

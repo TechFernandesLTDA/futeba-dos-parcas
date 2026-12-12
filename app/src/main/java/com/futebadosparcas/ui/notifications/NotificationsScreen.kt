@@ -25,6 +25,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -476,7 +477,10 @@ private fun NotificationsTopBar(
                 Text(
                     text = stringResource(R.string.notifications),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
                 )
 
                 // Badge de não lidas com animação
@@ -1259,9 +1263,14 @@ private fun formatRelativeTime(timestamp: Long): String {
             "${days}d atrás"
         }
         else -> {
-            SimpleDateFormat("dd/MM/yyyy", Locale.forLanguageTag("pt-BR")).format(Date(timestamp))
+            notificationDateFormatter.get()?.format(Date(timestamp)).orEmpty()
         }
     }
+}
+
+private val notificationDateFormatter = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat =
+        SimpleDateFormat("dd/MM/yyyy", Locale.forLanguageTag("pt-BR"))
 }
 
 /**

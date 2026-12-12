@@ -15,11 +15,13 @@ vi.mock('react-router-dom', async () => {
 
 const mockSignUp = vi.fn();
 const mockSignInWithGoogle = vi.fn();
+const mockSignInWithApple = vi.fn();
 
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({
     signUp: mockSignUp,
     signInWithGoogle: mockSignInWithGoogle,
+    signInWithApple: mockSignInWithApple,
     user: null,
     loading: false,
   }),

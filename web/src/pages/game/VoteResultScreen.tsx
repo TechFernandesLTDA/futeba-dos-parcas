@@ -74,18 +74,26 @@ interface VoteResult {
 }
 
 interface GameResult {
+  teamAName: string;
+  teamBName: string;
   teamAScore: number;
   teamBScore: number;
   winner: 'A' | 'B' | 'DRAW';
+  validationStatus?: string;
+  xpRewardStatus?: string;
 }
 
 // #2276: interfaces tipadas para os docs lidos (substituem Record<string, any>).
 interface RawVoteGameDoc {
+  team1Name?: string;
+  team2Name?: string;
   teamAScore?: number;
   team1Score?: number;
   teamBScore?: number;
   team2Score?: number;
   winnerTeam?: GameResult['winner'];
+  validationStatus?: string;
+  xpRewardStatus?: string;
   mvpId?: string;
   bolaMurchaId?: string;
   worstPlayerId?: string;
@@ -184,10 +192,14 @@ export const VoteResultScreen: React.FC = () => {
         const teamAScore = data.teamAScore ?? data.team1Score ?? 0;
         const teamBScore = data.teamBScore ?? data.team2Score ?? 0;
         setGameResult({
+          teamAName: data.team1Name || tRef.current('games.teamA', { defaultValue: 'Time A' }),
+          teamBName: data.team2Name || tRef.current('games.teamB', { defaultValue: 'Time B' }),
           teamAScore,
           teamBScore,
           winner: data.winnerTeam
             ?? (teamAScore > teamBScore ? 'A' : teamBScore > teamAScore ? 'B' : 'DRAW'),
+          validationStatus: data.validationStatus,
+          xpRewardStatus: data.xpRewardStatus,
         });
         setVoteResultReactions((raw.vote_result_reactions as ReactionsMap | undefined) ?? {});
         setVotingConcludedAt(raw.voting_concluded_at?.toDate?.() ?? null);
@@ -258,15 +270,33 @@ export const VoteResultScreen: React.FC = () => {
         {gameResult && (
           <Card sx={{ mb: 2, textAlign: 'center' }}>
             <CardContent>
-              <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-                {t('mvp.finalResult')}
-              </Typography>
+              <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1, mb: 1, flexWrap: 'wrap' }}>
+                <Typography variant="subtitle2" color="text.secondary">
+                  {t('mvp.finalResult')}
+                </Typography>
+                {gameResult.xpRewardStatus === 'HELD_FOR_REVIEW' && (
+                  <Chip
+                    size="small"
+                    color="warning"
+                    variant="outlined"
+                    label={t('mvp.validationHeld', { defaultValue: 'Em revisão anti-fraude' })}
+                  />
+                )}
+                {gameResult.validationStatus === 'VALIDATED' && gameResult.xpRewardStatus !== 'HELD_FOR_REVIEW' && (
+                  <Chip
+                    size="small"
+                    color="success"
+                    variant="outlined"
+                    label={t('mvp.validationVerified', { defaultValue: 'Partida validada' })}
+                  />
+                )}
+              </Box>
               <Grid container spacing={2} alignItems="center">
                 <Grid xs={5}>
                   <Typography variant="h3" fontWeight={700} color={gameResult.winner === 'A' ? 'success.main' : 'text.primary'}>
                     {gameResult.teamAScore}
                   </Typography>
-                  <Chip label="Time A" size="small" color={gameResult.winner === 'A' ? 'success' : 'default'} />
+                  <Chip label={gameResult.teamAName} size="small" color={gameResult.winner === 'A' ? 'success' : 'default'} />
                 </Grid>
                 <Grid xs={2}>
                   <Typography variant="h5" color="text.secondary">
@@ -277,7 +307,7 @@ export const VoteResultScreen: React.FC = () => {
                   <Typography variant="h3" fontWeight={700} color={gameResult.winner === 'B' ? 'success.main' : 'text.primary'}>
                     {gameResult.teamBScore}
                   </Typography>
-                  <Chip label="Time B" size="small" color={gameResult.winner === 'B' ? 'success' : 'default'} />
+                  <Chip label={gameResult.teamBName} size="small" color={gameResult.winner === 'B' ? 'success' : 'default'} />
                 </Grid>
               </Grid>
             </CardContent>

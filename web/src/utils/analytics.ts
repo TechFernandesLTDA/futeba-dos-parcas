@@ -45,7 +45,7 @@ export interface AnalyticsEventMap {
   };
   signup_cta_clicked: { location: string };
   support_cta_clicked: { channel: 'whatsapp' | 'email'; location: string };
-  registration_completed: { method: 'email' | 'google' };
+  registration_completed: { method: 'email' | 'google' | 'apple' };
   partnership_inquiry_clicked: { source: string };
 
   // Games

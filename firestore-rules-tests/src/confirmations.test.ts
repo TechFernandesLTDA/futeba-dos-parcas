@@ -390,13 +390,28 @@ describe("confirmations — update (ETA pelo proprio jogador)", () => {
 });
 
 describe("confirmations — update (game owner stats)", () => {
-  it("Game owner pode atualizar stats em jogo FINISHED", async () => {
+  it("Game owner NAO pode alterar goals/assists/saves diretamente pelo cliente (exclusivo Cloud Functions)", async () => {
     const db = asPlayerA(testEnv);
-    await assertSucceeds(
+    await assertFails(
       db.doc(`confirmations/${GAME_FINISHED}_${UID_PLAYER_B}`).update({
         goals: 3,
         assists: 1,
-        was_present: true,
+        updated_at: new Date(),
+      })
+    );
+    await assertFails(
+      db.doc(`confirmations/${GAME_FINISHED}_${UID_PLAYER_B}`).update({
+        saves: 5,
+        updated_at: new Date(),
+      })
+    );
+  });
+
+  it("Game owner NAO pode alterar was_present em jogo ja FINISHED", async () => {
+    const db = asPlayerA(testEnv);
+    await assertFails(
+      db.doc(`confirmations/${GAME_FINISHED}_${UID_PLAYER_B}`).update({
+        was_present: false,
         updated_at: new Date(),
       })
     );

@@ -81,43 +81,13 @@ enum class ConfettiType {
 }
 
 /**
- * Cores padrão para confete.
+ * Cores padrão para confete (delegadas aos tokens centralizados em ui/theme/Color.kt).
  */
 object ConfettiColors {
-    val DEFAULT = listOf(
-        Color(0xFFFFD700), // Gold
-        Color(0xFFFF6B6B), // Coral
-        Color(0xFF4ECDC4), // Teal
-        Color(0xFFFFE66D), // Yellow
-        Color(0xFF95E1D3), // Mint
-        Color(0xFFF38181), // Salmon
-        Color(0xFFAA96DA), // Lavender
-        Color(0xFFFCBAD3)  // Pink
-    )
-
-    val GOLD = listOf(
-        Color(0xFFFFD700),
-        Color(0xFFFFC107),
-        Color(0xFFFFB300),
-        Color(0xFFFF8F00),
-        Color(0xFFFFE082)
-    )
-
-    val SUCCESS = listOf(
-        Color(0xFF4CAF50),
-        Color(0xFF8BC34A),
-        Color(0xFFCDDC39),
-        Color(0xFF00BCD4),
-        Color(0xFF03A9F4)
-    )
-
-    val MVP = listOf(
-        Color(0xFFFFD700), // Gold
-        Color(0xFFE0E0E0), // Silver
-        Color(0xFFFF9800), // Orange
-        Color(0xFFFFC107), // Amber
-        Color(0xFFFFEB3B)  // Yellow
-    )
+    val DEFAULT = com.futebadosparcas.ui.theme.ConfettiPalette.Default
+    val GOLD = com.futebadosparcas.ui.theme.ConfettiPalette.Gold
+    val SUCCESS = com.futebadosparcas.ui.theme.ConfettiPalette.Success
+    val MVP = com.futebadosparcas.ui.theme.ConfettiPalette.Mvp
 }
 
 /**

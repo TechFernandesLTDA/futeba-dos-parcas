@@ -254,8 +254,14 @@ fun LocationDetailScreen(
                     .padding(paddingValues)
                     .fillMaxSize()
                     .adaptiveContentWidth()
+                    .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
+                    .padding(
+                        start = 16.dp,
+                        top = 16.dp,
+                        end = 16.dp,
+                        bottom = com.futebadosparcas.ui.theme.AppDimensions.fab_clearance
+                    ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // --- Resumo de Qualidade, Verificacao e WhatsApp ---

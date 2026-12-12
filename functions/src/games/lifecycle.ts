@@ -5,15 +5,24 @@ import {
 } from "firebase-functions/v2/https";
 import {FieldValue} from "firebase-admin/firestore";
 import {randomUUID} from "node:crypto";
-import {FUNCTION_REGION} from "../constants";
+import {
+  FUNCTION_REGION,
+  MAX_ASSISTS_PER_GAME,
+  MAX_GOALS_PER_GAME,
+  MAX_SAVES_PER_GAME,
+  clampStat,
+} from "../constants";
 import {ERROR_MSGS} from "../error-messages";
 import {db} from "../_db";
 import {checkRateLimit} from "../middleware/rate-limiter";
 import {requireProfileComplete} from "../middleware/require-profile-complete";
+import {toMillis} from "../utils/timestamp";
 import {
   isScoreConsistentFromEventStream,
   readScoresMap,
 } from "./live-events";
+
+const MAX_EARLY_START_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 interface GameLifecycleRequest {
   gameId: string;
@@ -223,7 +232,54 @@ function aggregateEvents(
     }
   }
 
+  for (const [playerId, stats] of aggregated) {
+    aggregated.set(playerId, {
+      goals: clampStat(stats.goals, MAX_GOALS_PER_GAME),
+      assists: clampStat(stats.assists, MAX_ASSISTS_PER_GAME),
+      saves: clampStat(stats.saves, MAX_SAVES_PER_GAME),
+    });
+  }
+
   return aggregated;
+}
+
+/**
+ * Deriva placar canônico por time a partir do ledger de eventos GOAL quando
+ * todos os eventos GOAL possuem identificação explícita de time.
+ *
+ * @param {FirebaseFirestore.QueryDocumentSnapshot[]} docs Eventos do jogo.
+ * @param {Map<string, number>} baseScores Mapa de times inicializado em live_scores.
+ * @return {Map<string, number> | null} Mapa reconciliado ou null se eventos não têm time.
+ */
+function deriveCanonicalScoresFromGoalEvents(
+  docs: FirebaseFirestore.QueryDocumentSnapshot[],
+  baseScores: Map<string, number>,
+): Map<string, number> | null {
+  if (baseScores.size === 0) return null;
+  let goalCount = 0;
+  const derived = new Map<string, number>();
+  for (const teamId of baseScores.keys()) {
+    derived.set(teamId, 0);
+  }
+  for (const eventDoc of docs) {
+    const raw = eventDoc.data() ?? {};
+    const type = raw.event_type ?? raw.type;
+    if (type !== "GOAL") continue;
+    goalCount += 1;
+    const teamId =
+      typeof raw.score_team_id === "string" && raw.score_team_id ?
+        raw.score_team_id :
+        typeof raw.team_id === "string" && raw.team_id ?
+          raw.team_id :
+          typeof raw.teamId === "string" && raw.teamId ?
+            raw.teamId :
+            "";
+    if (!teamId || !derived.has(teamId)) {
+      return null;
+    }
+    derived.set(teamId, (derived.get(teamId) ?? 0) + 1);
+  }
+  return goalCount > 0 ? derived : null;
 }
 
 /**
@@ -304,6 +360,20 @@ export const startGameLifecycle = onCall<GameLifecycleRequest>(
         throw new HttpsError(
           "failed-precondition",
           "Jogo precisa estar CONFIRMED para iniciar."
+        );
+      }
+
+      // Anti-jogo-falso: impede iniciar partidas agendadas muito no futuro
+      // para farm imediato de estatísticas/XP (admins mantêm override operacional).
+      const scheduledStartMs = toMillis(game.dateTime ?? game.date_time);
+      if (
+        scheduledStartMs !== null &&
+        !isAdmin &&
+        Date.now() < scheduledStartMs - MAX_EARLY_START_WINDOW_MS
+      ) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Não é possível iniciar a partida com mais de 2 horas de antecedência do horário agendado."
         );
       }
 
@@ -500,43 +570,56 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
         typeof liveScore?.team1_id === "string" ? liveScore.team1_id : "";
       const team2Id =
         typeof liveScore?.team2_id === "string" ? liveScore.team2_id : "";
-      const team1Score = team1Id ?
-        (scoresMap.get(team1Id) ??
-          (typeof liveScore?.team1_score === "number" ?
-            liveScore.team1_score : 0)) :
-        (typeof liveScore?.team1_score === "number" ?
-          liveScore.team1_score : 0);
-      const team2Score = team2Id ?
-        (scoresMap.get(team2Id) ??
-          (typeof liveScore?.team2_score === "number" ?
-            liveScore.team2_score : 0)) :
-        (typeof liveScore?.team2_score === "number" ?
-          liveScore.team2_score : 0);
 
-      // Auditoria de consistência: compara o placar do live_scores com a
-      // contagem de eventos GOAL no stream. Divergência indica possível
-      // corrida entre submit e leitura (eventos lidos fora da transação).
-      // Não bloqueia a finalização — apenas registra para investigação.
-      // Espelha auto-close-past-games.ts.
+      // Auditoria e reconciliação anti-manipulação: quando o stream contém
+      // eventos GOAL com identificação de time e diverge de live_scores, o
+      // ledger imutável de game_events prevalece como fonte de verdade do placar.
+      let effectiveScoresMap = scoresMap;
       if (liveScore && scoresMap.size > 0) {
         const consistent = isScoreConsistentFromEventStream(
           eventsSnap.docs,
           scoresMap,
         );
         if (!consistent) {
-          logger.warn("[GAME_LIFECYCLE_SCORE_INCONSISTENT]", {
-            gameId,
-            team1Score,
-            team2Score,
-            eventCount: eventsSnap.size,
-          });
+          const reconciled = deriveCanonicalScoresFromGoalEvents(
+            eventsSnap.docs,
+            scoresMap,
+          );
+          if (reconciled) {
+            effectiveScoresMap = reconciled;
+            logger.warn("[GAME_LIFECYCLE_SCORE_RECONCILED]", {
+              gameId,
+              originalScores: Object.fromEntries(scoresMap),
+              reconciledScores: Object.fromEntries(reconciled),
+              eventCount: eventsSnap.size,
+            });
+          } else {
+            logger.warn("[GAME_LIFECYCLE_SCORE_INCONSISTENT]", {
+              gameId,
+              eventCount: eventsSnap.size,
+            });
+          }
         }
       }
+
+      const team1Score = team1Id ?
+        (effectiveScoresMap.get(team1Id) ??
+          (typeof liveScore?.team1_score === "number" ?
+            liveScore.team1_score : 0)) :
+        (typeof liveScore?.team1_score === "number" ?
+          liveScore.team1_score : 0);
+      const team2Score = team2Id ?
+        (effectiveScoresMap.get(team2Id) ??
+          (typeof liveScore?.team2_score === "number" ?
+            liveScore.team2_score : 0)) :
+        (typeof liveScore?.team2_score === "number" ?
+          liveScore.team2_score : 0);
+
       // Placar também nos documentos de `teams`: ranking semanal, confronto
       // direto e o card do time no app leem `teams.score`.
       const teamScores = finalTeamScores(
         teamsSnap.docs.map((doc) => doc.id),
-        scoresMap,
+        effectiveScoresMap,
         {team1Id, team2Id, team1Score, team2Score},
       );
       const teamScoreEntries = [...teamScores.entries()].map(
@@ -594,6 +677,13 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
           }
         }
 
+        const liveStartedMs = toMillis(
+          game?.live_started_at ?? liveScore?.started_at,
+        );
+        const liveDurationSeconds = liveStartedMs !== null ?
+          Math.max(0, Math.floor((Date.now() - liveStartedMs) / 1000)) :
+          null;
+
         tx.update(gameRef, {
           status: "FINISHED",
           voting_status: "OPEN",
@@ -601,6 +691,9 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
           voting_submitted_count: 0,
           team1_score: team1Score,
           team2_score: team2Score,
+          ...(liveDurationSeconds !== null ?
+            {live_duration_seconds: liveDurationSeconds} :
+            {}),
           updated_at: FieldValue.serverTimestamp(),
           finished_at: FieldValue.serverTimestamp(),
           finalization_id: FieldValue.delete(),
@@ -611,6 +704,11 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
 
         if (liveScoreSnap.exists) {
           tx.update(liveScoreRef, {
+            ...(effectiveScoresMap.size > 0 ?
+              {scores: Object.fromEntries(effectiveScoresMap)} :
+              {}),
+            team1_score: team1Score,
+            team2_score: team2Score,
             finished_at: FieldValue.serverTimestamp(),
             updated_at: FieldValue.serverTimestamp(),
           });

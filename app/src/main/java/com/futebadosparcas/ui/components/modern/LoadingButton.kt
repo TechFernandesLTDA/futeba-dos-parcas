@@ -13,8 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.R
+import com.futebadosparcas.ui.theme.AppDimensions
 import androidx.compose.ui.res.stringResource
 /**
  * Botão com estado de loading interno
@@ -40,7 +42,7 @@ fun LoadingButton(
     Button(
         onClick = onClick,
         enabled = enabled && !isLoading,
-        modifier = modifier.height(48.dp)
+        modifier = modifier.heightIn(min = AppDimensions.height_button_large)
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -60,7 +62,9 @@ fun LoadingButton(
 
         Text(
             text = if (isLoading) stringResource(R.string.loading) else text,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -97,7 +101,9 @@ fun LoadingTextButton(
 
         Text(
             text = if (isLoading) stringResource(R.string.loading) else text,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -117,7 +123,7 @@ fun LoadingFilledTonalButton(
     FilledTonalButton(
         onClick = onClick,
         enabled = enabled && !isLoading,
-        modifier = modifier.height(48.dp)
+        modifier = modifier.heightIn(min = AppDimensions.height_button_large)
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -136,7 +142,9 @@ fun LoadingFilledTonalButton(
 
         Text(
             text = if (isLoading) stringResource(R.string.loading) else text,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -156,7 +164,7 @@ fun LoadingOutlinedButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled && !isLoading,
-        modifier = modifier.height(48.dp)
+        modifier = modifier.heightIn(min = AppDimensions.height_button_large)
     ) {
         if (isLoading) {
             CircularProgressIndicator(
@@ -175,7 +183,9 @@ fun LoadingOutlinedButton(
 
         Text(
             text = if (isLoading) stringResource(R.string.loading) else text,
-            style = MaterialTheme.typography.labelLarge
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

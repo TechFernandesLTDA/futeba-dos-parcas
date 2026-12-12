@@ -52,12 +52,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.futebadosparcas.BuildConfig
@@ -73,6 +76,7 @@ fun LoginScreen(
     uiState: LoginState,
     versionName: String = BuildConfig.VERSION_NAME,
     onGoogleSignInClick: () -> Unit,
+    onAppleSignInClick: () -> Unit = {},
     onEmailPasswordSignIn: (email: String, password: String) -> Unit,
     onForgotPassword: (email: String) -> Unit,
     onNavigateToRegister: () -> Unit,
@@ -105,6 +109,7 @@ fun LoginScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .adaptiveContentWidth()
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
                     .padding(AppDimensions.spacing_extraLarge),
@@ -131,7 +136,8 @@ fun LoginScreen(
                             fontWeight = FontWeight.Bold
                         ),
                         color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() }
                     )
 
                     Spacer(modifier = Modifier.height(AppDimensions.spacing_medium))
@@ -152,6 +158,7 @@ fun LoginScreen(
                 LoginCard(
                     uiState = uiState,
                     onGoogleSignInClick = onGoogleSignInClick,
+                    onAppleSignInClick = onAppleSignInClick,
                     onEmailPasswordSignIn = onEmailPasswordSignIn,
                     onForgotPassword = onForgotPassword,
                     onNavigateToRegister = onNavigateToRegister
@@ -198,6 +205,7 @@ private fun AppLogo() {
 private fun LoginCard(
     uiState: LoginState,
     onGoogleSignInClick: () -> Unit,
+    onAppleSignInClick: () -> Unit,
     onEmailPasswordSignIn: (email: String, password: String) -> Unit,
     onForgotPassword: (email: String) -> Unit,
     onNavigateToRegister: () -> Unit
@@ -251,7 +259,13 @@ private fun LoginCard(
                     enter = fadeIn() + scaleIn(),
                     exit = fadeOut() + scaleOut()
                 ) {
-                    GoogleSignInButton(onClick = onGoogleSignInClick)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_medium)
+                    ) {
+                        GoogleSignInButton(onClick = onGoogleSignInClick)
+                        AppleSignInButton(onClick = onAppleSignInClick)
+                    }
                 }
 
                 TextButton(onClick = { showEmailForm = true }) {
@@ -314,7 +328,7 @@ private fun LoginCard(
                             onEmailPasswordSignIn(email, password)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().height(AppDimensions.height_button_large),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = AppDimensions.height_button_large),
                     shape = RoundedCornerShape(AppDimensions.radius_medium),
                     enabled = email.isNotBlank() && password.isNotBlank() && uiState !is LoginState.Loading
                 ) {
@@ -401,7 +415,7 @@ private fun GoogleSignInButton(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(AppDimensions.height_input),
+            .heightIn(min = AppDimensions.height_input),
         shape = RoundedCornerShape(AppDimensions.radius_large),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surface,
@@ -421,6 +435,40 @@ private fun GoogleSignInButton(
         Spacer(modifier = Modifier.size(AppDimensions.spacing_medium))
         Text(
             text = stringResource(R.string.auth_sign_in_google),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold
+            )
+        )
+    }
+}
+
+@Composable
+private fun AppleSignInButton(
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = AppDimensions.height_input),
+        shape = RoundedCornerShape(AppDimensions.radius_large),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.onSurface,
+            contentColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 2.dp,
+            pressedElevation = 6.dp
+        )
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_apple),
+            contentDescription = null,
+            modifier = Modifier.size(AppDimensions.icon_medium)
+        )
+        Spacer(modifier = Modifier.size(AppDimensions.spacing_medium))
+        Text(
+            text = stringResource(R.string.auth_sign_in_apple),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.SemiBold
             )

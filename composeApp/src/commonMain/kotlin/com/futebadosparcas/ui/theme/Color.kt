@@ -46,3 +46,51 @@ object BrandColors {
     val Pix = Color(0xFF00C9A7) // Verde-água Pix
 }
 
+/**
+ * Cores canônicas de pódio (ouro/prata/bronze). Sempre combinadas com
+ * `DynamicThemeEngine.onColorFor(medal)` para contraste WCAG AA/AAA.
+ */
+object PodiumMedalColors {
+    val Gold = Color(0xFFFFD700)
+    val Silver = Color(0xFFE0E0E0)
+    val Bronze = Color(0xFFCD7F32)
+}
+
+/**
+ * Paleta centralizada de coletes/times para resolução de cores vindas do Firestore.
+ */
+object TeamVestPalette {
+    val Blue = Color(0xFF1CB0F6)
+    val Red = Color(0xFFFF4B4B)
+    val Green = Color(0xFF58CC02)
+    val Yellow = Color(0xFFFFD600)
+    val Orange = Color(0xFFFF9600)
+    val Purple = Color(0xFFCE82FF)
+    val Black = Color(0xFF1F2937)
+    val White = Color(0xFFE5E7EB)
+
+    fun parseOrNull(rawColor: String): Color? {
+        val cleaned = rawColor.trim()
+        if (cleaned.startsWith("#")) {
+            val hex = cleaned.removePrefix("#")
+            val value = hex.toLongOrNull(16) ?: return null
+            return when (hex.length) {
+                6 -> Color(0xFF000000L or value)
+                8 -> Color(value)
+                else -> null
+            }
+        }
+        return when (cleaned.lowercase()) {
+            "azul", "blue" -> Blue
+            "vermelho", "red" -> Red
+            "verde", "green" -> Green
+            "amarelo", "yellow" -> Yellow
+            "laranja", "orange" -> Orange
+            "roxo", "purple" -> Purple
+            "preto", "black" -> Black
+            "branco", "white" -> White
+            else -> null
+        }
+    }
+}
+

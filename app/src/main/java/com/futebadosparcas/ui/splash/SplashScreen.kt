@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.futebadosparcas.domain.model.User
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.util.LevelBadgeHelper
 import com.futebadosparcas.R
@@ -88,6 +89,7 @@ fun SplashScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .adaptiveContentWidth()
                     .padding(AppDimensions.spacing_huge),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center

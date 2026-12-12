@@ -23,7 +23,11 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.futebadosparcas.ui.components.design.AppTopBar
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -157,7 +161,10 @@ fun LocationSelectorScreen(
                         title = {
                             Text(
                                 text = stringResource(R.string.location_selector_title),
-                                style = MaterialTheme.typography.titleLarge
+                                style = MaterialTheme.typography.titleLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.semantics { heading() }
                             )
                         },
                         navigationIcon = {
@@ -226,9 +233,7 @@ fun LocationSelectorScreen(
                                 }
                             }
                         },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
+                        colors = AppTopBar.surfaceColors()
                     )
                 },
                 floatingActionButton = {
@@ -245,6 +250,7 @@ fun LocationSelectorScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
+                        .imePadding()
                 ) {
                     // Cidade atual + "Trocar cidade"
                     VenueCityBar(

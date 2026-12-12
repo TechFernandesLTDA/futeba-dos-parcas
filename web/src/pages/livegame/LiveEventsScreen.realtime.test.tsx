@@ -43,9 +43,12 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 vi.mock('../../services/firebase', () => ({ db: {} }));
-vi.mock('../../services/cloudFunctions', () => ({ submitLiveGameEvent: vi.fn() }));
+vi.mock('../../services/cloudFunctions', () => ({
+  submitLiveGameEvent: vi.fn(),
+  deleteLiveGameEvent: vi.fn(),
+}));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'viewer-1' } }) }));
-vi.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ showError: vi.fn() }) }));
+vi.mock('../../contexts/ToastContext', () => ({ useToast: () => ({ showError: vi.fn(), showSuccess: vi.fn() }) }));
 vi.mock('../../hooks/useNavigateBack', () => ({ useNavigateBack: () => vi.fn() }));
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: vi.fn() }));
 vi.mock('../../utils/logger', () => ({

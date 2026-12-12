@@ -612,4 +612,99 @@ describe("game lifecycle callables", () => {
       })
     );
   });
+
+  test("startGameLifecycle rejeita iniciar partida agendada com mais de 2h de antecedencia", async () => {
+    const txUpdate = jest.fn();
+    const futureDate = new Date(Date.now() + 4 * 60 * 60 * 1000);
+    mockTeamsGet.mockResolvedValue({
+      docs: [
+        {id: "teamA", data: () => ({name: "Time A"})},
+        {id: "teamB", data: () => ({name: "Time B"})},
+      ],
+    });
+    mockRunTransaction.mockImplementation(async (callback: any) => callback({
+      get: jest.fn(async (ref: {path?: string}) => ref.path === "games/game1" ? {
+        exists: true,
+        data: () => ({
+          owner_id: "owner1",
+          status: "CONFIRMED",
+          dateTime: {toMillis: () => futureDate.getTime()},
+        }),
+      } : mockTeamsGet()),
+      update: txUpdate,
+      set: jest.fn(),
+    }));
+
+    const {startGameLifecycle} = require("../src/games/lifecycle");
+    await expect(startGameLifecycle(makeRequest())).rejects.toMatchObject({
+      code: "failed-precondition",
+    });
+    expect(txUpdate).not.toHaveBeenCalled();
+  });
+
+  test("finishGameLifecycle reconcilia placar divergente usando o stream oficial de eventos GOAL", async () => {
+    const txUpdate = jest.fn();
+    const gameState: Record<string, unknown> = {
+      owner_id: "owner1",
+      status: "LIVE",
+      live_started_at: {toMillis: () => Date.now() - 45 * 60 * 1000},
+    };
+    mockEventsGet.mockResolvedValue({
+      size: 2,
+      docs: [
+        {data: () => ({player_id: "p1", event_type: "GOAL", team_id: "teamA", score_team_id: "teamA"})},
+        {data: () => ({player_id: "p2", event_type: "GOAL", team_id: "teamB", score_team_id: "teamB"})},
+      ],
+    });
+    mockLiveScoreGet.mockResolvedValue({
+      exists: true,
+      data: () => ({
+        scores: {teamA: 9, teamB: 0},
+        team1_id: "teamA",
+        team2_id: "teamB",
+        team1_score: 9,
+        team2_score: 0,
+      }),
+    });
+    mockTeamsGet.mockResolvedValue({
+      docs: [
+        {id: "teamA", data: () => ({game_id: "game1"})},
+        {id: "teamB", data: () => ({game_id: "game1"})},
+      ],
+    });
+    mockRunTransaction.mockImplementation(async (callback: any) => callback({
+      get: jest.fn(async (ref: {path: string}) => {
+        if (ref.path.startsWith("confirmations/")) {
+          return {exists: true, data: () => ({status: "CONFIRMED"})};
+        }
+        if (ref.path.startsWith("teams/")) {
+          return {exists: true, data: () => ({game_id: "game1"})};
+        }
+        return {exists: true, data: () => ({...gameState})};
+      }),
+      update: jest.fn((ref: {path: string}, updates: Record<string, unknown>) => {
+        txUpdate(ref, updates);
+        if (ref.path === "games/game1") Object.assign(gameState, updates);
+      }),
+      set: jest.fn(),
+    }));
+
+    const {finishGameLifecycle} = require("../src/games/lifecycle");
+    const result = await finishGameLifecycle(makeRequest());
+
+    expect(result).toMatchObject({
+      success: true,
+      status: "FINISHED",
+      team1Score: 1,
+      team2Score: 1,
+    });
+    expect(txUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({path: "games/game1"}),
+      expect.objectContaining({
+        team1_score: 1,
+        team2_score: 1,
+        live_duration_seconds: expect.any(Number),
+      }),
+    );
+  });
 });

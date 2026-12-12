@@ -6,6 +6,7 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   GoogleAuthProvider,
+  OAuthProvider,
   connectAuthEmulator,
 } from 'firebase/auth';
 import {
@@ -91,6 +92,7 @@ export const auth = shouldDeferThirdParty()
     })
   : getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+export const appleProvider = new OAuthProvider('apple.com');
 // Firestore com cache local persistente (IndexedDB) — habilita offline reads,
 // reduz latência e custos de read em sessões repetidas. Suporta múltiplas abas
 // via persistentMultipleTabManager. Inicializado APÓS App Check (acima) pra
@@ -119,4 +121,11 @@ googleProvider.addScope('email');
 googleProvider.addScope('profile');
 googleProvider.setCustomParameters({
   prompt: 'select_account'
+});
+
+// Apple Provider config (Sign in with Apple via Firebase Auth OAuth)
+appleProvider.addScope('email');
+appleProvider.addScope('name');
+appleProvider.setCustomParameters({
+  locale: 'pt',
 });

@@ -6,7 +6,15 @@ import {
   onCall,
 } from "firebase-functions/v2/https";
 import {db} from "../_db";
-import {FUNCTION_REGION} from "../constants";
+import {
+  FUNCTION_REGION,
+  MAX_ASSISTS_PER_GAME,
+  MAX_GOALS_PER_GAME,
+  MAX_SAVES_PER_GAME,
+} from "../constants";
+
+const MAX_YELLOW_CARDS_PER_GAME = 2;
+const MAX_RED_CARDS_PER_GAME = 1;
 import {ERROR_MSGS} from "../error-messages";
 import {checkRateLimit} from "../middleware/rate-limiter";
 import {requireProfileComplete} from "../middleware/require-profile-complete";
@@ -702,17 +710,29 @@ export const submitLiveGameEvent = onCall<
           );
         }
 
+        const callerIsManager = isGameManager(game, uid, isAdmin);
         const callerConfirmed =
           callerConfirmationSnap.exists &&
           callerConfirmationSnap.data()?.status ===
             "CONFIRMED";
-        if (
-          !isGameManager(game, uid, isAdmin) &&
-          !callerConfirmed
-        ) {
+        if (!callerIsManager && !callerConfirmed) {
           throw new HttpsError(
             "permission-denied",
             "Apenas gestor do jogo ou jogador confirmado pode registrar eventos.",
+          );
+        }
+
+        // Anti-auto-farm: jogador comum confirmado pode ajudar a marcar eventos
+        // de companheiros, mas NÃO pode creditar gols, assistências ou defesas
+        // para si próprio — apenas gestor do jogo (ou outro jogador) pode fazê-lo.
+        if (
+          !callerIsManager &&
+          (payload.eventType === "GOAL" || payload.eventType === "SAVE") &&
+          (payload.playerId === uid || payload.assistedById === uid)
+        ) {
+          throw new HttpsError(
+            "permission-denied",
+            "Apenas o organizador ou outro jogador confirmado pode registrar seus próprios gols, assistências ou defesas.",
           );
         }
 
@@ -791,6 +811,74 @@ export const submitLiveGameEvent = onCall<
         confirmedPayload(playerConfirmationSnap);
         if (assistedConfirmationSnap) {
           confirmedPayload(assistedConfirmationSnap);
+        }
+
+        // Tetos rígidos anti-fraude por jogador na partida (espelham
+        // shared/xp-constants.json e regras oficiais de cartões).
+        const currentPlayerGoals = Math.max(
+          readCounter(playerStatsSnap.data(), "goals"),
+          readCounter(playerConfirmationSnap.data(), "goals"),
+        );
+        const currentPlayerSaves = Math.max(
+          readCounter(playerStatsSnap.data(), "saves"),
+          readCounter(playerConfirmationSnap.data(), "saves"),
+        );
+        const currentPlayerYellows = Math.max(
+          readCounter(playerStatsSnap.data(), "yellow_cards"),
+          readCounter(playerConfirmationSnap.data(), "yellow_cards"),
+        );
+        const currentPlayerReds = Math.max(
+          readCounter(playerStatsSnap.data(), "red_cards"),
+          readCounter(playerConfirmationSnap.data(), "red_cards"),
+        );
+
+        if (
+          payload.eventType === "GOAL" &&
+          currentPlayerGoals >= MAX_GOALS_PER_GAME
+        ) {
+          throw new HttpsError(
+            "failed-precondition",
+            `Limite máximo de ${MAX_GOALS_PER_GAME} gols por jogador nesta partida atingido.`,
+          );
+        }
+        if (
+          payload.eventType === "SAVE" &&
+          currentPlayerSaves >= MAX_SAVES_PER_GAME
+        ) {
+          throw new HttpsError(
+            "failed-precondition",
+            `Limite máximo de ${MAX_SAVES_PER_GAME} defesas por jogador nesta partida atingido.`,
+          );
+        }
+        if (
+          payload.eventType === "YELLOW_CARD" &&
+          currentPlayerYellows >= MAX_YELLOW_CARDS_PER_GAME
+        ) {
+          throw new HttpsError(
+            "failed-precondition",
+            `Limite máximo de ${MAX_YELLOW_CARDS_PER_GAME} cartões amarelos por jogador nesta partida atingido.`,
+          );
+        }
+        if (
+          payload.eventType === "RED_CARD" &&
+          currentPlayerReds >= MAX_RED_CARDS_PER_GAME
+        ) {
+          throw new HttpsError(
+            "failed-precondition",
+            "Jogador já possui cartão vermelho nesta partida.",
+          );
+        }
+        if (payload.eventType === "GOAL" && payload.assistedById) {
+          const currentAssists = Math.max(
+            readCounter(assistedStatsSnap?.data(), "assists"),
+            readCounter(assistedConfirmationSnap?.data(), "assists"),
+          );
+          if (currentAssists >= MAX_ASSISTS_PER_GAME) {
+            throw new HttpsError(
+              "failed-precondition",
+              `Limite máximo de ${MAX_ASSISTS_PER_GAME} assistências por jogador nesta partida atingido.`,
+            );
+          }
         }
 
         const scoreTeamId = payload.eventType === "GOAL" ?

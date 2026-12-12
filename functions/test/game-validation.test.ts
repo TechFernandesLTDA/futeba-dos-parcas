@@ -220,6 +220,72 @@ describe("game validation finish timing", () => {
       end_time: "22:00",
     })).toBe(true);
   });
+
+  test("marca jogo falso encerrado antes do horario agendado como REVIEW_REQUIRED", () => {
+    expect(didFinishTooEarly({
+      dateTime: new Date("2026-07-04T20:00:00.000Z"),
+      finished_at: new Date("2026-07-04T19:45:00.000Z"),
+    })).toBe(true);
+
+    const result = buildGameValidationFromFirestore({
+      game: {
+        dateTime: new Date("2026-07-04T20:00:00.000Z"),
+        live_started_at: new Date("2026-07-04T19:44:00.000Z"),
+        finished_at: new Date("2026-07-04T19:45:00.000Z"),
+      },
+      confirmations: Array.from({length: 10}, () => ({
+        checked_in: true,
+        check_in_method: "qr",
+        was_present: true,
+      })),
+      eventCount: 4,
+      scoreEventConsistent: true,
+      mode: "SOFT_GATE",
+    });
+
+    expect(result.validation_status).toBe("REVIEW_REQUIRED");
+    expect(result.validation_reasons).toEqual(
+      expect.arrayContaining([
+        "FINISH_TOO_EARLY",
+        "FINISHED_BEFORE_SCHEDULED_START",
+        "IMPOSSIBLE_LIVE_DURATION",
+      ]),
+    );
+  });
+
+  test("detecta speedrun de jogo retroativo com duracao real menor que 10 minutos e rajada de gols", () => {
+    const result = buildGameValidationFromFirestore({
+      game: {
+        owner_id: "owner1",
+        dateTime: new Date("2026-07-04T19:00:00.000Z"),
+        live_started_at: new Date("2026-07-04T20:00:00.000Z"),
+        finished_at: new Date("2026-07-04T20:02:00.000Z"),
+        duration_minutes: 60,
+      },
+      confirmations: Array.from({length: 10}, () => ({
+        checked_in: true,
+        check_in_method: "gps",
+        was_present: true,
+      })),
+      events: Array.from({length: 12}, () => ({
+        event_type: "GOAL",
+        player_id: "cheater1",
+        created_by: "cheater1",
+      })),
+      scoreEventConsistent: true,
+      mode: "SOFT_GATE",
+    });
+
+    expect(result.validation_status).toBe("REVIEW_REQUIRED");
+    expect(result.validation_signals_summary.live_duration_seconds).toBe(120);
+    expect(result.validation_reasons).toEqual(
+      expect.arrayContaining([
+        "IMPOSSIBLE_LIVE_DURATION",
+        "IMPOSSIBLE_GOAL_VELOCITY",
+        "SELF_RECORDED_EVENTS",
+      ]),
+    );
+  });
 });
 
 describe("presence evidence", () => {

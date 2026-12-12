@@ -48,12 +48,12 @@ function legenda({ titulo, sub, img, w, h, saida }) {
 
 const gp = path.join(lojas, "google-play");
 const telefone = [
-  ["telefone-01-home.png", "Sua pelada organizada", "Jogos, gols e nível em uma tela só"],
-  ["telefone-02-home_conf.png", "Confirme sua presença", "Veja quem vai e os jogos da região"],
-  ["telefone-03-grupo.png", "Reúna os parças no grupo", "Convide, organize e crie o jogo"],
-  ["telefone-04-ranking.png", "Ranking da galera", "Gols, assistências, defesas e MVP"],
-  ["telefone-05-perfil.png", "Evolua de nível a cada jogo", "Suas estatísticas e avaliações por posição"],
-  ["telefone-06-criar.png", "Crie o jogo e chame o grupo", "Local, data, horário e vagas"],
+  ["telefone-01-home.png", "Sua pelada organizada", "Jogos, placar ao vivo e nível em uma tela"],
+  ["telefone-02-home_conf.png", "Confirme sua presença", "Jogos da região e times equilibrados"],
+  ["telefone-03-grupo.png", "Reúna os parças no grupo", "Hub WhatsApp, resenha, convites e caixa"],
+  ["telefone-04-ranking.png", "Ranking e XP auditados", "Gols, assistências, defesas e Craque (MVP)"],
+  ["telefone-05-perfil.png", "Evolua a cada partida", "Conta Google ou Apple sincronizada"],
+  ["telefone-06-criar.png", "Crie o jogo em segundos", "Quadras verificadas, data, horário e vagas"],
 ];
 telefone.forEach(([arq, titulo, sub], i) =>
   legenda({ titulo, sub, img: path.join(gp, "brutas", arq), w: 1080, h: 1920,
@@ -88,10 +88,10 @@ render(`<style>
 // App Store, iPhone 6,9" (1320 x 2868), sobre as capturas reais do iPhone já publicadas.
 const ios = path.join(lojas, "backup-20261114", "app-store", "capturas");
 [
-  ["03-criar-jogo.png", "Crie o jogo em minutos", "Quadra, data, horário e vagas"],
-  ["04-grupos.png", "Reúna os parças no grupo", "Convites, jogos da rodada e caixa"],
-  ["05-perfil.png", "Ranking, conquistas e estatísticas", "Tudo do seu futebol no perfil"],
-  ["01-entrada.png", "Sua pelada organizada", "Presença, grupos e histórico do jogador"],
+  ["03-criar-jogo.png", "Crie o jogo em segundos", "Quadras verificadas, horário e vagas"],
+  ["04-grupos.png", "Reúna os parças no grupo", "Hub WhatsApp, jogos da rodada e caixa"],
+  ["05-perfil.png", "Ranking, XP e conquistas", "Placar ao vivo auditado e estatísticas"],
+  ["01-entrada.png", "Sua pelada sincronizada", "Login Apple e Google no iPhone, Android e Web"],
 ].forEach(([arq, titulo, sub], i) =>
   legenda({ titulo, sub, img: path.join(ios, arq), w: 1320, h: 2868,
     saida: path.join(lojas, "app-store", "iphone-6-9", `0${i + 1}-${arq.replace(/^\d+-/, "")}`) }));

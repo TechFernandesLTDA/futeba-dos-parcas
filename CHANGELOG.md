@@ -37,6 +37,16 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.52.0][android-1.52.0] - 2026-12-12
+
+#### Adicionado
+- Suporte a `signInWithApple` no `AuthRepository.kt`, `LoginActivityCompose.kt`, `LoginScreen.kt` e `RegisterScreen.kt` com ícone dedicado `ic_apple.xml` e sincronização de identidade multiplataforma.
+- Testes de contrato de UX/UI 2026–2027 em `UxRequirements2026ContractTest` cobrindo navegação adaptativa, tokens e estados completos.
+
+#### Mudado
+- Reformulação abrangente de layout, `WindowSizeClass`, `AdaptiveNavigation`, `AppTopBars`, `ScrollableContent` e 60+ telas Jetpack Compose em `app/src/main/java/com/futebadosparcas/ui/`.
+- Spec registrada em `specs/refactor-2026-12-12-mobile-2027-complete-overhaul.md`.
+
 ### [1.51.0][android-1.51.0] - 2026-12-12
 
 #### Adicionado
@@ -614,6 +624,15 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.68.0][web-1.68.0] - 2026-12-12
+
+#### Adicionado
+- Autenticação Apple (`signInWithApple`) e componente `web/src/components/common/AppleIcon.tsx` integrados ao `AuthContext.tsx`, `LoginScreen.tsx` e `RegisterScreen.tsx` com detecção de colisão de conta (`auth/account-exists-with-different-credential`) e fluxo seguro de vinculação.
+- Assinatura em tempo real via `onSnapshot` em `LiveGameScreen.tsx`, `LiveEventsScreen.tsx` e `LiveStatsScreen.tsx`, usando Cloud Functions transacionais para mutações e remoção de escritas diretas inseguras.
+
+#### Mudado
+- Otimizações de tema, acessibilidade e carregamento em `web/src/theme/index.ts`, `MVPVoteScreen.tsx` e `VoteResultScreen.tsx` conforme `specs/feat-2026-12-12-web-2027-auth-apple-live-antifraud.md`.
 
 ### [1.67.0][web-1.67.0] - 2026-12-12
 
@@ -2634,6 +2653,16 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.17.0][ios-1.17.0] - 2026-12-12
+
+#### Adicionado
+- Ponte nativa `SocialAuthBridge.kt` (`composeApp`) + `SocialAuthService` em `iosApp/iosApp/Services/AppleSignInService.swift` integrando `ASAuthorizationAppleIDProvider` e `GIDSignIn` ao Firebase Auth.
+- Capability `com.apple.developer.applesignin` em `iosApp.entitlements`, `project.yml` e esquema OAuth `REVERSED_CLIENT_ID` em `iosApp/iosApp/Info.plist`.
+- Testes de contrato adaptativo em `AdaptiveChrome2026Test.kt`.
+
+#### Mudado
+- Reformulação completa de `PlatformChrome.kt`, paleta de cores, tipografia e 20+ telas Compose Multiplatform em `composeApp/src/commonMain/kotlin/com/futebadosparcas/ui/`.
+
 ### [1.16.0][ios-1.16.0] - 2026-12-12
 
 #### Adicionado
@@ -2833,6 +2862,15 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.23.0][functions-1.23.0] - 2026-12-12
+
+#### Adicionado
+- Regras antifraude e agregação transacional em `functions/src/game-validation/score.ts`, `aggregate.ts`, `lifecycle.ts`, `live-events.ts` e `mvp-voting.ts` com 126 testes Jest passando.
+- Fluxo seguro de sincronização/vinculação de provedores sociais em `functions/src/auth/account-merge.ts`.
+
+#### Segurança
+- Endurecimento abrangente de `firestore.rules` (via subagente `firestore-rules-author`, 194/194 testes no emulador) bloqueando escrita direta de placares, eventos derivados, campos de validação e votos manipulados, respeitando o orçamento de 1.000 expressões por regra.
 
 ### [1.22.0][functions-1.22.0] - 2026-12-12
 
@@ -3838,6 +3876,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.52.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.52.0.md
 [android-1.51.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.51.0.md
 [android-1.50.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.50.1.md
 [android-1.50.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.50.0.md
@@ -3884,6 +3923,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.68.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.68.0.md
 [web-1.67.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.67.0.md
 [web-1.66.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.66.1.md
 [web-1.66.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.66.0.md
@@ -4073,6 +4113,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.17.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.17.0.md
 [ios-1.16.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.16.0.md
 [ios-1.15.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.15.1.md
 [ios-1.15.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.15.0.md
@@ -4092,6 +4133,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.23.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.0.md
 [functions-1.22.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.22.0.md
 [functions-1.21.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.21.1.md
 [functions-1.21.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.21.0.md

@@ -7,7 +7,7 @@ import {
   reauthenticateWithPopup,
   browserPopupRedirectResolver,
 } from 'firebase/auth';
-import { auth, googleProvider } from '../services/firebase';
+import { auth, googleProvider, appleProvider } from '../services/firebase';
 import { deleteAccount } from '../services/cloudFunctions';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -20,6 +20,7 @@ const logger = createLogger('useDeleteAccount');
 
 const PASSWORD_PROVIDER_ID = 'password';
 const GOOGLE_PROVIDER_ID = 'google.com';
+const APPLE_PROVIDER_ID = 'apple.com';
 
 export type DeleteAccountStatus =
   | 'idle'
@@ -37,10 +38,11 @@ export interface UseDeleteAccountResult {
   /** Mensagem de erro exibível (status 'error' ou falha de reautenticação). */
   errorMessage: string | null;
   /** Provedores com os quais o usuário pode reautenticar. */
-  reauthMethods: { password: boolean; google: boolean };
+  reauthMethods: { password: boolean; google: boolean; apple: boolean };
   start: () => Promise<void>;
   reauthenticateWithPassword: (password: string) => Promise<void>;
   reauthenticateWithGoogle: () => Promise<void>;
+  reauthenticateWithApple: () => Promise<void>;
   /** Fecha os diálogos e volta para 'idle' (nunca desloga). */
   reset: () => void;
 }
@@ -60,12 +62,15 @@ export function useDeleteAccount(): UseDeleteAccountResult {
   const [blockingGroups, setBlockingGroups] = useState<OwnedGroupRef[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const providerIds = (auth.currentUser?.providerData ?? []).map((p) => p.providerId);
-  const hasPasswordProvider = providerIds.includes(PASSWORD_PROVIDER_ID);
-  const hasGoogleProvider = providerIds.includes(GOOGLE_PROVIDER_ID);
+  const providerIdSet = new Set(
+    (auth.currentUser?.providerData ?? []).map((p) => p.providerId),
+  );
+  const hasPasswordProvider = providerIdSet.has(PASSWORD_PROVIDER_ID);
+  const hasGoogleProvider = providerIdSet.has(GOOGLE_PROVIDER_ID);
+  const hasAppleProvider = providerIdSet.has(APPLE_PROVIDER_ID);
   const reauthMethods = useMemo(
-    () => ({ password: hasPasswordProvider, google: hasGoogleProvider }),
-    [hasPasswordProvider, hasGoogleProvider],
+    () => ({ password: hasPasswordProvider, google: hasGoogleProvider, apple: hasAppleProvider }),
+    [hasPasswordProvider, hasGoogleProvider, hasAppleProvider],
   );
 
   const finishSuccess = useCallback(async () => {
@@ -167,6 +172,24 @@ export function useDeleteAccount(): UseDeleteAccountResult {
     await attempt(true);
   }, [attempt, failReauth, t]);
 
+  const reauthenticateWithApple = useCallback(async () => {
+    const current = auth.currentUser;
+    if (!current) {
+      setErrorMessage(t('settings.deleteReauthUnavailable'));
+      return;
+    }
+    setStatus('reauthenticating');
+    setErrorMessage(null);
+    try {
+      await reauthenticateWithPopup(current, appleProvider, browserPopupRedirectResolver);
+      await current.getIdToken(true);
+    } catch (err) {
+      failReauth(err);
+      return;
+    }
+    await attempt(true);
+  }, [attempt, failReauth, t]);
+
   const reset = useCallback(() => {
     setStatus('idle');
     setBlockingGroups([]);
@@ -181,6 +204,7 @@ export function useDeleteAccount(): UseDeleteAccountResult {
     start,
     reauthenticateWithPassword,
     reauthenticateWithGoogle,
+    reauthenticateWithApple,
     reset,
   };
 }

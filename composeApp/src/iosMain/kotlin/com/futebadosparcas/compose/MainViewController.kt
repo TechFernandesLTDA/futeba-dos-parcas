@@ -1,6 +1,8 @@
 package com.futebadosparcas.compose
 
 import androidx.compose.ui.window.ComposeUIViewController
+import com.futebadosparcas.compose.auth.SocialAuthBridge
+import com.futebadosparcas.compose.auth.SocialAuthHolder
 import com.futebadosparcas.compose.monetization.IosAdsBridge
 import com.futebadosparcas.compose.monetization.MonetizationHolder
 import com.futebadosparcas.compose.monetization.StoreBridge
@@ -28,16 +30,26 @@ import com.futebadosparcas.compose.monetization.StoreBridge
  * um `ComposeUIViewControllerDelegate` enquanto não houver rota de tema explícita
  * (LIGHT/DARK) no iOS; quando houver, controlar `preferredStatusBarStyle` aqui.
  */
-fun MainViewController() = MainViewController(adsBridge = null, storeBridge = null)
+fun MainViewController() = MainViewController(adsBridge = null, storeBridge = null, socialAuthBridge = null)
+
+/**
+ * Sobrecarga mantida para compatibilidade com chamadores sem ponte de auth social.
+ */
+fun MainViewController(adsBridge: IosAdsBridge?, storeBridge: StoreBridge?) =
+    MainViewController(adsBridge = adsBridge, storeBridge = storeBridge, socialAuthBridge = null)
 
 /**
  * Entrada usada pelo Swift (`ContentView`): recebe as pontes dos SDKs nativos (Google Mobile Ads
- * + UMP/ATT e StoreKit 2), implementadas em `iosApp/iosApp/Services/`. Sem elas (smoke-test) o
- * app roda sem anúncios e sem a assinatura.
+ * + UMP/ATT, StoreKit 2 e Sign in with Apple / Google), implementadas em `iosApp/iosApp/Services/`.
  */
-fun MainViewController(adsBridge: IosAdsBridge?, storeBridge: StoreBridge?) = run {
+fun MainViewController(
+    adsBridge: IosAdsBridge?,
+    storeBridge: StoreBridge?,
+    socialAuthBridge: SocialAuthBridge?
+) = run {
     MonetizationHolder.ads = adsBridge
     MonetizationHolder.store = storeBridge
+    SocialAuthHolder.bridge = socialAuthBridge
     ComposeUIViewController { App() }
 }
 

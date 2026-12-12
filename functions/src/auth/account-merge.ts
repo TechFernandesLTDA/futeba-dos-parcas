@@ -52,6 +52,11 @@ type CpfRelation =
 const MERGE_REQUESTS_PER_HOUR = 3;
 const COMPLETE_REQUESTS_PER_HOUR = 3;
 const GOOGLE_PROVIDER_ID = "google.com";
+const APPLE_PROVIDER_ID = "apple.com";
+const RELINKABLE_OAUTH_PROVIDER_IDS = new Set([
+  GOOGLE_PROVIDER_ID,
+  APPLE_PROVIDER_ID,
+]);
 const PROOF_TTL_MS = 15 * 60 * 1000;
 const PROCESSING_LEASE_MS = 2 * 60 * 1000;
 const MAX_DOCS_PER_QUERY = 500;
@@ -982,12 +987,13 @@ export const completeAccountMerge = onCall(
       const providersToRelink = Array.isArray(mergeData.providersToRelink) ?
         mergeData.providersToRelink.filter(
           (providerId: unknown): providerId is string =>
-            providerId === GOOGLE_PROVIDER_ID,
+            typeof providerId === "string" &&
+            RELINKABLE_OAUTH_PROVIDER_IDS.has(providerId),
         ) :
         sourceAuth.providerData
           .map(({providerId}) => providerId)
           .filter((providerId) =>
-            providerId === GOOGLE_PROVIDER_ID &&
+            RELINKABLE_OAUTH_PROVIDER_IDS.has(providerId) &&
             !targetAuth.providerData.some((provider) =>
               provider.providerId === providerId
             )

@@ -301,6 +301,8 @@ export async function validateFetchedGameAndSoftGate(params: {
         game: gameData,
         confirmations: confirmationsDocs
           .map((doc) => doc.data()),
+        events: gameEventsSnap.docs
+          .map((doc) => doc.data()),
         eventCount: gameEventsSnap.size,
         scoreEventConsistent,
         mode: "SOFT_GATE",

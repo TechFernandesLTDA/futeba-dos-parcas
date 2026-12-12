@@ -56,7 +56,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -276,7 +278,8 @@ fun InvitePlayersScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .widthIn(max = 920.dp)
+                .imePadding()
+                .adaptiveContentWidth(maxWidth = 920.dp)
         ) {
             // Campo de busca
             SearchField(

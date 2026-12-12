@@ -53,6 +53,7 @@ export const NotFoundScreen: React.FC = () => {
 
   return (
     <Box
+      component="main"
       sx={{
         display: 'flex',
         flexDirection: 'column',
@@ -64,7 +65,6 @@ export const NotFoundScreen: React.FC = () => {
         bgcolor: theme.palette.background.default,
         textAlign: 'center',
       }}
-      role="main"
       aria-labelledby="not-found-title"
     >
       <Arte id="bola_na_trave" larguraMaxima={240} sx={{ mb: 1, '@media (max-height: 520px)': { maxWidth: 140 } }} />

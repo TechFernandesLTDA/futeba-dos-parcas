@@ -2,6 +2,7 @@ package com.futebadosparcas.ui.core
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.futebadosparcas.compose.auth.SocialAuthOutcome
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.platform.logging.PlatformLogger
@@ -118,6 +119,23 @@ class LoginViewModel(
                     )
                 }
             )
+        }
+    }
+
+    fun onSocialAuthStarted() {
+        _passwordResetMessage.value = null
+        _loginState.value = LoginState.Loading
+    }
+
+    fun onSocialAuthOutcome(outcome: SocialAuthOutcome, errorMessage: String?) {
+        when (outcome) {
+            SocialAuthOutcome.SUCCESS -> onGoogleSignInSuccess()
+            SocialAuthOutcome.CANCELLED -> resetState()
+            SocialAuthOutcome.FAILED -> {
+                _loginState.value = LoginState.Error(
+                    friendlyAuthError(errorMessage, "Erro ao fazer login")
+                )
+            }
         }
     }
 

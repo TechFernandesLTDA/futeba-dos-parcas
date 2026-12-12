@@ -12,6 +12,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import com.futebadosparcas.ui.components.design.AppTopBar
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,15 +105,20 @@ private fun FieldOwnerDashboardTopBar(
     onNavigateBack: () -> Unit
 ) {
     TopAppBar(
-        title = { Text(stringResource(R.string.profile_menu_my_locations)) },
+        title = {
+            Text(
+                text = stringResource(R.string.profile_menu_my_locations),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+        },
         navigationIcon = {
             IconButton(onClick = onNavigateBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+        colors = AppTopBar.surfaceColors()
     )
 }
 
@@ -120,7 +129,12 @@ private fun LocationsList(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().adaptiveContentWidth(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = 16.dp,
+            end = 16.dp,
+            bottom = com.futebadosparcas.ui.theme.AppDimensions.fab_clearance
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(locations, key = { it.id }) { location ->

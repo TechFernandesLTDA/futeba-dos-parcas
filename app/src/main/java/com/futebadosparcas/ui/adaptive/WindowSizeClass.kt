@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -260,7 +261,11 @@ fun AdaptiveLayout(
 @Composable
 fun Modifier.adaptiveContentWidth(): Modifier {
     val windowSizeClass = rememberWindowSizeClass()
+    val maxWidth = windowSizeClass.contentMaxWidth
+    if (maxWidth == Dp.Unspecified) return this
     return this
-        .widthIn(max = windowSizeClass.contentMaxWidth)
+        .fillMaxWidth()
         .wrapContentWidth(Alignment.CenterHorizontally)
+        .widthIn(max = maxWidth)
+        .fillMaxWidth()
 }

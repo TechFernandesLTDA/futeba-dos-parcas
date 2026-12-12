@@ -1,7 +1,28 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-12T19:43:30.880Z",
+  "generatedAt": "2026-12-12T22:42:50.459Z",
   "notes": [
+    {
+      "version": "1.52.0",
+      "buildNumber": 106,
+      "releaseDate": "2026-12-12",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Reformulação visual e estrutural completa padrão 2027, login unificado com Google e Apple sincronizado entre Android, iOS e Web, e placar ao vivo protegido contra resultados falsos.",
+      "highlights": [],
+      "added": [
+        "**Login com Google e Apple sincronizado**: entre com sua conta Google ou Apple no Android, iOS ou navegador mantendo o mesmo perfil, XP, grupos e histórico sem duplicar contas.",
+        "**Visual e navegação padrão 2027**: todas as telas revisadas com layout adaptativo para celular, dobrável e tablet, navegação edge-to-edge sem áreas cortadas, contraste acessível WCAG 2.2 AA e alvos de toque confortáveis.",
+        "**Placar ao vivo e votação protegidos**: registros de gols, assistências, defesas e votos de Craque da partida passam a ser auditados no servidor, impedindo jogos forjados, placares inventados ou manipulação de XP."
+      ],
+      "improved": [
+        "Espaçamentos, alinhamentos, barras superiores, menus e estados de carregamento, vazio e erro padronizados em todo o aplicativo.",
+        "Melhor desempenho de rolagem e resposta mais rápida nas telas de jogos, grupos, ranking e perfil."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.51.0",
       "buildNumber": 105,

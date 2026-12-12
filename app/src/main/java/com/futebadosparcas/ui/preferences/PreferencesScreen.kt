@@ -2,12 +2,13 @@ package com.futebadosparcas.ui.preferences
 
 import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -17,13 +18,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.futebadosparcas.domain.model.ContrastLevel
 import com.futebadosparcas.domain.model.ThemeMode
 import com.futebadosparcas.ui.about.ExportMyDataResultDialog
 import com.futebadosparcas.ui.about.ExportMyDataUiState
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.ThemeViewModel
 import com.futebadosparcas.util.PreferencesManager
 import com.futebadosparcas.R
@@ -77,9 +84,11 @@ fun PreferencesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .adaptiveContentWidth()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(AppDimensions.spacing_medium),
+        verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_medium)
     ) {
             // ========== SEM ANÚNCIOS (assinatura) ==========
             // Só com anúncio configurado no build (ou para quem já assina): não vende o que não existe.
@@ -151,21 +160,23 @@ fun PreferencesScreen(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier
+                    .padding(bottom = AppDimensions.spacing_small)
+                    .semantics { heading() }
             )
 
             // Theme Mode Selection
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AppDimensions.radius_large),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp)
+                        .padding(AppDimensions.spacing_medium)
                 ) {
                     Text(
                         text = stringResource(R.string.preferences_theme),
@@ -176,8 +187,10 @@ fun PreferencesScreen(
 
                     // Theme Toggle Buttons
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(AppDimensions.spacing_small)
                     ) {
                         ThemeButton(
                             text = stringResource(R.string.preferences_theme_light),
@@ -206,24 +219,100 @@ fun PreferencesScreen(
                 }
             }
 
-            // Customize Colors Button
+            // Alto Contraste (WCAG AAA) direto nas Preferências (2027)
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onNavigateToThemeSettings() },
-                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(AppDimensions.radius_large),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(AppDimensions.spacing_medium),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = AppDimensions.spacing_small)) {
+                        Text(
+                            text = stringResource(R.string.theme_high_contrast),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = stringResource(R.string.theme_high_contrast_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = AppDimensions.spacing_extraSmall)
+                        )
+                    }
+                    Switch(
+                        checked = themeConfig.contrastLevel == ContrastLevel.HIGH,
+                        onCheckedChange = { enabled ->
+                            themeViewModel.setContrastLevel(
+                                if (enabled) ContrastLevel.HIGH else ContrastLevel.NORMAL
+                            )
+                        }
+                    )
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(AppDimensions.radius_large),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(AppDimensions.spacing_medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = AppDimensions.spacing_small)) {
+                            Text(
+                                text = stringResource(R.string.theme_dynamic_color),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = stringResource(R.string.theme_dynamic_color_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = AppDimensions.spacing_extraSmall)
+                            )
+                        }
+                        Switch(
+                            checked = themeConfig.useDynamicColor,
+                            onCheckedChange = { enabled -> themeViewModel.setUseDynamicColor(enabled) }
+                        )
+                    }
+                }
+            }
+
+            // Customize Colors Button
+            Card(
+                onClick = onNavigateToThemeSettings,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(AppDimensions.radius_large),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AppDimensions.height_button_large)
+                        .padding(AppDimensions.spacing_medium),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -234,7 +323,9 @@ fun PreferencesScreen(
                         )
                         Text(
                             text = stringResource(R.string.preferences_customize_colors),
-                            style = MaterialTheme.typography.bodyLarge
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Icon(
@@ -251,7 +342,9 @@ fun PreferencesScreen(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                modifier = Modifier
+                    .padding(top = AppDimensions.spacing_small, bottom = AppDimensions.spacing_small)
+                    .semantics { heading() }
             )
 
             // Profile Visibility Switch
@@ -296,18 +389,20 @@ fun PreferencesScreen(
             // Export My Data Card (LGPD art. 18, V - #4483)
             val loadingText = stringResource(R.string.about_export_my_data_loading)
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = !isExporting) {
+                onClick = {
+                    if (!isExporting) {
                         try {
                             exportLauncher.launch(exportSuggestedFileName())
                         } catch (e: ActivityNotFoundException) {
                             onExportPickerUnavailable()
                         }
-                    },
-                shape = RoundedCornerShape(16.dp),
+                    }
+                },
+                enabled = !isExporting,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(AppDimensions.radius_large),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
             ) {
                 Row(
@@ -365,14 +460,15 @@ fun PreferencesScreen(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                    modifier = Modifier
+                        .padding(top = AppDimensions.spacing_small, bottom = AppDimensions.spacing_small)
+                        .semantics { heading() }
                 )
 
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigateToDeveloper() },
-                    shape = RoundedCornerShape(16.dp),
+                    onClick = onNavigateToDeveloper,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(AppDimensions.radius_large),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer
                     )
@@ -434,8 +530,13 @@ private fun ThemeButton(
 ) {
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(72.dp),
-        shape = RoundedCornerShape(12.dp),
+        modifier = modifier
+            .heightIn(min = 72.dp)
+            .semantics {
+                stateDescription = if (isSelected) text else ""
+            },
+        shape = RoundedCornerShape(AppDimensions.radius_medium),
+        contentPadding = PaddingValues(horizontal = AppDimensions.spacing_small, vertical = AppDimensions.spacing_small),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (isSelected) {
                 MaterialTheme.colorScheme.primaryContainer
@@ -459,19 +560,20 @@ private fun ThemeButton(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize()
+            verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(AppDimensions.icon_medium)
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(AppDimensions.spacing_extraSmall))
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

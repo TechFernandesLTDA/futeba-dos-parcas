@@ -1,5 +1,6 @@
 package com.futebadosparcas.ui.settings
 
+import android.app.Activity
 import androidx.annotation.StringRes
 import com.futebadosparcas.R
 import com.futebadosparcas.data.repository.AuthRepository
@@ -98,6 +99,54 @@ class ConnectedAccountsViewModel(
                     R.string.connected_accounts_cannot_unlink
                 } else {
                     R.string.connected_accounts_unlink_error
+                }
+                _events.send(ConnectedAccountsEvent.ShowError(msgRes))
+            }
+            refreshProviders()
+        }
+    }
+
+    /**
+     * Vincula Conta Apple via OAuthProvider (Custom Tabs).
+     */
+    fun linkAppleAccount(activity: Activity) {
+        val current = _uiState.value
+        val providers = (current as? ConnectedAccountsUiState.Success)?.providers ?: emptyList()
+        _uiState.value = ConnectedAccountsUiState.Success(providers, isLinking = true)
+        viewModelScope.launch {
+            val result = authRepository.linkAppleAccount(activity)
+            if (result.isSuccess) {
+                _events.send(ConnectedAccountsEvent.ShowSuccess(R.string.connected_accounts_link_apple_success))
+            } else {
+                val msg = result.exceptionOrNull()?.message.orEmpty()
+                if (!msg.contains("canceled", ignoreCase = true) &&
+                    !msg.contains("cancelled", ignoreCase = true)
+                ) {
+                    AppLogger.e(TAG, "linkAppleAccount falhou", result.exceptionOrNull())
+                    _events.send(ConnectedAccountsEvent.ShowError(R.string.connected_accounts_link_apple_error))
+                }
+            }
+            refreshProviders()
+        }
+    }
+
+    /**
+     * Desvincula Conta Apple (guard de método primário no repositório).
+     */
+    fun unlinkAppleAccount() {
+        val current = _uiState.value
+        val providers = (current as? ConnectedAccountsUiState.Success)?.providers ?: emptyList()
+        _uiState.value = ConnectedAccountsUiState.Success(providers, isUnlinking = true)
+        viewModelScope.launch {
+            val result = authRepository.unlinkAppleAccount()
+            if (result.isSuccess) {
+                _events.send(ConnectedAccountsEvent.ShowSuccess(R.string.connected_accounts_unlink_apple_success))
+            } else {
+                AppLogger.e(TAG, "unlinkAppleAccount falhou", result.exceptionOrNull())
+                val msgRes = if ((result.exceptionOrNull()?.message) == "app/require-primary-method") {
+                    R.string.connected_accounts_cannot_unlink
+                } else {
+                    R.string.connected_accounts_unlink_apple_error
                 }
                 _events.send(ConnectedAccountsEvent.ShowError(msgRes))
             }
