@@ -132,6 +132,7 @@ export const GroupLeagueScreen: React.FC = () => {
     <Box sx={{ pb: 4 }}>
       <ScreenHeader
         title={t('groupDetail.groupLeague')}
+        maxWidth="dashboard"
         onBack={goBack}
         actions={
           <IconButton onClick={() => refetch()} aria-label={t('a11y.refresh')} size="small">

@@ -83,7 +83,7 @@ export const WhatsNewPage: React.FC = () => {
   return (
     <Box sx={{ pb: 4 }}>
       {/* #2174: header padronizado via ScreenHeader */}
-      <ScreenHeader title={t('whatsNew.title')} onBack={goBack} backAriaLabel={t('common.back')} />
+      <ScreenHeader title={t('whatsNew.title')} maxWidth="form" onBack={goBack} backAriaLabel={t('common.back')} />
 
       <PageContainer maxWidth="form">
         {loading && (

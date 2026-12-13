@@ -537,8 +537,9 @@ export const futebaTheme = createTheme({
       styleOverrides: {
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
           borderRadius: radii.lg,
-          border: `1px solid ${alpha(theme.palette.divider, 0.08)}`,
+          border: `1px solid ${alpha(theme.palette.divider, 0.85)}`,
           boxShadow: shadowTokens.card,
+          backgroundImage: 'none',
         }),
       },
     },
@@ -570,11 +571,24 @@ export const futebaTheme = createTheme({
     },
     MuiTextField: {
       styleOverrides: {
-        root: {
+        root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
           '& .MuiOutlinedInput-root': {
             borderRadius: radii.md,
+            backgroundColor: theme.palette.background.paper,
+            transition: theme.transitions.create(['border-color', 'box-shadow', 'background-color'], {
+              duration: theme.transitions.duration.shortest,
+            }),
+            '& .MuiOutlinedInput-notchedOutline': {
+              borderColor: alpha(theme.palette.divider, 0.95),
+            },
+            '&:hover .MuiOutlinedInput-notchedOutline': {
+              borderColor: alpha(theme.palette.text.primary, 0.35),
+            },
+            '&.Mui-focused': {
+              boxShadow: `0 0 0 3px ${alpha(theme.palette.primary.main, 0.14)}`,
+            },
           },
-        },
+        }),
       },
     },
     MuiBottomNavigation: {
@@ -673,6 +687,13 @@ export const futebaTheme = createTheme({
           minHeight: '100%',
           overflowX: 'clip',
           WebkitTapHighlightColor: 'transparent',
+          scrollPaddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))',
+        },
+        'h1, h2, h3': {
+          textWrap: 'balance',
+        },
+        'p': {
+          textWrap: 'pretty',
         },
         // O ripple do MuiButtonBase continua sendo o feedback primário. Links e
         // controles HTML puros recebem um estado pressionado sem o flash cinza
@@ -906,7 +927,7 @@ export const futebaDarkTheme = createTheme({
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
           backgroundColor: theme.palette.background.paper,
           borderRadius: theme.radii.lg,
-          border: `1px solid ${alpha(theme.palette.divider, 0.12)}`,
+          border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
           boxShadow: shadowTokens.card,
         }),
       },
@@ -1058,7 +1079,7 @@ export const futebaDarkOledTheme = createTheme({
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
           backgroundColor: theme.palette.background.paper,
           borderRadius: theme.radii.lg,
-          border: `1px solid ${alpha(theme.palette.divider, 0.18)}`,
+          border: `1px solid ${alpha(theme.palette.divider, 0.65)}`,
           boxShadow: `0 1px 3px ${alpha(theme.palette.common.black, 0.3)}, 0 4px 16px ${alpha(theme.palette.common.black, 0.2)}`,
         }),
       },

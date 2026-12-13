@@ -267,6 +267,7 @@ export const GroupSettingsScreen: React.FC = () => {
     <Box sx={{ pb: 4 }}>
       <ScreenHeader
         title={t('group.settings.title')}
+        maxWidth="form"
         onBack={() => navigate(`/group/${groupId}`)}
       />
 

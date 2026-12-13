@@ -13,6 +13,7 @@ import {
   Tabs,
   Tab,
   Skeleton,
+  Container,
   useTheme,
   alpha,
 } from '@mui/material';
@@ -33,6 +34,8 @@ import { getLevelTitle, getLevelColor } from '../../types/user';
 import { PlayerAvatar, EmptyState } from '../../components/common/GameCard';
 import { ErrorState } from '../../components/common/ErrorState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { getNavigationGlassStyles } from '../../theme/navigationGlass';
+import { pageSpacing } from '../../theme/pageTokens';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import { AppBreadcrumbs } from '../../components/layout/AppBreadcrumbs';
 import { useAppBreadcrumbOverride } from '../../hooks/useAutoBreadcrumbs';
@@ -84,33 +87,50 @@ export const StatisticsScreen: React.FC = () => {
   return (
     <Box sx={{ pb: 4 }}>
       <Box
-        sx={{
+        sx={(theme) => ({
           position: 'sticky',
           top: 0,
-          bgcolor: 'background.default',
+          ...getNavigationGlassStyles(theme, 'desktop'),
           zIndex: 10,
           borderBottom: 1,
-          borderColor: 'divider',
-        }}
+          borderColor: alpha(theme.palette.divider, 0.85),
+        })}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', px: 1, py: 0.5 }}>
-          <IconButton onClick={navigateBack} aria-label={t('common.back')} sx={{ minWidth: 44, minHeight: 44 }}>
-            <BackIcon />
-          </IconButton>
-          <Typography component="h1" variant="h6" noWrap sx={{ ml: 1 }}>
-            {t('statistics.title')}
-          </Typography>
+        <Box sx={{ px: pageSpacing.pagePadding }}>
+          <Container
+            maxWidth="xl"
+            disableGutters
+            sx={{ maxWidth: { lg: 'min(100%, 1320px)', xl: 'min(100%, 1500px)' } }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', py: 1, gap: 1 }}>
+              <IconButton
+                onClick={navigateBack}
+                aria-label={t('common.back')}
+                sx={(theme) => ({
+                  minWidth: 44,
+                  minHeight: 44,
+                  bgcolor: alpha(theme.palette.text.primary, theme.palette.mode === 'dark' ? 0.08 : 0.05),
+                  '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.12), color: 'primary.main' },
+                })}
+              >
+                <BackIcon fontSize="small" />
+              </IconButton>
+              <Typography component="h1" variant="h6" noWrap sx={{ fontWeight: 800, letterSpacing: '-0.02em' }}>
+                {t('statistics.title')}
+              </Typography>
+            </Box>
+            <Tabs
+              value={tabValue > 2 ? 0 : tabValue}
+              onChange={handleTabChange}
+              variant="fullWidth"
+              aria-label={t('statistics.title')}
+            >
+              <Tab label={t('statistics.tabs.general')} />
+              <Tab label={t('statistics.tabs.goals')} />
+              <Tab label={t('statistics.tabs.achievements')} />
+            </Tabs>
+          </Container>
         </Box>
-        <Tabs
-          value={tabValue > 2 ? 0 : tabValue}
-          onChange={handleTabChange}
-          variant="fullWidth"
-          aria-label={t('statistics.title')}
-        >
-          <Tab label={t('statistics.tabs.general')} />
-          <Tab label={t('statistics.tabs.goals')} />
-          <Tab label={t('statistics.tabs.achievements')} />
-        </Tabs>
       </Box>
 
       <PageContainer maxWidth="dashboard">

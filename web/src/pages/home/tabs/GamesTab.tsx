@@ -159,141 +159,150 @@ export function GamesTab() {
   }, [navigate]);
 
   return (
-    <PageContainer maxWidth="dashboard">
-      {/* Sticky search + filters bar */}
-      <Box
+    <PageContainer maxWidth="dashboard" sx={{ pt: { xs: 1.5, md: 2.5 } }}>
+      {/* Header + Filters Card 2027 */}
+      <Card
         sx={{
           position: 'sticky',
-          top: 0,
+          top: { xs: 0, md: 8 },
           zIndex: 5,
-          bgcolor: 'background.paper', // #2273: token canônico de sticky header
-          pt: { xs: 1.5, md: 1 },
-          pb: 0,
-          borderBottom: `1px solid ${theme.palette.divider}`,
+          borderRadius: 3.5,
+          mb: 2,
+          bgcolor: alpha(theme.palette.background.paper, 0.92),
+          backdropFilter: 'blur(14px)',
         }}
       >
-        {/* Header com título + Criar (md+) */}
-        <Box
-          sx={{
-            display: { xs: 'none', md: 'flex' },
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            mb: 1,
-          }}
-        >
-          <Typography variant="h6" fontWeight={600}>
-            {t('games.title')}
-          </Typography>
-          <Button
-            variant="contained"
-            startIcon={<Add />}
-            onClick={() => navigate('/game/create')}
+        <CardContent sx={{ p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
+          {/* Header com título + Criar (md+) */}
+          <Box
+            sx={{
+              display: { xs: 'none', md: 'flex' },
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              mb: 1.5,
+            }}
           >
-            {t('games.createGame')}
-          </Button>
-        </Box>
+            <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: '-0.02em' }}>
+              {t('games.title')}
+            </Typography>
+            <Button
+              variant="contained"
+              startIcon={<Add />}
+              onClick={() => navigate('/game/create')}
+              sx={{ borderRadius: 999, px: 2.5 }}
+            >
+              {t('games.createGame')}
+            </Button>
+          </Box>
 
-        <TextField
-          fullWidth
-          size="small"
-          placeholder={t('games.search.placeholder')}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          inputProps={{ 'aria-label': t('games.search.placeholder') }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Search color="action" />
-              </InputAdornment>
-            ),
-            endAdornment: searchQuery ? (
-              <InputAdornment position="end">
-                <IconButton size="small" onClick={() => setSearchQuery('')} edge="end" aria-label={t('games.search.clear')} sx={{ minWidth: 44, minHeight: 44 }}>
-                  <Close fontSize="small" />
-                </IconButton>
-              </InputAdornment>
-            ) : null,
-          }}
-          sx={{ mb: { xs: 1, md: 0.75 } }}
-        />
-
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Tabs
-            value={statusFilter}
-            onChange={(_, value) => setStatusFilter(value)}
-            aria-label={t('games.search.filterByStatus')}
-            variant="scrollable"
-            scrollButtons="auto"
-            sx={{ minHeight: 36, flex: 1 }}
-          >
-            <Tab value="all" label={t('games.tabs.all')} sx={{ minHeight: 36, py: 0 }} />
-            <Tab value="SCHEDULED" label={t('games.tabs.scheduled')} sx={{ minHeight: 36, py: 0 }} />
-            <Tab value="CONFIRMED" label={t('games.tabs.confirmed')} sx={{ minHeight: 36, py: 0 }} />
-            <Tab value="LIVE" label={t('games.tabs.live')} sx={{ minHeight: 36, py: 0 }} />
-            <Tab value="FINISHED" label={t('games.tabs.finished')} sx={{ minHeight: 36, py: 0 }} />
-          </Tabs>
-          {hasActiveFilters && (
-            <IconButton onClick={clearFilters} sx={{ ml: 0.5 }} aria-label={t('games.search.clearFilters')}>
-              <FilterListOff fontSize="small" />
-            </IconButton>
-          )}
-        </Box>
-
-        {/* #2024 - Sort options */}
-        <Box sx={{ display: 'flex', alignItems: 'center', pt: { xs: 1, md: 0.5 }, pb: 0.5 }}>
-          <SortByAlpha fontSize="small" color="action" sx={{ mr: 1, flexShrink: 0 }} />
-          <ToggleButtonGroup
-            value={sortBy}
-            exclusive
-            // #2267: ToggleButtonGroup exclusive emite null ao re-clicar a opção
-            // ativa. Mantemos o sort atual (sem deseleção) — um sort sempre ativo
-            // é o comportamento esperado; deselecionar deixaria a lista sem ordem.
-            onChange={(_, v: SortBy | null) => { if (v !== null) setSortBy(v); }}
+          <TextField
+            fullWidth
             size="small"
-            sx={{ flexWrap: 'nowrap' }}
+            placeholder={t('games.search.placeholder')}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            inputProps={{ 'aria-label': t('games.search.placeholder') }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search color="action" />
+                </InputAdornment>
+              ),
+              endAdornment: searchQuery ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" onClick={() => setSearchQuery('')} edge="end" aria-label={t('games.search.clear')} sx={{ minWidth: 44, minHeight: 44 }}>
+                    <Close fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null,
+            }}
+            sx={{ mb: 1 }}
+          />
+
+          <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: 1, borderColor: 'divider', mb: 1.25 }}>
+            <Tabs
+              value={statusFilter}
+              onChange={(_, value) => setStatusFilter(value)}
+              aria-label={t('games.search.filterByStatus')}
+              variant="scrollable"
+              scrollButtons="auto"
+              sx={{ minHeight: 38, flex: 1 }}
+            >
+              <Tab value="all" label={t('games.tabs.all')} sx={{ minHeight: 38, py: 0, fontWeight: 600 }} />
+              <Tab value="SCHEDULED" label={t('games.tabs.scheduled')} sx={{ minHeight: 38, py: 0, fontWeight: 600 }} />
+              <Tab value="CONFIRMED" label={t('games.tabs.confirmed')} sx={{ minHeight: 38, py: 0, fontWeight: 600 }} />
+              <Tab value="LIVE" label={t('games.tabs.live')} sx={{ minHeight: 38, py: 0, fontWeight: 600 }} />
+              <Tab value="FINISHED" label={t('games.tabs.finished')} sx={{ minHeight: 38, py: 0, fontWeight: 600 }} />
+            </Tabs>
+            {hasActiveFilters && (
+              <IconButton onClick={clearFilters} sx={{ ml: 0.5 }} aria-label={t('games.search.clearFilters')}>
+                <FilterListOff fontSize="small" />
+              </IconButton>
+            )}
+          </Box>
+
+          {/* Ordenação e Gênero lado a lado no desktop, empilhados no mobile */}
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1.25,
+            }}
           >
-            {SORT_OPTIONS.map((opt) => (
-              <ToggleButton
-                key={opt.value}
-                value={opt.value}
-                aria-label={t(opt.labelKey)}
-                sx={{ px: 1, py: 0.25, textTransform: 'none', fontSize: '0.75rem', gap: 0.5 }}
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <SortByAlpha fontSize="small" color="action" sx={{ mr: 1, flexShrink: 0 }} />
+              <ToggleButtonGroup
+                value={sortBy}
+                exclusive
+                onChange={(_, v: SortBy | null) => { if (v !== null) setSortBy(v); }}
+                size="small"
+                sx={{ flexWrap: 'nowrap' }}
               >
-                {opt.icon}
-                {t(opt.labelKey)}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </Box>
+                {SORT_OPTIONS.map((opt) => (
+                  <ToggleButton
+                    key={opt.value}
+                    value={opt.value}
+                    aria-label={t(opt.labelKey)}
+                    sx={{ px: 1.25, py: 0.35, textTransform: 'none', fontSize: '0.78rem', gap: 0.5, fontWeight: 600 }}
+                  >
+                    {opt.icon}
+                    {t(opt.labelKey)}
+                  </ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+            </Box>
 
-        {/* Filtro de gênero */}
-        <Box sx={{ display: 'flex', alignItems: 'center', pt: 0.25, pb: { xs: 1, md: 0.75 } }}>
-          <GenderIcon fontSize="small" color="action" sx={{ mr: 1, flexShrink: 0 }} />
-          <ToggleButtonGroup
-            value={genderFilter}
-            exclusive
-            onChange={(_, v: 'all' | GameGender | null) => { if (v !== null) setGenderFilter(v); }}
-            size="small"
-            aria-label={t('games.genderFilter.all')}
-            sx={{ flexWrap: 'nowrap' }}
-          >
-            <ToggleButton value="all" sx={{ px: 1, py: 0.25, textTransform: 'none', fontSize: '0.75rem' }}>
-              {t('games.genderFilter.all')}
-            </ToggleButton>
-            <ToggleButton value="MALE" sx={{ px: 1, py: 0.25, textTransform: 'none', fontSize: '0.75rem' }}>
-              {t('games.genderFilter.male')}
-            </ToggleButton>
-            <ToggleButton value="FEMALE" sx={{ px: 1, py: 0.25, textTransform: 'none', fontSize: '0.75rem' }}>
-              {t('games.genderFilter.female')}
-            </ToggleButton>
-            <ToggleButton value="MIXED" sx={{ px: 1, py: 0.25, textTransform: 'none', fontSize: '0.75rem' }}>
-              {t('games.genderFilter.mixed')}
-            </ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-      </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <GenderIcon fontSize="small" color="action" sx={{ mr: 1, flexShrink: 0 }} />
+              <ToggleButtonGroup
+                value={genderFilter}
+                exclusive
+                onChange={(_, v: 'all' | GameGender | null) => { if (v !== null) setGenderFilter(v); }}
+                size="small"
+                aria-label={t('games.genderFilter.all')}
+                sx={{ flexWrap: 'nowrap' }}
+              >
+                <ToggleButton value="all" sx={{ px: 1.25, py: 0.35, textTransform: 'none', fontSize: '0.78rem', fontWeight: 600 }}>
+                  {t('games.genderFilter.all')}
+                </ToggleButton>
+                <ToggleButton value="MALE" sx={{ px: 1.25, py: 0.35, textTransform: 'none', fontSize: '0.78rem', fontWeight: 600 }}>
+                  {t('games.genderFilter.male')}
+                </ToggleButton>
+                <ToggleButton value="FEMALE" sx={{ px: 1.25, py: 0.35, textTransform: 'none', fontSize: '0.78rem', fontWeight: 600 }}>
+                  {t('games.genderFilter.female')}
+                </ToggleButton>
+                <ToggleButton value="MIXED" sx={{ px: 1.25, py: 0.35, textTransform: 'none', fontSize: '0.78rem', fontWeight: 600 }}>
+                  {t('games.genderFilter.mixed')}
+                </ToggleButton>
+              </ToggleButtonGroup>
+            </Box>
+          </Box>
+        </CardContent>
+      </Card>
 
-      <Box sx={{ pt: { xs: 2, md: 1.25 } }}>
+      <Box sx={{ pt: 0.5 }}>
         {error ? (
           <ErrorState
             message={error}

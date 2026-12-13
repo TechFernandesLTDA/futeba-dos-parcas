@@ -275,6 +275,7 @@ export const NotificationsScreen: React.FC = () => {
       {/* Cabeçalho padronizado — badge de não-lidas + ações de gestão via `actions` */}
       <ScreenHeader
         title={t('page.title.notifications')}
+        maxWidth="list"
         onBack={goBack}
         backAriaLabel={t('a11y.back')}
         actions={

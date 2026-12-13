@@ -142,18 +142,38 @@ export const ConnectedAccounts: React.FC = () => {
   const isAppleUnlinkDialog = confirmUnlinkProvider === APPLE_PROVIDER_ID;
 
   return (
-    <Card sx={{mb: 2}}>
-      <CardContent>
-        <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 1.5}}>
-          <LinkIcon color="action" />
-          <Typography variant="subtitle2" fontWeight="bold">
-            {t('settings.connectedAccounts.title')}
-          </Typography>
+    <Card sx={{ mb: 2, borderRadius: 3.5 }}>
+      <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.25 }}>
+          <Box
+            aria-hidden="true"
+            sx={(theme) => ({
+              width: 36,
+              height: 36,
+              borderRadius: 2.5,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              bgcolor:
+                theme.palette.mode === 'dark'
+                  ? 'rgba(74, 222, 128, 0.14)'
+                  : 'rgba(13, 124, 59, 0.1)',
+              color: 'primary.main',
+              flexShrink: 0,
+            })}
+          >
+            <LinkIcon fontSize="small" />
+          </Box>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="subtitle1" fontWeight={700} sx={{ lineHeight: 1.2 }}>
+              {t('settings.connectedAccounts.title')}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
+              {t('settings.connectedAccounts.subtitle')}
+            </Typography>
+          </Box>
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{mb: 1.5}}>
-          {t('settings.connectedAccounts.subtitle')}
-        </Typography>
-        <Alert severity="info" variant="outlined" role="note" sx={{mb: 2, py: 0.5}}>
+        <Alert severity="info" variant="outlined" role="note" sx={{ mb: 2, py: 0.5, borderRadius: 2.5 }}>
           <Typography variant="caption">
             {t('settings.connectedAccounts.crossPlatformSyncNote')}
           </Typography>
@@ -174,14 +194,16 @@ export const ConnectedAccounts: React.FC = () => {
                     color="success"
                     variant="outlined"
                     label={t('settings.connectedAccounts.connected')}
+                    sx={{ fontWeight: 600 }}
                   />
                 }
               >
-                <ListItemIcon sx={{minWidth: 36}}>
+                <ListItemIcon sx={{ minWidth: 36 }}>
                   <Icon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText
                   primary={label}
+                  primaryTypographyProps={{ fontWeight: 600, fontSize: '0.92rem' }}
                   secondary={provider.email || provider.phoneNumber || undefined}
                 />
               </ListItem>
@@ -189,7 +211,7 @@ export const ConnectedAccounts: React.FC = () => {
           })}
         </List>
 
-        <Box sx={{mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap'}}>
+        <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {!hasGoogle && (
             <Button
               variant="outlined"
@@ -197,7 +219,7 @@ export const ConnectedAccounts: React.FC = () => {
               startIcon={busyProvider === `link:${GOOGLE_PROVIDER_ID}` ? <CircularProgress size={16} /> : <GoogleIcon />}
               onClick={() => void handleLink(GOOGLE_PROVIDER_ID)}
               disabled={isBusy}
-              sx={{minHeight: 40}}
+              sx={{ minHeight: 40, borderRadius: 999, px: 2, fontWeight: 600 }}
             >
               {busyProvider === `link:${GOOGLE_PROVIDER_ID}`
                 ? t('common.loading')
@@ -217,7 +239,7 @@ export const ConnectedAccounts: React.FC = () => {
                   ? t('settings.connectedAccounts.cannotUnlinkWithoutPrimary')
                   : undefined
               }
-              sx={{minHeight: 40}}
+              sx={{ minHeight: 40, borderRadius: 999, px: 2, fontWeight: 600 }}
             >
               {busyProvider === `unlink:${GOOGLE_PROVIDER_ID}`
                 ? t('common.loading')
@@ -232,7 +254,7 @@ export const ConnectedAccounts: React.FC = () => {
               startIcon={busyProvider === `link:${APPLE_PROVIDER_ID}` ? <CircularProgress size={16} /> : <AppleIcon />}
               onClick={() => void handleLink(APPLE_PROVIDER_ID)}
               disabled={isBusy}
-              sx={{minHeight: 40}}
+              sx={{ minHeight: 40, borderRadius: 999, px: 2, fontWeight: 600 }}
             >
               {busyProvider === `link:${APPLE_PROVIDER_ID}`
                 ? t('common.loading')
@@ -252,7 +274,7 @@ export const ConnectedAccounts: React.FC = () => {
                   ? t('settings.connectedAccounts.cannotUnlinkWithoutPrimary')
                   : undefined
               }
-              sx={{minHeight: 40}}
+              sx={{ minHeight: 40, borderRadius: 999, px: 2, fontWeight: 600 }}
             >
               {busyProvider === `unlink:${APPLE_PROVIDER_ID}`
                 ? t('common.loading')

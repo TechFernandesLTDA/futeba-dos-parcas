@@ -49,6 +49,7 @@ import {
   RadioGroup,
   CircularProgress,
   ButtonBase,
+  Container,
 } from '@mui/material';
 import {
   ArrowBack as BackIcon,
@@ -95,6 +96,8 @@ import { useTranslation, Trans } from 'react-i18next';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getLeagueDrawCount, getLeagueLossCount, getLeagueWinRate } from '../../utils/leagueRecord';
 import { useHideMobileTopBar } from '../../hooks/useMobileTopBarVisibility';
+import { getNavigationGlassStyles } from '../../theme/navigationGlass';
+import { pageSpacing } from '../../theme/pageTokens';
 
 type SortField = LeagueSortField;
 
@@ -497,18 +500,35 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
         sx={{
           position: 'sticky',
           top: 0,
-          bgcolor: 'background.paper',
+          ...getNavigationGlassStyles(theme, 'desktop'),
           zIndex: 10,
-          borderBottom: `1px solid ${theme.palette.divider}`,
+          borderBottom: `1px solid ${alpha(theme.palette.divider, 0.85)}`,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', p: 1, gap: 0.5 }}>
+        <Box sx={{ px: pageSpacing.pagePadding }}>
+        <Container
+          maxWidth="xl"
+          disableGutters
+          sx={{ maxWidth: { lg: 'min(100%, 1320px)', xl: 'min(100%, 1500px)' } }}
+        >
+        <Box sx={{ display: 'flex', alignItems: 'center', py: 1, gap: 0.75 }}>
           {!embedded && (
-            <IconButton onClick={goBack} aria-label={t('common.back')}>
-              <BackIcon />
+            <IconButton
+              onClick={goBack}
+              aria-label={t('common.back')}
+              sx={{
+                bgcolor: alpha(theme.palette.text.primary, theme.palette.mode === 'dark' ? 0.08 : 0.05),
+                '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.12), color: 'primary.main' },
+              }}
+            >
+              <BackIcon fontSize="small" />
             </IconButton>
           )}
-          <Typography component={embedded ? 'h2' : 'h1'} variant="h6" sx={{ ml: embedded ? 0 : 1, flex: 1 }}>
+          <Typography
+            component={embedded ? 'h2' : 'h1'}
+            variant="h6"
+            sx={{ ml: embedded ? 0 : 0.5, flex: 1, fontWeight: 800, letterSpacing: '-0.02em' }}
+          >
             {t('nav.league')}
           </Typography>
           <IconButton
@@ -549,7 +569,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
         </Box>
 
         {seasons.length > 1 && (
-          <Box sx={{ px: 2, pb: 1 }}>
+          <Box sx={{ pb: 1 }}>
             <FormControl size="small" fullWidth>
               {/* #2213: InputLabel fornece label acessível ao Select de temporada */}
               <InputLabel id="league-season-label">{t('league.season')}</InputLabel>
@@ -572,7 +592,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
         )}
 
         <Collapse in={showSearch}>
-          <Box sx={{ px: 2, pb: 1 }}>
+          <Box sx={{ pb: 1 }}>
             <TextField
               size="small"
               fullWidth
@@ -637,7 +657,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
         </Collapse>
         )}
 
-        <Box sx={{ px: { xs: 1.5, md: 2 }, pb: 1, overflowX: { xs: 'visible', md: 'auto' }, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
+        <Box sx={{ pb: 1, overflowX: { xs: 'visible', md: 'auto' }, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
           <ToggleButtonGroup
             value={genderFilter}
             exclusive
@@ -721,7 +741,8 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
             />
           ))}
         </Tabs>
-
+        </Container>
+        </Box>
       </Box>
 
       {!embedded && isMdUp && showSticky && currentUserPlayer && currentUserPosition && (

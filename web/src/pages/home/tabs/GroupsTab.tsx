@@ -75,96 +75,100 @@ export function GroupsTab() {
   const hasGroups = !loading && myGroupsCount > 0;
 
   return (
-    <PageContainer maxWidth="dashboard">
-      {/* Barra de busca */}
-      <Box sx={{ pt: 2 }}>
-        {/* Header com título + Criar (md+) */}
-        <Box
-          sx={{
-            display: { xs: 'none', md: 'flex' },
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            mb: 1.5,
-          }}
-        >
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <Typography variant="h6" fontWeight={600}>
-              {t('groups.title')}
-            </Typography>
-            {hasGroups && (
-              <Chip
-                label={`${myGroupsCount}`}
-                size="small"
-                color="primary"
+    <PageContainer maxWidth="dashboard" sx={{ pt: { xs: 1.5, md: 2.5 } }}>
+      {/* Barra de cabeçalho + busca 2027 */}
+      <Card sx={{ mb: 2.5, borderRadius: 3.5 }}>
+        <CardContent sx={{ p: { xs: 1.75, sm: 2.25 }, '&:last-child': { pb: { xs: 1.75, sm: 2.25 } } }}>
+          {/* Header com título + Criar (md+) */}
+          <Box
+            sx={{
+              display: { xs: 'none', md: 'flex' },
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              mb: 1.75,
+            }}
+          >
+            <Stack direction="row" alignItems="center" spacing={1.25}>
+              <Typography variant="h5" fontWeight={800} sx={{ letterSpacing: '-0.02em' }}>
+                {t('groups.title')}
+              </Typography>
+              {hasGroups && (
+                <Chip
+                  label={`${myGroupsCount}`}
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  sx={{ fontWeight: 700 }}
+                />
+              )}
+            </Stack>
+            <Stack direction="row" spacing={1.25}>
+              <Button
                 variant="outlined"
-                sx={{ fontWeight: 600 }}
-              />
-            )}
-          </Stack>
-          <Stack direction="row" spacing={1}>
+                startIcon={<Explore />}
+                onClick={() => navigate('/groups/discover')}
+                sx={{ borderRadius: 999, px: 2.25 }}
+              >
+                {t('groups.discoverGroupsBtn')}
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<Add />}
+                onClick={() => navigate('/group/create')}
+                sx={{ borderRadius: 999, px: 2.5 }}
+              >
+                {t('groups.createGroup')}
+              </Button>
+            </Stack>
+          </Box>
+
+          <TextField
+            fullWidth
+            size="small"
+            placeholder={t('groups.search.placeholder')}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            inputProps={{ 'aria-label': t('groups.search.ariaLabel') }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search color="action" />
+                </InputAdornment>
+              ),
+              endAdornment: searchQuery ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" onClick={() => setSearchQuery('')} edge="end" aria-label={t('groups.search.clear')} sx={{ minWidth: 44, minHeight: 44 }}>
+                    <Close fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null,
+            }}
+            sx={{ mb: 1.5 }}
+          />
+
+          {/* Seção: Meus Grupos */}
+          <Stack direction="row" alignItems="center" justifyContent="space-between">
+            <Stack direction="row" alignItems="center" spacing={1}>
+              <GroupsIcon fontSize="small" color="primary" />
+              <Typography variant="subtitle2" color="primary.main" fontWeight={700}>
+                {t('groups.myGroups')}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {loading ? '...' : t('groups.groupCountLabel', { count: filteredGroups.length })}
+              </Typography>
+            </Stack>
             <Button
-              variant="outlined"
+              size="small"
+              variant="text"
               startIcon={<Explore />}
               onClick={() => navigate('/groups/discover')}
+              sx={{ display: { xs: 'inline-flex', md: 'none' }, fontWeight: 600 }}
             >
-              {t('groups.discoverGroupsBtn')}
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={() => navigate('/group/create')}
-            >
-              {t('groups.createGroup')}
+              {t('groups.discoverGroupsShort')}
             </Button>
           </Stack>
-        </Box>
-
-        <TextField
-          fullWidth
-          size="small"
-          placeholder={t('groups.search.placeholder')}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          inputProps={{ 'aria-label': t('groups.search.ariaLabel') }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Search color="action" />
-              </InputAdornment>
-            ),
-            endAdornment: searchQuery ? (
-              <InputAdornment position="end">
-                <IconButton size="small" onClick={() => setSearchQuery('')} edge="end" aria-label={t('groups.search.clear')} sx={{ minWidth: 44, minHeight: 44 }}>
-                  <Close fontSize="small" />
-                </IconButton>
-              </InputAdornment>
-            ) : null,
-          }}
-          sx={{ mb: 2 }}
-        />
-
-        {/* Seção: Meus Grupos */}
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
-          <Stack direction="row" alignItems="center" spacing={1}>
-            <GroupsIcon fontSize="small" color="primary" />
-            <Typography variant="subtitle2" color="primary.main" fontWeight={600}>
-              {t('groups.myGroups')}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {loading ? '...' : t('groups.groupCountLabel', { count: filteredGroups.length })}
-            </Typography>
-          </Stack>
-          <Button
-            size="small"
-            variant="text"
-            startIcon={<Explore />}
-            onClick={() => navigate('/groups/discover')}
-            sx={{ display: { xs: 'inline-flex', md: 'none' }, fontWeight: 600 }}
-          >
-            {t('groups.discoverGroupsShort')}
-          </Button>
-        </Stack>
-      </Box>
+        </CardContent>
+      </Card>
 
       {/* Lista de grupos */}
       <PullToRefresh onRefresh={handleRefresh}>

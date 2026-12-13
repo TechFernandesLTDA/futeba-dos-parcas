@@ -16,13 +16,14 @@ import {
   ArrowBack as ArrowBackIcon,
   Close as CloseIcon,
 } from '@mui/icons-material';
-import { useTheme } from '@mui/material/styles';
+import { useTheme, alpha } from '@mui/material/styles';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDirtyGuard } from '../../hooks/useDirtyGuard';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import { pageSpacing } from '../../theme/pageTokens';
+import { getNavigationGlassStyles } from '../../theme/navigationGlass';
 
 interface FormScaffoldProps {
   /** Título mostrado no header */
@@ -78,32 +79,39 @@ export function FormScaffold({
   const CloseIconComponent = closeVariant === 'X' ? CloseIcon : ArrowBackIcon;
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: { xs: '100dvh', md: '100%' }, minHeight: 0 }}>
       <AppBar
         position="sticky"
         color="default"
         elevation={0}
-        sx={{
+        sx={(t) => ({
           borderBottom: 1,
-          borderColor: 'divider',
-          bgcolor: 'background.paper',
-        }}
+          borderColor: alpha(t.palette.divider, 0.8),
+          ...getNavigationGlassStyles(t, 'desktop'),
+          color: 'text.primary',
+        })}
       >
-        <Toolbar>
+        <Toolbar sx={{ gap: 1 }}>
           <IconButton
             edge="start"
             onClick={handleClose}
             disabled={loading}
             aria-label={closeVariant === 'X' ? t('common.close') : t('common.back')}
-            sx={{ mr: 1 }}
+            sx={(t) => ({
+              bgcolor: alpha(t.palette.text.primary, t.palette.mode === 'dark' ? 0.08 : 0.05),
+              '&:hover': {
+                bgcolor: alpha(t.palette.primary.main, 0.12),
+                color: 'primary.main',
+              },
+            })}
           >
-            <CloseIconComponent aria-hidden="true" />
+            <CloseIconComponent aria-hidden="true" fontSize="small" />
           </IconButton>
           <Typography
             variant="h6"
             component="h1"
             id="form-scaffold-title"
-            sx={{ flex: 1, fontWeight: 600 }}
+            sx={{ flex: 1, fontWeight: 700, letterSpacing: '-0.015em', fontSize: { xs: '1.1rem', md: '1.2rem' } }}
             noWrap
           >
             {title}
@@ -114,13 +122,13 @@ export function FormScaffold({
       <Box
         sx={{
           flex: 1,
-          overflow: 'auto',
+          overflowY: 'auto',
           maxWidth: pageSpacing.contentMaxWidth,
           width: '100%',
           mx: 'auto',
           px: { xs: 2, md: 3 },
-          pt: { xs: 2, md: 3 },
-          pb: footer ? { xs: 1.5, md: 2 } : { xs: 2, md: 3 },
+          pt: { xs: 2, md: 2.5 },
+          pb: footer ? { xs: 2, md: 2.5 } : { xs: 2.5, md: 3 },
         }}
       >
         {children}
@@ -128,25 +136,23 @@ export function FormScaffold({
 
       {footer && (
         <Box
-          sx={{
+          sx={(t) => ({
             position: 'sticky',
             bottom: {
               xs: `calc(${pageSpacing.bottomBarHeight}px + env(safe-area-inset-bottom, 0px))`,
               md: 0,
             },
             borderTop: 1,
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
+            borderColor: alpha(t.palette.divider, 0.8),
+            ...getNavigationGlassStyles(t, 'desktop'),
             px: { xs: 2, md: 3 },
             py: 1.5,
             display: 'flex',
             justifyContent: { xs: 'stretch', md: 'flex-end' },
-            gap: 1,
+            gap: 1.25,
             // Safe-area + keyboard inset dinâmico (visualViewport API, iOS Safari)
-            // O bottom offset já sobe a barra acima da bottom nav; aqui mantemos
-            // apenas o respiro interno + teclado para evitar padding duplicado.
             pb: { xs: `calc(${kbdInset}px + 12px)`, md: 1.5 },
-          }}
+          })}
         >
           {footer}
         </Box>

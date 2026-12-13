@@ -24,7 +24,6 @@ import {
   CardActionArea,
   Chip,
   Avatar,
-  Divider,
   List,
   ListItem,
   ListItemAvatar,
@@ -229,30 +228,45 @@ function NextGameWidget() {
   if (!nextGame) {
     return (
       <Card
-        sx={[sxPresets.softOutlinedCard('primary'), { mb: pageSpacing.sectionSpacing }]}
+        sx={{
+          mb: pageSpacing.sectionSpacing,
+          bgcolor: 'background.paper',
+          border: `1px solid ${alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.16)}`,
+        }}
       >
-        <CardContent sx={{ py: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
-            <Box sx={{ width: 72, flexShrink: 0 }}>
+        <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
+            <Box
+              sx={{
+                width: 68,
+                height: 68,
+                borderRadius: 3,
+                bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.14 : 0.06),
+                display: 'grid',
+                placeItems: 'center',
+                flexShrink: 0,
+                p: 0.75,
+              }}
+            >
               <Arte id="prancheta_vazia" animar={false} />
             </Box>
-            <Box sx={{ flex: '1 1 140px', minWidth: 0 }}>
-              <Typography variant="subtitle2" fontWeight={600}>
+            <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
+              <Typography variant="subtitle1" fontWeight={700} sx={{ fontSize: '1rem', letterSpacing: '-0.01em' }}>
                 {t('games.noGameScheduled')}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
                 {t('games.noGameScheduledDesc')}
               </Typography>
             </Box>
             <Button
               variant="contained"
-              size="small"
+              size="medium"
               startIcon={<AddIcon />}
               onClick={(e) => {
                 e.stopPropagation();
                 navigate('/?tab=1');
               }}
-              sx={{ flexShrink: 0 }}
+              sx={{ flexShrink: 0, borderRadius: 999, px: 2.5 }}
             >
               {t('games.createGame')}
             </Button>
@@ -924,11 +938,11 @@ export function HomeTab() {
 
   const heroStats = useMemo(
     () => [
-              { value: user?.totalGames || 0, label: t('profile.games'), icon: <SportsSoccer aria-hidden="true" sx={{ fontSize: iconSizes.sm, opacity: 0.9 }} />, color: alpha(theme.palette.common.white, 0.15), navigateTo: '/?tab=1' },
-              { value: user?.totalGoals || 0, label: t('profile.goals'), icon: <SportsScore aria-hidden="true" sx={{ fontSize: iconSizes.sm, opacity: 0.9 }} />, color: alpha(theme.palette.success.light, 0.25), navigateTo: '/statistics' },
-              { value: user?.mvpCount || 0, label: t('profile.mvp'), icon: <EmojiEvents aria-hidden="true" sx={{ fontSize: iconSizes.sm, opacity: 0.9 }} />, color: alpha(gColors.gold, 0.25), navigateTo: '/statistics' },
+      { value: user?.totalGames || 0, label: t('profile.games'), icon: <SportsSoccer aria-hidden="true" sx={{ fontSize: 18, opacity: 0.92 }} />, navigateTo: '/?tab=1' },
+      { value: user?.totalGoals || 0, label: t('profile.goals'), icon: <SportsScore aria-hidden="true" sx={{ fontSize: 18, opacity: 0.92 }} />, navigateTo: '/statistics' },
+      { value: user?.mvpCount || 0, label: t('profile.mvp'), icon: <EmojiEvents aria-hidden="true" sx={{ fontSize: 18, opacity: 0.92 }} />, navigateTo: '/statistics' },
     ],
-    [user?.totalGames, user?.totalGoals, user?.mvpCount, t, theme, gColors.gold],
+    [user?.totalGames, user?.totalGoals, user?.mvpCount, t],
   );
 
   useEffect(() => {
@@ -1021,215 +1035,287 @@ export function HomeTab() {
   return (
     <PullToRefresh onRefresh={handleRefresh}>
     <PageContainer maxWidth="dashboard">
-      {/* Hub Header — informações do jogador sempre primeiro */}
+      {/* Hub Header — Hero Editorial 2027 (2 zonas no desktop, fluido no mobile) */}
       <Card
-        sx={[sxPresets.gradientHero, { flexShrink: 0, mb: pageSpacing.sectionSpacing }]}
+        sx={[
+          sxPresets.gradientHero,
+          {
+            flexShrink: 0,
+            mb: 2.5,
+            borderRadius: 4,
+            '&::before': {
+              content: '""',
+              position: 'absolute',
+              inset: 0,
+              background: `radial-gradient(circle at 88% 12%, ${alpha(theme.palette.common.white, 0.18)} 0%, transparent 52%)`,
+              pointerEvents: 'none',
+            },
+          },
+        ]}
       >
-        <CardContent sx={{ p: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 2.5 }}>
-            <Box sx={{ position: 'relative' }}>
-              <Avatar
-                src={user?.photoUrl}
-                alt={user?.name || t('profile.defaultUserName')}
-                onClick={() => setIsPlayerCardOpen(true)}
+        <CardContent sx={{ p: { xs: 2.25, sm: 3 }, position: 'relative', zIndex: 1 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.35fr) minmax(0, 1fr)' },
+              gap: { xs: 2.25, lg: 3.5 },
+              alignItems: 'center',
+            }}
+          >
+            {/* Coluna esquerda: Identidade + XP */}
+            <Box sx={{ minWidth: 0 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 2 }, mb: 2, flexWrap: 'wrap' }}>
+                <Box sx={{ position: 'relative', flexShrink: 0 }}>
+                  <Avatar
+                    src={user?.photoUrl}
+                    alt={user?.name || t('profile.defaultUserName')}
+                    onClick={() => setIsPlayerCardOpen(true)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setIsPlayerCardOpen(true);
+                      }
+                    }}
+                    aria-label={t('profile.openPlayerCardAria')}
+                    sx={{
+                      width: { xs: 56, sm: 64 },
+                      height: { xs: 56, sm: 64 },
+                      bgcolor: alpha(theme.palette.common.white, 0.2),
+                      color: 'common.white',
+                      fontWeight: 'bold',
+                      fontSize: '1.4rem',
+                      border: `2.5px solid ${alpha(theme.palette.common.white, 0.85)}`,
+                      boxShadow: `0 4px 14px ${alpha(theme.palette.common.black, 0.25)}`,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {user?.name?.charAt(0)?.toUpperCase() || '?'}
+                  </Avatar>
+                  <Box
+                    component="button"
+                    type="button"
+                    onClick={() => navigate('/level-journey')}
+                    aria-label={t('profile.viewLevelJourneyAria', { level: currentLevel })}
+                    sx={{
+                      position: 'absolute',
+                      bottom: -4,
+                      right: -4,
+                      width: 26,
+                      height: 26,
+                      borderRadius: '50%',
+                      bgcolor: levelColor,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '2px solid',
+                      borderColor: 'background.paper',
+                      boxShadow: `0 2px 8px ${alpha(theme.palette.common.black, 0.35)}`,
+                      cursor: 'pointer',
+                      appearance: 'none',
+                      p: 0,
+                      '&::after': { content: '""', position: 'absolute', inset: -10 },
+                    }}
+                  >
+                    <Typography variant="caption" fontWeight="bold" sx={{ color: theme.palette.getContrastText(levelColor), lineHeight: 1 }}>
+                      {currentLevel}
+                    </Typography>
+                  </Box>
+                </Box>
+
+                <Box
+                  sx={{ flex: 1, minWidth: 0, cursor: 'pointer' }}
+                  onClick={() => setIsPlayerCardOpen(true)}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={t('profile.openPlayerCardAria')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setIsPlayerCardOpen(true);
+                    }
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                    <Typography
+                      variant="h5"
+                      fontWeight={800}
+                      noWrap
+                      sx={{
+                        fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                        lineHeight: 1.2,
+                        letterSpacing: '-0.02em',
+                        color: 'common.white',
+                      }}
+                    >
+                      {t('profile.greeting', { name: user?.name?.split(' ')[0] || t('profile.defaultPlayerName') })}
+                    </Typography>
+                    <TeamBadge teamId={user?.favoriteTeam} size={24} />
+                  </Box>
+                  <Typography
+                    variant="body2"
+                    noWrap
+                    sx={{ color: alpha(theme.palette.common.white, 0.88), mt: 0.25, fontWeight: 500 }}
+                  >
+                    {levelEntry.name} • {currentXp.toLocaleString(navigator.language || 'pt-BR')} XP
+                  </Typography>
+                </Box>
+
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => navigate('/level-journey')}
+                  sx={{
+                    flexShrink: 0,
+                    ml: { xs: 0, sm: 'auto' },
+                    width: { xs: '100%', sm: 'auto' },
+                    borderRadius: 999,
+                    px: 2,
+                    minHeight: 36,
+                    color: 'common.white',
+                    borderColor: alpha(theme.palette.common.white, 0.36),
+                    bgcolor: alpha(theme.palette.common.white, 0.1),
+                    backdropFilter: 'blur(6px)',
+                    fontWeight: 600,
+                    '&:hover': {
+                      borderColor: alpha(theme.palette.common.white, 0.7),
+                      bgcolor: alpha(theme.palette.common.white, 0.18),
+                    },
+                  }}
+                >
+                  {t('profile.viewLevelJourney')}
+                </Button>
+              </Box>
+
+              {/* Progresso de XP */}
+              <Box
+                sx={{ cursor: 'pointer' }}
+                onClick={() => navigate('/level-journey')}
                 role="button"
                 tabIndex={0}
+                aria-label={t('profile.viewLevelJourneyAria', { level: currentLevel })}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setIsPlayerCardOpen(true);
+                    navigate('/level-journey');
                   }
                 }}
-                aria-label={t('profile.openPlayerCardAria')}
-                sx={{
-                  width: 60,
-                  height: 60,
-                  bgcolor: alpha(theme.palette.common.white, 0.2),
-                  color: 'primary.contrastText',
-                  fontWeight: 'bold',
-                  fontSize: '1.5rem',
-                  border: '3px solid',
-                  borderColor: 'primary.contrastText',
-                  cursor: 'pointer',
-                }}
               >
-                {user?.name?.charAt(0)?.toUpperCase() || '?'}
-              </Avatar>
-              <Box
-                component="button"
-                type="button"
-                onClick={() => navigate('/level-journey')}
-                aria-label={t('profile.viewLevelJourneyAria', { level: currentLevel })}
-                sx={{
-                  position: 'absolute',
-                  bottom: -4,
-                  right: -4,
-                  width: 28,
-                  height: 28,
-                  borderRadius: '50%',
-                  bgcolor: levelColor,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: '2px solid',
-                  borderColor: 'background.paper',
-                  boxShadow: `0 0 8px ${alpha(levelColor, 0.5)}`,
-                  cursor: 'pointer',
-                  appearance: 'none',
-                  p: 0,
-                  // #4407: selo de 28px; amplia a área de toque para 48px sem mudar o visual
-                  '&::after': { content: '""', position: 'absolute', inset: -10 },
-                }}
-              >
-                {/* #4055: o primeiro plano agora é derivado do FUNDO real (a cor
-                    do nível) — primary.contrastText fixo deixava o dígito branco
-                    sobre ouro/prata/bronze/ciano no light (pior caso 1.32:1).
-                    getContrastText usa contrastThreshold 4.5 (#4056) e cobre os
-                    8 tiers: metais claros → texto escuro; verde/azul/vermelho →
-                    branco (todos >= 4.5:1). */}
-                <Typography variant="caption" fontWeight="bold" sx={{ color: theme.palette.getContrastText(levelColor) }}>
-                  {currentLevel}
-                </Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 0.75, gap: 1 }}>
+                  <Typography variant="caption" sx={{ color: alpha(theme.palette.common.white, 0.9), fontWeight: 600 }}>
+                    {currentLevel < 20
+                      ? t('profile.xpToNextLevel', { xp: xpRemaining.toLocaleString(navigator.language || 'pt-BR'), levelName: nextLevelName })
+                      : t('profile.levelMax')}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: alpha(theme.palette.common.white, 0.8), fontWeight: 600, flexShrink: 0 }}>
+                    {t('profile.levelLabel', { level: currentLevel })}
+                    {currentLevel < 20 ? ` → ${currentLevel + 1}` : ''}
+                  </Typography>
+                </Box>
+                <LinearProgress
+                  variant="determinate"
+                  value={progress * 100}
+                  aria-label={t('profile.levelProgressAria')}
+                  sx={[
+                    sxPresets.roundedProgress,
+                    {
+                      height: 8,
+                      bgcolor: alpha(theme.palette.common.white, 0.18),
+                      '& .MuiLinearProgress-bar': {
+                        borderRadius: 999,
+                        bgcolor: theme.palette.common.white,
+                      },
+                    },
+                  ]}
+                />
               </Box>
             </Box>
-            <Box
-              sx={{ ml: 2, flex: 1, maxWidth: '100%', minWidth: 0, cursor: 'pointer' }}
-              onClick={() => setIsPlayerCardOpen(true)}
-              role="button"
-              tabIndex={0}
-              aria-label={t('profile.openPlayerCardAria')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setIsPlayerCardOpen(true);
-                }
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="h6" fontWeight="bold" noWrap sx={{ lineHeight: 1.2, textOverflow: 'ellipsis' }}>
-                  {t('profile.greeting', { name: user?.name?.split(' ')[0] || t('profile.defaultPlayerName') })}
-                </Typography>
-                <TeamBadge teamId={user?.favoriteTeam} size={28} />
+
+            {/* Coluna direita: 3 KPIs em vidro translúcido harmonizados */}
+            <Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1.25 }}>
+                {heroStats.map((stat) => (
+                  <ButtonBase
+                    key={stat.label}
+                    aria-label={t('home.viewStat', { stat: stat.label })}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(stat.navigateTo);
+                    }}
+                    sx={{
+                      textAlign: 'center',
+                      bgcolor: alpha(theme.palette.common.white, 0.12),
+                      border: `1px solid ${alpha(theme.palette.common.white, 0.18)}`,
+                      backdropFilter: 'blur(8px)',
+                      borderRadius: 3,
+                      py: { xs: 1.25, sm: 1.75 },
+                      px: 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 0.25,
+                      color: 'common.white',
+                      transition: theme.transitions.create(['background-color', 'border-color'], {
+                        duration: theme.transitions.duration.shortest,
+                      }),
+                      '&:hover': {
+                        bgcolor: alpha(theme.palette.common.white, 0.2),
+                        borderColor: alpha(theme.palette.common.white, 0.35),
+                      },
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      {stat.icon}
+                      <Typography
+                        variant="h5"
+                        fontWeight={800}
+                        sx={{
+                          fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                          lineHeight: 1.15,
+                          fontVariantNumeric: 'tabular-nums',
+                          color: 'common.white',
+                        }}
+                      >
+                        {stat.value}
+                      </Typography>
+                    </Box>
+                    <Typography
+                      variant="caption"
+                      sx={{ color: alpha(theme.palette.common.white, 0.85), fontWeight: 600 }}
+                    >
+                      {stat.label}
+                    </Typography>
+                  </ButtonBase>
+                ))}
               </Box>
-              <Typography variant="body2" noWrap sx={{ opacity: 0.85, mt: 0.25, textOverflow: 'ellipsis' }}>
-                 {levelEntry.name} • {currentXp.toLocaleString(navigator.language || 'pt-BR')} XP
-              </Typography>
             </Box>
           </Box>
-
-          <Box
-            sx={{ mb: 2, cursor: 'pointer' }}
-            onClick={() => navigate('/level-journey')}
-            role="button"
-            tabIndex={0}
-            aria-label={t('profile.viewLevelJourneyAria', { level: currentLevel })}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                navigate('/level-journey');
-              }
-            }}
-          >
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-              <Typography variant="caption" sx={{ opacity: 0.85 }}>
-                {t('profile.levelLabel', { level: currentLevel })}
-              </Typography>
-              <Typography variant="caption" sx={{ opacity: 0.85 }}>
-                {currentLevel < 20 ? t('profile.levelLabel', { level: currentLevel + 1 }) : t('profile.levelMax')}
-              </Typography>
-            </Box>
-            <LinearProgress
-              variant="determinate"
-              value={progress * 100}
-              aria-label={t('profile.levelProgressAria')}
-              sx={[
-                sxPresets.roundedProgress,
-                {
-                  bgcolor: alpha(theme.palette.common.white, 0.15),
-                  '& .MuiLinearProgress-bar': {
-                    borderRadius: 4,
-                    bgcolor: alpha(theme.palette.common.white, 0.9),
-                  },
-                },
-              ]}
-            />
-            {currentLevel < 20 && (
-              <Typography variant="caption" sx={{ opacity: 0.7, mt: 0.5, display: 'block' }}>
-                 {t('profile.xpToNextLevel', { xp: xpRemaining.toLocaleString(navigator.language || 'pt-BR'), levelName: nextLevelName })}
-              </Typography>
-            )}
-          </Box>
-
-          <Box sx={{ display: 'flex', gap: 2 }}>
-            {heroStats.map((stat) => (
-              <ButtonBase
-                key={stat.label}
-                aria-label={t('home.viewStat', { stat: stat.label })}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(stat.navigateTo);
-                }}
-                sx={{
-                  flex: 1,
-                  textAlign: 'center',
-                  bgcolor: stat.color,
-                  borderRadius: 2,
-                  py: 1,
-                  px: 0.5,
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                <Typography variant="h6" fontWeight="bold" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
-                  {stat.icon}
-                  {stat.value}
-                </Typography>
-                <Typography variant="caption" sx={{ opacity: 0.8 }}>
-                  {stat.label}
-                </Typography>
-              </ButtonBase>
-            ))}
-          </Box>
-
-          <Button
-            variant="text"
-            fullWidth
-            onClick={() => navigate('/level-journey')}
-            sx={{
-              mt: 2,
-              color: 'primary.contrastText',
-              borderColor: alpha(theme.palette.common.white, 0.3),
-              border: '1px solid',
-              '&:hover': { bgcolor: alpha(theme.palette.common.white, 0.1) },
-            }}
-          >
-            {t('profile.viewLevelJourney')}
-          </Button>
         </CardContent>
       </Card>
 
-      {isNewUser ? (
+      {isNewUser && (
         <Card
-          variant="outlined"
           sx={{
-            mb: 2,
+            mb: 2.5,
             overflow: 'hidden',
-            borderColor: alpha(theme.palette.primary.main, 0.35),
-            background: `linear-gradient(120deg, ${alpha(theme.palette.primary.main, 0.13)}, ${alpha(theme.palette.success.main, 0.07)})`,
+            border: `1px solid ${alpha(theme.palette.primary.main, 0.28)}`,
+            background: `linear-gradient(120deg, ${alpha(theme.palette.primary.main, 0.1)}, ${theme.palette.background.paper} 65%)`,
           }}
         >
-          <CardContent>
-            <Typography variant="subtitle1" fontWeight={800} sx={{ mb: 0.5 }}>
+          <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Typography variant="subtitle1" fontWeight={800} sx={{ mb: 0.5, letterSpacing: '-0.01em' }}>
               {t('home.welcomeTitle')}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               {t('home.welcomeDesc')}
             </Typography>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25}>
               <Button
                 variant="contained"
                 onClick={() => navigate('/public-games')}
                 startIcon={<SportsSoccer aria-hidden="true" />}
+                sx={{ borderRadius: 999, px: 2.5 }}
               >
                 {t('home.welcomeViewPublic')}
               </Button>
@@ -1237,19 +1323,18 @@ export function HomeTab() {
                 variant="outlined"
                 onClick={() => navigate('/game/create')}
                 startIcon={<AddIcon aria-hidden="true" />}
+                sx={{ borderRadius: 999, px: 2.5 }}
               >
                 {t('home.welcomeCreate')}
               </Button>
             </Stack>
           </CardContent>
         </Card>
-      ) : (
-        <HomeInviteCard onInvite={() => navigate('/invite-friend')} />
       )}
 
       {isMd ? (
-        <Grid container spacing={2} sx={{ flex: 1, minHeight: 0, alignItems: 'stretch' }}>
-          <Grid xs={12} md={7} sx={{ display: 'flex', flexDirection: 'column' }}>
+        <Grid container spacing={2.5} sx={{ flex: 1, minHeight: 0, alignItems: 'stretch' }}>
+          <Grid xs={12} md={7} lg={8} sx={{ display: 'flex', flexDirection: 'column' }}>
             <FirstStepsChecklist
               steps={checklistSteps}
               visible={checklistVisible}
@@ -1274,10 +1359,16 @@ export function HomeTab() {
             <MiniRankingWidget groups={groups} />
           </Grid>
 
-          <Grid xs={12} md={5} sx={{ display: 'flex', flexDirection: 'column' }}>
+          <Grid xs={12} md={5} lg={4} sx={{ display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ flexShrink: 0 }}>
               <StreakWidget streak={user?.currentStreak || 0} bestStreak={user?.bestStreak} mb={2} />
             </Box>
+
+            {!isNewUser && (
+              <Box sx={{ flexShrink: 0 }}>
+                <HomeInviteCard onInvite={() => navigate('/invite-friend')} />
+              </Box>
+            )}
 
             <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
               {activitiesFeed}
@@ -1307,13 +1398,17 @@ export function HomeTab() {
 
           <NextGameWidget />
 
-          <StreakWidget streak={user?.currentStreak || 0} bestStreak={user?.bestStreak} mb={3} />
+          <StreakWidget streak={user?.currentStreak || 0} bestStreak={user?.bestStreak} mb={2} />
+
+          {!isNewUser && (
+            <HomeInviteCard onInvite={() => navigate('/invite-friend')} />
+          )}
 
           <MiniRankingWidget groups={groups} />
 
-          <Divider sx={{ mx: -2, my: 2.5, borderColor: 'divider' }} />
-
-          {activitiesFeed}
+          <Box sx={{ mt: 1 }}>
+            {activitiesFeed}
+          </Box>
         </>
       )}
       {isPlayerCardOpen && (

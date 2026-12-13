@@ -31,6 +31,7 @@ import { WhatsNewPopupHost } from '../../components/whatsnew/WhatsNewPopupHost';
 import { QuickActions } from '../../components/home/QuickActions';
 import { InstallAppPrompt } from '../../components/common/InstallAppPrompt';
 import { AppPermissionsPrompt } from '../../components/common/AppPermissionsPrompt';
+import { PageContainer } from '../../components/common/PageContainer';
 import { useAuth } from '../../contexts/AuthContext';
 import { pageSpacing } from '../../theme/pageTokens';
 
@@ -73,9 +74,16 @@ export function HomeScreen() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       {tabValue === 0 && (
-        <Box sx={{ flexShrink: 0, px: pageSpacing.pagePadding, pt: { xs: 1, md: 0.75 }, pb: towExpanded ? 0 : { xs: 0.5, md: 0 } }}>
-          <InstallAppPrompt sx={{ mb: { xs: 1, md: 1.25 } }} />
-          {/* #4629 item 14: sem primeiro jogo confirmado, a faixa de permisos
+        <PageContainer
+          maxWidth="dashboard"
+          sx={{
+            flexShrink: 0,
+            pt: { xs: 1.5, md: 2 },
+            pb: towExpanded ? 1 : 0.75,
+          }}
+        >
+          <InstallAppPrompt sx={{ mb: 1 }} />
+          {/* #4629 item 14: sem primeiro jogo confirmado, a faixa de permissões
               vira ruído antes de qualquer valor; aparece depois do 1º jogo. */}
           {(user?.totalGames ?? 0) > 0 && <AppPermissionsPrompt />}
           <Box
@@ -96,21 +104,43 @@ export function HomeScreen() {
               justifyContent: 'space-between',
               cursor: 'pointer',
               minHeight: 44,
-              py: { xs: 0.75, md: 0.5 },
-              px: { xs: 1.5, md: 1.25 },
-              borderRadius: 1.5,
-              mb: towExpanded ? 1 : 0,
-              bgcolor: alpha(theme.palette.primary.main, 0.04),
-              border: `1px solid ${alpha(theme.palette.primary.main, 0.12)}`,
-              '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.08) },
+              py: 0.75,
+              px: 1.5,
+              borderRadius: 3,
+              mb: towExpanded ? 1.25 : 0,
+              bgcolor: 'background.paper',
+              border: `1px solid ${alpha(theme.palette.divider, 0.9)}`,
+              boxShadow: theme.shadowsCustom?.nav,
+              transition: theme.transitions.create(['border-color', 'background-color'], {
+                duration: theme.transitions.duration.shortest,
+              }),
+              '&:hover': {
+                borderColor: alpha(theme.palette.primary.main, 0.45),
+                bgcolor: alpha(theme.palette.primary.main, 0.03),
+              },
               userSelect: 'none',
             }}
           >
-            <Typography variant="subtitle2" fontWeight={600} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <AutoAwesome fontSize="small" color="primary" />
-              {t('home.highlights', 'Destaques')}
-            </Typography>
-            {towExpanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+              <Box
+                sx={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 2,
+                  display: 'grid',
+                  placeItems: 'center',
+                  bgcolor: alpha(theme.palette.primary.main, 0.12),
+                  color: 'primary.main',
+                  flexShrink: 0,
+                }}
+              >
+                <AutoAwesome sx={{ fontSize: 16 }} aria-hidden="true" />
+              </Box>
+              <Typography variant="subtitle2" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
+                {t('home.highlights', 'Destaques')}
+              </Typography>
+            </Box>
+            {towExpanded ? <ExpandLess fontSize="small" color="action" /> : <ExpandMore fontSize="small" color="action" />}
           </Box>
           <Collapse in={towExpanded} mountOnEnter>
             <Suspense fallback={null}>
@@ -118,7 +148,7 @@ export function HomeScreen() {
             </Suspense>
             <QuickActions />
           </Collapse>
-        </Box>
+        </PageContainer>
       )}
 
       <Box

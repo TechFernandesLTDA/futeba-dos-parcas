@@ -170,6 +170,7 @@ export const ProfileScreen: React.FC = () => {
     <Box>
       <ScreenHeader
         title={t('profile.title')}
+        maxWidth="detail"
         onBack={navigateBack}
         backAriaLabel={t('common.back')}
         actions={

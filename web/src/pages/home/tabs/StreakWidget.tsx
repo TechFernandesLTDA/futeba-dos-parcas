@@ -76,18 +76,31 @@ export function StreakWidget({ streak, bestStreak = 0, mb = 3 }: StreakWidgetPro
     <Card
       sx={{
         mb,
-        bgcolor: alpha(theme.palette.action.hover, 0.3),
-        border: `1px solid ${theme.palette.divider}`,
+        bgcolor: 'background.paper',
+        border: `1px solid ${alpha(theme.palette.divider, 0.9)}`,
         borderRadius: 3,
       }}
     >
-      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
-        <LocalFireDepartment sx={{ fontSize: iconSizes.xl, color: 'text.disabled' }} />
-        <Box sx={{ flex: 1 }}>
-          <Typography variant="subtitle2" fontWeight="bold">
+      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.75, py: 1.75, '&:last-child': { pb: 1.75 } }}>
+        <Box
+          sx={{
+            width: 44,
+            height: 44,
+            borderRadius: 2.5,
+            display: 'grid',
+            placeItems: 'center',
+            flexShrink: 0,
+            bgcolor: alpha(gColors.streak, theme.palette.mode === 'dark' ? 0.18 : 0.1),
+            color: gTextColors.streak,
+          }}
+        >
+          <LocalFireDepartment sx={{ fontSize: 22 }} aria-hidden="true" />
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="subtitle2" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
             {t('profile.startStreak')}
           </Typography>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
             {t('profile.startStreakDesc')}
           </Typography>
         </Box>

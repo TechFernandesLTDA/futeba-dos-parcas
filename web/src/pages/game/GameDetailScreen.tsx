@@ -790,6 +790,7 @@ export const GameDetailScreen: React.FC = () => {
       {/* Cabeçalho padronizado — ações extras passadas via prop `actions` */}
       <ScreenHeader
         title={game.locationName}
+        maxWidth="detail"
         onBack={navigateBack}
         backAriaLabel={t('common.back')}
         actions={

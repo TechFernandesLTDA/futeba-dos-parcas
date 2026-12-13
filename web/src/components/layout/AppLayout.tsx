@@ -48,7 +48,7 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
           component="main"
           id="main-content"
           tabIndex={-1}
-          sx={{
+          sx={(theme) => ({
             flex: 1,
             minWidth: 0,
             display: 'flex',
@@ -56,7 +56,11 @@ export function AppLayout({ children }: { children?: React.ReactNode }) {
             overflow: 'auto',
             minHeight: { xs: '100dvh', md: 0 },
             height: { md: '100dvh' },
-          }}
+            bgcolor: theme.palette.mode === 'light'
+              ? theme.palette.surfaceContainerLow
+              : theme.palette.background.default,
+            scrollPaddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))',
+          })}
         >
           <ConnectionStatus isOnline={isOnline} />
           <AppBreadcrumbsWrapper hidden={breadcrumbOverrideCount > 0} />

@@ -131,9 +131,9 @@ export const NotificationSettingsScreen: React.FC = () => {
 
   return (
     <Box sx={{ pb: 4 }}>
-      <ScreenHeader title={t('page.title.notifications')} onBack={goBack} />
+      <ScreenHeader title={t('page.title.notifications')} maxWidth="form" onBack={goBack} />
 
-      <PageContainer maxWidth="form">
+      <PageContainer maxWidth="form" sx={{ pt: { xs: 2, md: 3 } }}>
         {error ? (
           <ErrorState
             message={error || t('settings.loadError')}

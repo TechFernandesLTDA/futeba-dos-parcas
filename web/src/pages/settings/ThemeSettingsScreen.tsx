@@ -112,10 +112,11 @@ export const ThemeSettingsScreen: React.FC = () => {
     <Box sx={{ pb: 4 }}>
       <ScreenHeader
         title={t('common.appearance')}
+        maxWidth="form"
         onBack={goBack}
       />
 
-      <PageContainer maxWidth="form">
+      <PageContainer maxWidth="form" sx={{ pt: { xs: 2, md: 3 } }}>
         {notifError ? (
           <Alert severity="error" sx={{ mb: 2 }}>{notifError}</Alert>
         ) : notifLoading ? (

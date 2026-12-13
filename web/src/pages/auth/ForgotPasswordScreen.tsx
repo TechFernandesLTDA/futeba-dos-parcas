@@ -17,7 +17,7 @@ import {
   Email,
   ArrowBack,
 } from '@mui/icons-material';
-import { useTheme, useMediaQuery } from '@mui/material';
+import { useTheme, useMediaQuery, alpha } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -81,27 +81,27 @@ export function ForgotPasswordScreen() {
         <Box
           sx={{
             flex: 1,
-            background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+            ...sxPresets.gradientHero(theme),
+            border: 'none',
+            boxShadow: 'none',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            p: 4,
+            p: 5,
           }}
         >
           <AppLogo
             size="large"
             shape="circle"
             alt={t('alt.logo')}
-            sx={{ mb: 2 }}
+            sx={{ mb: 2.5, boxShadow: `0 12px 32px ${alpha(theme.palette.common.black, 0.25)}` }}
           />
-          <Typography variant="h5" fontWeight="bold" color="primary.contrastText">
+          <Typography component="h1" variant="h4" fontWeight={800} color="primary.contrastText" sx={{ letterSpacing: '-0.02em', textAlign: 'center' }}>
             {t('auth.forgotPasswordTitle')}
           </Typography>
-          {/* #4069: sem alpha — o painel é um gradiente primary.main →
-              primary.dark e branco a 80% reprovava AA no topo do gradiente
-              (4,46:1). ContrasteText puro entrega 4,78:1 no pior ponto. */}
-          <Typography variant="body1" color="primary.contrastText" sx={{ mt: 0.5 }}>
+          {/* #4069: sem alpha — garante contraste AA em todo o gradiente */}
+          <Typography variant="body1" color="primary.contrastText" sx={{ mt: 0.75, textAlign: 'center', maxWidth: 340 }}>
             {t('auth.forgotPasswordSubtitle')}
           </Typography>
         </Box>
@@ -112,21 +112,23 @@ export function ForgotPasswordScreen() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          p: { xs: 1.5, sm: 2 },
+          p: { xs: 1.5, sm: 3 },
           ...(isMd
-            ? { bgcolor: 'background.paper' }
+            ? { bgcolor: theme.palette.mode === 'dark' ? 'background.default' : theme.palette.surfaceContainerLow }
             : {
-                background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
+                ...sxPresets.gradientHero(theme),
+                border: 'none',
+                boxShadow: 'none',
                 minHeight: '100dvh',
               }),
         }}
       >
       <Card
         sx={{
-          maxWidth: 420,
+          maxWidth: 440,
           width: '100%',
           borderRadius: 4,
-          boxShadow: isMd ? undefined : (t) => t.shadows[16],
+          boxShadow: isMd ? theme.shadows[2] : (t) => t.shadows[16],
         }}
       >
         <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
@@ -146,7 +148,7 @@ export function ForgotPasswordScreen() {
               alt={t('alt.logo')}
               sx={{ mx: 'auto', mb: 2 }}
             />
-            <Typography variant="h5" fontWeight="bold">
+            <Typography component="h1" variant="h5" fontWeight={800} color="primary">
               {t('auth.forgotPasswordTitle')}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
@@ -172,7 +174,7 @@ export function ForgotPasswordScreen() {
                 fullWidth
                 size="large"
                 onClick={() => navigate('/login')}
-                sx={{ py: 1.5 }}
+                sx={{ py: 1.4, borderRadius: 999, fontWeight: 700 }}
               >
                 {t('auth.forgotPasswordBackToLogin')}
               </Button>
@@ -206,8 +208,10 @@ export function ForgotPasswordScreen() {
                 sx={[
                   sxPresets.gradientPrimary,
                   {
-                    py: 1.5,
+                    py: 1.4,
                     fontSize: '1rem',
+                    fontWeight: 700,
+                    borderRadius: 999,
                   },
                 ]}
               >
@@ -219,7 +223,12 @@ export function ForgotPasswordScreen() {
           <Box sx={{ textAlign: 'center', mt: 3 }}>
             <Typography variant="body2" color="text.secondary">
               {t('auth.forgotPasswordRememberPassword')}{' '}
-              <Link component={RouterLink} to="/login" underline="hover" sx={{ whiteSpace: 'nowrap' }}>
+              <Link
+                component={RouterLink}
+                to="/login"
+                underline="hover"
+                sx={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', minHeight: 48, px: 0.5 }}
+              >
                 {t('auth.forgotPasswordSignIn')}
               </Link>
             </Typography>

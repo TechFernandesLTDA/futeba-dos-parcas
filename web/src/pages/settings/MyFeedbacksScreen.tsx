@@ -68,9 +68,9 @@ export const MyFeedbacksScreen: React.FC = () => {
 
   return (
     <Box sx={{ pb: 4 }}>
-      <ScreenHeader title="Meus Feedbacks" onBack={goBack} />
+      <ScreenHeader title="Meus Feedbacks" maxWidth="form" onBack={goBack} />
 
-      <PageContainer maxWidth="form">
+      <PageContainer maxWidth="form" sx={{ pt: { xs: 2, md: 3 } }}>
         {fetching ? (
           <LoadingState shimmerCount={4} itemType="CARD" />
         ) : error ? (
