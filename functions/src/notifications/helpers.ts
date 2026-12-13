@@ -27,6 +27,7 @@ import {
   getRegisteredPushTokens,
   removeRegisteredPushToken,
 } from "./push-token-registry";
+import {chunkArray} from "../utils/array";
 const getFcm = () => admin.messaging();
 
 // ==========================================
@@ -480,7 +481,6 @@ async function getUserFcmTokensWithMapping(
   const mappings: TokenUserMapping[] = [];
   const tokenOwners = new Map<string, string>();
   const canonicalTokens = new Set<string>();
-  const chunks: string[][] = [];
 
   try {
     const registered = await getRegisteredPushTokens(userIds);
@@ -495,9 +495,7 @@ async function getUserFcmTokensWithMapping(
     logger.error("Erro ao buscar registro privado em lote:", e);
   }
 
-  for (let i = 0; i < userIds.length; i += FIRESTORE_WHERE_IN_LIMIT) {  
-    chunks.push(userIds.slice(i, i + FIRESTORE_WHERE_IN_LIMIT));
-  }
+  const chunks = chunkArray(userIds, FIRESTORE_WHERE_IN_LIMIT);
 
   for (const chunk of chunks) {
     try {

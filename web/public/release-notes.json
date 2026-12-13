@@ -1,7 +1,25 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-13T18:20:35.513Z",
+  "generatedAt": "2026-12-13T23:02:32.912Z",
   "notes": [
+    {
+      "version": "1.70.2",
+      "buildNumber": null,
+      "releaseDate": "2026-12-13",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Otimizações internas de desempenho e estabilidade nas telas de grupos, jogadores e criação de jogos.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "**Formulário de criação de jogo mais fluido**: salvamento de rascunho otimizado para responder instantaneamente durante a digitação, sem travamentos em campos extensos.",
+        "**Carregamento em lote mais rápido**: consultas de grupos, jogadores e histórico agora agrupam IDs de forma unificada e resiliente a falhas parciais.",
+        "**Regras de grupo consistentes**: permissões de donos, administradores e membros centralizadas em política única de acesso."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.70.1",
       "buildNumber": null,

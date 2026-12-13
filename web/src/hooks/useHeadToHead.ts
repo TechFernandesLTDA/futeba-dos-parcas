@@ -17,6 +17,7 @@ import { db } from '../services/firebase';
 import { snakeToCamel } from '../utils/firestoreHelpers';
 import { createLogger } from '../utils/logger';
 import { isGameWithinHeadToHeadPeriod, type HeadToHeadPeriod } from '../utils/headToHeadPeriod';
+import { chunkDistinctIds } from '../utils/firestoreChunking';
 
 const logger = createLogger('useHeadToHead');
 
@@ -295,10 +296,7 @@ async function fetchRawHeadToHeadMatches(
 
   if (sharedGameIds.length === 0) return [];
 
-  const gameChunks: string[][] = [];
-  for (let i = 0; i < sharedGameIds.length; i += 10) {
-    gameChunks.push(sharedGameIds.slice(i, i + 10));
-  }
+  const gameChunks = chunkDistinctIds(sharedGameIds);
 
   const gameDocsMap = new Map<string, GameDoc>();
   const gameResults = await Promise.allSettled(
@@ -337,10 +335,7 @@ async function fetchRawHeadToHeadMatches(
 
   if (finishedGameIds.length === 0) return [];
 
-  const teamChunks: string[][] = [];
-  for (let i = 0; i < finishedGameIds.length; i += 10) {
-    teamChunks.push(finishedGameIds.slice(i, i + 10));
-  }
+  const teamChunks = chunkDistinctIds(finishedGameIds);
 
   const teamDocsMap = new Map<string, TeamDoc[]>();
   const teamResults = await Promise.allSettled(

@@ -25,7 +25,11 @@ import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.storage.FirebaseStorage
 import android.net.Uri
 import com.futebadosparcas.util.AppLogger
+import com.futebadosparcas.domain.policy.GroupGameCreationPolicy
+import com.futebadosparcas.domain.util.chunkDistinctIds
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -104,11 +108,9 @@ internal fun reconcileUserGroupWithGroupData(
 ): UserGroup? {
     if (groupData == null) return mirror
 
-    val deletedAt = groupData["deleted_at"] ?: groupData["deletedAt"]
-    if (deletedAt != null) return null
-
+    val hasDeletedAt = (groupData["deleted_at"] ?: groupData["deletedAt"]) != null
     val status = (groupData["status"] as? String)?.uppercase() ?: GroupStatus.ACTIVE.name
-    if (status != GroupStatus.ACTIVE.name) return null
+    if (!GroupGameCreationPolicy.isGroupActive(status, hasDeletedAt)) return null
 
     val liveName = (groupData["name"] as? String)?.takeIf { it.isNotBlank() } ?: mirror.groupName
     val livePhoto = (groupData["photo_url"] as? String)?.takeIf { it.isNotBlank() }
@@ -117,11 +119,7 @@ internal fun reconcileUserGroupWithGroupData(
     val liveMemberCount = ((groupData["member_count"] ?: groupData["members_count"]) as? Number)?.toInt()
         ?: mirror.memberCount
     val liveOwnerId = (groupData["owner_id"] as? String) ?: (groupData["ownerId"] as? String)
-    val resolvedRole = if (!liveOwnerId.isNullOrBlank() && liveOwnerId == currentUserId) {
-        GroupMemberRole.OWNER.name
-    } else {
-        mirror.role
-    }
+    val resolvedRole = GroupGameCreationPolicy.resolveEffectiveRole(mirror.role, liveOwnerId, currentUserId)
 
     return mirror.copy(
         groupName = liveName,
@@ -315,27 +313,32 @@ class GroupRepository constructor(
     }
 
     /**
-     * Busca metadados atualizados em `groups/{groupId}` (em lotes de 10) para corrigir
+     * Busca metadados atualizados em `groups/{groupId}` em lotes paralelos de 10 para corrigir
      * contagem de membros, foto, nome e papel de dono no espelho `users/{uid}/groups`.
      */
     private suspend fun hydrateUserGroups(userId: String, mirrors: List<UserGroup>): List<UserGroup> {
         if (mirrors.isEmpty()) return emptyList()
 
-        val groupIds = mirrors.map { it.groupId.ifBlank { it.id } }.distinct()
-        val liveGroupsById = mutableMapOf<String, Map<String, Any?>>()
-
-        groupIds.chunked(10).forEach { chunk ->
-            try {
-                val snap = groupsCollection
-                    .whereIn(FieldPath.documentId(), chunk)
-                    .get()
-                    .await()
-                snap.documents.forEach { groupDoc ->
-                    liveGroupsById[groupDoc.id] = groupDoc.data.orEmpty()
+        val chunks = chunkDistinctIds(mirrors.map { it.groupId.ifBlank { it.id } })
+        val liveGroupsById = coroutineScope {
+            chunks.map { chunk ->
+                async {
+                    try {
+                        groupsCollection
+                            .whereIn(FieldPath.documentId(), chunk)
+                            .get()
+                            .await()
+                            .documents
+                            .associate { it.id to it.data.orEmpty() }
+                    } catch (e: Exception) {
+                        AppLogger.w(TAG) { "Falha ao hidratar lote de grupos (${chunk.size}): ${e.message}" }
+                        emptyMap()
+                    }
                 }
-            } catch (e: Exception) {
-                AppLogger.w(TAG) { "Falha ao hidratar lote de grupos (${chunk.size}): ${e.message}" }
-            }
+            }.awaitAll()
+        }.fold(mutableMapOf<String, Map<String, Any?>>()) { acc, part ->
+            acc.putAll(part)
+            acc
         }
 
         return mirrors.mapNotNull { mirror ->
@@ -370,10 +373,12 @@ class GroupRepository constructor(
      */
     fun getMyGroupsFlow(): Flow<List<UserGroup>> = callbackFlow {
         var firestoreListener: com.google.firebase.firestore.ListenerRegistration? = null
+        var hydrateJob: Job? = null
 
         val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             firestoreListener?.remove()
             firestoreListener = null
+            hydrateJob?.cancel()
 
             val uid = firebaseAuth.currentUser?.uid
             if (uid == null) {
@@ -390,7 +395,8 @@ class GroupRepository constructor(
                         // Sem toObjects aqui: uma exceção do mapper neste callback fecha o app.
                         val mirrors = activeUserGroupsFrom(snapshot?.documents.orEmpty(), TAG)
                         trySend(mirrors)
-                        launch {
+                        hydrateJob?.cancel()
+                        hydrateJob = launch {
                             val hydrated = hydrateUserGroups(uid, mirrors)
                             trySend(hydrated)
                         }
@@ -401,6 +407,7 @@ class GroupRepository constructor(
         auth.addAuthStateListener(authListener)
 
         awaitClose {
+            hydrateJob?.cancel()
             auth.removeAuthStateListener(authListener)
             firestoreListener?.remove()
         }
@@ -444,7 +451,7 @@ class GroupRepository constructor(
             }
 
             val validGroups = result.getOrDefault(emptyList())
-                .filter { it.groupStatus == GroupStatus.ACTIVE.name && it.isAdmin() }
+                .filter { GroupGameCreationPolicy.canScheduleGameInGroup(it.role, it.groupStatus) }
 
             Result.success(validGroups)
         } catch (e: Exception) {

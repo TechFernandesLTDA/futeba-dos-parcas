@@ -34,6 +34,7 @@ import { getIsPublicFromVisibility } from '../utils/gameLifecycle';
 import { confirmGamePresence as confirmGamePresenceCallable } from '../services/cloudFunctions';
 import { realtimeTelemetry, type RealtimeMeasurement } from '../utils/realtimeTelemetry';
 import { trackEvent } from '../utils/analytics';
+import { canManageGroupGames } from '../utils/groupGamePolicy';
 
 const logger = createLogger('useGames');
 
@@ -708,21 +709,26 @@ export function useCreateGame() {
           status?: string;
           deletedAt?: unknown;
         };
-        const isActiveGroup =
-          (!groupData.status || groupData.status === 'ACTIVE') && !groupData.deletedAt;
+        let canManageGroup = canManageGroupGames({
+          ownerId: groupData.ownerId,
+          currentUserId: uid,
+          role: groupData.ownerId === uid ? 'OWNER' : undefined,
+          groupStatus: groupData.status,
+          deletedAt: groupData.deletedAt,
+        });
 
-        if (!isActiveGroup) {
-          throw new Error(t('games.create.errorQualifiedOwnerGroupRequired'));
-        }
-
-        let canManageGroup = groupData.ownerId === uid;
-        if (!canManageGroup) {
+        if (!canManageGroup && groupData.ownerId !== uid) {
           const memberSnap = await getDoc(doc(db, 'groups', gameData.groupId, 'members', uid));
           if (memberSnap.exists()) {
             const memberData = memberSnap.data() as { role?: string; status?: string };
-            const isMemberActive = !memberData.status || memberData.status === 'ACTIVE';
-            const isOwnerOrAdmin = memberData.role === 'OWNER' || memberData.role === 'ADMIN';
-            canManageGroup = isMemberActive && isOwnerOrAdmin;
+            canManageGroup = canManageGroupGames({
+              ownerId: groupData.ownerId,
+              currentUserId: uid,
+              role: memberData.role,
+              memberStatus: memberData.status,
+              groupStatus: groupData.status,
+              deletedAt: groupData.deletedAt,
+            });
           }
         }
 

@@ -1,6 +1,8 @@
 package com.futebadosparcas.platform.firebase
 
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.domain.policy.GroupGameCreationPolicy
+import com.futebadosparcas.domain.util.chunkDistinctIds
 import com.futebadosparcas.domain.util.suspendRunCatching
 import com.futebadosparcas.platform.UuidGenerator
 import dev.gitlive.firebase.Firebase
@@ -16,6 +18,7 @@ import dev.gitlive.firebase.firestore.firestore
 import dev.gitlive.firebase.storage.FirebaseStorage
 import dev.gitlive.firebase.storage.storage
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -33,28 +36,28 @@ internal class FirebaseGroupsDataSource(
 
     private fun isGroupDocActive(doc: DocumentSnapshot): Boolean {
         if (!doc.exists) return false
-        if (doc.tryGet<Timestamp?>("deleted_at") != null) return false
-        val status = (doc.tryGet<String>("status") ?: "ACTIVE").uppercase()
-        return status == "ACTIVE"
+        val hasDeletedAt = doc.tryGet<Timestamp?>("deleted_at") != null
+        val status = doc.tryGet<String>("status")
+        return GroupGameCreationPolicy.isGroupActive(status, hasDeletedAt)
     }
 
     private suspend fun hydrateUserGroups(userId: String, mirrors: List<UserGroup>): List<UserGroup> {
-        val activeMirrors = mirrors.filter { it.groupStatus == "ACTIVE" }
+        val activeMirrors = mirrors.filter { GroupGameCreationPolicy.isGroupActive(it.groupStatus) }
         if (activeMirrors.isEmpty()) return emptyList()
 
-        val groupIds = activeMirrors.map { it.groupId.ifBlank { it.id } }.distinct()
-        val liveDocs = mutableMapOf<String, DocumentSnapshot>()
-
-        groupIds.chunked(10).forEach { chunk ->
-            suspendRunCatching {
-                firestore.collection(COLLECTION_GROUPS)
-                    .where { FieldPath.documentId inArray chunk }
-                    .get()
-                    .documents
-            }.getOrNull()?.forEach { doc ->
-                liveDocs[doc.id] = doc
-            }
-        }
+        val chunks = chunkDistinctIds(activeMirrors.map { it.groupId.ifBlank { it.id } })
+        val liveDocs = coroutineScope {
+            chunks.map { chunk ->
+                async {
+                    suspendRunCatching {
+                        firestore.collection(COLLECTION_GROUPS)
+                            .where { FieldPath.documentId inArray chunk }
+                            .get()
+                            .documents
+                    }.getOrDefault(emptyList())
+                }
+            }.awaitAll()
+        }.flatten().associateBy { it.id }
 
         return activeMirrors.mapNotNull { mirror ->
             val targetId = mirror.groupId.ifBlank { mirror.id }
@@ -62,11 +65,7 @@ internal class FirebaseGroupsDataSource(
             if (!isGroupDocActive(liveDoc)) return@mapNotNull null
 
             val liveGroup = liveDoc.toGroupOrNull() ?: return@mapNotNull mirror
-            val resolvedRole = if (liveGroup.ownerId == userId) {
-                GroupMemberRole.OWNER.name
-            } else {
-                mirror.role
-            }
+            val resolvedRole = GroupGameCreationPolicy.resolveEffectiveRole(mirror.role, liveGroup.ownerId, userId)
             mirror.copy(
                 groupId = targetId,
                 groupName = liveGroup.name.ifBlank { mirror.groupName },

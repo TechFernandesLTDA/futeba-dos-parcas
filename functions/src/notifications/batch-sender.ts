@@ -47,6 +47,7 @@ import {
 import {
   sanitizeText,
 } from "../validation/index";
+import {chunkArray} from "../utils/array";
 import {isRecord} from "../validation/guards";
 import {
   secureCallable,
@@ -1372,10 +1373,7 @@ async function fetchTokensInBatch(
   }
 
   // Chunks de 10 (limite do whereIn)
-  const chunks: string[][] = [];
-  for (let i = 0; i < userIds.length; i += FIRESTORE_WHERE_IN_LIMIT) {  
-    chunks.push(userIds.slice(i, i + FIRESTORE_WHERE_IN_LIMIT));
-  }
+  const chunks = chunkArray(userIds, FIRESTORE_WHERE_IN_LIMIT);
 
   // Buscar em paralelo
   const results = await Promise.all(
@@ -1491,10 +1489,7 @@ async function cleanupInvalidTokens(
   >();
 
   try {
-    const chunks: string[][] = [];
-    for (let i = 0; i < userIds.length; i += 10) {
-      chunks.push(userIds.slice(i, i + 10));
-    }
+    const chunks = chunkArray(userIds, FIRESTORE_WHERE_IN_LIMIT);
     for (const chunk of chunks) {
       const snap = await db.collection("users")
         .where(

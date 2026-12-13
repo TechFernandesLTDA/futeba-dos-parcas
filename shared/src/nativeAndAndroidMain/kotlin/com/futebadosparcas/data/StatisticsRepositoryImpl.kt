@@ -6,6 +6,7 @@ import com.futebadosparcas.domain.model.XpLog
 import com.futebadosparcas.domain.repository.GameResult
 import com.futebadosparcas.domain.repository.RankingOrderBy
 import com.futebadosparcas.domain.repository.StatisticsRepository
+import com.futebadosparcas.domain.util.FIRESTORE_WHERE_IN_LIMIT
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -147,7 +148,7 @@ class StatisticsRepositoryImpl(
 
             if (relevantGames.isNotEmpty()) {
                 coroutineScope {
-                    relevantGames.chunked(10).forEach { batch ->
+                    relevantGames.chunked(FIRESTORE_WHERE_IN_LIMIT).forEach { batch ->
                         val batchGoals = batch.map { (gameId, monthKey) ->
                             async {
                                 try {
