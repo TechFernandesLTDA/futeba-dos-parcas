@@ -48,6 +48,9 @@ class CashboxViewModel(
     private val _currentFilter = MutableStateFlow<AndroidCashboxFilter?>(null)
     val currentFilter: StateFlow<AndroidCashboxFilter?> = _currentFilter
 
+    private val _groupName = MutableStateFlow("")
+    val groupName: StateFlow<String> = _groupName
+
     private var currentGroupId: String? = null
     private var summaryJob: Job? = null
     private var historyJob: Job? = null
@@ -55,8 +58,18 @@ class CashboxViewModel(
     fun loadCashbox(groupId: String) {
         currentGroupId = groupId
         loadUserRole(groupId)
+        loadGroupName(groupId)
         observeSummary(groupId)
         observeHistory(groupId)
+    }
+
+    private fun loadGroupName(groupId: String) {
+        viewModelScope.launch {
+            val group = groupRepository.getGroupById(groupId).getOrNull()
+            if (group != null && group.name.isNotBlank()) {
+                _groupName.value = group.name
+            }
+        }
     }
 
     private fun loadUserRole(groupId: String) {

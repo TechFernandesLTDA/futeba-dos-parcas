@@ -21,6 +21,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import Grid from '@mui/material/Unstable_Grid2';
 import {
   Search as SearchIcon,
   Group as GroupIcon,
@@ -117,11 +118,10 @@ export const DiscoverGroupsScreen: React.FC = () => {
   };
 
   return (
-    <PageContainer maxWidth="list">
-      {/* #4051: migrado para ScreenHeader — o header manual não-sticky empilhava
-          com a MobileTopBar global no mobile (2 botões "Voltar", 2 títulos). */}
+    <Box sx={{ pb: 4 }}>
       <ScreenHeader
         title={t('groups.discoverGroupsBtn')}
+        maxWidth="list"
         onBack={goBack}
         backAriaLabel={t('a11y.back')}
         actions={
@@ -131,126 +131,130 @@ export const DiscoverGroupsScreen: React.FC = () => {
         }
       />
 
-      <Alert severity="info" icon={<PublicIcon />} sx={{ mb: 2 }}>
-        {t('groups.matchmaking.hero')}
-      </Alert>
+      <PageContainer maxWidth="list">
+        <Alert severity="info" icon={<PublicIcon />} sx={{ mb: 2, borderRadius: 3 }}>
+          {t('groups.matchmaking.hero')}
+        </Alert>
 
-      <TextField
-        fullWidth
-        placeholder={t('placeholder.searchNameOrDescription')}
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        sx={{ mb: 2 }}
-        inputProps={{ maxLength: 200 }}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <SearchIcon />
-            </InputAdornment>
-          ),
-        }}
-      />
-
-      <Card sx={{ mb: 2 }}>
-        <CardContent>
-          <Stack spacing={1.5}>
-            <Box>
-              <Typography variant="subtitle1" fontWeight={700}>
-                {t('groups.matchmaking.title')}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {t('groups.matchmaking.subtitle')}
-              </Typography>
-            </Box>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+        <Card role="search" sx={{ display: 'block', mb: 2, borderRadius: 3.5 }}>
+          <CardContent sx={{ p: { xs: 1.75, sm: 2.25 } }}>
+            <Stack spacing={1.5}>
               <TextField
                 fullWidth
                 size="small"
-                label={t('groups.matchmaking.regionLabel')}
-                placeholder={t('groups.matchmaking.regionPlaceholder')}
-                value={regionQuery}
-                onChange={(e) => setRegionQuery(e.target.value)}
-                inputProps={{ maxLength: 120 }}
+                placeholder={t('placeholder.searchNameOrDescription')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                inputProps={{ maxLength: 200, type: 'search' }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon color="action" />
+                    </InputAdornment>
+                  ),
+                }}
               />
-              <TextField
-                fullWidth
-                size="small"
-                label={t('groups.matchmaking.scheduleLabel')}
-                placeholder={t('groups.matchmaking.schedulePlaceholder')}
-                value={scheduleQuery}
-                onChange={(e) => setScheduleQuery(e.target.value)}
-                inputProps={{ maxLength: 120 }}
-              />
+              <Box>
+                <Typography variant="subtitle2" fontWeight={700}>
+                  {t('groups.matchmaking.title')}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t('groups.matchmaking.subtitle')}
+                </Typography>
+              </Box>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label={t('groups.matchmaking.regionLabel')}
+                  placeholder={t('groups.matchmaking.regionPlaceholder')}
+                  value={regionQuery}
+                  onChange={(e) => setRegionQuery(e.target.value)}
+                  inputProps={{ maxLength: 120 }}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label={t('groups.matchmaking.scheduleLabel')}
+                  placeholder={t('groups.matchmaking.schedulePlaceholder')}
+                  value={scheduleQuery}
+                  onChange={(e) => setScheduleQuery(e.target.value)}
+                  inputProps={{ maxLength: 120 }}
+                />
+              </Stack>
             </Stack>
-          </Stack>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      <Tabs
-        value={tab}
-        onChange={(_, v) => setTab(v)}
-        variant="scrollable"
-        scrollButtons="auto"
-        sx={{ mb: 3 }}
-      >
-        <Tab label={t('groups.matchmaking.allCategories')} />
-        {(['REGIAO', 'DIA_SEMANA', 'TIPO_CAMPO', 'FAIXA_ETARIA', 'GENERO'] as OfficialGroupCategory[]).map((cat) => (
-          <Tab key={cat} label={t(`groups.matchmaking.categories.${cat}`)} />
-        ))}
-      </Tabs>
+        <Tabs
+          value={tab}
+          onChange={(_, v) => setTab(v)}
+          variant="scrollable"
+          scrollButtons="auto"
+          sx={{ mb: 2.5 }}
+        >
+          <Tab label={t('groups.matchmaking.allCategories')} sx={{ fontWeight: 700 }} />
+          {(['REGIAO', 'DIA_SEMANA', 'TIPO_CAMPO', 'FAIXA_ETARIA', 'GENERO'] as OfficialGroupCategory[]).map((cat) => (
+            <Tab key={cat} label={t(`groups.matchmaking.categories.${cat}`)} sx={{ fontWeight: 700 }} />
+          ))}
+        </Tabs>
 
-      {officialLoading && (
-        <Stack spacing={2} aria-busy="true">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i}>
-              <CardContent>
-                <Stack direction="row" spacing={2} alignItems="center">
-                  <Skeleton variant="circular" width={56} height={56} />
-                  <Box flex={1} minWidth={0}>
-                    <Skeleton variant="text" width="60%" height={28} />
-                    <Skeleton variant="text" width="90%" />
-                    <Stack direction="row" spacing={1} mt={1}>
-                      <Skeleton variant="rounded" width={80} height={24} />
-                      <Skeleton variant="rounded" width={100} height={24} />
+        {officialLoading && (
+          <Grid container spacing={2} aria-busy="true">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Grid key={i} xs={12} md={6}>
+                <Card sx={{ borderRadius: 3.5 }}>
+                  <CardContent>
+                    <Stack direction="row" spacing={2} alignItems="center">
+                      <Skeleton variant="circular" width={56} height={56} />
+                      <Box flex={1} minWidth={0}>
+                        <Skeleton variant="text" width="60%" height={28} />
+                        <Skeleton variant="text" width="90%" />
+                        <Stack direction="row" spacing={1} mt={1}>
+                          <Skeleton variant="rounded" width={80} height={24} />
+                          <Skeleton variant="rounded" width={100} height={24} />
+                        </Stack>
+                      </Box>
                     </Stack>
-                  </Box>
-                </Stack>
-              </CardContent>
-            </Card>
-          ))}
-        </Stack>
-      )}
+                  </CardContent>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        )}
 
-      {!officialLoading && officialError && (
-        <ErrorState
-          message={t('groups.matchmaking.errorLoading')}
-          onRetry={() => refetchOfficial()}
-        />
-      )}
+        {!officialLoading && officialError && (
+          <ErrorState
+            message={t('groups.matchmaking.errorLoading')}
+            onRetry={() => refetchOfficial()}
+          />
+        )}
 
-      {!officialLoading && !officialError && filteredByTab.length === 0 && (
-        <EmptyState
-          arte="lupa"
-          icon={<GroupIcon />}
-          title={searchQuery
-            ? t('groups.matchmaking.emptySearch')
-            : t('groups.matchmaking.emptyOfficial')}
-        />
-      )}
+        {!officialLoading && !officialError && filteredByTab.length === 0 && (
+          <EmptyState
+            arte="lupa"
+            icon={<GroupIcon />}
+            title={searchQuery
+              ? t('groups.matchmaking.emptySearch')
+              : t('groups.matchmaking.emptyOfficial')}
+          />
+        )}
 
-      {!officialLoading && !officialError && filteredByTab.length > 0 && (
-        <Stack spacing={2}>
-          {filteredByTab.map((suggestion) => (
-            <OfficialGroupCard
-              key={suggestion.group.id}
-              suggestion={suggestion}
-              onJoin={handleJoin}
-              joiningId={joiningId}
-            />
-          ))}
-        </Stack>
-      )}
-    </PageContainer>
+        {!officialLoading && !officialError && filteredByTab.length > 0 && (
+          <Grid container spacing={2}>
+            {filteredByTab.map((suggestion) => (
+              <Grid key={suggestion.group.id} xs={12} md={6}>
+                <OfficialGroupCard
+                  suggestion={suggestion}
+                  onJoin={handleJoin}
+                  joiningId={joiningId}
+                />
+              </Grid>
+            ))}
+          </Grid>
+        )}
+      </PageContainer>
+    </Box>
   );
 };
 
@@ -270,77 +274,82 @@ function OfficialGroupCard({
   const loading = memberLoading || isJoining;
 
   return (
-    <Card>
-      <CardContent>
-        <Stack direction="row" spacing={2} alignItems="center">
-          <Avatar sx={{ bgcolor: 'primary.main', width: 56, height: 56 }}>
-            {CATEGORY_ICONS[group.category] ?? <GroupIcon />}
-          </Avatar>
-          <Box flex={1} minWidth={0}>
-            <Typography variant="h6" noWrap fontWeight="bold">
-              {group.name}
-            </Typography>
-            {group.description && (
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{
-                  display: '-webkit-box',
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
-                }}
-              >
-                {group.description}
+    <Card sx={{ height: '100%', borderRadius: 3.5 }}>
+      <CardContent sx={{ p: 2.25, height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'stretch', sm: 'flex-start' }} sx={{ flex: 1 }}>
+          <Stack direction="row" spacing={1.75} alignItems="flex-start" sx={{ flex: 1, minWidth: 0 }}>
+            <Avatar sx={{ bgcolor: 'primary.main', width: 52, height: 52, flexShrink: 0 }}>
+              {CATEGORY_ICONS[group.category] ?? <GroupIcon />}
+            </Avatar>
+            <Box flex={1} minWidth={0}>
+              <Typography variant="h6" fontWeight={800} sx={{ lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+                {group.name}
               </Typography>
-            )}
-            <Stack direction="row" spacing={1} mt={1} alignItems="center">
-              <Chip
-                label={t('groups.matchmaking.score', { score: suggestion.score })}
-                size="small"
-                color={suggestion.score >= 75 ? 'success' : 'default'}
-              />
-              <Chip
-                label={t(`groups.matchmaking.categories.${group.category}`)}
-                size="small"
-                color="primary"
-                variant="outlined"
-              />
-              <Chip
-                label={t('groups.membersCount', { count: group.memberCount ?? 0 })}
-                size="small"
-                variant="outlined"
-              />
-            </Stack>
-            <LinearProgress
-              variant="determinate"
-              value={suggestion.score}
-              color={suggestion.score >= 75 ? 'success' : 'primary'}
-              sx={{ mt: 1, maxWidth: 280, borderRadius: 999 }}
-            />
-            {suggestion.reasons.length > 0 && (
-              <Stack direction="row" spacing={0.75} mt={1} flexWrap="wrap" useFlexGap>
-                {suggestion.reasons.map((reason) => (
-                  <Chip key={reason} label={reason} size="small" variant="outlined" />
-                ))}
+              {group.description && (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{
+                    mt: 0.5,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {group.description}
+                </Typography>
+              )}
+              <Stack direction="row" spacing={0.75} mt={1.25} alignItems="center" flexWrap="wrap" useFlexGap>
+                <Chip
+                  label={t('groups.matchmaking.score', { score: suggestion.score })}
+                  size="small"
+                  color={suggestion.score >= 75 ? 'success' : 'default'}
+                  sx={{ fontWeight: 700 }}
+                />
+                <Chip
+                  label={t(`groups.matchmaking.categories.${group.category}`)}
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  sx={{ fontWeight: 600 }}
+                />
+                <Chip
+                  label={t('groups.membersCount', { count: group.memberCount ?? 0 })}
+                  size="small"
+                  variant="outlined"
+                />
               </Stack>
-            )}
-          </Box>
-          <Stack direction="column" spacing={1} alignItems="center">
+              <LinearProgress
+                variant="determinate"
+                value={suggestion.score}
+                color={suggestion.score >= 75 ? 'success' : 'primary'}
+                sx={{ mt: 1.25, maxWidth: 280, height: 6, borderRadius: 999 }}
+              />
+              {suggestion.reasons.length > 0 && (
+                <Stack direction="row" spacing={0.75} mt={1} flexWrap="wrap" useFlexGap>
+                  {suggestion.reasons.map((reason) => (
+                    <Chip key={reason} label={reason} size="small" variant="outlined" />
+                  ))}
+                </Stack>
+              )}
+            </Box>
+          </Stack>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: { xs: 'stretch', sm: 'flex-end' }, flexShrink: 0 }}>
             {isMember ? (
-              <Chip label={t('groups.matchmaking.member')} color="success" size="small" />
+              <Chip label={t('groups.matchmaking.member')} color="success" size="small" sx={{ fontWeight: 700 }} />
             ) : (
               <Button
                 variant="contained"
                 size="small"
                 disabled={loading}
                 onClick={() => onJoin(group)}
-                sx={{ minWidth: 80 }}
+                sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: 112, minHeight: 40, borderRadius: 999, px: 2, fontWeight: 700 }}
               >
-                {loading ? <CircularProgress size={20} color="inherit" /> : t('groups.matchmaking.joinGuided')}
+                {loading ? <CircularProgress size={18} color="inherit" /> : t('groups.matchmaking.joinGuided')}
               </Button>
             )}
-          </Stack>
+          </Box>
         </Stack>
       </CardContent>
     </Card>

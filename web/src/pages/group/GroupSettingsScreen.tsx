@@ -1,5 +1,5 @@
 import { PageContainer } from '../../components/common/PageContainer';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -24,8 +24,9 @@ import {
   Stack,
   Menu,
   MenuItem,
+  TextField,
+  InputAdornment,
   useTheme,
-  useMediaQuery,
   alpha,
   CircularProgress,
 } from '@mui/material';
@@ -38,6 +39,7 @@ import {
   Check as CheckIcon,
   Close as CloseIcon,
   MoreVert as MoreVertIcon,
+  Search as SearchIcon,
 } from '@mui/icons-material';
 import { doc, writeBatch } from 'firebase/firestore';
 import { db } from '../../services/firebase';
@@ -63,7 +65,6 @@ export const GroupSettingsScreen: React.FC = () => {
   const { groupId } = useParams<{ groupId: string }>();
   const navigate = useNavigate();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { firebaseUser, user } = useAuth();
   const { showSuccess, showError } = useToast();
   const queryClient = useQueryClient();
@@ -80,6 +81,13 @@ export const GroupSettingsScreen: React.FC = () => {
   const [kickLoading, setKickLoading] = useState(false);
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
   const [transferLoading, setTransferLoading] = useState(false);
+  const [memberSearch, setMemberSearch] = useState('');
+
+  const filteredMembers = useMemo(() => {
+    const query = memberSearch.trim().toLowerCase();
+    if (!query) return members;
+    return members.filter((member) => member.userName.toLowerCase().includes(query));
+  }, [memberSearch, members]);
 
   const uid = firebaseUser?.uid || user?.id;
   const myMember = members.find((m) => m.userId === uid);
@@ -273,7 +281,7 @@ export const GroupSettingsScreen: React.FC = () => {
 
       <PageContainer maxWidth="form">
         {/* Informações do grupo (resumo) */}
-        <Card sx={{ mb: 2 }}>
+        <Card sx={{ mb: 2, borderRadius: 3.5 }}>
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
               <Typography variant="subtitle2" color="text.secondary">
@@ -329,7 +337,7 @@ export const GroupSettingsScreen: React.FC = () => {
 
         {/* Solicitacoes pendentes (issue #517 Phase 2) */}
         {isAdminOrOwner && (
-          <Card sx={{ mb: 2 }}>
+          <Card sx={{ mb: 2, borderRadius: 3.5 }}>
             <CardContent sx={{ pb: 1 }}>
               <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
                 {t('group.settings.pendingRequests', { count: pendingRequests.length })}
@@ -395,11 +403,35 @@ export const GroupSettingsScreen: React.FC = () => {
         )}
 
         {/* Membros */}
-        <Card sx={{ mb: 2 }}>
-          <CardContent sx={{ pb: 0 }}>
-            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
-              {t('group.settings.membersTitle', { count: members.length })}
-            </Typography>
+        <Card sx={{ mb: 2, borderRadius: 3.5 }}>
+          <CardContent sx={{ pb: members.length > 4 ? 1.5 : 0 }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.25}
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              justifyContent="space-between"
+            >
+              <Typography variant="subtitle2" color="text.secondary" fontWeight={700}>
+                {t('group.settings.membersTitle', { count: members.length })}
+              </Typography>
+              {members.length > 4 && (
+                <TextField
+                  size="small"
+                  value={memberSearch}
+                  onChange={(e) => setMemberSearch(e.target.value)}
+                  placeholder={t('common.search')}
+                  inputProps={{ 'aria-label': t('common.search') }}
+                  InputProps={{
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon fontSize="small" color="action" />
+                      </InputAdornment>
+                    ),
+                  }}
+                  sx={{ minWidth: { sm: 220 } }}
+                />
+              )}
+            </Stack>
           </CardContent>
           {members.length === 0 ? (
             <CardContent>
@@ -407,9 +439,15 @@ export const GroupSettingsScreen: React.FC = () => {
                 {t('group.settings.noMembersFound')}
               </Typography>
             </CardContent>
+          ) : filteredMembers.length === 0 ? (
+            <CardContent>
+              <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+                {t('group.settings.noMembersFound')}
+              </Typography>
+            </CardContent>
           ) : (
             <List disablePadding aria-label={t('a11y.groupMembersList')}>
-              {members.map((member, index) => (
+              {filteredMembers.map((member, index) => (
                 <React.Fragment key={member.userId}>
                   <ListItem
                     sx={{ py: 1.5 }}
@@ -438,17 +476,18 @@ export const GroupSettingsScreen: React.FC = () => {
                     </ListItemAvatar>
                     <ListItemText
                       primary={
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Typography variant="subtitle2" fontWeight={500}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                          <Typography variant="subtitle2" fontWeight={600}>
                             {member.userName}
                           </Typography>
                           <Chip
                             label={t(`group.role.${member.role.toLowerCase()}`)}
                             size="small"
                             sx={{
-                              height: 20,
+                              height: 22,
                               fontSize: '0.75rem',
-                              bgcolor: alpha(getRoleColor(theme, member.role), 0.1),
+                              fontWeight: 600,
+                              bgcolor: alpha(getRoleColor(theme, member.role), 0.12),
                               color: getRoleColor(theme, member.role),
                             }}
                           />
@@ -457,7 +496,7 @@ export const GroupSettingsScreen: React.FC = () => {
                       secondary={t('groups.gamesCount', { count: member.totalGames || 0 })}
                     />
                   </ListItem>
-                  {index < members.length - 1 && <Divider />}
+                  {index < filteredMembers.length - 1 && <Divider />}
                 </React.Fragment>
               ))}
             </List>
@@ -465,7 +504,12 @@ export const GroupSettingsScreen: React.FC = () => {
         </Card>
 
         {/* Ações */}
-        <Card>
+        <Card
+          sx={{
+            borderRadius: 3.5,
+            border: `1px solid ${alpha(isOwner ? theme.palette.error.main : theme.palette.warning.main, 0.28)}`,
+          }}
+        >
           <CardContent>
             <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 2 }}>
               {t('group.settings.actions')}
@@ -508,9 +552,9 @@ export const GroupSettingsScreen: React.FC = () => {
       <Dialog
         open={leaveDialogOpen}
         onClose={() => setLeaveDialogOpen(false)}
-        fullScreen={isMobile}
         fullWidth
-        maxWidth="sm"
+        maxWidth="xs"
+        PaperProps={{ sx: { borderRadius: 3 } }}
         aria-labelledby="leave-group-dialog-title"
       >
         <DialogTitle id="leave-group-dialog-title">{t('group.settings.leaveGroup')}</DialogTitle>
@@ -539,9 +583,9 @@ export const GroupSettingsScreen: React.FC = () => {
       <Dialog
         open={deleteDialogOpen}
         onClose={() => setDeleteDialogOpen(false)}
-        fullScreen={isMobile}
         fullWidth
-        maxWidth="sm"
+        maxWidth="xs"
+        PaperProps={{ sx: { borderRadius: 3 } }}
         aria-labelledby="delete-group-dialog-title"
       >
         <DialogTitle id="delete-group-dialog-title">{t('group.settings.deleteGroup')}</DialogTitle>
@@ -609,9 +653,9 @@ export const GroupSettingsScreen: React.FC = () => {
       <Dialog
         open={kickDialogOpen}
         onClose={() => setKickDialogOpen(false)}
-        fullScreen={isMobile}
         fullWidth
-        maxWidth="sm"
+        maxWidth="xs"
+        PaperProps={{ sx: { borderRadius: 3 } }}
         aria-labelledby="kick-member-dialog-title"
       >
         <DialogTitle id="kick-member-dialog-title">{t('group.settings.removeMember')}</DialogTitle>
@@ -639,9 +683,9 @@ export const GroupSettingsScreen: React.FC = () => {
       <Dialog
         open={transferDialogOpen}
         onClose={() => setTransferDialogOpen(false)}
-        fullScreen={isMobile}
         fullWidth
-        maxWidth="sm"
+        maxWidth="xs"
+        PaperProps={{ sx: { borderRadius: 3 } }}
         aria-labelledby="transfer-ownership-dialog-title"
       >
         <DialogTitle id="transfer-ownership-dialog-title">{t('group.settings.transferOwnership')}</DialogTitle>

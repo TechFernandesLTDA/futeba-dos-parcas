@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.style.TextOverflow
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import androidx.compose.foundation.layout.*
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +63,7 @@ import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
  * Screen Compose para gerenciar receitas e despesas do grupo.
  * Inclui resumo financeiro, histórico de transações, filtros e relatórios.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CashboxScreen(
     viewModel: CashboxViewModel,
@@ -71,6 +75,15 @@ fun CashboxScreen(
     val actionState by viewModel.actionState.collectAsStateWithLifecycle()
     val userRole by viewModel.userRole.collectAsStateWithLifecycle()
     val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
+    val groupName by viewModel.groupName.collectAsStateWithLifecycle()
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            kotlinx.coroutines.delay(500)
+            isRefreshing = false
+        }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     var showFilterMenu by remember { mutableStateOf(false) }
@@ -182,6 +195,11 @@ fun CashboxScreen(
         selectedEntry?.let { entry ->
             EntryDetailsDialog(
                 entry = entry,
+                canDelete = canDelete && entry.status != "VOIDED",
+                onVoidClick = {
+                    showEntryDetails = false
+                    showDeleteDialog = true
+                },
                 onDismiss = {
                     showEntryDetails = false
                     selectedEntry = null
@@ -245,86 +263,120 @@ fun CashboxScreen(
             SnackbarHost(hostState = snackbarHostState)
         }
     ) { paddingValues ->
-        Column(
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                viewModel.loadCashbox(groupId)
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            // Card de resumo
-            when (val summary = summaryState) {
-                is CashboxSummaryState.Loading -> {
-                    // Shimmer do resumo
-                    Box(modifier = Modifier.padding(16.dp)) {
-                        LoadingState(shimmerCount = 1, itemType = LoadingItemType.CARD)
-                    }
-                }
-                is CashboxSummaryState.Success -> {
-                    SummaryCard(
-                        summary = summary.summary,
-                        groupId = groupId
-                    )
-                }
-                is CashboxSummaryState.Error -> {
-                    Text(
-                        text = summary.message,
-                        modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-
-            // Filtros
-            FilterChips(
-                currentFilter = currentFilter,
-                onFilterAll = { viewModel.clearFilter() },
-                onFilterIncome = { viewModel.filterByType(KmpCashboxEntryType.INCOME) },
-                onFilterExpense = { viewModel.filterByType(KmpCashboxEntryType.EXPENSE) }
-            )
-
-            // Histórico
-            when (val history = historyState) {
-                is CashboxHistoryState.Loading -> {
-                    LoadingState(shimmerCount = 6, itemType = LoadingItemType.LIST_ITEM)
-                }
-                is CashboxHistoryState.Empty -> {
-                    EmptyState(
-                        type = EmptyStateType.NoData(
-                            title = stringResource(R.string.cashbox_no_movement),
-                            description = if (canManage) {
-                                stringResource(R.string.cashbox_add_first)
-                            } else {
-                                stringResource(R.string.cashbox_no_movements)
-                            },
-                            icon = Icons.Default.Receipt
-                        )
-                    )
-                }
-                is CashboxHistoryState.Success -> {
-                    HistoryList(
-                        items = history.items,
-                        canDelete = canDelete,
-                        contentPadding = PaddingValues(bottom = if (canManage) 88.dp else 16.dp),
-                        onEntryClick = { entry ->
-                            selectedEntry = entry
-                            showEntryDetails = true
-                        },
-                        onEntryLongClick = { entry ->
-                            if (canDelete) {
-                                selectedEntry = entry
-                                showDeleteDialog = true
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .adaptiveContentWidth(),
+                contentPadding = PaddingValues(bottom = if (canManage) 136.dp else 16.dp)
+            ) {
+                // Card de resumo rola com a lista para dar área útil ao histórico em telas menores
+                item(key = "summary") {
+                    when (val summary = summaryState) {
+                        is CashboxSummaryState.Loading -> {
+                            Box(modifier = Modifier.padding(16.dp)) {
+                                LoadingState(shimmerCount = 1, itemType = LoadingItemType.CARD)
                             }
                         }
+                        is CashboxSummaryState.Success -> {
+                            SummaryCard(
+                                summary = summary.summary,
+                                groupId = groupId,
+                                groupName = groupName
+                            )
+                        }
+                        is CashboxSummaryState.Error -> {
+                            Text(
+                                text = summary.message,
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+
+                // Filtros horizontais roláveis (sem cortar em telas estreitas ou fonte grande)
+                item(key = "filters") {
+                    FilterChips(
+                        currentFilter = currentFilter,
+                        onFilterAll = { viewModel.clearFilter() },
+                        onFilterIncome = { viewModel.filterByType(KmpCashboxEntryType.INCOME) },
+                        onFilterExpense = { viewModel.filterByType(KmpCashboxEntryType.EXPENSE) }
                     )
                 }
-                is CashboxHistoryState.Error -> {
-                    ErrorState(
-                        message = history.message,
-                        onRetry = { viewModel.loadCashbox(groupId) }
-                    )
+
+                // Histórico
+                when (val history = historyState) {
+                    is CashboxHistoryState.Loading -> {
+                        item(key = "history_loading") {
+                            LoadingState(shimmerCount = 6, itemType = LoadingItemType.LIST_ITEM)
+                        }
+                    }
+                    is CashboxHistoryState.Empty -> {
+                        item(key = "history_empty") {
+                            Box(modifier = Modifier.fillParentMaxHeight(0.55f)) {
+                                EmptyState(
+                                    type = EmptyStateType.NoData(
+                                        title = stringResource(R.string.cashbox_no_movement),
+                                        description = if (canManage) {
+                                            stringResource(R.string.cashbox_add_first)
+                                        } else {
+                                            stringResource(R.string.cashbox_no_movements)
+                                        },
+                                        icon = Icons.Default.Receipt
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    is CashboxHistoryState.Success -> {
+                        items(history.items, key = { item ->
+                            when (item) {
+                                is CashboxListItem.Header -> "header_${item.title}"
+                                is CashboxListItem.Entry -> item.entry.id
+                            }
+                        }) { item ->
+                            when (item) {
+                                is CashboxListItem.Header -> {
+                                    MonthHeader(title = item.title)
+                                }
+                                is CashboxListItem.Entry -> {
+                                    EntryCard(
+                                        entry = item.entry,
+                                        canDelete = canDelete && item.entry.status != "VOIDED",
+                                        onClick = {
+                                            selectedEntry = item.entry
+                                            showEntryDetails = true
+                                        },
+                                        onVoidClick = {
+                                            selectedEntry = item.entry
+                                            showDeleteDialog = true
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    is CashboxHistoryState.Error -> {
+                        item(key = "history_error") {
+                            ErrorState(
+                                message = history.message,
+                                onRetry = { viewModel.loadCashbox(groupId) }
+                            )
+                        }
+                    }
                 }
             }
         }
-
     }
 }
 
@@ -439,12 +491,13 @@ private fun CashboxTopBar(
 @Composable
 private fun SummaryCard(
     summary: AndroidCashboxSummary,
-    groupId: String
+    groupId: String,
+    groupName: String = ""
 ) {
     // Evitar alocação de NumberFormat a cada recomposição (#1553)
     val currencyFormat = remember { NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR")) }
     val context = LocalContext.current
-    val defaultGroupLabel = stringResource(R.string.cashbox_title)
+    val resolvedGroupName = groupName.ifBlank { stringResource(R.string.cashbox_title) }
     val whatsAppError = stringResource(R.string.location_whatsapp_open_error)
     Card(
         modifier = Modifier
@@ -542,7 +595,7 @@ private fun SummaryCard(
                 onClick = {
                     val message = GroupWhatsAppBuilder.buildCashboxStatementMessage(
                         groupId = groupId,
-                        groupName = defaultGroupLabel,
+                        groupName = resolvedGroupName,
                         balance = summary.balance,
                         totalIncome = summary.totalIncome,
                         totalExpense = summary.totalExpense
@@ -594,6 +647,7 @@ private fun FilterChips(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -627,42 +681,6 @@ private fun FilterChips(
 }
 
 @Composable
-private fun HistoryList(
-    items: List<CashboxListItem>,
-    canDelete: Boolean,
-    contentPadding: PaddingValues,
-    onEntryClick: (AndroidCashboxEntry) -> Unit,
-    onEntryLongClick: (AndroidCashboxEntry) -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().adaptiveContentWidth(),
-        contentPadding = contentPadding
-    ) {
-        items(items, key = { item ->
-            when (item) {
-                is CashboxListItem.Header -> item.title
-                is CashboxListItem.Entry -> item.entry.id
-            }
-        }) { item ->
-            when (item) {
-                is CashboxListItem.Header -> {
-                    MonthHeader(title = item.title)
-                }
-                is CashboxListItem.Entry -> {
-                    EntryCard(
-                        entry = item.entry,
-                        onClick = { onEntryClick(item.entry) },
-                        onLongClick = if (canDelete) {
-                            { onEntryLongClick(item.entry) }
-                        } else null
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun MonthHeader(title: String) {
     Text(
         text = title,
@@ -679,8 +697,9 @@ private fun MonthHeader(title: String) {
 @Composable
 private fun EntryCard(
     entry: AndroidCashboxEntry,
+    canDelete: Boolean,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)?
+    onVoidClick: () -> Unit
 ) {
     // entry.getTypeEnum() retorna AndroidCashboxEntryType (data.model)
     val isIncome = entry.getTypeEnum() == AndroidCashboxEntryType.INCOME
@@ -773,13 +792,24 @@ private fun EntryCard(
                 }
             }
 
-            // Valor
-            Text(
-                text = "${if (isIncome) "+" else "-"} ${currencyFormat.format(entry.amount)}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-            )
+            // Valor + ação acessível de estorno (sem depender apenas de gesto oculto)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "${if (isIncome) "+" else "-"} ${currencyFormat.format(entry.amount)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                )
+                if (canDelete) {
+                    IconButton(onClick = onVoidClick) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = stringResource(R.string.cashbox_void_entry),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -795,33 +825,39 @@ private fun CashboxFABs(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.End
     ) {
-        // FAB Adicionar Despesa
-        SmallFloatingActionButton(
+        // Ação Despesa com alvo >= 48dp (WCAG 2.2 AA / M3 Expressive)
+        ExtendedFloatingActionButton(
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onAddExpense()
             },
+            icon = { Icon(Icons.Default.Remove, contentDescription = null) },
+            text = { Text(stringResource(R.string.cashbox_add_expense_short)) },
             containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer
-        ) {
-            Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.cashbox_add_expense))
-        }
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.heightIn(min = 48.dp)
+        )
 
-        // FAB Adicionar Receita
-        FloatingActionButton(
+        // Ação Receita
+        ExtendedFloatingActionButton(
             onClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onAddIncome()
-            }
-        ) {
-            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.cashbox_add_income))
-        }
+            },
+            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            text = { Text(stringResource(R.string.cashbox_add_income_short)) },
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.heightIn(min = 48.dp)
+        )
     }
 }
 
 @Composable
 private fun EntryDetailsDialog(
     entry: AndroidCashboxEntry,
+    canDelete: Boolean = false,
+    onVoidClick: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     // Evitar alocação de NumberFormat a cada recomposição (#1553)
@@ -872,7 +908,19 @@ private fun EntryDetailsDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.action_ok))
             }
-        }
+        },
+        dismissButton = if (canDelete) {
+            {
+                TextButton(
+                    onClick = onVoidClick,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(stringResource(R.string.cashbox_void_button))
+                }
+            }
+        } else null
     )
 }
 

@@ -1,10 +1,13 @@
 package com.futebadosparcas.ui.core
 
 import com.futebadosparcas.compose.di.koinInjectOrNull
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,46 +21,69 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.futebadosparcas.domain.model.BadgeDefinition
+import com.futebadosparcas.domain.model.CashboxAppStatus
+import com.futebadosparcas.domain.model.CashboxCategory
 import com.futebadosparcas.domain.model.CashboxEntry
+import com.futebadosparcas.domain.model.CashboxEntryType
 import com.futebadosparcas.domain.model.CashboxSummary
+import com.futebadosparcas.domain.model.GroupMemberRole
 import com.futebadosparcas.domain.model.Location
 import com.futebadosparcas.domain.model.PlayerRankingItem
 import com.futebadosparcas.domain.model.RankingCategory
 import com.futebadosparcas.domain.repository.CashboxRepository
 import com.futebadosparcas.domain.repository.GamificationRepository
+import com.futebadosparcas.domain.repository.GroupRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.RankingRepository
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
+import kotlinx.coroutines.launch
+import kotlin.time.Clock
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.compose.resources.Res
@@ -663,146 +689,416 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
     }
 }
 
+private data class CashboxRouteData(
+    val summary: CashboxSummary,
+    val history: List<CashboxEntry>,
+    val groupName: String,
+    val canManage: Boolean
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CashboxRouteScreen(
     groupId: String?,
+    currentUserId: String? = null,
     onNavigateBack: () -> Unit,
     onShareStatement: ((String) -> Unit)? = null
 ) {
     val repository: CashboxRepository? = koinInjectOrNull<CashboxRepository>()
+    val groupRepository: GroupRepository? = koinInjectOrNull<GroupRepository>()
+    val scope = rememberCoroutineScope()
+
     var retryKey by remember { mutableStateOf(0) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var filterType by remember { mutableStateOf("ALL") } // ALL | INCOME | EXPENSE
+    var addEntryType by remember { mutableStateOf<CashboxEntryType?>(null) }
+    var entryToVoid by remember { mutableStateOf<CashboxEntry?>(null) }
+    var actionFeedback by remember { mutableStateOf<String?>(null) }
+    var actionLoading by remember { mutableStateOf(false) }
+
     var state by remember(repository, groupId, retryKey) {
-        mutableStateOf<RouteLoadState<Pair<CashboxSummary, List<CashboxEntry>>>>(RouteLoadState.Loading)
+        mutableStateOf<RouteLoadState<CashboxRouteData>>(RouteLoadState.Loading)
     }
 
-    LaunchedEffect(repository, groupId, retryKey) {
+    LaunchedEffect(repository, groupRepository, groupId, currentUserId, retryKey) {
         state = when {
             groupId.isNullOrBlank() -> RouteLoadState.Error("Selecione um grupo antes de abrir o caixa.")
             repository == null -> RouteLoadState.Error("Caixa indisponível neste ambiente.")
             else -> {
                 val summary = repository.getSummary(groupId)
-                val history = repository.getHistory(groupId, limit = 10)
+                val history = repository.getHistory(groupId, limit = 30)
+                val loadedGroup = groupRepository?.getGroupById(groupId)?.getOrNull()
+                val members = groupRepository?.getGroupMembers(groupId)?.getOrNull().orEmpty()
+                val resolvedName = loadedGroup?.name?.ifBlank { "Grupo" } ?: "Grupo"
+                val canManage = !currentUserId.isNullOrBlank() && (
+                    loadedGroup?.ownerId == currentUserId ||
+                        members.any {
+                            it.userId == currentUserId &&
+                                it.getRoleEnum() in setOf(GroupMemberRole.OWNER, GroupMemberRole.ADMIN)
+                        }
+                )
                 if (summary.isSuccess && history.isSuccess) {
-                    RouteLoadState.Success(summary.getOrThrow() to history.getOrThrow())
+                    RouteLoadState.Success(
+                        CashboxRouteData(
+                            summary = summary.getOrThrow(),
+                            history = history.getOrThrow(),
+                            groupName = resolvedName,
+                            canManage = canManage
+                        )
+                    )
                 } else {
                     val error = summary.exceptionOrNull() ?: history.exceptionOrNull()
                     RouteLoadState.Error(error?.message ?: "Não foi possível carregar o caixa.")
                 }
             }
         }
+        isRefreshing = false
     }
 
     OverviewScaffold(
         title = "Caixa",
         onNavigateBack = onNavigateBack
     ) { paddingValues ->
-        OverviewBody(
-            paddingValues = paddingValues,
-            state = state,
-            onRetry = { retryKey += 1 }
-        ) { (summary, history) ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 880.dp),
-                contentPadding = PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    OverviewIntro(
-                        icon = Icons.Default.AttachMoney,
-                        title = "Resumo financeiro",
-                        body = "Saldo, receitas e últimas movimentações do grupo."
-                    )
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                retryKey += 1
+            },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            OverviewBody(
+                paddingValues = paddingValues,
+                state = state,
+                onRetry = { retryKey += 1 }
+            ) { data ->
+                val filteredHistory = remember(data.history, filterType) {
+                    when (filterType) {
+                        "INCOME" -> data.history.filter { it.isIncome() }
+                        "EXPENSE" -> data.history.filter { !it.isIncome() }
+                        else -> data.history
+                    }
                 }
-                item {
-                    OverviewCard {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            CashboxMetric("Saldo", formatCurrency(summary.balance))
-                            CashboxMetric("Receitas", formatCurrency(summary.totalIncome))
-                            CashboxMetric("Despesas", formatCurrency(summary.totalExpense))
-                            CashboxMetric("Entradas", summary.entryCount.toString())
-                            if (onShareStatement != null && !groupId.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                OutlinedButton(
-                                    onClick = {
-                                        val msg = GroupWhatsAppBuilder.buildCashboxStatementMessage(
-                                            groupId = groupId,
-                                            groupName = "Grupo",
-                                            balance = summary.balance,
-                                            totalIncome = summary.totalIncome,
-                                            totalExpense = summary.totalExpense
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 880.dp),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item(key = "cashbox_intro") {
+                        OverviewIntro(
+                            icon = Icons.Default.AttachMoney,
+                            title = "Caixa • ${data.groupName}",
+                            body = "Saldo, receitas, despesas e prestação de contas do grupo."
+                        )
+                    }
+                    item(key = "cashbox_summary") {
+                        OverviewCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                CashboxMetric("Saldo", formatCurrency(data.summary.balance))
+                                CashboxMetric("Receitas", formatCurrency(data.summary.totalIncome))
+                                CashboxMetric("Despesas", formatCurrency(data.summary.totalExpense))
+                                CashboxMetric("Movimentações", data.summary.entryCount.toString())
+
+                                if (data.canManage) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Button(
+                                            onClick = { addEntryType = CashboxEntryType.INCOME },
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                        ) {
+                                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("Entrada")
+                                        }
+                                        FilledTonalButton(
+                                            onClick = { addEntryType = CashboxEntryType.EXPENSE },
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                        ) {
+                                            Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("Saída")
+                                        }
+                                    }
+                                }
+
+                                if (onShareStatement != null && !groupId.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            val msg = GroupWhatsAppBuilder.buildCashboxStatementMessage(
+                                                groupId = groupId,
+                                                groupName = data.groupName,
+                                                balance = data.summary.balance,
+                                                totalIncome = data.summary.totalIncome,
+                                                totalExpense = data.summary.totalExpense
+                                            )
+                                            onShareStatement(msg)
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.Chat,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
                                         )
-                                        onShareStatement(msg)
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.Chat,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "Enviar prestação no WhatsApp",
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                if (!actionFeedback.isNullOrBlank()) {
                                     Text(
-                                        text = "Enviar prestação no WhatsApp",
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
+                                        text = actionFeedback.orEmpty(),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
                         }
                     }
-                }
-                if (history.isEmpty()) {
-                    item {
-                        OverviewCard {
-                            Text(
-                                text = "Nenhuma movimentação registrada",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "As receitas e despesas lançadas no caixa deste grupo aparecerão aqui.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+
+                    item(key = "cashbox_filters") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                "ALL" to "Todas (${data.history.size})",
+                                "INCOME" to "Entradas",
+                                "EXPENSE" to "Saídas"
+                            ).forEach { (key, label) ->
+                                FilterChip(
+                                    selected = filterType == key,
+                                    onClick = { filterType = key },
+                                    label = { Text(label) }
+                                )
+                            }
                         }
                     }
-                } else {
-                    items(history, key = { it.id }) { entry ->
-                        OverviewCard {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = entry.getCategoryDisplayName(),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = entry.description.ifBlank { "Sem descrição" },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+
+                    if (filteredHistory.isEmpty()) {
+                        item(key = "cashbox_empty") {
+                            OverviewCard {
                                 Text(
-                                    text = formatCurrency(entry.getSignedAmount()),
+                                    text = "Nenhuma movimentação registrada",
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (entry.isIncome()) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.error
-                                    }
+                                    fontWeight = FontWeight.SemiBold
                                 )
+                                Text(
+                                    text = "As receitas e despesas lançadas no caixa deste grupo aparecerão aqui.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    } else {
+                        items(filteredHistory, key = { it.id }) { entry ->
+                            OverviewCard {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = entry.getCategoryDisplayName(),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = entry.description.ifBlank { "Sem descrição" },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Text(
+                                        text = formatCurrency(entry.getSignedAmount()),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (entry.isIncome()) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.error
+                                        }
+                                    )
+                                    if (data.canManage && entry.status != CashboxAppStatus.VOIDED.name) {
+                                        IconButton(onClick = { entryToVoid = entry }) {
+                                            Icon(
+                                                imageVector = Icons.Default.DeleteOutline,
+                                                contentDescription = "Estornar lançamento",
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    // Dialog de novo lançamento (Entrada / Saída)
+    addEntryType?.let { type ->
+        val categories = remember(type) {
+            if (type == CashboxEntryType.INCOME) {
+                listOf(CashboxCategory.MONTHLY_FEE, CashboxCategory.WEEKLY_FEE, CashboxCategory.SINGLE_PAYMENT, CashboxCategory.DONATION)
+            } else {
+                listOf(CashboxCategory.FIELD_RENTAL, CashboxCategory.EQUIPMENT, CashboxCategory.CELEBRATION, CashboxCategory.REFUND)
+            }
+        }
+        var selectedCategory by remember(type) { mutableStateOf(categories.first()) }
+        var amountText by remember(type) { mutableStateOf("") }
+        var description by remember(type) { mutableStateOf("") }
+        var formError by remember(type) { mutableStateOf<String?>(null) }
+
+        AlertDialog(
+            onDismissRequest = { if (!actionLoading) addEntryType = null },
+            title = { Text(if (type == CashboxEntryType.INCOME) "Registrar Entrada" else "Registrar Saída") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = amountText,
+                        onValueChange = { amountText = it; formError = null },
+                        label = { Text("Valor (R$)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = description,
+                        onValueChange = { description = it; formError = null },
+                        label = { Text("Descrição") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        categories.forEach { cat ->
+                            FilterChip(
+                                selected = selectedCategory == cat,
+                                onClick = { selectedCategory = cat },
+                                label = { Text(cat.displayName) }
+                            )
+                        }
+                    }
+                    if (!formError.isNullOrBlank()) {
+                        Text(
+                            text = formError.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val amount = amountText.trim().replace(',', '.').toDoubleOrNull()
+                        if (amount == null || amount <= 0.0) {
+                            formError = "Informe um valor maior que zero."
+                            return@Button
+                        }
+                        if (description.isBlank()) {
+                            formError = "Informe uma descrição."
+                            return@Button
+                        }
+                        if (repository == null || groupId.isNullOrBlank()) return@Button
+                        actionLoading = true
+                        scope.launch {
+                            val now = Clock.System.now().toEpochMilliseconds()
+                            val entry = CashboxEntry(
+                                type = type.name,
+                                category = selectedCategory.name,
+                                amount = amount,
+                                description = description.trim(),
+                                createdById = currentUserId.orEmpty(),
+                                referenceDate = now,
+                                createdAt = now
+                            )
+                            repository.addEntry(groupId, entry).fold(
+                                onSuccess = {
+                                    actionLoading = false
+                                    addEntryType = null
+                                    actionFeedback = "Lançamento registrado com sucesso!"
+                                    retryKey += 1
+                                },
+                                onFailure = { err ->
+                                    actionLoading = false
+                                    formError = err.message ?: "Erro ao salvar lançamento."
+                                }
+                            )
+                        }
+                    },
+                    enabled = !actionLoading
+                ) {
+                    Text(if (actionLoading) "Salvando..." else "Salvar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { addEntryType = null }, enabled = !actionLoading) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
+    // Confirmação explícita antes de estornar lançamento
+    entryToVoid?.let { target ->
+        AlertDialog(
+            onDismissRequest = { if (!actionLoading) entryToVoid = null },
+            title = { Text("Estornar lançamento?") },
+            text = {
+                Text("Deseja estornar \"${target.description.ifBlank { target.getCategoryDisplayName() }}\" (${formatCurrency(target.amount)})? O saldo será recalculado.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (repository == null || groupId.isNullOrBlank()) return@Button
+                        actionLoading = true
+                        scope.launch {
+                            repository.deleteEntry(groupId, target.id).fold(
+                                onSuccess = {
+                                    actionLoading = false
+                                    entryToVoid = null
+                                    actionFeedback = "Lançamento estornado."
+                                    retryKey += 1
+                                },
+                                onFailure = { err ->
+                                    actionLoading = false
+                                    entryToVoid = null
+                                    actionFeedback = err.message ?: "Não foi possível estornar."
+                                }
+                            )
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    ),
+                    enabled = !actionLoading
+                ) {
+                    Text("Estornar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { entryToVoid = null }, enabled = !actionLoading) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 

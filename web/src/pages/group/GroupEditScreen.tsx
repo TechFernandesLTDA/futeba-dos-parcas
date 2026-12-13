@@ -14,6 +14,7 @@ import {
   CircularProgress,
   IconButton,
   Avatar,
+  alpha,
 } from '@mui/material';
 import {
   ArrowBack as BackIcon,
@@ -21,8 +22,8 @@ import {
   PhotoCamera as CameraIcon,
 } from '@mui/icons-material';
 import MenuItem from '@mui/material/MenuItem';
-import { FormScaffold } from '../../components/layout';
-import { GameGender, GAME_GENDER_LABELS } from '../../types/game';
+import { FormScaffold, AdaptiveFormSheet } from '../../components/layout';
+import { GameGender } from '../../types/game';
 import { doc, updateDoc, serverTimestamp, collection, getDocs, writeBatch, deleteField } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import { storage } from '../../services/firebaseStorage';
@@ -68,6 +69,7 @@ export const GroupEditScreen: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const requestCloseRef = useRef<(() => void) | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -266,19 +268,60 @@ export const GroupEditScreen: React.FC = () => {
       formData.defaultGender !== (group.defaultGender) ||
       !!selectedFile);
 
+  const handleCancel = () => {
+    if (requestCloseRef.current) {
+      requestCloseRef.current();
+    } else {
+      navigate(closeDestination);
+    }
+  };
+
   return (
+    <AdaptiveFormSheet closeDestination={closeDestination} isDirty={isDirty}>
     <FormScaffold
       title={t("groups.editGroup")}
       closeDestination={closeDestination}
       closeVariant="X"
       isDirty={isDirty}
       loading={saving}
+      requestCloseRef={requestCloseRef}
+      footer={(
+        <>
+          <Button
+            variant="outlined"
+            onClick={handleCancel}
+            disabled={saving || uploadingPhoto}
+            sx={{ flex: { xs: 1, md: 'none' }, minWidth: { md: 120 }, minHeight: 44, borderRadius: 999, fontWeight: 600 }}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleSubmit}
+            disabled={saving || uploadingPhoto}
+            startIcon={saving || uploadingPhoto ? <CircularProgress size={18} color="inherit" /> : <SaveIcon />}
+            aria-label={t('a11y.saveGroupChanges')}
+            sx={{ flex: { xs: 1, md: 'none' }, minWidth: { md: 160 }, minHeight: 44, borderRadius: 999, px: 3, fontWeight: 700 }}
+          >
+            {t('common.save')}
+          </Button>
+        </>
+      )}
     >
-      <PageContainer maxWidth="form">
-        <Card>
-          <CardContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+        <Card sx={{ borderRadius: 3.5 }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+              <Box
+                sx={(theme) => ({
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 1.25,
+                  p: 2.5,
+                  borderRadius: 3,
+                  bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.03) : theme.palette.surfaceContainerLow,
+                })}
+              >
                 <Box sx={{ position: 'relative' }}>
                   <input
                     type="file"
@@ -292,10 +335,11 @@ export const GroupEditScreen: React.FC = () => {
                     src={previewUrl || group.photoUrl || undefined}
                     alt={formData.name || group.name}
                     sx={{
-                      width: 100,
-                      height: 100,
+                      width: 96,
+                      height: 96,
                       bgcolor: 'primary.main',
-                      fontSize: '2.5rem',
+                      fontSize: '2.4rem',
+                      fontWeight: 800,
                     }}
                   >
                     {formData.name.charAt(0).toUpperCase() || 'G'}
@@ -303,10 +347,10 @@ export const GroupEditScreen: React.FC = () => {
                   <IconButton
                     sx={{
                       position: 'absolute',
-                      bottom: 0,
-                      right: 0,
+                      bottom: -2,
+                      right: -2,
                       bgcolor: 'background.paper',
-                      boxShadow: 1,
+                      boxShadow: 2,
                       '&:hover': { bgcolor: 'background.paper' },
                     }}
                     size="small"
@@ -314,9 +358,12 @@ export const GroupEditScreen: React.FC = () => {
                     onClick={handlePhotoClick}
                     disabled={saving || uploadingPhoto}
                   >
-                    {uploadingPhoto ? <CircularProgress size={20} /> : <CameraIcon />}
+                    {uploadingPhoto ? <CircularProgress size={18} /> : <CameraIcon fontSize="small" />}
                   </IconButton>
                 </Box>
+                <Typography variant="subtitle1" fontWeight={800}>
+                  {formData.name.trim() || group.name}
+                </Typography>
               </Box>
 
               <TextField
@@ -328,8 +375,7 @@ export const GroupEditScreen: React.FC = () => {
                 fullWidth
                 required
                 placeholder={t('placeholder.enterGroupNameExample')}
-                aria-label={t('a11y.groupName')}
-                inputProps={{ maxLength: 100 }}
+                inputProps={{ maxLength: 50 }}
               />
 
               <TextField
@@ -342,27 +388,39 @@ export const GroupEditScreen: React.FC = () => {
                 multiline
                 rows={4}
                 placeholder={t('placeholder.enterGroupDescription')}
-                aria-label={t('a11y.groupDescription')}
                 inputProps={{ maxLength: 500 }}
               />
 
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={formData.isPublic}
-                    onChange={(e) => handleInputChange('isPublic', e.target.checked)}
-                    aria-label={t('a11y.makeGroupPublic')}
-                  />
-                }
-                label={
-                  <Box>
-                    <Typography variant="body1">{t("groups.publicGroup")}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {t("groups.publicGroupDesc")}
-                    </Typography>
-                  </Box>
-                }
-              />
+              <Box
+                sx={(theme) => ({
+                  p: 1.75,
+                  borderRadius: 3,
+                  border: 1,
+                  borderColor: formData.isPublic ? 'primary.main' : alpha(theme.palette.divider, 0.9),
+                  bgcolor: formData.isPublic
+                    ? alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.14 : 0.05)
+                    : 'transparent',
+                })}
+              >
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={formData.isPublic}
+                      onChange={(e) => handleInputChange('isPublic', e.target.checked)}
+                      aria-label={t('a11y.makeGroupPublic')}
+                    />
+                  }
+                  label={
+                    <Box>
+                      <Typography variant="body1" fontWeight={600}>{t("groups.publicGroup")}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {t("groups.publicGroupDesc")}
+                      </Typography>
+                    </Box>
+                  }
+                  sx={{ m: 0, width: '100%', alignItems: 'flex-start', gap: 1 }}
+                />
+              </Box>
 
               <TextField
                 select
@@ -374,35 +432,14 @@ export const GroupEditScreen: React.FC = () => {
                 fullWidth
               >
                 <MenuItem value=""><em>{t("groups.defaultGenderNone")}</em></MenuItem>
-                {(Object.entries(GAME_GENDER_LABELS) as [GameGender, string][]).map(([value, label]) => (
-                  <MenuItem key={value} value={value}>{label}</MenuItem>
-                ))}
+                <MenuItem value="MALE">{t('games.genderFilter.male')}</MenuItem>
+                <MenuItem value="FEMALE">{t('games.genderFilter.female')}</MenuItem>
+                <MenuItem value="MIXED">{t('games.genderFilter.mixed')}</MenuItem>
               </TextField>
-
-              <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
-                <Button
-                  variant="outlined"
-                  onClick={() => navigate(closeDestination)}
-                  fullWidth
-                  disabled={saving || uploadingPhoto}
-                >
-                  {t('common.cancel')}
-                </Button>
-                <Button
-                  variant="contained"
-                  onClick={handleSubmit}
-                  disabled={saving || uploadingPhoto}
-                  fullWidth
-                  startIcon={saving || uploadingPhoto ? <CircularProgress size={20} /> : <SaveIcon />}
-                  aria-label={t('a11y.saveGroupChanges')}
-                >
-                  {t('common.save')}
-                </Button>
-              </Box>
             </Box>
           </CardContent>
         </Card>
-      </PageContainer>
     </FormScaffold>
+    </AdaptiveFormSheet>
   );
 };

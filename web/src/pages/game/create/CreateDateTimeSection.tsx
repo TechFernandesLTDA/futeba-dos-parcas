@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Alert,
   Badge,
@@ -9,6 +9,7 @@ import {
   TextField,
   Tooltip,
   Typography,
+  alpha,
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { PickersDay, PickersDayProps } from '@mui/x-date-pickers/PickersDay';
@@ -17,6 +18,81 @@ import { useTranslation } from 'react-i18next';
 import { FieldAvailabilityTimeline } from '../../../components/game/FieldAvailabilityTimeline';
 import { Location as FutebaLocation } from '../../../types/location';
 import { ConflictSuggestion, formatTime, GameFormData } from './createGameTypes';
+
+interface AvailabilityDayExtraProps {
+  byDate?: Map<string, Array<{ startMinutes: number; endMinutes: number }>>;
+  fullyBookedDates?: Set<string>;
+  conflictDates?: Set<string>;
+}
+
+const AvailabilityPickerDay: React.FC<PickersDayProps<Date> & AvailabilityDayExtraProps> = ({
+  day,
+  outsideCurrentMonth,
+  byDate,
+  fullyBookedDates,
+  conflictDates,
+  ...other
+}) => {
+  const dateStr = formatDate(day, 'yyyy-MM-dd');
+  const dayGames = byDate?.get(dateStr) || [];
+  const hasGames = dayGames.length > 0;
+  const hasConflict = conflictDates?.has(dateStr) ?? false;
+  const isFullyBooked = fullyBookedDates?.has(dateStr) ?? false;
+  const isWeekendDay = isWeekend(day);
+  const isToday = isSameDay(day, new Date());
+
+  const tooltipTitle = hasGames ? (
+    <Box sx={{ textAlign: 'center' }}>
+      {[...dayGames]
+        .sort((a, b) => a.startMinutes - b.startMinutes)
+        .map((g, i) => (
+          <Typography key={i} variant="caption" sx={{ display: 'block', lineHeight: 1.4 }}>
+            {formatTime(g.startMinutes)} - {formatTime(g.endMinutes)}
+          </Typography>
+        ))}
+    </Box>
+  ) : '';
+
+  return (
+    <Tooltip title={tooltipTitle} arrow disableHoverListener={!hasGames}>
+      <span>
+        <Badge
+          overlap="circular"
+          variant="dot"
+          color={hasConflict ? 'error' : hasGames ? 'warning' : 'default'}
+          invisible={!hasGames}
+          sx={{
+            '& .MuiBadge-dot': {
+              width: 6,
+              height: 6,
+              minWidth: 6,
+              borderRadius: '50%',
+            },
+          }}
+        >
+          <PickersDay
+            {...other}
+            day={day}
+            outsideCurrentMonth={outsideCurrentMonth}
+            sx={{
+              ...(isFullyBooked && !other.selected && {
+                bgcolor: (theme) => alpha(theme.palette.error.main, 0.16),
+                '&:hover': { bgcolor: (theme) => alpha(theme.palette.error.main, 0.24) },
+              }),
+              ...(isToday && !other.selected && {
+                border: '2px solid',
+                borderColor: 'primary.main',
+              }),
+              ...(isWeekendDay && !isToday && !other.selected && {
+                color: 'text.secondary',
+              }),
+            }}
+          />
+        </Badge>
+      </span>
+    </Tooltip>
+  );
+};
 
 export interface CreateDateTimeSectionProps {
   formData: GameFormData;
@@ -56,68 +132,10 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
   const { t } = useTranslation();
   const { byDate, fullyBookedDates, conflictDates } = fieldGames;
 
-  const CustomDay = (props: PickersDayProps<Date>) => {
-    const { day, outsideCurrentMonth, ...other } = props;
-    const dateStr = formatDate(day, 'yyyy-MM-dd');
-    const dayGames = byDate.get(dateStr) || [];
-    const hasGames = dayGames.length > 0;
-    const hasConflict = conflictDates.has(dateStr);
-    const isFullyBooked = fullyBookedDates.has(dateStr);
-    const isWeekendDay = isWeekend(day);
-    const isToday = isSameDay(day, new Date());
-
-    const tooltipTitle = hasGames ? (
-      <Box sx={{ textAlign: 'center' }}>
-        {[...dayGames].sort((a, b) => a.startMinutes - b.startMinutes).map((g, i) => (
-          <Typography key={i} variant="caption" sx={{ display: 'block', lineHeight: 1.4 }}>
-            {formatTime(g.startMinutes)} - {formatTime(g.endMinutes)}
-          </Typography>
-        ))}
-      </Box>
-    ) : '';
-
-    return (
-      <Tooltip title={tooltipTitle} arrow disableHoverListener={!hasGames}>
-        <span>
-          <Badge
-            key={dateStr}
-            overlap="circular"
-            variant="dot"
-            color={hasConflict ? 'error' : hasGames ? 'warning' : 'default'}
-            invisible={!hasGames}
-            sx={{
-              '& .MuiBadge-dot': {
-                width: 6,
-                height: 6,
-                minWidth: 6,
-                borderRadius: '50%',
-              },
-            }}
-          >
-            <PickersDay
-              {...other}
-              day={day}
-              outsideCurrentMonth={outsideCurrentMonth}
-              selected={false}
-              sx={{
-                ...(isFullyBooked && {
-                  bgcolor: (theme) => `${theme.palette.error.main}25`,
-                  '&:hover': { bgcolor: (theme) => `${theme.palette.error.main}35` },
-                }),
-                ...(isToday && {
-                  border: '2px solid',
-                  borderColor: 'primary.main',
-                }),
-                ...(isWeekendDay && !isToday && {
-                  color: 'text.secondary',
-                }),
-              }}
-            />
-          </Badge>
-        </span>
-      </Tooltip>
-    );
-  };
+  const daySlotProps = useMemo(
+    () => ({ byDate, fullyBookedDates, conflictDates }) as Record<string, unknown>,
+    [byDate, fullyBookedDates, conflictDates],
+  );
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -129,8 +147,9 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
           handleInputChange('date', dateStr);
         }}
         format="dd/MM/yyyy"
-        slots={{ day: CustomDay }}
+        slots={{ day: AvailabilityPickerDay }}
         slotProps={{
+          day: daySlotProps,
           textField: {
             fullWidth: true,
             required: true,
@@ -149,18 +168,18 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
         }}
       />
 
-      {/* Conflict suggestions */}
       {conflictSuggestions.length > 0 && (
         <Alert
           severity="warning"
           onClose={() => { setConflictSuggestions([]); setConflictMessage(''); }}
           icon={false}
+          sx={{ borderRadius: 2.5 }}
         >
-          <Typography variant="body2" fontWeight={500}>{conflictMessage}</Typography>
+          <Typography variant="body2" fontWeight={600}>{conflictMessage}</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
             Sugestões de horários livres:
           </Typography>
-          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 0.5 }}>
+          <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mt: 0.75 }}>
             {conflictSuggestions.map((s, i) => (
               <Chip
                 key={i}
@@ -174,16 +193,17 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
                   setConflictSuggestions([]);
                   setConflictMessage('');
                 }}
+                sx={{ fontWeight: 600 }}
               />
             ))}
           </Box>
         </Alert>
       )}
 
-      {/* Suggested time slots (chips) */}
+      {/* Horários sugeridos */}
       <Box>
-        <Typography variant="caption" color="text.secondary" sx={{ mb: 0.75, display: 'block' }}>
-          Horários prontos — sem duplicar habitual, populares e sugestões
+        <Typography variant="caption" color="text.secondary" fontWeight={600} sx={{ mb: 0.75, display: 'block' }}>
+          Horários sugeridos
         </Typography>
         <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
           {suggestedTimeChips.map((chip) => {
@@ -206,6 +226,8 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
                 onClick={() => handleTimeSlotClick(chip.time)}
                 sx={{
                   fontWeight: isSelected ? 700 : 500,
+                  minHeight: 34,
+                  borderRadius: 999,
                   cursor: 'pointer',
                 }}
               />
@@ -214,8 +236,8 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
         </Box>
       </Box>
 
-      {/* Manual time inputs (pre-filled from chips) */}
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+      {/* Horário início e fim */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr auto 1fr' }, gap: 1.5, alignItems: 'center' }}>
         <TextField
           label={t('games.create.startTime')}
           type="time"
@@ -228,7 +250,7 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
           InputLabelProps={{ shrink: true }}
           size="small"
         />
-        <Typography variant="body2" color="text.secondary" sx={{ mt: -2 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' }, mt: -2 }}>
           →
         </Typography>
         <TextField
@@ -244,16 +266,23 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
         />
       </Box>
 
-      {/* Recurrence preview */}
+      {/* Prévia da recorrência */}
       {formData.recurrenceEnabled && recurrencePreview.length > 0 && (
-        <Card sx={{ bgcolor: (theme) => `${theme.palette.info.main}15` }}>
-          <CardContent sx={{ py: 1.5 }}>
-            <Typography variant="subtitle2" gutterBottom>
-              📅 Próximos jogos recorrentes:
+        <Card
+          variant="outlined"
+          sx={(theme) => ({
+            borderRadius: 3,
+            bgcolor: alpha(theme.palette.info.main, theme.palette.mode === 'dark' ? 0.14 : 0.08),
+            borderColor: alpha(theme.palette.info.main, 0.28),
+          })}
+        >
+          <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
+            <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+              Próximos jogos recorrentes
             </Typography>
             {recurrencePreview.map((r, i) => (
               <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.25 }}>
-                <Typography variant="body2" sx={{ fontWeight: r.hasConflict ? 400 : 500 }}>
+                <Typography variant="body2" sx={{ fontWeight: r.hasConflict ? 400 : 600 }}>
                   {r.hasConflict ? '⚠' : '✓'} {r.formattedDate} — {r.time}
                 </Typography>
               </Box>
@@ -272,16 +301,6 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
           handleInputChange('date', date);
           handleStartTimeChange(time);
         }}
-      />
-
-      <TextField
-        label="URL da Live Stream (YouTube/Twitch)"
-        value={formData.streamUrl}
-        onChange={(e) => handleInputChange('streamUrl', e.target.value)}
-        fullWidth
-        placeholder={t('placeholder.enterYoutubeUrl')}
-        helperText="Opcional. Cole uma URL do YouTube ou Twitch para transmitir ao vivo."
-        inputProps={{ maxLength: 2048 }}
       />
     </Box>
   );

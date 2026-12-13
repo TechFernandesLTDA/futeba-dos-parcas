@@ -15,7 +15,8 @@ class CreateGroupUseCase constructor(
         name: String,
         description: String,
         photoUri: String? = null,
-        defaultGender: String? = null
+        defaultGender: String? = null,
+        isPublic: Boolean = false
     ): Result<Group> {
         val nameResult = ValidateGroupNameUseCase(name)
         if (nameResult.isError()) {
@@ -30,7 +31,7 @@ class CreateGroupUseCase constructor(
         val validatedName = nameResult.getOrNull() ?: name
         val validatedDesc = descResult.getOrNull() ?: description
 
-        return groupRepository.createGroup(validatedName, validatedDesc, photoUri, defaultGender)
+        return groupRepository.createGroup(validatedName, validatedDesc, photoUri, defaultGender, isPublic)
     }
 }
 

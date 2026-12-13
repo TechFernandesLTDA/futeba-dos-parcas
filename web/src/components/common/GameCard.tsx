@@ -66,15 +66,25 @@ const makePulseKeyframes = (color: string) => ({
 
 function getCountdown(dateStr: string, timeStr: string): string | null {
   if (!dateStr || !timeStr) return null;
-  const [day, month, year] = dateStr.split('/').map(Number);
+  let day = 0;
+  let month = 0;
+  let year = 0;
+  if (dateStr.includes('-')) {
+    const parts = dateStr.split('-').map(Number);
+    [year, month, day] = parts;
+  } else if (dateStr.includes('/')) {
+    const parts = dateStr.split('/').map(Number);
+    [day, month, year] = parts;
+  }
   const [hours, minutes] = timeStr.split(':').map(Number);
-  if (!day || !month || !year || isNaN(hours) || isNaN(minutes)) return null;
+  if (!day || !month || !year || Number.isNaN(hours) || Number.isNaN(minutes)) return null;
   const gameDate = new Date(year, month - 1, day, hours, minutes);
   const diffMs = gameDate.getTime() - Date.now();
   if (diffMs <= 0) return null;
   const totalMinutes = Math.floor(diffMs / 60000);
   const h = Math.floor(totalMinutes / 60);
   const m = totalMinutes % 60;
+  if (h > 48) return null;
   if (h > 0 && m > 0) return `Em ${h}h ${m}min`;
   if (h > 0) return `Em ${h}h`;
   return `Em ${m}min`;
@@ -148,7 +158,9 @@ export const GameCard: React.FC<GameCardProps> = React.memo(({
         }}
         sx={{
           mb: 2,
-          border: `1px solid ${theme.palette.divider}`,
+          borderRadius: 3.5,
+          border: `1px solid ${alpha(theme.palette.divider, 0.9)}`,
+          ...(game.status === 'LIVE' ? { borderLeft: `3px solid ${theme.palette.error.main}` } : {}),
           '&:focus-visible': onClick
             ? { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 2 }
             : {},
@@ -157,7 +169,7 @@ export const GameCard: React.FC<GameCardProps> = React.memo(({
         <CardContent sx={{ p: 2 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
             <Box sx={{ flex: 1 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5, flexWrap: 'wrap' }}>
                 {game.status === 'LIVE' ? (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                     <Box
@@ -165,12 +177,12 @@ export const GameCard: React.FC<GameCardProps> = React.memo(({
                       aria-hidden="true"
                       sx={{
                         display: 'inline-block',
-                        width: 10,
-                        height: 10,
+                        width: 9,
+                        height: 9,
                         borderRadius: '50%',
-                        bgcolor: theme.palette.success.main,
+                        bgcolor: theme.palette.error.main,
                         animation: 'pulse 1.5s infinite ease-in-out',
-                        ...makePulseKeyframes(theme.palette.success.main),
+                        ...makePulseKeyframes(theme.palette.error.main),
                       }}
                     />
                     <Chip

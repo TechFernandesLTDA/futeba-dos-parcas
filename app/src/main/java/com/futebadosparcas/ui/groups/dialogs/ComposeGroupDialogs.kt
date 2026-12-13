@@ -11,14 +11,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.futebadosparcas.ui.theme.imePadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,14 +60,14 @@ private const val TAG = "ComposeGroupDialogs"
 fun EditGroupDialog(
     group: Group,
     onDismiss: () -> Unit,
-    onSave: (name: String, description: String, photoUri: Uri?, defaultGender: String?) -> Unit
+    onSave: (name: String, description: String, photoUri: Uri?, defaultGender: String?, isPublic: Boolean) -> Unit
 ) {
-    var name by remember { mutableStateOf(group.name) }
-    var description by remember { mutableStateOf(group.description) }
+    var name by rememberSaveable(group.id) { mutableStateOf(group.name) }
+    var description by rememberSaveable(group.id) { mutableStateOf(group.description) }
     var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }
-    var showPhotoOptions by remember { mutableStateOf(false) }
     // Genero padrao do grupo (FASE 2). null = "Sem padrao".
-    var selectedDefaultGender by remember { mutableStateOf(group.defaultGender) }
+    var selectedDefaultGender by rememberSaveable(group.id) { mutableStateOf(group.defaultGender) }
+    var isPublic by rememberSaveable(group.id) { mutableStateOf(group.isPublic) }
 
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
@@ -111,20 +115,80 @@ fun EditGroupDialog(
     val hasChanges = name.trim() != group.name ||
         description.trim() != group.description ||
         selectedPhotoUri != null ||
-        selectedDefaultGender != group.defaultGender
+        selectedDefaultGender != group.defaultGender ||
+        isPublic != group.isPublic
     val isValid = nameValidationError == null && descriptionValidationError == null
     val canSave = hasChanges && isValid
 
-    if (showPhotoOptions) {
-        AlertDialog(
-            onDismissRequest = { showPhotoOptions = false },
-            title = { Text(stringResource(R.string.create_group_photo_dialog_title)) },
-            text = {
-                Column {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.create_group_photo_dialog_camera)) },
-                        leadingContent = { Icon(Icons.Default.CameraAlt, contentDescription = stringResource(R.string.cd_take_photo)) },
-                        modifier = Modifier.clickable {
+    val attemptDismiss = com.futebadosparcas.ui.components.rememberDiscardChangesGuard(
+        isDirty = hasChanges,
+        onConfirmedExit = onDismiss
+    )
+
+    Dialog(
+        onDismissRequest = attemptDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .imePadding(),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = stringResource(R.string.dialog_edit_group),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 20.dp)
+                )
+
+                // Photo + inline actions (evita modal-sobre-modal)
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CachedProfileImage(
+                        photoUrl = selectedPhotoUri?.toString() ?: group.photoUrl,
+                        userName = group.name,
+                        size = 96.dp
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            pickImageLauncher.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.PhotoLibrary,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.create_group_photo_dialog_gallery))
+                    }
+                    OutlinedButton(
+                        onClick = {
                             try {
                                 val file = File.createTempFile("group_photo_edit_", ".jpg", context.cacheDir)
                                 val uri = FileProvider.getUriForFile(
@@ -138,76 +202,17 @@ fun EditGroupDialog(
                                 AppLogger.e(TAG, "Erro ao abrir câmera para foto do grupo", e)
                                 Toast.makeText(context, resources.getString(R.string.dialog_error_camera), Toast.LENGTH_SHORT).show()
                             }
-                            showPhotoOptions = false
-                        }
-                    )
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.create_group_photo_dialog_gallery)) },
-                        leadingContent = { Icon(Icons.Default.PhotoLibrary, contentDescription = stringResource(R.string.cd_photo_gallery)) },
-                        modifier = Modifier.clickable {
-                            pickImageLauncher.launch(
-                                PickVisualMediaRequest(
-                                    ActivityResultContracts.PickVisualMedia.ImageOnly
-                                )
-                            )
-                            showPhotoOptions = false
-                        }
-                    )
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showPhotoOptions = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
-    }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.95f),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(R.string.dialog_edit_group),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 24.dp)
-                )
-
-                // Photo
-                Box(
-                    modifier = Modifier
-                        .size(100.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                        .clickable { showPhotoOptions = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    CachedProfileImage(
-                        photoUrl = selectedPhotoUri?.toString() ?: group.photoUrl,
-                        userName = group.name,
-                        size = 100.dp
-                    )
-                }
-                TextButton(onClick = { showPhotoOptions = true }) {
-                    Icon(
-                        if (selectedPhotoUri != null) Icons.Default.Edit else Icons.Default.Add,
-                        contentDescription = stringResource(R.string.cd_edit),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(if (selectedPhotoUri != null) stringResource(R.string.create_group_change_photo) else stringResource(R.string.create_group_add_photo))
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.CameraAlt,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.create_group_photo_dialog_camera))
+                    }
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -268,13 +273,46 @@ fun EditGroupDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                Spacer(Modifier.height(16.dp))
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.create_group_public_toggle_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = stringResource(R.string.create_group_public_toggle_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = isPublic,
+                            onCheckedChange = { isPublic = it }
+                        )
+                    }
+                }
+
                 Spacer(Modifier.height(24.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    TextButton(onClick = attemptDismiss) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_cancel),
@@ -286,7 +324,7 @@ fun EditGroupDialog(
                     Spacer(Modifier.width(8.dp))
                     Button(
                         onClick = {
-                            onSave(name.trim(), description.trim(), selectedPhotoUri, selectedDefaultGender)
+                            onSave(name.trim(), description.trim(), selectedPhotoUri, selectedDefaultGender, isPublic)
                         },
                         enabled = canSave
                     ) {

@@ -1,7 +1,29 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-13T02:27:29.558Z",
+  "generatedAt": "2026-12-13T15:53:02.220Z",
   "notes": [
+    {
+      "version": "1.53.0",
+      "buildNumber": 107,
+      "releaseDate": "2026-12-13",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Reconstrução 2027 de Criar Jogos, Seleção, Detalhe de Partidas, Agenda e Grupos com mais fluidez, acessibilidade e correções críticas.",
+      "highlights": [],
+      "added": [
+        "**Criação e edição de jogos mais seguras**: o botão de voltar agora protege alterações não salvas, os seletores de data e horário bloqueiam datas passadas e oferecem digitação por teclado além do relógio, e os campos sobrevivem à rotação de tela sem perder dados.",
+        "**Lista de jogos e peladas públicas com busca e atualização**: barra de busca e filtros sempre visíveis mesmo quando o filtro não retorna partidas, gesto de puxar para atualizar, cartões de peladas públicas clicáveis abrindo os detalhes do jogo e aviso imediato ao entrar.",
+        "**Grupos e Caixa mais completos**: agora é possível escolher na criação e edição se o grupo é aberto para descoberta pública, estornar lançamentos com ação visível no cartão ou nos detalhes do caixa, puxar para atualizar em grupos, caixa e agenda, e enviar prestação de contas no WhatsApp com o nome real do grupo."
+      ],
+      "improved": [
+        "Corrigida a transferência de propriedade do grupo, que antes não encontrava membros elegíveis.",
+        "Corrigido o detalhe do jogo para não cobrir comentários com o botão inferior, confirmar antes de cancelar presença, localizar posições de Goleiro e Linha em português e manter o início da partida funcionando mesmo sem permissão de GPS.",
+        "Contrastes de badges de papel no grupo, alvos de toque mínimos de 48dp no caixa e diálogos de sorteio de times revisados para padrão WCAG 2.2 AA."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.52.0",
       "buildNumber": 106,

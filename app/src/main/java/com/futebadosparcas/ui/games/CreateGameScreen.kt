@@ -2,6 +2,7 @@ package com.futebadosparcas.ui.games
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,18 +13,23 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.futebadosparcas.ui.components.design.AppTopBar
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.domain.model.Field
@@ -93,12 +99,13 @@ fun CreateGameScreen(
     val timeConflicts by viewModel.timeConflicts.collectAsStateWithLifecycle()
     val isEditing by viewModel.isEditing.collectAsStateWithLifecycle()
 
-    // Estados locais do formulário
-    var ownerName by remember { mutableStateOf("") }
-    var price by remember { mutableStateOf("") }
-    var maxPlayers by remember { mutableStateOf("14") }
-    var recurrenceEnabled by remember { mutableStateOf(false) }
-    var recurrenceType by remember { mutableStateOf("weekly") }
+    // Estados locais do formulário (sobrevivem a rotação / process death)
+    var ownerName by rememberSaveable { mutableStateOf("") }
+    var initialOwnerName by rememberSaveable { mutableStateOf("") }
+    var price by rememberSaveable { mutableStateOf("") }
+    var maxPlayers by rememberSaveable { mutableStateOf("14") }
+    var recurrenceEnabled by rememberSaveable { mutableStateOf(false) }
+    var recurrenceType by rememberSaveable { mutableStateOf("weekly") }
 
     // Estados de erro
     var ownerNameError by remember { mutableStateOf<String?>(null) }
@@ -136,6 +143,7 @@ fun CreateGameScreen(
     LaunchedEffect(editingGame?.id) {
         editingGame?.let { game ->
             ownerName = game.ownerName
+            initialOwnerName = game.ownerName
             price = game.dailyPrice.toString()
             maxPlayers = game.maxPlayers.toString()
             recurrenceEnabled = game.recurrence != "none" && game.recurrence.isNotEmpty()
@@ -146,10 +154,11 @@ fun CreateGameScreen(
         }
     }
 
-    // Preencher nome do owner quando carregar usuário
+    // Preencher nome do owner quando carregar usuário (sem acionar falso-positivo no dirty guard)
     LaunchedEffect(currentUser) {
         if (ownerName.isEmpty() && currentUser.isNotEmpty()) {
             ownerName = currentUser
+            initialOwnerName = currentUser
         }
     }
 
@@ -166,24 +175,53 @@ fun CreateGameScreen(
         }
     }
 
-    // Guard contra descarte silencioso de dados não salvos
-    val isDirty = remember(ownerName, price, maxPlayers, selectedDate, selectedTime, selectedEndTime, selectedLocation, selectedField, recurrenceEnabled) {
-        ownerName.isNotEmpty() ||
-        price.isNotEmpty() ||
-        maxPlayers != "14" ||
-        selectedDate != null ||
-        selectedTime != null ||
-        selectedEndTime != null ||
-        selectedLocation != null ||
-        selectedField != null ||
-        recurrenceEnabled
+    // Guard contra descarte silencioso de dados não salvos (sem falso positivo do ownerName auto-preenchido)
+    val isDirty = remember(ownerName, initialOwnerName, price, maxPlayers, selectedDate, selectedTime, selectedEndTime, selectedLocation, selectedField, recurrenceEnabled, isEditing) {
+        val ownerModified = ownerName.trim() != initialOwnerName.trim()
+        val baseDirty = ownerModified ||
+            price.isNotEmpty() ||
+            maxPlayers != "14" ||
+            selectedDate != null ||
+            selectedTime != null ||
+            selectedEndTime != null ||
+            selectedLocation != null ||
+            selectedField != null ||
+            recurrenceEnabled
+        if (isEditing) ownerModified else baseDirty
     }
     val attemptExit = rememberDiscardChangesGuard(
         isDirty = isDirty,
         onConfirmedExit = onNavigateBack,
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(if (isEditing) R.string.create_game_edit_title else R.string.create_game),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = attemptExit) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back)
+                        )
+                    }
+                },
+                colors = AppTopBar.surfaceColors()
+            )
+        }
+    ) { scaffoldPadding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(scaffoldPadding)
+    ) {
         CreateGameContent(
             ownerName = ownerName,
             onOwnerNameChange = {
@@ -333,6 +371,7 @@ fun CreateGameScreen(
                 CircularProgressIndicator()
             }
         }
+    }
     }
 
     // Dialogs
@@ -632,86 +671,38 @@ private fun CreateGameContent(
             )
         }
 
-        // Seção: Data e Horário
+        // Seção: Data e Horário (botões acessíveis sem enabled=false no TextField)
         SectionTitle(stringResource(R.string.create_game_section_datetime))
 
-        OutlinedTextField(
-            // FIX #4137: teclado com capitalização para campos de texto livre.
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        PickerFieldButton(
+            label = stringResource(R.string.create_game_hint_date),
             value = selectedDate?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "",
-            onValueChange = {},
-            label = { Text(stringResource(R.string.create_game_hint_date)) },
-            readOnly = true,
-            enabled = false,
-            trailingIcon = {
-                Icon(
-                    imageVector = Icons.Default.DateRange,
-                    contentDescription = stringResource(R.string.cd_select_date)
-                )
-            },
-            modifier = Modifier
-                .clickable(onClick = onDateClick)
-                .fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(
-                disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                disabledBorderColor = MaterialTheme.colorScheme.outline,
-                disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            placeholder = stringResource(R.string.cd_select_date),
+            icon = Icons.Default.DateRange,
+            onClick = onDateClick,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-            // FIX #4137: teclado com capitalização para campos de texto livre.
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            PickerFieldButton(
+                label = stringResource(R.string.create_game_hint_start),
                 value = selectedTime?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "",
-                onValueChange = {},
-                label = { Text(stringResource(R.string.create_game_hint_start)) },
-                readOnly = true,
-                enabled = false,
-                trailingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Schedule,
-                        contentDescription = stringResource(R.string.cd_select_start_time)
-                    )
-                },
-                modifier = Modifier
-                    .clickable(onClick = onStartTimeClick)
-                    .weight(1f),
-                colors = OutlinedTextFieldDefaults.colors(
-                    disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                    disabledBorderColor = MaterialTheme.colorScheme.outline,
-                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                placeholder = stringResource(R.string.cd_select_start_time),
+                icon = Icons.Default.Schedule,
+                onClick = onStartTimeClick,
+                modifier = Modifier.weight(1f)
             )
 
-            OutlinedTextField(
-            // FIX #4137: teclado com capitalização para campos de texto livre.
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            PickerFieldButton(
+                label = stringResource(R.string.create_game_hint_end),
                 value = selectedEndTime?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "",
-                onValueChange = {},
-                label = { Text(stringResource(R.string.create_game_hint_end)) },
-                readOnly = true,
-                enabled = false,
-                trailingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Schedule,
-                        contentDescription = stringResource(R.string.cd_select_end_time)
-                    )
-                },
-                modifier = Modifier
-                    .clickable(onClick = onEndTimeClick)
-                    .weight(1f),
-                colors = OutlinedTextFieldDefaults.colors(
-                    disabledTextColor = MaterialTheme.colorScheme.onSurface,
-                    disabledBorderColor = MaterialTheme.colorScheme.outline,
-                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                placeholder = stringResource(R.string.cd_select_end_time),
+                icon = Icons.Default.Schedule,
+                onClick = onEndTimeClick,
+                modifier = Modifier.weight(1f)
             )
         }
 
@@ -1452,6 +1443,61 @@ private fun VisibilityOption(
             RadioButton(
                 selected = isSelected,
                 onClick = onClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun PickerFieldButton(
+    label: String,
+    value: String,
+    placeholder: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val contentDesc = if (value.isNotEmpty()) "$label: $value" else "$label: $placeholder"
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = contentDesc
+            }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = value.ifEmpty { placeholder },
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (value.isNotEmpty()) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

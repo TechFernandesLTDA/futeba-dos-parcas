@@ -11,6 +11,8 @@ import {
   CircularProgress,
   Stack,
   Typography,
+  alpha,
+  useTheme,
 } from '@mui/material';
 import {
   Group as GroupIcon,
@@ -54,6 +56,7 @@ interface InvitePreview {
  */
 export const JoinByInviteScreen: React.FC = () => {
   const { t } = useTranslation();
+  const theme = useTheme();
   useDocumentTitle(t('page.title.acceptInvite'));
   const { code } = useParams<{ code: string }>();
   const navigate = useNavigate();
@@ -147,13 +150,30 @@ export const JoinByInviteScreen: React.FC = () => {
     // ProtectedRoute geralmente cuida disso, mas garantia extra
     return (
       <PageContainer maxWidth="focused">
-        <Card>
-          <CardContent>
+        <Card sx={{ borderRadius: 3.5, overflow: 'hidden' }}>
+          <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
             <Stack alignItems="center" spacing={2}>
-              <LoginIcon sx={{ fontSize: 64, color: 'primary.main' }} aria-hidden="true" />
-              <Typography variant="h6">Faça login para aceitar o convite</Typography>
+              <Box
+                sx={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: 3,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  bgcolor: alpha(theme.palette.primary.main, 0.12),
+                  color: 'primary.main',
+                }}
+              >
+                <LoginIcon sx={{ fontSize: 40 }} aria-hidden="true" />
+              </Box>
+              <Typography variant="h6" fontWeight={700} textAlign="center">
+                Faça login para aceitar o convite
+              </Typography>
               <Button
                 variant="contained"
+                size="large"
+                fullWidth
                 onClick={() =>
                   navigate(`/login?redirect=${encodeURIComponent(`/join/${code}`)}`)
                 }
@@ -170,10 +190,14 @@ export const JoinByInviteScreen: React.FC = () => {
   if (loading) {
     return (
       <PageContainer maxWidth="focused">
-        <Stack alignItems="center" spacing={2}>
-          <CircularProgress />
-          <Typography color="text.secondary">Carregando convite…</Typography>
-        </Stack>
+        <Card sx={{ borderRadius: 3.5 }}>
+          <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
+            <Stack alignItems="center" spacing={2}>
+              <CircularProgress />
+              <Typography color="text.secondary">Carregando convite…</Typography>
+            </Stack>
+          </CardContent>
+        </Card>
       </PageContainer>
     );
   }
@@ -181,15 +205,28 @@ export const JoinByInviteScreen: React.FC = () => {
   if (error || !preview) {
     return (
       <PageContainer maxWidth="focused">
-        <Card>
-          <CardContent>
+        <Card sx={{ borderRadius: 3.5 }}>
+          <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
             <Stack alignItems="center" spacing={2}>
-              <ErrorIcon sx={{ fontSize: 64, color: 'error.main' }} aria-hidden="true" />
-              <Typography variant="h6">Convite inválido</Typography>
+              <Box
+                sx={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: 3,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  bgcolor: alpha(theme.palette.error.main, 0.12),
+                  color: 'error.main',
+                }}
+              >
+                <ErrorIcon sx={{ fontSize: 40 }} aria-hidden="true" />
+              </Box>
+              <Typography variant="h6" fontWeight={700}>Convite inválido</Typography>
               <Typography color="text.secondary" textAlign="center">
                 {error || 'Este convite não existe.'}
               </Typography>
-              <Button variant="outlined" onClick={() => navigate('/')}>
+              <Button variant="outlined" fullWidth onClick={() => navigate('/')}>
                 Voltar
               </Button>
             </Stack>
@@ -202,11 +239,24 @@ export const JoinByInviteScreen: React.FC = () => {
   if (preview.expired || preview.used) {
     return (
       <PageContainer maxWidth="focused">
-        <Card>
-          <CardContent>
+        <Card sx={{ borderRadius: 3.5 }}>
+          <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
             <Stack alignItems="center" spacing={2}>
-              <ErrorIcon sx={{ fontSize: 64, color: 'warning.main' }} aria-hidden="true" />
-              <Typography variant="h6">
+              <Box
+                sx={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: 3,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  bgcolor: alpha(theme.palette.warning.main, 0.14),
+                  color: 'warning.main',
+                }}
+              >
+                <ErrorIcon sx={{ fontSize: 40 }} aria-hidden="true" />
+              </Box>
+              <Typography variant="h6" fontWeight={700}>
                 {preview.used ? 'Convite já usado' : 'Convite expirado'}
               </Typography>
               <Alert severity="warning" sx={{ width: '100%' }}>
@@ -214,7 +264,7 @@ export const JoinByInviteScreen: React.FC = () => {
                   ? 'Este convite já foi utilizado. Peça um novo ao organizador.'
                   : 'Este convite expirou. Peça um novo ao organizador.'}
               </Alert>
-              <Button variant="outlined" onClick={() => navigate('/')}>
+              <Button variant="outlined" fullWidth onClick={() => navigate('/')}>
                 Voltar
               </Button>
             </Stack>
@@ -228,18 +278,31 @@ export const JoinByInviteScreen: React.FC = () => {
 
   return (
     <PageContainer maxWidth="focused">
-      <Card>
-        <CardContent>
+      <Card sx={{ borderRadius: 3.5, overflow: 'hidden' }}>
+        <Box
+          sx={{
+            height: 6,
+            background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.success.main})`,
+          }}
+        />
+        <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
           <Stack alignItems="center" spacing={3}>
-            <Avatar sx={{ bgcolor: isGameInvite ? 'success.main' : 'primary.main', width: 64, height: 64 }}>
+            <Avatar
+              sx={{
+                bgcolor: isGameInvite ? 'success.main' : 'primary.main',
+                width: 72,
+                height: 72,
+                boxShadow: `0 8px 24px ${alpha(theme.palette.primary.main, 0.25)}`,
+              }}
+            >
               {isGameInvite ? <GameIcon sx={{ fontSize: 40 }} aria-hidden="true" /> : <GroupIcon sx={{ fontSize: 40 }} aria-hidden="true" />}
             </Avatar>
 
             <Stack alignItems="center" spacing={1}>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="text.secondary" fontWeight={600}>
                 {preview.inviterName} convidou você para
               </Typography>
-              <Typography variant="h5" textAlign="center" fontWeight="bold">
+              <Typography variant="h5" textAlign="center" fontWeight={800}>
                 {isGameInvite ? (preview.gameName || 'Jogo') : preview.groupName}
               </Typography>
               {isGameInvite && preview.groupName && (
@@ -249,15 +312,16 @@ export const JoinByInviteScreen: React.FC = () => {
               )}
             </Stack>
 
-            <Alert severity="info" sx={{ width: '100%' }}>
+            <Alert severity="info" sx={{ width: '100%', borderRadius: 2 }}>
               {isGameInvite
                 ? 'Ao aceitar, você será direcionado para os detalhes do jogo e poderá confirmar sua presença.'
                 : 'Ao aceitar, você se torna membro deste grupo e pode participar dos jogos.'}
             </Alert>
 
-            <Box sx={{ width: '100%', display: 'flex', gap: 2 }}>
+            <Box sx={{ width: '100%', display: 'flex', gap: 1.5 }}>
               <Button
                 fullWidth
+                size="large"
                 variant="outlined"
                 onClick={() => navigate('/')}
                 disabled={joining}
@@ -266,6 +330,7 @@ export const JoinByInviteScreen: React.FC = () => {
               </Button>
               <Button
                 fullWidth
+                size="large"
                 variant="contained"
                 startIcon={joining ? <CircularProgress size={16} aria-hidden="true" /> : <CheckIcon aria-hidden="true" />}
                 onClick={handleJoin}

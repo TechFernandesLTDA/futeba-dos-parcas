@@ -165,37 +165,27 @@ fun AdaptiveTopBar(
             colors = colors
         )
         PlatformChromeKind.Cupertino -> {
+            // Apple HIG 2027: telas raiz e telas empilhadas (push) usam barra compacta centralizada
+            // com translucidez Liquid Glass (LargeTopAppBar sem scrollBehavior desperdiçava 152dp fixos).
             Column(modifier = modifier) {
-                if (navigationIcon === EmptyNavigationIcon) {
-                    CenterAlignedTopAppBar(
-                        title = {
-                            Text(
-                                text = title,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                        },
-                        actions = actions,
-                        colors = colors
-                    )
-                } else {
-                    LargeTopAppBar(
-                        title = {
-                            Text(
-                                text = title,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.semantics { heading() }
-                            )
-                        },
-                        navigationIcon = navigationIcon,
-                        actions = actions,
-                        colors = colors
-                    )
-                }
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            text = title,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                    },
+                    navigationIcon = if (navigationIcon === EmptyNavigationIcon) {
+                        {}
+                    } else {
+                        navigationIcon
+                    },
+                    actions = actions,
+                    colors = colors
+                )
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant.copy(
                         alpha = resolveCupertinoDividerAlpha(increaseContrast)

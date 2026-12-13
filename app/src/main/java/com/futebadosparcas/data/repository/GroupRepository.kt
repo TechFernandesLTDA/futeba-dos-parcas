@@ -44,7 +44,8 @@ internal fun buildPendingOwnerGroup(
     description: String,
     ownerId: String,
     ownerName: String,
-    defaultGender: String?
+    defaultGender: String?,
+    isPublic: Boolean = false
 ) = Group(
     id = groupId,
     name = name,
@@ -52,7 +53,8 @@ internal fun buildPendingOwnerGroup(
     ownerId = ownerId,
     ownerName = ownerName,
     membersCount = 0,
-    defaultGender = defaultGender
+    defaultGender = defaultGender,
+    isPublic = isPublic
 )
 
 /**
@@ -155,7 +157,8 @@ class GroupRepository constructor(
         name: String,
         description: String,
         photoUri: String? = null,
-        defaultGender: String? = null
+        defaultGender: String? = null,
+        isPublic: Boolean = false
     ): Result<Group> {
         return try {
             val userId = auth.currentUser?.uid
@@ -176,7 +179,8 @@ class GroupRepository constructor(
                 ownerId = userId,
                 ownerName = userName,
                 // Padrao opcional de genero para jogos do grupo (FASE 2). null = sem padrao.
-                defaultGender = defaultGender
+                defaultGender = defaultGender,
+                isPublic = isPublic
             )
 
             // 1. Transação para criar grupo e adicionar owner como membro (sem foto).
@@ -190,7 +194,8 @@ class GroupRepository constructor(
                         description = description,
                         ownerId = userId,
                         ownerName = userName,
-                        defaultGender = defaultGender
+                        defaultGender = defaultGender,
+                        isPublic = isPublic
                     )
                 )
 
@@ -476,7 +481,8 @@ class GroupRepository constructor(
         name: String,
         description: String,
         photoUri: String? = null,
-        defaultGender: String? = null
+        defaultGender: String? = null,
+        isPublic: Boolean? = null
     ): Result<Unit> {
         return try {
             val userId = auth.currentUser?.uid
@@ -505,6 +511,10 @@ class GroupRepository constructor(
                 // quando "sem padrao" (null) para nao manter um default antigo.
                 "default_gender" to (defaultGender ?: FieldValue.delete())
             )
+            if (isPublic != null) {
+                updates["is_public"] = isPublic
+                updates["type"] = if (isPublic) "PUBLIC" else "PRIVATE"
+            }
             if (photoUrl != null) {
                 updates["photo_url"] = photoUrl
             }

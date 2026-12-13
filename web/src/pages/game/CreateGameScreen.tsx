@@ -19,6 +19,8 @@ import {
   ListItemButton,
   ListItemText,
   ListItemIcon,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import {
@@ -38,7 +40,6 @@ import { ptBR as dateFnsPtBR } from 'date-fns/locale';
 import { format as formatDate, parse } from 'date-fns';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { FormScaffold } from '../../components/layout';
-import { PageContainer } from '../../components/common/PageContainer';
 import { ShareDialog } from '../../components/game/ShareDialog';
 import { QuickLocationDialog } from '../../components/locations/QuickLocationDialog';
 import { useFieldGames } from '../../hooks/useFieldGames';
@@ -113,6 +114,7 @@ const parseTime = (t: string) => {
 };
 
 interface CreateGameSectionProps {
+  id?: string;
   icon: React.ReactNode;
   title: string;
   subtitle: string;
@@ -125,6 +127,7 @@ interface CreateGameSectionProps {
 }
 
 const CreateGameSection: React.FC<CreateGameSectionProps> = ({
+  id,
   icon,
   title,
   subtitle,
@@ -136,17 +139,19 @@ const CreateGameSection: React.FC<CreateGameSectionProps> = ({
   children,
 }) => (
   <Card
+    id={id}
     variant="outlined"
     sx={(theme) => ({
       overflow: 'hidden',
+      borderRadius: 3.5,
+      scrollMarginTop: 92,
       borderColor: alpha(theme.palette.primary.main, 0.14),
       boxShadow: theme.shadowsCustom?.card ?? theme.shadows[1],
-      transition: theme.transitions.create(['border-color', 'box-shadow', 'transform'], {
+      transition: theme.transitions.create(['border-color', 'box-shadow'], {
         duration: theme.transitions.duration.short,
       }),
       '&:hover': {
         borderColor: alpha(theme.palette.primary.main, 0.28),
-        boxShadow: theme.shadowsCustom?.cardHover ?? theme.shadows[3],
       },
     })}
   >
@@ -220,9 +225,14 @@ const CreateGameSection: React.FC<CreateGameSectionProps> = ({
 
 export const CreateGameScreen: React.FC = () => {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isLgUp = useMediaQuery(theme.breakpoints.up('lg'));
   const [searchParams] = useSearchParams();
   const groupId = searchParams.get('groupId');
   const locationIdParam = searchParams.get('locationId');
+  const templateIdParam = searchParams.get('template');
+  const isQuickModeParam = searchParams.get('mode') === 'quick';
+  const templateAppliedRef = useRef(false);
   const { user, firebaseUser } = useAuth();
   const currentUserId = firebaseUser?.uid || user?.id;
   const { showSuccess, showError } = useToast();
@@ -350,11 +360,12 @@ export const CreateGameScreen: React.FC = () => {
   } = useGameDraft<GameFormData>({ key: 'create_game', initialData: initialFormData });
 
   useEffect(() => {
-    if (draft && !userInteracted) {
+    // Nunca sobrescreve enquanto o usuário ainda decide no diálogo Continuar/Descartar
+    if (draft && !draftPromptOpen && !userInteracted) {
       setFormData((prev) => ({ ...prev, ...draft }));
       setNumericDrafts(buildNumericDrafts(draft));
     }
-  }, [draft, userInteracted]);
+  }, [draft, draftPromptOpen, userInteracted]);
 
   useEffect(() => {
     if (userInteracted && JSON.stringify(formData) !== JSON.stringify(defaultFormData)) {
@@ -476,6 +487,17 @@ export const CreateGameScreen: React.FC = () => {
     showErrorRef.current = showError;
   }, [showError]);
 
+  const fieldFetchContextRef = useRef({
+    time: formData.time,
+    endTime: formData.endTime,
+    fieldId: formData.fieldId,
+  });
+  fieldFetchContextRef.current = {
+    time: formData.time,
+    endTime: formData.endTime,
+    fieldId: formData.fieldId,
+  };
+
   useEffect(() => {
     if (!formData.locationId) {
       setFields((prev) => (prev.length === 0 ? prev : []));
@@ -495,9 +517,10 @@ export const CreateGameScreen: React.FC = () => {
           normalizeField<Field>({ ...snakeToCamel<Field>(d.data()), id: d.id })
         );
         setFields(fetchedFields);
-        if (fetchedFields.length === 1 && !formData.fieldId) {
+        const { time: currentTime, endTime: currentEndTime, fieldId: currentFieldId } = fieldFetchContextRef.current;
+        if (fetchedFields.length === 1 && !currentFieldId) {
           const singleField = fetchedFields[0];
-          const totalCost = calculateFieldRentalCost(singleField.hourlyPrice, formData.time, formData.endTime);
+          const totalCost = calculateFieldRentalCost(singleField.hourlyPrice, currentTime, currentEndTime);
           setFormData((prev) => ({
             ...prev,
             fieldId: singleField.id,
@@ -523,7 +546,7 @@ export const CreateGameScreen: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [formData.locationId, formData.time, formData.endTime, formData.fieldId, t]);
+  }, [formData.locationId, t]);
 
   useEffect(() => {
     if (!selectedFieldPricing || formData.priceManualOverride) return;
@@ -726,9 +749,16 @@ export const CreateGameScreen: React.FC = () => {
     }
   };
 
-  const handleLoadTemplate = (templateId: string) => {
-    const template = templates.find((t) => t.id === templateId);
+  const handleLoadTemplate = useCallback((templateId: string, withNextOccurrence = false) => {
+    const template = templates.find((item) => item.id === templateId);
     if (!template) return;
+
+    const nextDate = withNextOccurrence && template.time
+      ? calculateNextOccurrence(template.time, template.recurrence_type || 'weekly').date
+      : undefined;
+    const nextEndTime = template.time
+      ? formatTime(parseTime(template.time) + DEFAULT_GAME_DURATION_MINUTES)
+      : undefined;
 
     setFormData((prev) => ({
       ...prev,
@@ -741,7 +771,9 @@ export const CreateGameScreen: React.FC = () => {
       fieldType: template.field_type || prev.fieldType,
       gameType: template.field_type || prev.gameType,
       rules: template.rules || '',
+      date: nextDate || prev.date,
       time: template.time || prev.time,
+      endTime: nextEndTime || prev.endTime,
       totalCost: template.total_cost || prev.totalCost,
       dailyPrice: template.daily_price || prev.dailyPrice,
       visibility: (template.visibility as GameVisibility) || prev.visibility,
@@ -750,7 +782,16 @@ export const CreateGameScreen: React.FC = () => {
     }));
     setUserInteracted(true);
     showSuccess(`Template "${template.name}" carregado.`);
-  };
+  }, [showSuccess, templates]);
+
+  // Suporta /game/create?template=<id> (e &mode=quick via QuickCreateCard)
+  useEffect(() => {
+    if (!templateIdParam || templateAppliedRef.current || templatesLoading || templates.length === 0) return;
+    if (templates.some((item) => item.id === templateIdParam)) {
+      templateAppliedRef.current = true;
+      handleLoadTemplate(templateIdParam, isQuickModeParam);
+    }
+  }, [templateIdParam, isQuickModeParam, templatesLoading, templates, handleLoadTemplate]);
 
   const handleDeleteTemplate = async (templateId: string) => {
     try {
@@ -931,6 +972,21 @@ export const CreateGameScreen: React.FC = () => {
     }
   };
 
+  const jumpToSection = useCallback((sectionId: string) => {
+    if (sectionId === 'section-payment') setPaymentExpanded(true);
+    if (sectionId === 'section-rules') setRulesExpanded(true);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const firstFocusable = el.querySelector<HTMLElement>(
+          'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [role="combobox"]'
+        );
+        firstFocusable?.focus({ preventScroll: true });
+      }
+    });
+  }, []);
+
   const handleSubmit = async () => {
     const { errors, normalizedNumericValues } = validateCreateGameForm({
       formData,
@@ -943,6 +999,22 @@ export const CreateGameScreen: React.FC = () => {
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
+      const errorKeys = Object.keys(errors);
+      const hasPaymentError = errorKeys.some((k) => ['pixKey', 'pixBeneficiaryName', 'dailyPrice', 'totalCost'].includes(k));
+      const hasRulesError = errorKeys.includes('rules');
+      if (hasPaymentError) setPaymentExpanded(true);
+      if (hasRulesError) setRulesExpanded(true);
+
+      const firstSectionId = errorKeys.some((k) => ['groupId', 'locationId', 'locationName', 'locationAddress', 'fieldId'].includes(k))
+        ? 'section-location'
+        : errorKeys.some((k) => ['date', 'time', 'endTime'].includes(k))
+          ? 'section-datetime'
+          : errorKeys.some((k) => ['maxPlayers', 'maxGoalkeepers', 'numberOfTeams', 'visibility', 'recurrenceCount'].includes(k))
+            ? 'section-settings'
+            : hasPaymentError
+              ? 'section-payment'
+              : 'section-rules';
+      jumpToSection(firstSectionId);
       return;
     }
 
@@ -957,14 +1029,14 @@ export const CreateGameScreen: React.FC = () => {
   const handleShareClose = () => {
     setShareDialogOpen(false);
     if (createdGameData) {
-      navigate(`/games/${createdGameData.gameId}`);
+      navigate(`/game/${createdGameData.gameId}`);
     } else {
-      navigate('/games');
+      navigate('/?tab=1');
     }
   };
 
   const isDirty = userInteracted;
-  const closeDestination = groupId ? `/groups/${groupId}` : '/games';
+  const closeDestination = groupId ? `/group/${groupId}` : '/?tab=1';
 
   const selectedDateLabel = formData.date
     ? formatDate(parse(formData.date, 'yyyy-MM-dd', new Date()), 'EEE, dd/MM', { locale: dateFnsPtBR })
@@ -975,6 +1047,7 @@ export const CreateGameScreen: React.FC = () => {
   const maxPlayersReadyValue = parseIntegerDraft(numericDrafts.maxPlayers);
   const maxGoalkeepersReadyValue = parseIntegerDraft(numericDrafts.maxGoalkeepers);
   const numberOfTeamsReadyValue = parseIntegerDraft(numericDrafts.numberOfTeams);
+  const groupReady = Boolean(selectedEligibleGroup);
   const locationReady = Boolean(formData.locationName.trim()) && (
     useCustomLocation
       ? Boolean(formData.locationAddress.trim())
@@ -992,10 +1065,11 @@ export const CreateGameScreen: React.FC = () => {
     && numberOfTeamsReadyValue <= GAME_VALIDATION.MAX_TEAMS;
   const paymentReady = !formData.pixPaymentEnabled || Boolean(formData.pixKey.trim() && formData.pixBeneficiaryName.trim());
   const requiredChecklist = [
-    { label: 'Local e quadra', done: locationReady },
-    { label: 'Data e horário', done: scheduleReady },
-    { label: 'Formato do jogo', done: settingsReady },
-    { label: 'Pagamento', done: paymentReady },
+    { id: 'section-location', label: 'Grupo', done: groupReady },
+    { id: 'section-location', label: 'Local e quadra', done: locationReady },
+    { id: 'section-datetime', label: 'Data e horário', done: scheduleReady },
+    { id: 'section-settings', label: 'Formato do jogo', done: settingsReady },
+    { id: 'section-payment', label: 'Pagamento', done: paymentReady },
   ];
   const completedRequired = requiredChecklist.filter((item) => item.done).length;
   const completionPercent = Math.round((completedRequired / requiredChecklist.length) * 100);
@@ -1007,6 +1081,14 @@ export const CreateGameScreen: React.FC = () => {
         : 'Mensal'
     : 'Jogo único';
 
+  const sectionAnchors = [
+    { id: 'section-location', label: '1. Local', done: groupReady && locationReady },
+    { id: 'section-datetime', label: '2. Data e horário', done: scheduleReady },
+    { id: 'section-settings', label: '3. Configurações', done: settingsReady },
+    { id: 'section-payment', label: '4. Pagamento', done: paymentReady },
+    { id: 'section-rules', label: '5. Regras', done: Boolean(formData.rules.trim()) },
+  ];
+
   return (
     <>
       <LocalizationProvider dateAdapter={AdapterDateFnsV3} adapterLocale={dateFnsPtBR}>
@@ -1016,20 +1098,60 @@ export const CreateGameScreen: React.FC = () => {
           closeVariant="X"
           isDirty={isDirty}
           loading={loading}
+          contentMaxWidth={1320}
+          footer={(
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 2,
+                width: '100%',
+                maxWidth: 1320,
+                mx: 'auto',
+              }}
+            >
+              <Box sx={{ display: { xs: 'none', sm: 'flex' }, flexDirection: 'column' }}>
+                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                  {completedRequired}/{requiredChecklist.length} essenciais prontos ({completionPercent}%)
+                </Typography>
+                <Typography variant="body2" fontWeight={700} noWrap>
+                  {formData.locationName || 'Novo jogo'} · {selectedDateLabel}
+                </Typography>
+              </Box>
+              <Button
+                variant="contained"
+                size="large"
+                onClick={handleSubmit}
+                disabled={loading}
+                endIcon={loading ? <CircularProgress size={20} color="inherit" /> : <AddIcon />}
+                sx={{
+                  width: { xs: '100%', sm: 'auto' },
+                  minWidth: { sm: 220 },
+                  minHeight: 48,
+                  borderRadius: 999,
+                  px: 3.5,
+                  fontWeight: 800,
+                }}
+              >
+                {loading ? 'Criando...' : t('games.createGame')}
+              </Button>
+            </Box>
+          )}
         >
-          <PageContainer maxWidth="detail">
+          <Box sx={{ pb: 2 }}>
             {error && (
-              <Alert severity="error" sx={{ mb: 2 }} role="alert" aria-live="assertive">
+              <Alert severity="error" sx={{ mb: 2, borderRadius: 2.5 }} role="alert" aria-live="assertive">
                 {error}
               </Alert>
             )}
             {locationsError && (
-              <Alert severity="warning" sx={{ mb: 2 }}>
+              <Alert severity="warning" sx={{ mb: 2, borderRadius: 2.5 }}>
                 {t('games.create.errorLoadLocations', { error: locationsError })}
               </Alert>
             )}
             {hasDraft && !draftPromptOpen && (
-              <Alert severity="success" sx={{ mb: 2 }}>{t('games.create.draftRestored')}</Alert>
+              <Alert severity="success" sx={{ mb: 2, borderRadius: 2.5 }}>{t('games.create.draftRestored')}</Alert>
             )}
 
             <CreateHeroSection
@@ -1038,13 +1160,41 @@ export const CreateGameScreen: React.FC = () => {
               selectedTimeLabel={selectedTimeLabel}
             />
 
+            {/* Barra de atalhos rápidos entre seções */}
+            <Box
+              component="nav"
+              aria-label={t('a11y.createGameSections')}
+              sx={{
+                display: 'flex',
+                gap: 0.75,
+                overflowX: 'auto',
+                pb: 1,
+                mb: 1.5,
+                scrollbarWidth: 'none',
+                '&::-webkit-scrollbar': { display: 'none' },
+              }}
+            >
+              {sectionAnchors.map((sec) => (
+                <Chip
+                  key={sec.id}
+                  label={sec.label}
+                  size="small"
+                  clickable
+                  onClick={() => jumpToSection(sec.id)}
+                  color={sec.done ? 'success' : 'default'}
+                  variant={sec.done ? 'filled' : 'outlined'}
+                  sx={{ flexShrink: 0, borderRadius: 999, fontWeight: 600, minHeight: 34 }}
+                />
+              ))}
+            </Box>
+
             <CreateTemplateAccelerator
               templatesLoading={templatesLoading}
               templates={templates}
               recentGames={recentGames}
               onOpenSaveTemplate={() => setTemplateDialogOpen(true)}
               onOpenDuplicate={() => setDuplicateDialogOpen(true)}
-              onLoadTemplate={handleLoadTemplate}
+              onLoadTemplate={(id) => handleLoadTemplate(id, false)}
               onQuickCreateFromTemplate={handleQuickCreateFromTemplate}
               onDeleteTemplate={handleDeleteTemplate}
             />
@@ -1151,11 +1301,12 @@ export const CreateGameScreen: React.FC = () => {
             >
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, minWidth: 0 }}>
                 <CreateGameSection
+                  id="section-location"
                   icon={<PlaceIcon />}
                   title="Local"
-                  subtitle="Escolha a quadra, use favoritos ou cadastre um local rápido."
-                  statusLabel={locationReady ? 'Pronto' : 'Pendente'}
-                  statusColor={locationReady ? 'success' : 'warning'}
+                  subtitle="Escolha o grupo, a quadra ou cadastre um local rápido."
+                  statusLabel={groupReady && locationReady ? 'Pronto' : 'Pendente'}
+                  statusColor={groupReady && locationReady ? 'success' : 'warning'}
                 >
                   <CreateLocationSection
                     formData={formData}
@@ -1198,6 +1349,7 @@ export const CreateGameScreen: React.FC = () => {
                 </CreateGameSection>
 
                 <CreateGameSection
+                  id="section-datetime"
                   icon={<EventAvailableIcon />}
                   title="Data e horário"
                   subtitle="Veja disponibilidade, horários populares e conflitos antes de publicar."
@@ -1222,6 +1374,7 @@ export const CreateGameScreen: React.FC = () => {
                 </CreateGameSection>
 
                 <CreateGameSection
+                  id="section-settings"
                   icon={<TuneIcon />}
                   title="Configurações"
                   subtitle="Defina elenco, visibilidade, gênero, recorrência e convites automáticos."
@@ -1241,6 +1394,7 @@ export const CreateGameScreen: React.FC = () => {
                 </CreateGameSection>
 
                 <CreateGameSection
+                  id="section-payment"
                   icon={<PaidIcon />}
                   title="Pagamento"
                   subtitle="Calcule o valor por jogador e configure Pix quando necessário."
@@ -1264,6 +1418,7 @@ export const CreateGameScreen: React.FC = () => {
                 </CreateGameSection>
 
                 <CreateGameSection
+                  id="section-rules"
                   icon={<RuleIcon />}
                   title="Regras"
                   subtitle="Combine detalhes que evitam dúvida: atraso, colete, goleiro e critérios de presença."
@@ -1289,7 +1444,24 @@ export const CreateGameScreen: React.FC = () => {
                 </CreateGameSection>
               </Box>
 
-              <Box sx={{ display: { xs: 'none', lg: 'block' } }}>
+              {isLgUp && (
+                <Box>
+                  <CreateGameSummary
+                    formData={formData}
+                    selectedDateLabel={selectedDateLabel}
+                    selectedTimeLabel={selectedTimeLabel}
+                    recurrenceLabel={recurrenceLabel}
+                    requiredChecklist={requiredChecklist}
+                    completedRequired={completedRequired}
+                    completionPercent={completionPercent}
+                    onJumpToSection={jumpToSection}
+                  />
+                </Box>
+              )}
+            </Box>
+
+            {!isLgUp && (
+              <Box sx={{ mt: 2.5 }}>
                 <CreateGameSummary
                   formData={formData}
                   selectedDateLabel={selectedDateLabel}
@@ -1298,36 +1470,11 @@ export const CreateGameScreen: React.FC = () => {
                   requiredChecklist={requiredChecklist}
                   completedRequired={completedRequired}
                   completionPercent={completionPercent}
+                  onJumpToSection={jumpToSection}
                 />
               </Box>
-            </Box>
-
-            <Box sx={{ display: { xs: 'block', lg: 'none' }, mt: 2.5 }}>
-              <CreateGameSummary
-                formData={formData}
-                selectedDateLabel={selectedDateLabel}
-                selectedTimeLabel={selectedTimeLabel}
-                recurrenceLabel={recurrenceLabel}
-                requiredChecklist={requiredChecklist}
-                completedRequired={completedRequired}
-                completionPercent={completionPercent}
-              />
-            </Box>
-
-            {/* Sticky submit button */}
-            <Box sx={{ position: 'sticky', bottom: 0, py: 2, bgcolor: 'background.default', zIndex: 1, mt: 2 }}>
-              <Button
-                variant="contained"
-                fullWidth
-                size="large"
-                onClick={handleSubmit}
-                disabled={loading}
-                endIcon={loading ? <CircularProgress size={20} /> : <AddIcon />}
-              >
-                {loading ? 'Criando...' : t('games.createGame')}
-              </Button>
-            </Box>
-          </PageContainer>
+            )}
+          </Box>
         </FormScaffold>
       </LocalizationProvider>
 

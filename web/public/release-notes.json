@@ -1,7 +1,29 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-13T02:27:29.562Z",
+  "generatedAt": "2026-12-13T15:53:02.224Z",
   "notes": [
+    {
+      "version": "1.70.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-13",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Reconstrução completa de Criar Jogos, Agenda Recorrente, Seleção e Detalhe de Jogos e todo o ecossistema de Grupos seguindo as práticas modernas de 2027.",
+      "highlights": [],
+      "added": [
+        "**Criação de jogos guiada e sem atrito**: novo cabeçalho com âncoras clicáveis de etapa, checklist lateral interativo com progresso, seletores visuais em chips para tipo de quadra, categoria e recorrência, grade de disponibilidade com horários legíveis filtráveis por período e botão de ação fixo no rodapé com proteção contra descarte acidental.",
+        "**Descoberta, detalhe e confirmação de jogos renovados**: filtros de jogos em barra única sem cortes no celular, alternador rápido de vagas abertas, tela de peladas públicas com busca, categoria e escolha de posição, além de painel de detalhe unificado com botão de copiar Pix em um toque, escolha de posição em gaveta móvel e comentários restaurados no celular.",
+        "**Ecossistema de grupos reconstruído**: aba de grupos com barra de busca translúcida e filtros rápidos, criação e edição de grupo com prévia ao vivo da identidade e proteção contra perda de alterações, convite de jogadores liberado para administradores com busca automática, filtro de membros nas configurações e confirmação explícita antes de estornar lançamentos no caixa."
+      ],
+      "improved": [
+        "Corrigida a navegação após criar um jogo ou fechar o formulário para sempre abrir o jogo ou grupo correto sem cair em página não encontrada.",
+        "Agenda recorrente agora permite editar horários salvos, usar chips visuais de dias da semana e sugestões de horário, com proteção ao fechar alterações não salvas.",
+        "Removida a duplicação de cartões de resumo no detalhe do grupo e restaurada a exibição limpa dos diálogos de confirmação no celular."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.69.0",
       "buildNumber": null,

@@ -728,4 +728,17 @@
     <string name="player_swipe_remove">Remove</string>
     <string name="team_formation_move_player">Move to other team</string>
     <string name="team_formation_move_player_to">Move %1$s to %2$s</string>
+    <string name="create_group_public_toggle_title">Open group (public)</string>
+    <string name="create_group_public_toggle_desc">Allow players to find this group in Discover Groups and request to join</string>
+    <string name="games_search_hint">Search by venue, group, or address</string>
+    <string name="games_clear_filters">Clear filters</string>
+    <string name="games_filtered_empty_title">No games match these filters</string>
+    <string name="games_filtered_empty_desc">Clear or adjust your filters to see other available games.</string>
+    <string name="cancel_presence_confirm_title">Cancel attendance?</string>
+    <string name="cancel_presence_confirm_message">Your spot will be released to another player on the list.</string>
+    <string name="time_picker_switch_to_input">Type time</string>
+    <string name="time_picker_switch_to_clock">Use clock</string>
+    <string name="public_games_joined_success">Attendance confirmed for the match!</string>
+    <string name="cashbox_add_income_short">Income</string>
+    <string name="cashbox_add_expense_short">Expense</string>
 </resources>

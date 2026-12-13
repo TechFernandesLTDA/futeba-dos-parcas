@@ -8,8 +8,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.LaunchedEffect
+import com.futebadosparcas.ui.theme.AppDimensions
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -46,12 +48,20 @@ private const val TAG = "SchedulesScreen"
  * CMD-08: Debug de filtro vazio com logs aprimorados
  * CMD-09: EmptyState padrão Material3 com CTA
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SchedulesScreen(
     viewModel: SchedulesViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var currentUserName by remember { mutableStateOf("") }
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState) {
+        if (uiState !is SchedulesUiState.Loading) {
+            isRefreshing = false
+        }
+    }
 
     // Carrega o nome do usuario
     LaunchedEffect(Unit) {
@@ -77,6 +87,14 @@ fun SchedulesScreen(
         }
     }
 
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            isRefreshing = true
+            viewModel.refresh()
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
     Box(modifier = Modifier.fillMaxSize()) {
         when (val state = uiState) {
             is SchedulesUiState.Loading -> {
@@ -98,10 +116,15 @@ fun SchedulesScreen(
                         )
                     )
                 } else {
-                    // List of Schedules
+                    // List of Schedules (clearance para o FAB não cobrir Editar/Excluir do último card)
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().adaptiveContentWidth(),
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 16.dp,
+                            bottom = AppDimensions.fab_clearance
+                        ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(
@@ -146,6 +169,7 @@ fun SchedulesScreen(
                 contentDescription = stringResource(R.string.schedules_fab_description)
             )
         }
+    }
     }
 
     // Create Schedule Dialog (CMD-08/09)
