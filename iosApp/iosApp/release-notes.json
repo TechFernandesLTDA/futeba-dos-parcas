@@ -1,7 +1,24 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-13T18:20:35.515Z",
+  "generatedAt": "2026-12-13T23:02:32.913Z",
   "notes": [
+    {
+      "version": "1.18.2",
+      "buildNumber": 44,
+      "releaseDate": "2026-12-13",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Modularização do app iOS e unificação híbrida da lógica de criação de jogos e grupos via módulo compartilhado.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "**Base mais leve e modular**: telas principais de criação de jogo, escalação de times, votação e hub da partida agora ficam em componentes dedicados e mais fáceis de manter.",
+        "**Sincronização de permissões e gravações**: criação de jogos e consulta em lote de grupos seguem a política compartilhada e paralela do núcleo KMP."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.18.1",
       "buildNumber": 43,

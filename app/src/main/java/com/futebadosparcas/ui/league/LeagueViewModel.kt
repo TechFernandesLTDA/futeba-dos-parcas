@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import com.futebadosparcas.data.util.toObjectTolerant
+import com.futebadosparcas.domain.util.chunkDistinctIds
 
 /**
  * ViewModel da tela de Liga/Ranking
@@ -256,7 +257,7 @@ class LeagueViewModel(
         AppLogger.d(TAG) { "Faltando ${missing.size} usuários no cache" }
 
         // Firestore "in" query supporta max 10, então fazemos em chunks
-        val chunks = missing.chunked(10)
+        val chunks = chunkDistinctIds(missing)
 
         // PERF FIX: Paralelizar queries em chunks; get()/await() são não-bloqueantes e a
         // desserialização reflexiva (toObjectTolerant) roda em Dispatchers.Default, fora da Main.

@@ -1,7 +1,25 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-13T18:20:35.507Z",
+  "generatedAt": "2026-12-13T23:02:32.903Z",
   "notes": [
+    {
+      "version": "1.53.2",
+      "buildNumber": 109,
+      "releaseDate": "2026-12-13",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Otimizações de arquitetura híbrida, carregamento paralelo de grupos e remoção de código legado no Android.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "**Carregamento mais ágil na lista de grupos**: buscas de grupos agora rodam em lotes paralelos e cancelam tarefas obsoletas automaticamente ao trocar de tela.",
+        "**Agendamento mais responsivo**: checagem de conflito de horário cancela verificações antigas durante mudanças rápidas no formulário.",
+        "**Consistência entre plataformas**: regras de elegibilidade de grupos e gravação de jogos agora usam a mesma base compartilhada do KMP."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.53.1",
       "buildNumber": 108,

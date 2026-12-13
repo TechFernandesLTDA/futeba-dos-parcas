@@ -223,6 +223,7 @@ class CreateGameViewModel(
     private var autoSaveJob: Job? = null
     private var loadGameJob: Job? = null
     private var loadTemplatesJob: Job? = null
+    private var conflictCheckJob: Job? = null
 
     init {
         loadOwnerName()
@@ -789,7 +790,8 @@ class CreateGameViewModel(
         val startTime = _selectedTime.value ?: return
         val endTime = _selectedEndTime.value ?: return
 
-        viewModelScope.launch {
+        conflictCheckJob?.cancel()
+        conflictCheckJob = viewModelScope.launch {
             val dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
             val startTimeStr = startTime.format(DateTimeFormatter.ofPattern("HH:mm"))
             val endTimeStr = endTime.format(DateTimeFormatter.ofPattern("HH:mm"))

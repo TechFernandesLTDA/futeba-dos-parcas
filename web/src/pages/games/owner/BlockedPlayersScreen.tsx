@@ -18,7 +18,8 @@ import {
   Block as BlockIcon,
   RemoveCircle as UnblockIcon,
 } from '@mui/icons-material';
-import { doc, documentId, getDoc, getDocs, updateDoc, arrayRemove, collection, query, where } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, arrayRemove, collection } from 'firebase/firestore';
+import { fetchDocsByIdsChunked } from '../../../utils/firestoreChunking';
 import { db } from '../../../services/firebase';
 import { useAuth } from '../../../contexts/AuthContext';
 import { PlayerAvatar, LoadingState } from '../../../components/common/GameCard';
@@ -90,17 +91,10 @@ export const BlockedPlayersScreen: React.FC = () => {
           // Perf: leitura em batch (chunks de até 10 via documentId() in) em vez
           // de N getDocs individuais — menos round-trips por usuário bloqueado.
           const uniqueBlockedIds = Array.from(new Set(blockedIds));
-          const idChunks: string[][] = [];
-          for (let i = 0; i < uniqueBlockedIds.length; i += 10) {
-            idChunks.push(uniqueBlockedIds.slice(i, i + 10));
-          }
-          const userSnaps = await Promise.all(idChunks.map((chunk) =>
-            getDocs(query(collection(db, 'users'), where(documentId(), 'in', chunk)))));
+          const userDocs = await fetchDocsByIdsChunked(collection(db, 'users'), uniqueBlockedIds);
           const usersById = new Map<string, RawBlockedUserDoc>();
-          userSnaps.forEach((snap) => {
-            snap.docs.forEach((userDoc) => {
-              usersById.set(userDoc.id, snakeToCamel<RawBlockedUserDoc>(userDoc.data()));
-            });
+          userDocs.forEach((userDoc) => {
+            usersById.set(userDoc.id, snakeToCamel<RawBlockedUserDoc>(userDoc.data()));
           });
           const players = uniqueBlockedIds.flatMap((uid: string) => {
             const data = usersById.get(uid);

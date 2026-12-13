@@ -78,6 +78,7 @@ import {
   resolveGamePricingForSave,
 } from '../../utils/gamePricing';
 import { gameCoordinatesForSave } from '../../utils/gameCoordinates';
+import { canManageGroupGames } from '../../utils/groupGamePolicy';
 import { calculateNextOccurrence } from './recurringGameHelpers';
 import {
   buildConflictResult,
@@ -222,6 +223,9 @@ const CreateGameSection: React.FC<CreateGameSectionProps> = ({
   </Card>
 );
 
+const hasFormChanges = (current: GameFormData, baseline: GameFormData): boolean =>
+  (Object.keys(baseline) as Array<keyof GameFormData>).some((key) => current[key] !== baseline[key]);
+
 export const CreateGameScreen: React.FC = () => {
   const navigate = useNavigate();
   const theme = useTheme();
@@ -313,14 +317,15 @@ export const CreateGameScreen: React.FC = () => {
 
   const eligibleOwnedGroups = useMemo(() => {
     if (!currentUserId) return [];
-    return groups.filter((g) => {
-      const isActiveGroup = !g.deletedAt && (!g.status || g.status === 'ACTIVE');
-      const isOwnerOrAdmin =
-        g.ownerId === currentUserId ||
-        g.role === 'OWNER' ||
-        g.role === 'ADMIN';
-      return isActiveGroup && isOwnerOrAdmin;
-    });
+    return groups.filter((g) =>
+      canManageGroupGames({
+        ownerId: g.ownerId,
+        currentUserId,
+        role: g.role,
+        groupStatus: g.status,
+        deletedAt: g.deletedAt,
+      }),
+    );
   }, [groups, currentUserId]);
 
   const hasAnyOwnedGroup = useMemo(() => {
@@ -375,9 +380,11 @@ export const CreateGameScreen: React.FC = () => {
   }, [draft, draftPromptOpen, userInteracted]);
 
   useEffect(() => {
-    if (userInteracted && JSON.stringify(formData) !== JSON.stringify(defaultFormData)) {
+    if (!userInteracted || !hasFormChanges(formData, defaultFormData)) return;
+    const timer = window.setTimeout(() => {
       saveDraftData(formData);
-    }
+    }, 400);
+    return () => window.clearTimeout(timer);
   }, [formData, userInteracted, saveDraftData]);
 
   const selectedField = useMemo(() => {
@@ -467,12 +474,15 @@ export const CreateGameScreen: React.FC = () => {
       (!formData.groupId || (formData.groupId === preselectedGroup.id && !formData.groupName))
     ) {
       const listedMatch = groups.find((g) => g.id === preselectedGroup.id);
-      const isActiveGroup = !preselectedGroup.deletedAt && (!preselectedGroup.status || preselectedGroup.status === 'ACTIVE');
-      const isOwnerOrAdmin =
-        preselectedGroup.ownerId === currentUserId ||
-        listedMatch?.role === 'OWNER' ||
-        listedMatch?.role === 'ADMIN';
-      if (isActiveGroup && isOwnerOrAdmin) {
+      if (
+        canManageGroupGames({
+          ownerId: preselectedGroup.ownerId,
+          currentUserId,
+          role: listedMatch?.role,
+          groupStatus: preselectedGroup.status,
+          deletedAt: preselectedGroup.deletedAt,
+        })
+      ) {
         setFormData((prev) => ({
           ...prev,
           groupId: preselectedGroup.id,

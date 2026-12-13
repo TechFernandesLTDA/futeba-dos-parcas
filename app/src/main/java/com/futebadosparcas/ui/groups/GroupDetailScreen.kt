@@ -788,27 +788,23 @@ private fun EnhancedGroupHeader(
 
                 // Badge de role (se admin ou owner) (CMD-30 #14)
                 if (myRole == GroupMemberRole.OWNER || myRole == GroupMemberRole.ADMIN) {
+                    val medalColor = when (myRole) {
+                        GroupMemberRole.OWNER -> GamificationColors.Gold
+                        GroupMemberRole.ADMIN -> MaterialTheme.colorScheme.primary
+                        GroupMemberRole.MEMBER -> MaterialTheme.colorScheme.secondary
+                    }
                     Surface(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .size(24.dp),
                         shape = CircleShape,
-                        color = when (myRole) {
-                            GroupMemberRole.OWNER -> GamificationColors.Gold
-                            GroupMemberRole.ADMIN -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.secondary
-                        }
+                        color = medalColor
                     ) {
-                        val medalColor = when (myRole) {
-                            GroupMemberRole.OWNER -> GamificationColors.Gold
-                            GroupMemberRole.ADMIN -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.secondary
-                        }
                         Icon(
                             imageVector = when (myRole) {
                                 GroupMemberRole.OWNER -> Icons.Default.Star
                                 GroupMemberRole.ADMIN -> Icons.Default.Shield
-                                else -> Icons.Default.Person
+                                GroupMemberRole.MEMBER -> Icons.Default.Person
                             },
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),

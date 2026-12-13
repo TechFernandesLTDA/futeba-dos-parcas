@@ -1,6 +1,7 @@
 package com.futebadosparcas.platform.firebase
 
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.domain.util.chunkDistinctIds
 import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
@@ -177,9 +178,8 @@ internal class FirebaseGamificationDataSource(
     suspend fun getUsersStatistics(userIds: List<String>): Result<Map<String, Statistics>> {
         return try {
             if (userIds.isEmpty()) return Result.success(emptyMap())
-            val distinctIds = userIds.distinct()
             val statsPairs = coroutineScope {
-                distinctIds.chunked(10).map { chunk ->
+                chunkDistinctIds(userIds).map { chunk ->
                     async {
                         firestore.collection(COLLECTION_STATISTICS)
                             .where { FieldPath.documentId inArray chunk }
@@ -371,10 +371,10 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun getChallengesProgress(userId: String, challengeIds: List<String>): Result<List<UserChallengeProgress>> {
         return try {
-            val distinctIds = challengeIds.distinct()
-            if (distinctIds.isEmpty()) return Result.success(emptyList())
+            val chunks = chunkDistinctIds(challengeIds)
+            if (chunks.isEmpty()) return Result.success(emptyList())
             val allProgress = coroutineScope {
-                distinctIds.chunked(10).map { chunk ->
+                chunks.map { chunk ->
                     async {
                         firestore.collection("challenge_progress")
                             .where { "user_id" equalTo userId }

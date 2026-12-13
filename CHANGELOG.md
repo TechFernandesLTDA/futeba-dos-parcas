@@ -37,6 +37,14 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.53.2][android-1.53.2] - 2026-12-13
+
+#### Mudado
+- Removidos 5 arquivos mortos em `app/.../util/` (`ModelMappers.kt.disabled`, `BatteryHelper.kt`, `KeyboardHelper.kt`, `CashboxSeeder.kt`, `HapticFeedbackHelper.kt`).
+- Criados `GroupGameCreationPolicy`, `GameWritePayloadBuilder` e `FirestoreBatching` em `shared/src/commonMain/...`, reutilizados em `GroupRepository.kt`, `GameRepositoryImpl.kt`, `LeagueViewModel.kt`, `GroupDetailScreen.kt` e `CreateGameViewModel.kt`.
+- Paralelizados lotes de `hydrateUserGroups` com `async`/`awaitAll` e cancelamento de `Job` em `getMyGroupsFlow` e `CreateGameViewModel.checkConflictsIfPossible`.
+- Adicionados `GroupGameCreationPolicyTest.kt` e `GameWritePayloadBuilderTest.kt` em `shared/src/commonTest/`.
+
 ### [1.53.1][android-1.53.1] - 2026-12-13
 
 #### Corrigido
@@ -638,6 +646,13 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.70.2][web-1.70.2] - 2026-12-13
+
+#### Mudado
+- Criados `web/src/utils/groupGamePolicy.ts` (`isActiveGroupStatus`, `resolveEffectiveGroupRole`, `canManageGroupGames`, `resolveGroupPermissions`) e `web/src/utils/firestoreChunking.ts` (`FIRESTORE_WHERE_IN_LIMIT`, `chunkArray`, `chunkDistinctIds`, `fetchDocsByIdsChunked`).
+- Refatorados `web/src/hooks/useGroups.ts`, `web/src/hooks/useGames.ts`, `web/src/hooks/usePlayers.ts`, `web/src/hooks/useHeadToHead.ts`, `web/src/pages/games/owner/BlockedPlayersScreen.tsx`, `web/src/pages/game/CreateGameScreen.tsx` (diff raso + debounce 400ms no rascunho) e `web/src/pages/group/GroupDetailScreen.tsx` (`useMemo` para `ownerChecklistSteps` e `quickActions`).
+- Adicionados testes unitários em `web/src/utils/groupGamePolicy.test.ts` e `web/src/utils/firestoreChunking.test.ts`.
 
 ### [1.70.1][web-1.70.1] - 2026-12-13
 
@@ -2688,6 +2703,13 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.18.2][ios-1.18.2] - 2026-12-13
+
+#### Mudado
+- Modularizado `composeApp/src/commonMain/kotlin/com/futebadosparcas/compose/App.kt` (de 4219 para 2303 linhas) extraindo `CreateGameRouteScreen.kt`, `TeamFormationRouteScreen.kt`, `MvpVotingRouteScreen.kt` e `GameDetailRouteScreen.kt`.
+- Atualizados `Group.kt`, `FirebaseGroupsDataSource.kt`, `FirebaseGamesDataSource.kt`, `FirebaseGamificationDataSource.kt` e `StatisticsRepositoryImpl.kt` para adotar `GroupGameCreationPolicy`, `GameWritePayloadBuilder` e `FirestoreBatching`.
+- Adicionados testes unitários em `shared/src/commonTest/` (`GroupGameCreationPolicyTest.kt`, `GameWritePayloadBuilderTest.kt`) e validado `:composeApp:linkDebugFrameworkIosSimulatorArm64`.
+
 ### [1.18.1][ios-1.18.1] - 2026-12-13
 
 #### Corrigido
@@ -2913,6 +2935,11 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.23.1][functions-1.23.1] - 2026-12-13
+
+#### Mudado
+- Refatorados `functions/src/notifications/batch-sender.ts`, `functions/src/notifications/helpers.ts` e `functions/src/notifications/preferences.ts` para reutilizar `chunkArray` de `functions/src/utils/array.ts` com `FIRESTORE_WHERE_IN_LIMIT` no lugar de loops manuais duplicados.
 
 ### [1.23.0][functions-1.23.0] - 2026-12-12
 
@@ -3927,6 +3954,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.53.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.2.md
 [android-1.53.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.1.md
 [android-1.53.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.0.md
 [android-1.52.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.52.0.md
@@ -3976,6 +4004,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.70.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.2.md
 [web-1.70.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.1.md
 [web-1.70.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.0.md
 [web-1.69.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.69.0.md
@@ -4169,6 +4198,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.18.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.2.md
 [ios-1.18.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.1.md
 [ios-1.18.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.0.md
 [ios-1.17.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.17.0.md
@@ -4191,6 +4221,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.23.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.1.md
 [functions-1.23.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.0.md
 [functions-1.22.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.22.0.md
 [functions-1.21.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.21.1.md

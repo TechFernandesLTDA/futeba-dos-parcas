@@ -1,6 +1,7 @@
 import * as admin from "firebase-admin";
 import {Timestamp} from "firebase-admin/firestore";
 import {FIRESTORE_WHERE_IN_LIMIT} from "../constants";
+import {chunkArray} from "../utils/array";
 
 const getDb = () => admin.firestore();
 
@@ -131,8 +132,7 @@ export async function getNotificationSettingsBatch(
   const firestore = getDb();
   // db.getAll não tem limite explícito, mas chunks de whereIn (10) mantêm o
   // padrão do resto do código e limitam burst de documentos por round-trip.
-  for (let i = 0; i < unique.length; i += FIRESTORE_WHERE_IN_LIMIT) {
-    const chunk = unique.slice(i, i + FIRESTORE_WHERE_IN_LIMIT);
+  for (const chunk of chunkArray(unique, FIRESTORE_WHERE_IN_LIMIT)) {
     const refs = chunk.map((uid) =>
       firestore.collection("notification_settings").doc(uid),
     );

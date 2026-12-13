@@ -6,6 +6,7 @@ import { createLogger } from '../utils/logger';
 import { normalizePlayerStats } from '../utils/playerStats';
 import { getEffectiveLevel, getExperiencePoints } from '../utils/xpAccounting';
 import { getUsersByIds } from '../utils/userBatch';
+import { chunkDistinctIds } from '../utils/firestoreChunking';
 
 const logger = createLogger('usePlayers');
 const GROUP_MEMBERS_LIMIT = 200;
@@ -87,10 +88,7 @@ export const usePlayers = (groupId?: string) => {
 
           // Agrupa em chunks de 10 (limite do whereIn do Firestore) para
           // evitar N+1 reads individuais — reduz custo de N para ⌈N/10⌉ reads.
-          const chunks: string[][] = [];
-          for (let i = 0; i < memberIds.length; i += 10) {
-            chunks.push(memberIds.slice(i, i + 10));
-          }
+          const chunks = chunkDistinctIds(memberIds);
 
           const publicUsers = await getUsersByIds(memberIds);
           if (cancelled) return;

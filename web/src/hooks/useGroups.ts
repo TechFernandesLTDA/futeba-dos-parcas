@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-
   collection,
   doc,
   getDocs,
@@ -13,9 +12,10 @@ import {
   onSnapshot,
   serverTimestamp,
   writeBatch,
-  documentId,
   Timestamp,
 } from 'firebase/firestore';
+import { fetchDocsByIdsChunked } from '../utils/firestoreChunking';
+import { isActiveGroupStatus, resolveEffectiveGroupRole } from '../utils/groupGamePolicy';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { db } from '../services/firebase';
 import { storage } from '../services/firebaseStorage';
@@ -128,31 +128,15 @@ async function fetchUserGroups(uid: string): Promise<Group[]> {
 
   const groupIds = entries.map((e) => e.groupId);
 
-  // Follow-up read: buscar docs completos dos grupos (aceitável para ≤10 grupos)
+  // Follow-up read em lotes paralelos de até 10 via helper compartilhado.
   const groupsMap = new Map<string, Group>();
-  const chunks: string[][] = [];
-  for (let i = 0; i < groupIds.length; i += 10) {
-    chunks.push(groupIds.slice(i, i + 10));
-  }
-
-  const settled = await Promise.allSettled(
-    chunks.map((chunk) =>
-      getDocs(query(collection(db, 'groups'), where(documentId(), 'in', chunk)))
-    )
+  const groupDocs = await fetchDocsByIdsChunked(
+    collection(db, 'groups'),
+    groupIds,
+    (reason) => logger.error('Falha ao ler chunk de grupos (usando fallback):', reason),
   );
-
-  for (const result of settled) {
-    if (result.status === 'rejected') {
-      // #1334: não engolir falha de chunk em silêncio. A tela ainda renderiza
-      // com os dados de fallback da subcoleção (nome/foto/contagem), então não
-      // é perda total — mas a falha precisa ser observável (Pattern 2 web-react).
-      logger.error('Falha ao ler chunk de grupos (usando fallback):', result.reason);
-      continue;
-    }
-    for (const docSnap of result.value.docs) {
-      const raw = docSnap.data();
-      groupsMap.set(docSnap.id, parseGroupDoc(docSnap.id, raw));
-    }
+  for (const docSnap of groupDocs) {
+    groupsMap.set(docSnap.id, parseGroupDoc(docSnap.id, docSnap.data()));
   }
 
   // Merge: dados completos do grupo + dados da subcoleção (role, fallback)
@@ -160,10 +144,9 @@ async function fetchUserGroups(uid: string): Promise<Group[]> {
     .map((entry) => {
       const groupDoc = groupsMap.get(entry.groupId);
       if (groupDoc) {
-        const resolvedRole = groupDoc.ownerId === uid ? 'OWNER' : entry.role;
         return {
           ...groupDoc,
-          role: resolvedRole,
+          role: resolveEffectiveGroupRole(entry.role, groupDoc.ownerId, uid),
           memberCount: groupDoc.memberCount ?? entry.fallbackMemberCount,
         };
       }
@@ -175,7 +158,7 @@ async function fetchUserGroups(uid: string): Promise<Group[]> {
         role: entry.role,
       } as unknown as Group;
     })
-    .filter((g) => !g.deletedAt && (!g.status || g.status === 'ACTIVE'));
+    .filter((g) => isActiveGroupStatus(g.status, g.deletedAt));
 }
 
 // ====== Public Group Discovery ======

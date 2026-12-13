@@ -1,5 +1,6 @@
 package com.futebadosparcas.domain.model
 
+import com.futebadosparcas.domain.policy.GroupGameCreationPolicy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -139,6 +140,6 @@ data class UserGroup(
     @SerialName("group_status") val groupStatus: String = "ACTIVE"
 ) {
     fun isOwner(): Boolean = role == GroupMemberRole.OWNER.name
-    fun isAdmin(): Boolean = role == GroupMemberRole.ADMIN.name || isOwner()
-    fun isValidForGame(): Boolean = groupStatus == "ACTIVE" && isAdmin()
+    fun isAdmin(): Boolean = GroupGameCreationPolicy.canScheduleGameInGroup(role)
+    fun isValidForGame(): Boolean = GroupGameCreationPolicy.canScheduleGameInGroup(role, groupStatus)
 }

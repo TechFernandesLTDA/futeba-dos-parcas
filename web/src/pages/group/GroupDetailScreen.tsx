@@ -68,6 +68,7 @@ import { useBreadcrumbEntityLabel } from '../../contexts/BreadcrumbEntityContext
 import { useAppBreadcrumbOverride } from '../../hooks/useAutoBreadcrumbs';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGroupDetail, useInvitePlayers } from '../../hooks/useGroups';
+import { resolveGroupPermissions } from '../../utils/groupGamePolicy';
 import { useCashboxSummary } from '../../hooks/useCashboxSummary';
 import { GroupPoll, useCreateGroupPoll, useGroupPolls, useVoteGroupPoll } from '../../hooks/useGroupPolls';
 import { useMyJoinRequest } from '../../hooks/useJoinRequests';
@@ -606,18 +607,25 @@ export const GroupDetailScreen: React.FC = () => {
   const [ownerChecklistDismissed, setOwnerChecklistDismissed] = useState(false);
 
   const myMember = members.find((m) => m.userId === currentUser?.uid);
-  const isGroupOwner = group?.ownerId === currentUser?.uid;
-  const hasActiveMember = myMember?.status === 'ACTIVE';
-  const isLegacyOwnerMember = isGroupOwner && myMember?.status === undefined;
-  const isOwner = isGroupOwner || (myMember?.role === 'OWNER' && hasActiveMember);
-  const isAdmin = isOwner || (myMember?.role === 'ADMIN' && hasActiveMember);
+  const {
+    isGroupOwner,
+    isOwner,
+    isAdmin,
+    isMember,
+    canCreateGroupGame,
+  } = resolveGroupPermissions({
+    groupOwnerId: group?.ownerId,
+    currentUserId: currentUser?.uid,
+    memberRole: myMember?.role,
+    memberStatus: myMember?.status,
+    groupStatus: group?.status,
+    deletedAt: group?.deletedAt,
+  });
   const canInviteMembers = canInviteGroupMembers({
     isGroupOwner,
     memberRole: myMember?.role,
     memberStatus: myMember?.status,
   });
-  const isMember = isGroupOwner || hasActiveMember || isLegacyOwnerMember;
-  const canCreateGroupGame = isAdmin || isLegacyOwnerMember;
   // Habilita listener de join request apenas se nao-membro em grupo publico.
   const shouldTrackJoinRequest = !isMember && group?.isPublic === true;
   const {
@@ -713,6 +721,81 @@ export const GroupDetailScreen: React.FC = () => {
     () => members.filter((member) => member.status === undefined || member.status === 'ACTIVE').length,
     [members],
   );
+  const derivedActiveMembersCount = activeMemberDocCount || group?.memberCount || 0;
+  const ownerChecklistSteps = useMemo<ChecklistStep[]>(
+    () => [
+      {
+        id: 'configure_group',
+        label: t('onboarding.ownerChecklistConfigureGroup'),
+        subtitle: t('onboarding.ownerChecklistConfigureGroupDesc'),
+        actionLabel: t('groups.editGroup'),
+        navigateTo: `/group/${groupId}/edit`,
+        completed: Boolean(group?.description || group?.photoUrl || group?.isPublic),
+      },
+      {
+        id: 'invite_players',
+        label: t('onboarding.ownerChecklistInvitePlayers'),
+        subtitle: t('onboarding.ownerChecklistInvitePlayersDesc'),
+        actionLabel: t('groupDetail.invite'),
+        navigateTo: `/group/${groupId}?tab=members`,
+        onAction: () => {
+          setTabValue(3);
+          setInviteDialogOpen(true);
+        },
+        completed: derivedActiveMembersCount > 1,
+      },
+      {
+        id: 'reach_min_members',
+        label: t('onboarding.ownerChecklistReachMinMembers'),
+        subtitle: t('onboarding.ownerChecklistReachMinMembersDesc'),
+        actionLabel: t('groupDetail.invite'),
+        navigateTo: `/group/${groupId}?tab=members`,
+        onAction: () => {
+          setTabValue(3);
+          setInviteDialogOpen(true);
+        },
+        completed: derivedActiveMembersCount >= 5,
+      },
+      {
+        id: 'create_first_game',
+        label: t('onboarding.ownerChecklistCreateGame'),
+        subtitle: t('onboarding.ownerChecklistCreateGameDesc'),
+        actionLabel: t('games.createGame'),
+        navigateTo: `/game/create?groupId=${groupId}`,
+        completed: games.length > 0,
+      },
+      {
+        id: 'open_cashbox',
+        label: t('onboarding.ownerChecklistCashbox'),
+        subtitle: t('onboarding.ownerChecklistCashboxDesc'),
+        actionLabel: t('group.tabCashbox'),
+        navigateTo: `/group/${groupId}/cashbox`,
+        completed: entryCount > 0,
+      },
+    ],
+    [t, groupId, group?.description, group?.photoUrl, group?.isPublic, derivedActiveMembersCount, games.length, entryCount],
+  );
+  const quickActions = useMemo<GroupQuickAction[]>(
+    () => [
+      ...(!isMobile && canCreateGroupGame ? [{
+        label: t('games.createGame'),
+        icon: <AddIcon />,
+        onClick: () => navigate(`/game/create?groupId=${groupId}`),
+        emphasized: true,
+      }] : []),
+      {
+        label: t('groupDetail.schedules'),
+        icon: <SchedulesIcon />,
+        onClick: () => navigate(`/group/${groupId}/schedules`),
+      },
+      {
+        label: t('groupDetail.challenges'),
+        icon: <ChallengesIcon />,
+        onClick: () => navigate(`/group/${groupId}/challenges`),
+      },
+    ],
+    [isMobile, canCreateGroupGame, t, navigate, groupId],
+  );
 
   if (loading) {
     return (
@@ -772,81 +855,12 @@ export const GroupDetailScreen: React.FC = () => {
   }
 
   const { finishedGames, upcomingGames, lastGame } = gamesDerived;
-  const activeMembersCount = activeMemberDocCount || group.memberCount || 0;
+  const activeMembersCount = derivedActiveMembersCount;
   const totalGamesCount = finishedGames || games.length || group.totalGamesPlayed || 0;
   const balanceValue = balanceCents / 100;
   const balanceLabel = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(balanceValue);
   const nextGame = upcomingGames[0];
-  const ownerChecklistSteps: ChecklistStep[] = [
-    {
-      id: 'configure_group',
-      label: t('onboarding.ownerChecklistConfigureGroup'),
-      subtitle: t('onboarding.ownerChecklistConfigureGroupDesc'),
-      actionLabel: t('groups.editGroup'),
-      navigateTo: `/group/${groupId}/edit`,
-      completed: Boolean(group.description || group.photoUrl || group.isPublic),
-    },
-    {
-      id: 'invite_players',
-      label: t('onboarding.ownerChecklistInvitePlayers'),
-      subtitle: t('onboarding.ownerChecklistInvitePlayersDesc'),
-      actionLabel: t('groupDetail.invite'),
-      navigateTo: `/group/${groupId}?tab=members`,
-      onAction: () => {
-        setTabValue(3);
-        setInviteDialogOpen(true);
-      },
-      completed: activeMembersCount > 1,
-    },
-    {
-      id: 'reach_min_members',
-      label: t('onboarding.ownerChecklistReachMinMembers'),
-      subtitle: t('onboarding.ownerChecklistReachMinMembersDesc'),
-      actionLabel: t('groupDetail.invite'),
-      navigateTo: `/group/${groupId}?tab=members`,
-      onAction: () => {
-        setTabValue(3);
-        setInviteDialogOpen(true);
-      },
-      completed: activeMembersCount >= 5,
-    },
-    {
-      id: 'create_first_game',
-      label: t('onboarding.ownerChecklistCreateGame'),
-      subtitle: t('onboarding.ownerChecklistCreateGameDesc'),
-      actionLabel: t('games.createGame'),
-      navigateTo: `/game/create?groupId=${groupId}`,
-      completed: games.length > 0,
-    },
-    {
-      id: 'open_cashbox',
-      label: t('onboarding.ownerChecklistCashbox'),
-      subtitle: t('onboarding.ownerChecklistCashboxDesc'),
-      actionLabel: t('group.tabCashbox'),
-      navigateTo: `/group/${groupId}/cashbox`,
-      completed: entryCount > 0,
-    },
-  ];
   const ownerChecklistVisible = !ownerChecklistDismissed && canInviteMembers && ownerChecklistSteps.some((step) => !step.completed);
-
-  const quickActions: GroupQuickAction[] = [
-    ...(!isMobile && canCreateGroupGame ? [{
-      label: t('games.createGame'),
-      icon: <AddIcon />,
-      onClick: () => navigate(`/game/create?groupId=${groupId}`),
-      emphasized: true,
-    }] : []),
-    {
-      label: t('groupDetail.schedules'),
-      icon: <SchedulesIcon />,
-      onClick: () => navigate(`/group/${groupId}/schedules`),
-    },
-    {
-      label: t('groupDetail.challenges'),
-      icon: <ChallengesIcon />,
-      onClick: () => navigate(`/group/${groupId}/challenges`),
-    },
-  ];
 
   const tabItems = [
     { label: t('groupWall.tab'), icon: <WallIcon />, value: 0 },
