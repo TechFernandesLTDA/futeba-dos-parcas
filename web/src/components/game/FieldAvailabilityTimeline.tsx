@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import { format, addDays, isSameDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
 import { useFieldGames } from '../../hooks/useFieldGames';
 
 const DEFAULT_GAME_DURATION_MINUTES = 60;
@@ -53,6 +54,7 @@ export const FieldAvailabilityTimeline: React.FC<FieldAvailabilityTimelineProps>
   closingTime,
 }) => {
   const theme = useTheme();
+  const { t } = useTranslation();
   const { data, loading, error } = useFieldGames(fieldId, 7, { openingTime, closingTime });
   const { byDate } = data;
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -146,7 +148,7 @@ export const FieldAvailabilityTimeline: React.FC<FieldAvailabilityTimelineProps>
           onChange={(_, next: TimePeriod | null) => {
             if (next) setPeriod(next);
           }}
-          aria-label="Filtrar turno da disponibilidade"
+          aria-label={t('a11y.filterAvailabilityPeriod')}
           sx={{
             '& .MuiToggleButton-root': {
               textTransform: 'none',

@@ -418,6 +418,7 @@ export const SchedulesScreen: React.FC = () => {
                     </Box>
                     <ListItemText
                       sx={{ pr: canManage ? 13 : 0 }}
+                      secondaryTypographyProps={{ component: 'div' }}
                       primary={
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                           <Typography variant="subtitle2" fontWeight={700}>

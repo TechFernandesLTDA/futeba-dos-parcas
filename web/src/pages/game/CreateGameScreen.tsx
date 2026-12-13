@@ -1163,7 +1163,7 @@ export const CreateGameScreen: React.FC = () => {
             {/* Barra de atalhos rápidos entre seções */}
             <Box
               component="nav"
-              aria-label="Seções do formulário de criação de jogo"
+              aria-label={t('a11y.createGameSections')}
               sx={{
                 display: 'flex',
                 gap: 0.75,
