@@ -31,7 +31,13 @@ interface TabPanelProps {
 }
 
 const TabPanel: React.FC<TabPanelProps> = ({ children, value, index }) => (
-  <Box hidden={value !== index} sx={{ py: 2 }}>
+  <Box
+    role="tabpanel"
+    id={`game-players-tabpanel-${index}`}
+    aria-labelledby={`game-players-tab-${index}`}
+    hidden={value !== index}
+    sx={{ py: 1.5 }}
+  >
     {value === index && children}
   </Box>
 );
@@ -73,7 +79,7 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
 
   return (
     <>
-      <Card sx={{ mb: 2 }}>
+      <Card sx={{ mb: 2, borderRadius: 3.5, overflow: 'hidden' }}>
         <Tabs
           value={tabValue}
           onChange={(_, v) => onTabChange(v)}
@@ -81,11 +87,11 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
           scrollButtons="auto"
           allowScrollButtonsMobile
           aria-label={t('a11y.playerLists')}
-          sx={{ borderBottom: `1px solid ${theme.palette.divider}` }}
+          sx={{ borderBottom: `1px solid ${theme.palette.divider}`, px: 1 }}
         >
-          <Tab label={`Confirmados (${confirmedPlayers.length})`} />
-          <Tab label={`Goleiros (${goalkeepers.length})`} />
-          <Tab label={`Espera (${waitlist.length})`} />
+          <Tab id="game-players-tab-0" aria-controls="game-players-tabpanel-0" label={`Confirmados (${confirmedPlayers.length})`} sx={{ fontWeight: 700 }} />
+          <Tab id="game-players-tab-1" aria-controls="game-players-tabpanel-1" label={`Goleiros (${goalkeepers.length})`} sx={{ fontWeight: 700 }} />
+          <Tab id="game-players-tab-2" aria-controls="game-players-tabpanel-2" label={`Espera (${waitlist.length})`} sx={{ fontWeight: 700 }} />
         </Tabs>
 
         <TabPanel value={tabValue} index={0}>
@@ -115,11 +121,11 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
                   </ListItemAvatar>
                   <ListItemText
                     primary={
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="subtitle2">{player.userName}</Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                        <Typography variant="subtitle2" fontWeight={700}>{player.userName}</Typography>
                         <TeamBadge teamId={player.favoriteTeam} size={18} />
                         {player.position === 'GOALKEEPER' && (
-                          <Chip label="GK" size="small" color="primary" sx={{ height: 20 }} />
+                          <Chip label="GK" size="small" color="primary" sx={{ height: 20, fontWeight: 700 }} />
                         )}
                       </Box>
                     }
@@ -141,18 +147,25 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
             />
           ) : (
             <List disablePadding>
-              {goalkeepers.map((player) => (
-                <ListItem key={player.id}>
+              {goalkeepers.map((player, index) => (
+                <ListItem
+                  key={player.id}
+                  divider={index < goalkeepers.length - 1}
+                  secondaryAction={
+                    <StatusChip status={player.paymentStatus} config={PAYMENT_STATUS_CONFIG} />
+                  }
+                >
                   <ListItemAvatar>
-                    <PlayerAvatar name={player.userName} photoUrl={player.userPhoto} />
+                    <PlayerAvatar name={player.userName} photoUrl={player.userPhoto} size={44} />
                   </ListItemAvatar>
                   <ListItemText
                     primary={
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        {player.userName}
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                        <Typography variant="subtitle2" fontWeight={700}>{player.userName}</Typography>
                         <TeamBadge teamId={player.favoriteTeam} size={18} />
                       </Box>
                     }
+                    secondary={`#${player.confirmationOrder ?? (index + 1)}`}
                   />
                 </ListItem>
               ))}
@@ -169,7 +182,7 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
               <CircularProgress size={28} />
             </Box>
           ) : waitlistError ? (
-            <Alert severity="error">{waitlistError}</Alert>
+            <Alert severity="error" sx={{ mx: 2 }}>{waitlistError}</Alert>
           ) : waitlist.length === 0 ? (
             <EmptyState
               arte="banco_vazio"
@@ -179,16 +192,19 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
             />
           ) : (
             <List disablePadding>
-              {waitlist.map((player) => (
-                <ListItem key={player.id}>
+              {waitlist.map((player, index) => (
+                <ListItem key={player.id} divider={index < waitlist.length - 1}>
                   <ListItemAvatar>
-                    <PlayerAvatar name={player.userName} photoUrl={player.userPhoto} />
+                    <PlayerAvatar name={player.userName} photoUrl={player.userPhoto} size={44} />
                   </ListItemAvatar>
                   <ListItemText
                     primary={
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        {player.userName}
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                        <Typography variant="subtitle2" fontWeight={700}>{player.userName}</Typography>
                         <TeamBadge teamId={player.favoriteTeam} size={18} />
+                        {player.position === 'GOALKEEPER' && (
+                          <Chip label="GK" size="small" color="primary" variant="outlined" sx={{ height: 20, fontWeight: 700 }} />
+                        )}
                       </Box>
                     }
                     secondary={player.queuePosition ? `#${player.queuePosition}` : undefined}
@@ -198,13 +214,12 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
             </List>
           )}
         </TabPanel>
-
       </Card>
 
       {game.rules && (
-        <Card sx={{ mb: 2 }}>
-          <CardContent>
-            <Typography variant="subtitle1" fontWeight={600} gutterBottom>
+        <Card sx={{ mb: 2, borderRadius: 3.5 }}>
+          <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Typography variant="subtitle1" fontWeight={700} gutterBottom>
               Regras do Jogo
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>
@@ -215,28 +230,28 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
       )}
 
       {game.status === 'FINISHED' && (game.team1Score !== undefined || game.team2Score !== undefined) && (
-        <Card sx={{ mb: 2 }}>
-          <CardContent>
-            <Typography variant="subtitle1" fontWeight={600} gutterBottom textAlign="center">
+        <Card sx={{ mb: 2, borderRadius: 3.5 }}>
+          <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Typography variant="subtitle1" fontWeight={700} gutterBottom textAlign="center">
               Resultado Final
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
               <Box sx={{ textAlign: 'center', flex: 1 }}>
-                <Typography variant="h4" fontWeight={700}>
+                <Typography variant="h4" fontWeight={800} sx={{ fontVariantNumeric: 'tabular-nums' }}>
                   {game.team1Score}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" fontWeight={600}>
                   {game.team1Name || 'Time 1'}
                 </Typography>
               </Box>
-              <Typography variant="h5" color="text.secondary">
+              <Typography variant="h5" color="text.secondary" fontWeight={700}>
                 X
               </Typography>
               <Box sx={{ textAlign: 'center', flex: 1 }}>
-                <Typography variant="h4" fontWeight={700}>
+                <Typography variant="h4" fontWeight={800} sx={{ fontVariantNumeric: 'tabular-nums' }}>
                   {game.team2Score}
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" fontWeight={600}>
                   {game.team2Name || 'Time 2'}
                 </Typography>
               </Box>
@@ -248,6 +263,7 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
                   label={`MVP: ${confirmations.find((c) => c.userId === game.mvpId)?.userName ?? game.mvpId}`}
                   color="primary"
                   variant="outlined"
+                  sx={{ fontWeight: 700, borderRadius: 999 }}
                 />
               </Box>
             )}

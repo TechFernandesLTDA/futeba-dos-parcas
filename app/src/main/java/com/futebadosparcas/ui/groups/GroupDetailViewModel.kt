@@ -191,7 +191,8 @@ class GroupDetailViewModel(
         name: String,
         description: String,
         photoUri: Uri? = null,
-        defaultGender: String? = null
+        defaultGender: String? = null,
+        isPublic: Boolean? = null
     ) {
         // Validação de nome (CMD-30 #2)
         if (!validateGroupName(name)) {
@@ -212,7 +213,7 @@ class GroupDetailViewModel(
             // Log de ação (CMD-30 #4)
             AppLogger.i("GroupDetailVM") { "Updating group $groupId: name=$name" }
 
-            val result = updateGroupUseCase(groupId, name.trim(), description.trim(), photoUri?.toString(), defaultGender)
+            val result = updateGroupUseCase(groupId, name.trim(), description.trim(), photoUri?.toString(), defaultGender, isPublic)
 
             result.fold(
                 onSuccess = {

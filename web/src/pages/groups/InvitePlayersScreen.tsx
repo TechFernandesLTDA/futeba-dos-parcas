@@ -1,5 +1,4 @@
-import { PageContainer } from '../../components/common/PageContainer';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   Box,
@@ -28,7 +27,9 @@ import { db } from '../../services/firebase';
 import { snakeToCamel } from '../../utils/firestoreHelpers';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
-import { LoadingState, PlayerAvatar, EmptyState } from '../../components/common/GameCard';
+import { LoadingState, PlayerAvatar } from '../../components/common/GameCard';
+import { EmptyState } from '../../components/common/EmptyState';
+import { useDebounce } from '../../hooks/useDebounce';
 import { createLogger } from '../../utils/logger';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useTranslation } from 'react-i18next';
@@ -54,11 +55,12 @@ export const InvitePlayersScreen: React.FC = () => {
   useDocumentTitle(t('page.title.invitePlayers'));
   const { groupId } = useParams<{ groupId: string }>();
   const { user, firebaseUser } = useAuth();
-  const { showError } = useToast();
+  const { showError, showSuccess } = useToast();
   const uid = firebaseUser?.uid || user?.id;
   const closeDestination = groupId ? `/group/${groupId}` : '/?tab=2';
 
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedQuery = useDebounce(searchQuery, 350);
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
   const [members, setMembers] = useState<GroupMember[]>([]);
@@ -83,7 +85,10 @@ export const InvitePlayersScreen: React.FC = () => {
 
     const fetchMembers = async () => {
       try {
-        const groupDoc = await getDoc(doc(db, 'groups', groupId));
+        const [groupDoc, myMemberDoc] = await Promise.all([
+          getDoc(doc(db, 'groups', groupId)),
+          uid ? getDoc(doc(db, 'groups', groupId, 'members', uid)) : Promise.resolve(null),
+        ]);
         if (cancelled) return;
         if (groupDoc.exists()) {
           const rawGroupData = groupDoc.data();
@@ -91,12 +96,16 @@ export const InvitePlayersScreen: React.FC = () => {
 
           setGroupName((groupData.name as string) || 'Grupo');
           const ownerId = (rawGroupData.owner_id as string | undefined) || (groupData.ownerId as string | undefined);
-          const isOwner = Boolean(uid && ownerId === uid);
-          setCanInviteGroup(isOwner);
+          const myMember = myMemberDoc?.exists() ? myMemberDoc.data() : null;
+          const isActiveAdmin =
+            myMember?.status === 'ACTIVE' &&
+            (myMember?.role === 'OWNER' || myMember?.role === 'ADMIN');
+          const canInvite = Boolean(uid && (ownerId === uid || isActiveAdmin));
+          setCanInviteGroup(canInvite);
 
-          if (!isOwner) {
+          if (!canInvite) {
             setError(t('feedback.groups.onlyOwnerInvite', {
-              defaultValue: 'Apenas o dono do grupo pode convidar jogadores.',
+              defaultValue: 'Apenas organizadores do grupo podem convidar jogadores.',
             }));
             return;
           }
@@ -138,23 +147,25 @@ export const InvitePlayersScreen: React.FC = () => {
     return () => { cancelled = true; };
   }, [groupId, showError, retryCount, t, uid]);
 
-  const handleSearch = async () => {
-    if (searchQuery.trim().length < 2) return;
+  const runSearch = useCallback(async (rawTerm: string) => {
+    const trimmed = rawTerm.trim();
+    if (trimmed.length < 2) {
+      setSearchResults([]);
+      setHasSearched(false);
+      return;
+    }
     if (!canInviteGroup) {
       showError(t('feedback.groups.onlyOwnerInvite', {
-        defaultValue: 'Apenas o dono do grupo pode convidar jogadores.',
+        defaultValue: 'Apenas organizadores do grupo podem convidar jogadores.',
       }));
       return;
     }
-    // #2216: bloqueia reentrada enquanto uma busca está em andamento
-    // (evita chamadas concorrentes ao apertar Enter repetidamente).
-    if (searching) return;
 
     setSearching(true);
     setHasSearched(true);
     try {
       const response = await getLeaguePlayers({
-        search: searchQuery.trim(),
+        search: trimmed,
         limit: 20,
         sortField: 'name',
         sortDirection: 'asc',
@@ -165,11 +176,24 @@ export const InvitePlayersScreen: React.FC = () => {
         .filter((u) => !members.some((m) => m.id === u.id));
 
       setSearchResults(results);
-    } catch (error) {
-      logger.error('Error searching users:', error);
+    } catch (searchErr) {
+      logger.error('Error searching users:', searchErr);
       showError(t('feedback.search.usersError'));
     } finally {
       setSearching(false);
+    }
+  }, [canInviteGroup, members, showError, t]);
+
+  useEffect(() => {
+    if (!canInviteGroup) return;
+    if (debouncedQuery.trim().length >= 2) {
+      void runSearch(debouncedQuery);
+    }
+  }, [canInviteGroup, debouncedQuery, runSearch]);
+
+  const handleSearch = () => {
+    if (!searching && searchQuery.trim().length >= 2) {
+      void runSearch(searchQuery);
     }
   };
 
@@ -241,6 +265,7 @@ export const InvitePlayersScreen: React.FC = () => {
         updated_at: serverTimestamp(),
       });
       setSearchResults((prev) => prev.filter((r) => r.id !== targetUser.id));
+      showSuccess(`Convite enviado para ${targetUser.name}!`);
     } catch (error) {
       logger.error('Error inviting user:', error);
       showError(t('feedback.groups.inviteError'));
@@ -256,7 +281,7 @@ export const InvitePlayersScreen: React.FC = () => {
         closeDestination={closeDestination}
         closeVariant="back"
       >
-        <PageContainer maxWidth="form">
+        <Box component="search">
         <TextField
           fullWidth
           placeholder={t('placeholder.searchName')}
@@ -398,7 +423,7 @@ export const InvitePlayersScreen: React.FC = () => {
             </List>
           </Card>
         )}
-      </PageContainer>
+        </Box>
       </FormScaffold>
     </AdaptiveFormSheet>
   );

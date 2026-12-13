@@ -3,16 +3,17 @@ import {
   Box,
   Card,
   Checkbox,
+  Chip,
   FormControl,
   FormControlLabel,
   FormHelperText,
   FormLabel,
-  MenuItem,
   Radio,
   RadioGroup,
   Switch,
   TextField,
   Typography,
+  alpha,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
@@ -40,6 +41,12 @@ export interface CreateSettingsSectionProps {
   parseIntegerDraft: (v: string) => number | null;
 }
 
+const FREQUENCY_OPTIONS: Array<{ value: 'weekly' | 'biweekly' | 'monthly'; labelKey: string }> = [
+  { value: 'weekly', labelKey: 'games.create.frequencyWeekly' },
+  { value: 'biweekly', labelKey: 'games.create.frequencyBiweekly' },
+  { value: 'monthly', labelKey: 'games.create.frequencyMonthly' },
+];
+
 export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
   formData,
   formErrors,
@@ -53,36 +60,67 @@ export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
   const { t } = useTranslation();
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <TextField
-        select
-        label={t('games.create.fieldTypeLabel')}
-        value={formData.fieldType}
-        onChange={(e) => { handleInputChange('fieldType', e.target.value as FieldType); }}
-        fullWidth
-      >
-        {Object.entries(FIELD_TYPE_LABELS).map(([value, label]) => (
-          <MenuItem key={value} value={value}>
-            {label}
-          </MenuItem>
-        ))}
-      </TextField>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+      {/* Tipo de campo — seleção visual rápida (2–5 opções visíveis, zero-click scanning) */}
+      <FormControl component="fieldset">
+        <FormLabel component="legend" sx={{ fontSize: '0.8rem', fontWeight: 700, mb: 1 }}>
+          {t('games.create.fieldTypeLabel')}
+        </FormLabel>
+        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+          {(Object.entries(FIELD_TYPE_LABELS) as [FieldType, string][]).map(([value, label]) => {
+            const selected = formData.fieldType === value;
+            return (
+              <Chip
+                key={value}
+                label={label}
+                clickable
+                onClick={() => handleInputChange('fieldType', value)}
+                color={selected ? 'primary' : 'default'}
+                variant={selected ? 'filled' : 'outlined'}
+                aria-pressed={selected}
+                sx={{
+                  minHeight: 38,
+                  borderRadius: 999,
+                  fontWeight: selected ? 700 : 500,
+                  px: 0.5,
+                }}
+              />
+            );
+          })}
+        </Box>
+      </FormControl>
 
-      <TextField
-        select
-        label={t('games.create.gender')}
-        value={formData.gender}
-        onChange={(e) => { handleInputChange('gender', e.target.value as GameGender); }}
-        fullWidth
-      >
-        {(Object.entries(GAME_GENDER_LABELS) as [GameGender, string][]).map(([value, label]) => (
-          <MenuItem key={value} value={value}>
-            {label}
-          </MenuItem>
-        ))}
-      </TextField>
+      {/* Gênero — seleção visual rápida */}
+      <FormControl component="fieldset">
+        <FormLabel component="legend" sx={{ fontSize: '0.8rem', fontWeight: 700, mb: 1 }}>
+          {t('games.create.gender')}
+        </FormLabel>
+        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+          {(Object.entries(GAME_GENDER_LABELS) as [GameGender, string][]).map(([value, label]) => {
+            const selected = formData.gender === value;
+            return (
+              <Chip
+                key={value}
+                label={label}
+                clickable
+                onClick={() => handleInputChange('gender', value)}
+                color={selected ? 'primary' : 'default'}
+                variant={selected ? 'filled' : 'outlined'}
+                aria-pressed={selected}
+                sx={{
+                  minHeight: 38,
+                  borderRadius: 999,
+                  fontWeight: selected ? 700 : 500,
+                  px: 0.5,
+                }}
+              />
+            );
+          })}
+        </Box>
+      </FormControl>
 
-      <Box sx={{ display: 'flex', gap: 2 }}>
+      {/* Jogadores, Goleiros e Times em grade responsiva */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
         <TextField
           label={t('games.create.maxPlayers')}
           type="number"
@@ -115,42 +153,80 @@ export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
           placeholder="2"
           inputProps={{ min: GAME_VALIDATION.MIN_GOALKEEPERS, max: GAME_VALIDATION.MAX_GOALKEEPERS, inputMode: 'numeric' }}
         />
+        <TextField
+          label={t('games.create.numberOfTeams')}
+          type="number"
+          value={numericDrafts.numberOfTeams}
+          onFocus={() => { activeNumericFieldRef.current = 'numberOfTeams'; }}
+          onBlur={() => handleNumericDraftBlur('numberOfTeams')}
+          onChange={(e) => handleNumericDraftChange('numberOfTeams', e.target.value, parseIntegerDraft)}
+          error={!!formErrors.numberOfTeams}
+          helperText={formErrors.numberOfTeams || t('games.create.numberOfTeamsHelp', {
+            min: GAME_VALIDATION.MIN_TEAMS,
+            max: GAME_VALIDATION.MAX_TEAMS,
+          })}
+          fullWidth
+          placeholder="2"
+          inputProps={{ min: GAME_VALIDATION.MIN_TEAMS, max: GAME_VALIDATION.MAX_TEAMS, inputMode: 'numeric' }}
+          sx={{ gridColumn: { xs: 'span 2', sm: 'auto' } }}
+        />
       </Box>
 
-      <TextField
-        label={t('games.create.numberOfTeams')}
-        type="number"
-        value={numericDrafts.numberOfTeams}
-        onFocus={() => { activeNumericFieldRef.current = 'numberOfTeams'; }}
-        onBlur={() => handleNumericDraftBlur('numberOfTeams')}
-        onChange={(e) => handleNumericDraftChange('numberOfTeams', e.target.value, parseIntegerDraft)}
-        error={!!formErrors.numberOfTeams}
-        helperText={formErrors.numberOfTeams || t('games.create.numberOfTeamsHelp', {
-          min: GAME_VALIDATION.MIN_TEAMS,
-          max: GAME_VALIDATION.MAX_TEAMS,
-        })}
-        fullWidth
-        placeholder="2"
-        inputProps={{ min: GAME_VALIDATION.MIN_TEAMS, max: GAME_VALIDATION.MAX_TEAMS, inputMode: 'numeric' }}
-      />
-
-      <FormControl error={!!formErrors.visibility}>
-        <FormLabel>{t('games.create.visibility')}</FormLabel>
+      {/* Visibilidade */}
+      <FormControl component="fieldset" error={!!formErrors.visibility}>
+        <FormLabel component="legend" sx={{ fontSize: '0.8rem', fontWeight: 700, mb: 0.75 }}>
+          {t('games.create.visibility')}
+        </FormLabel>
         <RadioGroup
           value={formData.visibility}
           onChange={(e) => handleInputChange('visibility', e.target.value as GameVisibility)}
+          sx={{ gap: 0.75 }}
         >
-          <FormControlLabel value="GROUP_ONLY" control={<Radio />} label={t('games.create.visibilityGroupOnly')} />
-          <FormControlLabel value="PUBLIC_CLOSED" control={<Radio />} label={t('games.create.visibilityPublicClosed')} />
-          <FormControlLabel value="PUBLIC_OPEN" control={<Radio />} label={t('games.create.visibilityPublicOpen')} />
+          {[
+            { value: 'GROUP_ONLY', label: t('games.create.visibilityGroupOnly') },
+            { value: 'PUBLIC_CLOSED', label: t('games.create.visibilityPublicClosed') },
+            { value: 'PUBLIC_OPEN', label: t('games.create.visibilityPublicOpen') },
+          ].map((option) => {
+            const active = formData.visibility === option.value;
+            return (
+              <Box
+                key={option.value}
+                sx={(theme) => ({
+                  borderRadius: 2.5,
+                  border: 1,
+                  borderColor: active ? 'primary.main' : alpha(theme.palette.divider, 0.9),
+                  bgcolor: active
+                    ? alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.14 : 0.06)
+                    : 'transparent',
+                  px: 1.5,
+                  py: 0.25,
+                })}
+              >
+                <FormControlLabel
+                  value={option.value}
+                  control={<Radio size="small" />}
+                  label={<Typography variant="body2" fontWeight={active ? 600 : 400}>{option.label}</Typography>}
+                  sx={{ width: '100%', m: 0, minHeight: 44 }}
+                />
+              </Box>
+            );
+          })}
         </RadioGroup>
         {formErrors.visibility && <FormHelperText>{formErrors.visibility}</FormHelperText>}
       </FormControl>
 
-      <Card sx={{ p: 1, bgcolor: 'action.hover' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      {/* Recorrência */}
+      <Card
+        variant="outlined"
+        sx={(theme) => ({
+          p: 2,
+          borderRadius: 3,
+          bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.03) : theme.palette.surfaceContainerLow,
+        })}
+      >
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
           <Box>
-            <Typography variant="body2" fontWeight={600}>{t('games.create.recurrence')}</Typography>
+            <Typography variant="body2" fontWeight={700}>{t('games.create.recurrence')}</Typography>
             <Typography variant="caption" color="text.secondary">{t('games.create.recurrenceDesc')}</Typography>
           </Box>
           <Switch
@@ -160,22 +236,34 @@ export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
           />
         </Box>
         {formData.recurrenceEnabled && (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 1 }}>
-            <TextField
-              select
-              label={t('games.create.frequency')}
-              value={formData.recurrenceType}
-              onChange={(e) => handleInputChange('recurrenceType', e.target.value as 'weekly' | 'biweekly' | 'monthly')}
-              fullWidth
-              size="small"
-            >
-              <MenuItem value="weekly">{t('games.create.frequencyWeekly')}</MenuItem>
-              <MenuItem value="biweekly">{t('games.create.frequencyBiweekly')}</MenuItem>
-              <MenuItem value="monthly">{t('games.create.frequencyMonthly')}</MenuItem>
-            </TextField>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
+            <FormControl component="fieldset">
+              <FormLabel component="legend" sx={{ fontSize: '0.8rem', fontWeight: 600, mb: 0.75 }}>
+                {t('games.create.frequency')}
+              </FormLabel>
+              <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                {FREQUENCY_OPTIONS.map((opt) => {
+                  const selected = formData.recurrenceType === opt.value;
+                  return (
+                    <Chip
+                      key={opt.value}
+                      label={t(opt.labelKey)}
+                      clickable
+                      onClick={() => handleInputChange('recurrenceType', opt.value)}
+                      color={selected ? 'primary' : 'default'}
+                      variant={selected ? 'filled' : 'outlined'}
+                      aria-pressed={selected}
+                      sx={{ minHeight: 36, borderRadius: 999, fontWeight: selected ? 700 : 500 }}
+                    />
+                  );
+                })}
+              </Box>
+            </FormControl>
 
-            <FormControl>
-              <FormLabel sx={{ fontSize: '0.8rem' }}>{t('games.create.recurrenceEnd')}</FormLabel>
+            <FormControl component="fieldset">
+              <FormLabel component="legend" sx={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                {t('games.create.recurrenceEnd')}
+              </FormLabel>
               <RadioGroup
                 value={formData.recurrenceEndMode}
                 onChange={(e) => handleInputChange('recurrenceEndMode', e.target.value as 'forever' | 'count' | 'until')}
@@ -219,6 +307,7 @@ export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
         )}
       </Card>
 
+      {/* Convite automático + Transmissão ao vivo opcional */}
       {formData.groupId && (
         <FormControlLabel
           control={
@@ -230,6 +319,17 @@ export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
           label={t('games.create.autoInviteMembers') || 'Convidar todos os membros do grupo'}
         />
       )}
+
+      <TextField
+        label="URL da Live Stream (YouTube/Twitch)"
+        value={formData.streamUrl}
+        onChange={(e) => handleInputChange('streamUrl', e.target.value)}
+        fullWidth
+        size="small"
+        placeholder={t('placeholder.enterYoutubeUrl')}
+        helperText="Opcional. Cole uma URL do YouTube ou Twitch para transmitir ao vivo."
+        inputProps={{ maxLength: 2048, inputMode: 'url', autoCapitalize: 'none', spellCheck: false }}
+      />
     </Box>
   );
 };

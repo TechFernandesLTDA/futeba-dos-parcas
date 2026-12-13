@@ -1,5 +1,5 @@
 import { PageContainer } from '../../components/common/PageContainer';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -60,6 +60,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { createLogger } from '../../utils/logger';
 import { getFirestoreErrorMessage } from '../../utils/firebaseErrors';
 import { ScreenHeader } from '../../components/common/ScreenHeader';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import {
   centsToCashboxAmount,
   formatCashboxAmountInput,
@@ -135,6 +136,7 @@ export const CashboxScreen: React.FC = () => {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [filter, setFilter] = useState<CashboxFilter>('ALL');
   const [voidingId, setVoidingId] = useState<string | null>(null);
+  const [voidConfirmTarget, setVoidConfirmTarget] = useState<{ id: string; description: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [monthlyPeriodKey, setMonthlyPeriodKey] = useState(getCurrentPeriodKey);
@@ -169,7 +171,23 @@ export const CashboxScreen: React.FC = () => {
   const closeTransactionDialog = useCallback(() => {
     createRequestIdRef.current = null;
     setDialogOpen(false);
+    setAmount('');
+    setDescription('');
+    setAmountTouched(false);
+    setDescriptionTouched(false);
+    setReceiptFile(null);
   }, []);
+
+  const cashboxTotals = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    for (const tx of transactions) {
+      if (tx.status === 'VOIDED') continue;
+      if (tx.type === 'INCOME') income += tx.amount;
+      else expense += tx.amount;
+    }
+    return { income, expense };
+  }, [transactions]);
 
   // #2231: validação em tempo real do formulário de transação.
   const parsedAmountCents = parseCashboxAmountToCents(amount);
@@ -484,6 +502,7 @@ export const CashboxScreen: React.FC = () => {
     <Box sx={{ pb: 4 }}>
       <ScreenHeader
         title={t('cashbox.groupTitle')}
+        maxWidth="detail"
         onBack={() => navigate(groupId ? `/group/${groupId}` : '/?tab=2')}
         actions={
           isConfirmedMember && !isAdminOrOwner ? (
@@ -498,9 +517,15 @@ export const CashboxScreen: React.FC = () => {
         }
       />
 
-      <PageContainer maxWidth="form">
-        <Card sx={{ mb: 2, bgcolor: balance >= 0 ? alpha(theme.palette.success.main, 0.1) : alpha(theme.palette.error.main, 0.1) }}>
-          <CardContent>
+      <PageContainer maxWidth="detail">
+        <Card
+          sx={{
+            mb: 2.5,
+            borderRadius: 3.5,
+            bgcolor: balance >= 0 ? alpha(theme.palette.success.main, 0.08) : alpha(theme.palette.error.main, 0.08),
+          }}
+        >
+          <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
               spacing={1.5}
@@ -510,16 +535,14 @@ export const CashboxScreen: React.FC = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <PaymentsIcon sx={{ fontSize: 40, color: balance >= 0 ? 'success.main' : 'error.main' }} />
                 <Box>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="text.secondary" fontWeight={600}>
                     {t('cashbox.currentBalance')}
                   </Typography>
-                  {/* #1343 (a11y): saldo não pode depender só de cor. Prefixo
-                      "+" no positivo (negativo já vem com "-" do Intl) + label
-                      textual para leitores de tela = sinal não-cromático. */}
                   <Typography
                     variant="h4"
-                    fontWeight={700}
+                    fontWeight={800}
                     color={balance >= 0 ? 'success.main' : 'error.main'}
+                    sx={{ fontVariantNumeric: 'tabular-nums' }}
                     aria-label={t('cashbox.balanceAriaLabel', {
                       status: balance >= 0 ? t('cashbox.balancePositive') : t('cashbox.balanceNegative'),
                       value: formatCurrency(balance),
@@ -537,11 +560,32 @@ export const CashboxScreen: React.FC = () => {
                   startIcon={<WhatsAppIcon />}
                   onClick={handleShareStatementWhatsApp}
                   aria-label={t('cashbox.shareStatementWhatsAppAria')}
+                  sx={{ borderRadius: 999, px: 2, minHeight: 40, fontWeight: 700 }}
                 >
                   {t('cashbox.shareStatementWhatsApp')}
                 </Button>
               )}
             </Stack>
+            {transactions.length > 0 && (
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, mt: 2, pt: 1.75, borderTop: 1, borderColor: 'divider' }}>
+                <Box>
+                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                    {t('cashbox.filters.income')}
+                  </Typography>
+                  <Typography variant="subtitle1" fontWeight={800} color="success.main" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                    +{formatCurrency(cashboxTotals.income)}
+                  </Typography>
+                </Box>
+                <Box>
+                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                    {t('cashbox.filters.expense')}
+                  </Typography>
+                  <Typography variant="subtitle1" fontWeight={800} color="error.main" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                    -{formatCurrency(cashboxTotals.expense)}
+                  </Typography>
+                </Box>
+              </Box>
+            )}
           </CardContent>
         </Card>
 
@@ -785,7 +829,7 @@ export const CashboxScreen: React.FC = () => {
                         color="warning"
                         disabled={voidingId === transaction.id}
                         aria-label={t('cashbox.voidTransaction')}
-                        onClick={() => handleVoidTransaction(transaction.id)}
+                        onClick={() => setVoidConfirmTarget({ id: transaction.id, description: transaction.description })}
                       >
                         {voidingId === transaction.id ? <CircularProgress size={18} /> : <VoidIcon />}
                       </IconButton>
@@ -854,6 +898,22 @@ export const CashboxScreen: React.FC = () => {
           onSubmit={(request) => void handleMonthlyConfigSubmit(request)}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(voidConfirmTarget)}
+        title={t('cashbox.voidTransaction')}
+        message={voidConfirmTarget?.description || t('cashbox.voidTransaction')}
+        confirmLabel={t('cashbox.voidTransaction')}
+        cancelLabel={t('common.cancel')}
+        loading={Boolean(voidConfirmTarget && voidingId === voidConfirmTarget.id)}
+        onConfirm={() => {
+          if (!voidConfirmTarget) return;
+          const targetId = voidConfirmTarget.id;
+          setVoidConfirmTarget(null);
+          void handleVoidTransaction(targetId);
+        }}
+        onCancel={() => setVoidConfirmTarget(null)}
+      />
 
       <Dialog open={dialogOpen} onClose={closeTransactionDialog} fullScreen={isMobile} fullWidth maxWidth="sm" aria-labelledby="cashbox-dialog-title">
         <DialogTitle id="cashbox-dialog-title">

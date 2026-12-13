@@ -23,8 +23,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextOverflow
 import com.futebadosparcas.ui.components.design.AppTopBar
@@ -77,38 +79,42 @@ fun CreateGroupScreen(
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
 
-    // Estados locais da UI
-    var groupName by remember { mutableStateOf("") }
-    var groupDescription by remember { mutableStateOf("") }
+    // Estados locais da UI (sobrevivem a rotação / process death)
+    var groupName by rememberSaveable { mutableStateOf("") }
+    var groupDescription by rememberSaveable { mutableStateOf("") }
     var selectedPhotoUri by remember { mutableStateOf<Uri?>(null) }
     var showPhotoOptionsDialog by remember { mutableStateOf(false) }
-    var nameError by remember { mutableStateOf<String?>(null) }
+    var nameTouched by rememberSaveable { mutableStateOf(false) }
+    var submitAttempted by rememberSaveable { mutableStateOf(false) }
+    var nameHadFocus by remember { mutableStateOf(false) }
     // Genero padrao do grupo (FASE 2). null = "Sem padrao".
-    var defaultGender by remember { mutableStateOf<String?>(null) }
+    var defaultGender by rememberSaveable { mutableStateOf<String?>(null) }
+    // Visibilidade pública/privada (paridade 2027 Web/Android/iOS)
+    var isPublic by rememberSaveable { mutableStateOf(false) }
 
-    // Validação inline do nome
-    LaunchedEffect(groupName) {
-        nameError = when {
-            groupName.isEmpty() -> null
-            groupName.length < 3 -> resources.getString(R.string.create_group_error_name_min)
-            groupName.length > 50 -> resources.getString(R.string.create_group_error_name_max)
-            !groupName.matches(Regex("^[\\p{L}\\p{N}\\s\\-_']+$")) ->
+    // Validação após interação (blur ou submit) para não piscar erro no 1º caractere
+    val rawNameError = remember(groupName, resources) {
+        when {
+            groupName.trim().isEmpty() -> resources.getString(R.string.validation_name_required)
+            groupName.trim().length < 3 -> resources.getString(R.string.create_group_error_name_min)
+            groupName.trim().length > 50 -> resources.getString(R.string.create_group_error_name_max)
+            !groupName.trim().matches(Regex("^[\\p{L}\\p{N}\\s\\-_']+$")) ->
                 resources.getString(R.string.create_group_error_name_invalid)
             else -> null
         }
     }
+    val nameError = if (nameTouched || submitAttempted) rawNameError else null
 
-    // Botão habilitado apenas se nome válido
-    val isCreateButtonEnabled = groupName.length >= 3 &&
-                                groupName.length <= 50 &&
-                                nameError == null &&
-                                createGroupState !is CreateGroupUiState.Loading
+    val isSubmitting = createGroupState is CreateGroupUiState.Loading
+    val isCreateButtonEnabled = !isSubmitting
 
     // FIX android-audit A1-H4: dirty guard previne perda de dados em system back gesture
     // ou no botão fechar do TopBar quando user já preencheu campos.
     val isDirty = groupName.isNotEmpty() ||
                   groupDescription.isNotEmpty() ||
-                  selectedPhotoUri != null
+                  selectedPhotoUri != null ||
+                  defaultGender != null ||
+                  isPublic
     val attemptExit = com.futebadosparcas.ui.components.rememberDiscardChangesGuard(
         isDirty = isDirty,
         onConfirmedExit = onNavigateBack,
@@ -196,13 +202,20 @@ fun CreateGroupScreen(
             // FIX #4137: teclado com capitalização para campos de texto livre.
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 value = groupName,
-                onValueChange = { groupName = it },
+                onValueChange = { if (it.length <= 50) groupName = it },
                 label = { Text(stringResource(R.string.fragment_create_group_hint_2)) },
                 isError = nameError != null,
                 supportingText = nameError?.let { { Text(it) } },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onFocusChanged { focusState ->
+                        if (focusState.isFocused) {
+                            nameHadFocus = true
+                        } else if (nameHadFocus) {
+                            nameTouched = true
+                        }
+                    }
                     .padding(bottom = 8.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -292,6 +305,41 @@ fun CreateGroupScreen(
                 }
             }
 
+            // Visibilidade pública/privada (paridade Web/Android/iOS)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 20.dp),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.create_group_public_toggle_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.create_group_public_toggle_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = isPublic,
+                        onCheckedChange = { isPublic = it }
+                    )
+                }
+            }
+
             // Indicador de upload
             AnimatedVisibility(
                 visible = createGroupState is CreateGroupUiState.Loading,
@@ -345,12 +393,16 @@ fun CreateGroupScreen(
             // Botão de criar
             Button(
                 onClick = {
-                    viewModel.createGroup(
-                        name = groupName.trim(),
-                        description = groupDescription.trim(),
-                        photoUri = selectedPhotoUri,
-                        defaultGender = defaultGender
-                    )
+                    submitAttempted = true
+                    if (rawNameError == null) {
+                        viewModel.createGroup(
+                            name = groupName.trim(),
+                            description = groupDescription.trim(),
+                            photoUri = selectedPhotoUri,
+                            defaultGender = defaultGender,
+                            isPublic = isPublic
+                        )
+                    }
                 },
                 enabled = isCreateButtonEnabled,
                 modifier = Modifier

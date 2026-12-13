@@ -34,13 +34,14 @@ object AndroidEscritoresFirestore {
         description: String,
         ownerId: String,
         ownerName: String,
-        defaultGender: String?
+        defaultGender: String?,
+        isPublic: Boolean = false
     ): Map<String, Any?> = buildMap {
         put("name", name)
         put("description", description)
         put("photo_url", null)
-        put("type", "PRIVATE")
-        put("is_public", false)
+        put("type", if (isPublic) "PUBLIC" else "PRIVATE")
+        put("is_public", isPublic)
         put("owner_id", ownerId)
         put("owner_name", ownerName)
         put("member_count", 0)

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +40,7 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -220,6 +222,7 @@ fun InvitePlayersScreen(
     val groupPendingInvitesState by viewModel.groupPendingInvitesState.collectAsState()
     val groupMembersState by viewModel.groupMembersState.collectAsState()
     val inviteActionState by viewModel.inviteActionState.collectAsState()
+    val invitingUserIds by viewModel.invitingUserIds.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -231,7 +234,7 @@ fun InvitePlayersScreen(
     LaunchedEffect(groupId) {
         viewModel.loadGroupPendingInvites(groupId)
         viewModel.loadGroupMembers(groupId)
-        viewModel.searchUsers("") // Carrega lista inicial de usuários
+        viewModel.searchUsers("", immediate = true) // Carrega lista inicial de usuários
     }
 
     // Observa convites pendentes
@@ -298,16 +301,17 @@ fun InvitePlayersScreen(
                 state = searchUsersState,
                 pendingInviteIds = pendingInviteIds.value,
                 memberIds = memberIds.value,
+                invitingUserIds = invitingUserIds,
                 searchQuery = searchQuery,
                 onInviteClick = { user ->
                     viewModel.inviteUser(groupId, user.id)
                 },
                 onRetrySearch = {
-                    viewModel.searchUsers(searchQuery)
+                    viewModel.searchUsers(searchQuery, immediate = true)
                 },
                 onClearSearch = {
                     searchQuery = ""
-                    viewModel.searchUsers("")
+                    viewModel.searchUsers("", immediate = true)
                 }
             )
         }
@@ -361,6 +365,7 @@ private fun InvitePlayersContent(
     state: SearchUsersState,
     pendingInviteIds: Set<String>,
     memberIds: Set<String>,
+    invitingUserIds: Set<String>,
     searchQuery: String,
     onInviteClick: (User) -> Unit,
     onRetrySearch: () -> Unit,
@@ -398,6 +403,7 @@ private fun InvitePlayersContent(
                 users = state.users,
                 pendingInviteIds = pendingInviteIds,
                 memberIds = memberIds,
+                invitingUserIds = invitingUserIds,
                 onInviteClick = onInviteClick
             )
         }
@@ -478,6 +484,7 @@ private fun UsersList(
     users: List<User>,
     pendingInviteIds: Set<String>,
     memberIds: Set<String>,
+    invitingUserIds: Set<String>,
     onInviteClick: (User) -> Unit
 ) {
     LazyColumn(
@@ -490,6 +497,7 @@ private fun UsersList(
                 user = user,
                 isPending = pendingInviteIds.contains(user.id),
                 isMember = memberIds.contains(user.id),
+                isInviting = invitingUserIds.contains(user.id),
                 onInviteClick = { onInviteClick(user) }
             )
         }
@@ -501,6 +509,7 @@ private fun InvitePlayerCard(
     user: User,
     isPending: Boolean,
     isMember: Boolean,
+    isInviting: Boolean,
     onInviteClick: () -> Unit
 ) {
     Card(
@@ -553,6 +562,7 @@ private fun InvitePlayerCard(
             InviteButton(
                 isMember = isMember,
                 isPending = isPending,
+                isInviting = isInviting,
                 onClick = onInviteClick
             )
         }
@@ -563,6 +573,7 @@ private fun InvitePlayerCard(
 private fun InviteButton(
     isMember: Boolean,
     isPending: Boolean,
+    isInviting: Boolean,
     onClick: () -> Unit
 ) {
     when {
@@ -578,9 +589,9 @@ private fun InviteButton(
                     )
                 },
                 colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    leadingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    disabledLeadingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 enabled = false
             )
@@ -597,9 +608,9 @@ private fun InviteButton(
                     )
                 },
                 colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    leadingIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    disabledLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    disabledLeadingIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 ),
                 enabled = false
             )
@@ -607,15 +618,25 @@ private fun InviteButton(
         else -> {
             Button(
                 onClick = onClick,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                enabled = !isInviting,
+                modifier = Modifier.heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.PersonAdd,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(Res.string.invite_players_invite_button))
+                if (isInviting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.PersonAdd,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(Res.string.invite_players_invite_button))
+                }
             }
         }
     }

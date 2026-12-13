@@ -40,6 +40,10 @@ interface FormScaffoldProps {
   footer?: ReactNode;
   /** Loading state pra desabilitar interações */
   loading?: boolean;
+  /** Largura máxima do container de conteúdo (default: pageSpacing.contentMaxWidth) */
+  contentMaxWidth?: number | string | Record<string, number | string>;
+  /** Callback ref exposta para botões "Cancelar" passarem pelo mesmo dirty guard */
+  requestCloseRef?: React.MutableRefObject<(() => void) | null>;
 }
 
 /**
@@ -60,6 +64,8 @@ export function FormScaffold({
   children,
   footer,
   loading = false,
+  contentMaxWidth = pageSpacing.contentMaxWidth,
+  requestCloseRef,
 }: FormScaffoldProps) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -75,6 +81,10 @@ export function FormScaffold({
   const handleClose = () => {
     attemptClose(goBack);
   };
+
+  if (requestCloseRef) {
+    requestCloseRef.current = handleClose;
+  }
 
   const CloseIconComponent = closeVariant === 'X' ? CloseIcon : ArrowBackIcon;
 
@@ -123,7 +133,7 @@ export function FormScaffold({
         sx={{
           flex: 1,
           overflowY: 'auto',
-          maxWidth: pageSpacing.contentMaxWidth,
+          maxWidth: contentMaxWidth,
           width: '100%',
           mx: 'auto',
           px: { xs: 2, md: 3 },

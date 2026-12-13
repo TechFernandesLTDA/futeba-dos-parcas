@@ -16,13 +16,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -64,6 +67,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * - Pull-to-refresh (via Fragment)
  * - Navegação via callbacks
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GamesScreen(
     viewModel: GamesViewModel,
@@ -72,12 +76,34 @@ fun GamesScreen(
     onEditGameClick: (String) -> Unit = {},
     onMvpVoteClick: (String) -> Unit = {},
     onTacticalBoardClick: () -> Unit = {},
+    onLiveGameClick: (String) -> Unit = {},
+    onLocationClick: (String) -> Unit = {},
+    onBlockedPlayersClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
     onGroupsClick: () -> Unit = {},
     onMapClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val unreadCount by viewModel.unreadCount.collectAsStateWithLifecycle()
+    val windowSizeClass = rememberWindowSizeClass()
+
+    // Filtros elevados ao nível da tela com rememberSaveable para não sumirem no estado Empty
+    var selectedFilterName by rememberSaveable { mutableStateOf(viewModel.currentFilter.name) }
+    val selectedFilter = remember(selectedFilterName) {
+        runCatching { GameFilterType.valueOf(selectedFilterName) }.getOrDefault(GameFilterType.ALL)
+    }
+    var selectedGenderName by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedGender = remember(selectedGenderName) {
+        selectedGenderName?.let { runCatching { GameGender.valueOf(it) }.getOrNull() }
+    }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState) {
+        if (uiState !is GamesUiState.Loading) {
+            isRefreshing = false
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -98,55 +124,124 @@ fun GamesScreen(
             }
         }
     ) { paddingValues ->
-        Box(
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                viewModel.loadGames(selectedFilter, forceRefresh = true)
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            // Transições animadas entre estados (fade + slide)
-            AnimatedStateContainer(
-                targetState = uiState,
-                stateMapper = { state ->
-                    when (state) {
-                        is GamesUiState.Loading -> StateType.LOADING
-                        is GamesUiState.Success -> StateType.SUCCESS
-                        is GamesUiState.Empty -> StateType.EMPTY
-                        is GamesUiState.Error -> StateType.ERROR
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Barra de busca e filtros persistentes (mesmo quando um filtro retorna vazio)
+                if (uiState is GamesUiState.Success || uiState is GamesUiState.Empty) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .adaptiveContentWidth()
+                            .padding(horizontal = windowSizeClass.horizontalPadding, vertical = AppDimensions.spacing_small),
+                        verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_small)
+                    ) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = { Text(stringResource(R.string.games_search_hint)) },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            trailingIcon = if (searchQuery.isNotEmpty()) {
+                                {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
+                                    }
+                                }
+                            } else null,
+                            singleLine = true,
+                            shape = RoundedCornerShape(28.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        GamesFilters(
+                            selectedFilter = selectedFilter,
+                            onFilterChange = { newFilter ->
+                                selectedFilterName = newFilter.name
+                                viewModel.loadGames(newFilter)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        GenderFilters(
+                            selectedGender = selectedGender,
+                            onGenderChange = { selectedGenderName = it?.name },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
-                },
-                modifier = Modifier.fillMaxSize(),
-                label = "gamesStateTransition"
-            ) { currentState ->
-                when (currentState) {
-                    is GamesUiState.Loading -> {
-                        GamesLoadingState()
-                    }
-                    is GamesUiState.Success -> {
-                        GamesSuccessContent(
-                            games = currentState.games,
-                            onGameClick = onGameClick,
-                            onEditGameClick = onEditGameClick,
-                            onMvpVoteClick = onMvpVoteClick,
-                            onTacticalBoardClick = onTacticalBoardClick,
-                            viewModel = viewModel,
-                            onFilterChange = { filterType ->
-                                viewModel.loadGames(filterType)
+                }
+
+                // Transições animadas entre estados (fade + slide)
+                AnimatedStateContainer(
+                    targetState = uiState,
+                    stateMapper = { state ->
+                        when (state) {
+                            is GamesUiState.Loading -> StateType.LOADING
+                            is GamesUiState.Success -> StateType.SUCCESS
+                            is GamesUiState.Empty -> StateType.EMPTY
+                            is GamesUiState.Error -> StateType.ERROR
+                        }
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    label = "gamesStateTransition"
+                ) { currentState ->
+                    when (currentState) {
+                        is GamesUiState.Loading -> {
+                            GamesLoadingState()
+                        }
+                        is GamesUiState.Success -> {
+                            GamesSuccessContent(
+                                games = currentState.games,
+                                selectedGender = selectedGender,
+                                searchQuery = searchQuery,
+                                onClearFilters = {
+                                    searchQuery = ""
+                                    selectedGenderName = null
+                                    if (selectedFilter != GameFilterType.ALL) {
+                                        selectedFilterName = GameFilterType.ALL.name
+                                        viewModel.loadGames(GameFilterType.ALL)
+                                    }
+                                },
+                                onGameClick = onGameClick,
+                                onEditGameClick = onEditGameClick,
+                                onMvpVoteClick = onMvpVoteClick,
+                                onTacticalBoardClick = onTacticalBoardClick,
+                                onLiveGameClick = onLiveGameClick,
+                                onLocationClick = onLocationClick,
+                                onBlockedPlayersClick = onBlockedPlayersClick,
+                                viewModel = viewModel
+                            )
+                        }
+                        is GamesUiState.Empty -> {
+                            if (selectedFilter != GameFilterType.ALL) {
+                                GamesFilteredEmptyState(
+                                    onClearFilters = {
+                                        selectedFilterName = GameFilterType.ALL.name
+                                        selectedGenderName = null
+                                        searchQuery = ""
+                                        viewModel.loadGames(GameFilterType.ALL)
+                                    }
+                                )
+                            } else {
+                                GamesEmptyState(
+                                    onCreateGameClick = onCreateGameClick
+                                )
                             }
-                        )
-                    }
-                    is GamesUiState.Empty -> {
-                        GamesEmptyState(
-                            onCreateGameClick = onCreateGameClick
-                        )
-                    }
-                    is GamesUiState.Error -> {
-                        GamesErrorState(
-                            message = currentState.message,
-                            onRetry = {
-                                viewModel.loadGames()
-                            }
-                        )
+                        }
+                        is GamesUiState.Error -> {
+                            GamesErrorState(
+                                message = currentState.message,
+                                onRetry = {
+                                    viewModel.loadGames(selectedFilter, forceRefresh = true)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -158,36 +253,41 @@ fun GamesScreen(
  * Conteúdo quando temos jogos para exibir.
  *
  * Compact: lista de coluna única.
- * Medium/Expanded: grid de 2 colunas para melhor uso do espaço.
+ * Medium/Expanded: grid de 2+ colunas adaptativas (minSize = 300dp) ou List-Detail.
  */
 @Composable
 private fun GamesSuccessContent(
     games: List<GameWithConfirmations>,
+    selectedGender: GameGender?,
+    searchQuery: String,
+    onClearFilters: () -> Unit,
     onGameClick: (gameId: String) -> Unit,
     onEditGameClick: (gameId: String) -> Unit,
     onMvpVoteClick: (gameId: String) -> Unit,
     onTacticalBoardClick: () -> Unit,
-    onFilterChange: (GameFilterType) -> Unit,
+    onLiveGameClick: (gameId: String) -> Unit,
+    onLocationClick: (locationId: String) -> Unit,
+    onBlockedPlayersClick: () -> Unit,
     viewModel: GamesViewModel
 ) {
-    var selectedFilter by remember { mutableStateOf(GameFilterType.ALL) }
-    // Filtro de genero client-side (FASE 3). null = "Todos" (sem filtro).
-    var selectedGender by remember { mutableStateOf<GameGender?>(null) }
     var selectedGameId by rememberSaveable { mutableStateOf<String?>(null) }
     val windowSizeClass = rememberWindowSizeClass()
 
-    // Lista filtrada por genero. GameGender.fromString trata jogos legados
-    // (sem campo gender) como MIXED. Derivada uma unica vez e usada por ambos
-    // os ramos de renderizacao (lista compact + grid medium/expanded).
-    val filteredGames = remember(games, selectedGender) {
-        val g = selectedGender
-        if (g == null) games
-        else games.filter { GameGender.fromString(it.game.gender) == g }
+    // Lista filtrada por genero e busca client-side
+    val filteredGames = remember(games, selectedGender, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        games.filter { item ->
+            val genderMatches = selectedGender == null || GameGender.fromString(item.game.gender) == selectedGender
+            val queryMatches = q.isEmpty() ||
+                item.game.locationName.lowercase().contains(q) ||
+                item.game.locationAddress.lowercase().contains(q) ||
+                (item.game.groupName?.lowercase()?.contains(q) == true) ||
+                item.game.ownerName.lowercase().contains(q)
+            genderMatches && queryMatches
+        }
     }
 
     // Prefetch detalhes dos primeiros 5 jogos quando a lista é carregada.
-    // List não é estável no Compose; usamos chave derivada estável (ids dos jogos)
-    // para evitar re-execução do efeito a cada recomposição.
     val gamesKey = remember(filteredGames) { filteredGames.joinToString(",") { it.game.id } }
     LaunchedEffect(gamesKey) {
         if (filteredGames.isNotEmpty()) {
@@ -201,35 +301,17 @@ private fun GamesSuccessContent(
         }
     }
 
+    if (filteredGames.isEmpty()) {
+        GamesFilteredEmptyState(onClearFilters = onClearFilters)
+        return
+    }
+
     val listContent: @Composable ((String) -> Unit) -> Unit = { onGameSelected ->
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Filtros de status (Todos/Abertos/Meus Jogos)
-            GamesFilters(
-                selectedFilter = selectedFilter,
-                onFilterChange = { newFilter ->
-                    selectedFilter = newFilter
-                    onFilterChange(newFilter)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = windowSizeClass.horizontalPadding, vertical = AppDimensions.spacing_medium)
-            )
-
-            // Filtro de genero (Todos/Masculino/Feminino/Misto) — client-side
-            GenderFilters(
-                selectedGender = selectedGender,
-                onGenderChange = { selectedGender = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = windowSizeClass.horizontalPadding)
-            )
-
-            GamesListContent(
-                games = filteredGames,
-                onGameClick = onGameSelected,
-                windowSizeClass = windowSizeClass
-            )
-        }
+        GamesListContent(
+            games = filteredGames,
+            onGameClick = onGameSelected,
+            windowSizeClass = windowSizeClass
+        )
     }
 
     ExpandedListDetailPane(
@@ -253,7 +335,10 @@ private fun GamesSuccessContent(
                         onNavigateBack = { selectedGameId = null },
                         onNavigateToCreateGame = onEditGameClick,
                         onNavigateToMvpVote = onMvpVoteClick,
-                        onNavigateToTacticalBoard = onTacticalBoardClick
+                        onNavigateToTacticalBoard = onTacticalBoardClick,
+                        onNavigateToLiveGame = { onLiveGameClick(gameId) },
+                        onNavigateToLocation = onLocationClick,
+                        onNavigateToBlockedPlayers = onBlockedPlayersClick
                     )
                 }
             }
@@ -292,9 +377,9 @@ private fun GamesListContent(
             }
         }
     } else {
-        // Medium/Expanded: grid de 2 colunas
+        // Medium/Expanded: grid adaptativo confortável (minSize = 300dp)
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 160.dp),
+            columns = GridCells.Adaptive(minSize = 300.dp),
             // SECFIX #489: adaptiveContentWidth() limita 840/1040dp + centraliza
             modifier = Modifier
                 .fillMaxSize()
@@ -696,6 +781,47 @@ private fun GamesEmptyState(
     }
 }
 
+@Composable
+private fun GamesFilteredEmptyState(
+    onClearFilters: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(AppDimensions.spacing_large),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = Icons.Default.FilterList,
+            contentDescription = null,
+            modifier = Modifier.size(AppDimensions.avatar_large),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(AppDimensions.spacing_medium))
+        Text(
+            text = stringResource(R.string.games_filtered_empty_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(AppDimensions.spacing_small))
+        Text(
+            text = stringResource(R.string.games_filtered_empty_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(AppDimensions.spacing_large))
+        FilledTonalButton(
+            onClick = onClearFilters,
+            modifier = Modifier.heightIn(min = 48.dp)
+        ) {
+            Text(stringResource(R.string.games_clear_filters))
+        }
+    }
+}
+
 /**
  * Estado de erro
  */
@@ -734,8 +860,14 @@ private fun GamesErrorState(
             textAlign = TextAlign.Center
         )
 
-        // Protege contra double-tap: desabilita o botão e mostra loading durante o retry
-        var isRetrying by remember { mutableStateOf(false) }
+        // Protege contra double-tap sem travar se o retry retornar o mesmo erro
+        var isRetrying by remember(message) { mutableStateOf(false) }
+        LaunchedEffect(isRetrying) {
+            if (isRetrying) {
+                kotlinx.coroutines.delay(1500)
+                isRetrying = false
+            }
+        }
         Button(
             onClick = {
                 isRetrying = true

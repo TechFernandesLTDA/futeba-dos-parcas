@@ -102,6 +102,8 @@ export function usePublicGames(variant: PublicGamesVariant = 'open') {
   return { data, games: data, loading, error, refetch };
 }
 
+export type JoinPublicGameInput = Game | { game: Game; position?: 'FIELD' | 'GOALKEEPER' };
+
 export function useJoinPublicGame() {
   const { user } = useAuth();
   const { showError, showSuccess } = useToast();
@@ -110,7 +112,9 @@ export function useJoinPublicGame() {
   const uid = user?.id ?? '';
 
   return useMutation({
-    mutationFn: async (game: Game) => {
+    mutationFn: async (input: JoinPublicGameInput) => {
+      const game = 'game' in input ? input.game : input;
+      const position = 'game' in input ? (input.position ?? 'FIELD') : 'FIELD';
       if (!uid) throw new Error(t('feedback.publicGames.loginRequired'));
       if (game.maxPlayers > 0 && game.playersCount >= game.maxPlayers) {
         throw new Error(t('feedback.publicGames.full'));
@@ -118,11 +122,12 @@ export function useJoinPublicGame() {
 
       await joinPublicGame({
         gameId: game.id,
-        position: 'FIELD',
+        position,
         isCasualPlayer: false,
       });
     },
-    onSuccess: (_, game) => {
+    onSuccess: (_, input) => {
+      const game = 'game' in input ? input.game : input;
       showSuccess(t('feedback.publicGames.joinSuccess', { location: game.locationName }));
       queryClient.invalidateQueries({ queryKey: ['public-games'] });
       queryClient.invalidateQueries({ queryKey: ['games'] });

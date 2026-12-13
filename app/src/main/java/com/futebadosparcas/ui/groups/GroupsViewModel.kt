@@ -141,12 +141,13 @@ class GroupsViewModel(
         name: String,
         description: String,
         photoUri: Uri? = null,
-        defaultGender: String? = null
+        defaultGender: String? = null,
+        isPublic: Boolean = false
     ) {
         viewModelScope.launch {
             _createGroupState.value = CreateGroupUiState.Loading
 
-            val result = createGroupUseCase(name, description, photoUri?.toString(), defaultGender)
+            val result = createGroupUseCase(name, description, photoUri?.toString(), defaultGender, isPublic)
 
             result.fold(
                 onSuccess = { group ->
@@ -166,12 +167,13 @@ class GroupsViewModel(
         name: String,
         description: String,
         photoUri: Uri? = null,
-        defaultGender: String? = null
+        defaultGender: String? = null,
+        isPublic: Boolean? = null
     ) {
         viewModelScope.launch {
             _actionState.value = GroupActionState.Loading
 
-            val result = updateGroupUseCase(groupId, name, description, photoUri?.toString(), defaultGender)
+            val result = updateGroupUseCase(groupId, name, description, photoUri?.toString(), defaultGender, isPublic)
 
             result.fold(
                 onSuccess = {

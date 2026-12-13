@@ -13,6 +13,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,6 +42,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -69,9 +73,11 @@ import androidx.compose.material.icons.outlined.Person as OutlinedPerson
 import androidx.compose.material.icons.outlined.SportsSoccer as OutlinedSportsSoccer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
@@ -97,6 +103,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -224,14 +231,18 @@ import com.futebadosparcas.compose.resources.theme_settings_unavailable_body
 import com.futebadosparcas.domain.model.ConfirmationStatus
 import com.futebadosparcas.domain.model.Game
 import com.futebadosparcas.domain.model.GameConfirmation
+import com.futebadosparcas.domain.model.GameGender
 import com.futebadosparcas.domain.model.GameStatus
+import com.futebadosparcas.domain.model.GameVisibility
 import com.futebadosparcas.domain.model.GameWaitlist
+import com.futebadosparcas.domain.model.Location
 import com.futebadosparcas.domain.model.MVPVote
 import com.futebadosparcas.domain.model.Team
 import com.futebadosparcas.domain.model.UserGroup
 import com.futebadosparcas.domain.model.VoteCategory
 import com.futebadosparcas.domain.model.WaitlistStatus
 import com.futebadosparcas.domain.repository.AuthRepository
+import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.ThemeRepository
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
@@ -255,6 +266,8 @@ import com.futebadosparcas.ui.auth.RegisterViewModel
 import com.futebadosparcas.ui.core.BlockedPlayerData
 import com.futebadosparcas.ui.core.BlockedPlayersScreen
 import com.futebadosparcas.ui.core.GamesScreen
+import com.futebadosparcas.ui.core.GroupDetailRouteScreen
+import com.futebadosparcas.ui.core.GroupsHubScreen
 import com.futebadosparcas.ui.core.InvitePlayersScreen
 import com.futebadosparcas.ui.core.InviteViewModel
 import com.futebadosparcas.ui.core.BadgesRouteScreen
@@ -790,7 +803,15 @@ fun AppNavigation(
                         navController.navigate(AppRoutes.invitePlayers(groupId))
                     }
                 },
-                onOpenBlockedPlayers = { navController.navigate(AppRoutes.BLOCKED_PLAYERS) }
+                onOpenBlockedPlayers = { navController.navigate(AppRoutes.BLOCKED_PLAYERS) },
+                onShareGameWhatsApp = { message ->
+                    shareScope.launch {
+                        platformShare?.share(
+                            text = message,
+                            title = "Convite da pelada"
+                        )
+                    }
+                }
             )
         }
 
@@ -1028,71 +1049,22 @@ fun AppNavigation(
                     onNavigateBack = null
                 )
                 is RealtimeRouteState.Success -> {
-                    val userGroups = current.data
-                    val groupActions = userGroups.map { group ->
-                        FeatureHubAction(
-                            label = group.groupName.ifBlank { "Grupo" },
-                            description = "Abrir painel do grupo (${group.role})",
-                            icon = Icons.Filled.Group,
-                            onClick = {
-                                selectedGroupId = group.groupId
-                                navController.navigate(AppRoutes.groupDetail(group.groupId))
-                            }
-                        )
-                    }
-
-                    val defaultGroupTargetId = selectedGroupId?.takeIf { id ->
-                        id.isNotBlank() && userGroups.any { it.groupId == id }
-                    } ?: userGroups.firstOrNull()?.groupId
-
-                    val groupDetailShortcut = defaultGroupTargetId?.let { targetId ->
-                        FeatureHubAction(
-                            label = stringResource(Res.string.group_detail_title),
-                            description = stringResource(Res.string.group_detail_body),
-                            icon = Icons.Filled.Group,
-                            onClick = {
-                                selectedGroupId = targetId
-                                navController.navigate(AppRoutes.groupDetail(targetId))
-                            }
-                        )
-                    }
-
-                    FeatureHubScreen(
-                        title = stringResource(Res.string.groups_hub_title),
-                        body = stringResource(Res.string.groups_hub_body),
-                        onNavigateBack = null,
-                        actions = groupActions + listOfNotNull(groupDetailShortcut) + listOf(
-                            FeatureHubAction(
-                                label = "Criar Jogo",
-                                description = "Agendar nova partida para o grupo",
-                                icon = Icons.Filled.Add,
-                                onClick = { navController.navigate(AppRoutes.CREATE_GAME) }
-                            ),
-                            FeatureHubAction(
-                                label = stringResource(Res.string.groups_hub_action_games),
-                                description = stringResource(Res.string.groups_hub_action_games_body),
-                                icon = Icons.Filled.SportsSoccer,
-                                onClick = { navController.navigateToTopLevel(AppRoutes.GAMES) }
-                            ),
-                            FeatureHubAction(
-                                label = stringResource(Res.string.groups_hub_action_blocked),
-                                description = stringResource(Res.string.groups_hub_action_blocked_body),
-                                icon = Icons.Filled.Block,
-                                onClick = { navController.navigate(AppRoutes.BLOCKED_PLAYERS) }
-                            ),
-                            FeatureHubAction(
-                                label = stringResource(Res.string.groups_hub_action_whats_new),
-                                description = stringResource(Res.string.groups_hub_action_whats_new_body),
-                                icon = Icons.Filled.NewReleases,
-                                onClick = { navController.navigate(AppRoutes.WHATS_NEW) }
-                            )
-                        )
+                    GroupsHubScreen(
+                        dataSource = dataSource,
+                        currentUserId = currentUserId,
+                        userGroups = current.data,
+                        onGroupClick = { targetGroupId ->
+                            selectedGroupId = targetGroupId
+                            navController.navigate(AppRoutes.groupDetail(targetGroupId))
+                        },
+                        onCreateGameClick = { navController.navigate(AppRoutes.CREATE_GAME) },
+                        onRefresh = { retryKey += 1 }
                     )
                 }
             }
         }
 
-        // Group detail (B12 — recebe selectedGroupId / routeGroupId, NUNCA selectedGameId)
+        // Group detail (2027 — dados reais do Firestore, membros, jogos, caixa e WhatsApp com nome real)
         composable(AppRoutes.GROUP_DETAIL) { entry ->
             val routeGroupId = entry.arguments?.read { getStringOrNull("groupId") }
             val effectiveGroupId = routeGroupId?.takeIf { it.isNotBlank() } ?: selectedGroupId
@@ -1101,122 +1073,59 @@ fun AppNavigation(
                     selectedGroupId = routeGroupId
                 }
             }
-            val reportDataSource = koinInjectOrNull<FirebaseDataSource>()
+            val groupDataSource = koinInjectOrNull<FirebaseDataSource>()
             val reportPreferences = koinInjectOrNull<PreferencesService>()
-            val reporterId = authRepository?.getCurrentUserId() ?: reportDataSource?.getCurrentUserId()
+            val reporterId = authRepository?.getCurrentUserId() ?: groupDataSource?.getCurrentUserId()
             val groupShareScope = rememberCoroutineScope()
-            val groupDisplayTitle = stringResource(Res.string.group_detail_title)
             var showGroupReport by remember { mutableStateOf(false) }
-            FeatureHubScreen(
-                title = groupDisplayTitle,
-                body = stringResource(Res.string.group_detail_body),
+            var reportGroupName by remember { mutableStateOf("") }
+
+            GroupDetailRouteScreen(
+                groupId = effectiveGroupId,
+                dataSource = groupDataSource,
+                currentUserId = reporterId,
                 onNavigateBack = { navController.popBackStack() },
-                actions = listOf(
-                    FeatureHubAction(
-                        label = "Criar Jogo",
-                        description = "Agendar partida neste grupo",
-                        icon = Icons.Filled.Add,
-                        onClick = {
-                            selectedGroupId = effectiveGroupId
-                            navController.navigate(AppRoutes.CREATE_GAME)
-                        }
-                    ),
-                    FeatureHubAction(
-                        label = "Chamar pelada no WhatsApp",
-                        description = "Enviar chamado pronto para confirmar presença",
-                        icon = Icons.AutoMirrored.Filled.Chat,
-                        onClick = {
-                            val message = GroupWhatsAppBuilder.buildGameSummonMessage(
-                                groupName = groupDisplayTitle
-                            )
-                            groupShareScope.launch {
-                                platformShare?.share(
-                                    text = message,
-                                    title = "Chamado da pelada"
-                                )
-                            }
-                        }
-                    ),
-                    FeatureHubAction(
-                        label = "Convite no WhatsApp",
-                        description = "Compartilhar link oficial do grupo com novos parças",
-                        icon = Icons.Filled.Group,
-                        onClick = {
-                            val targetId = effectiveGroupId.orEmpty()
-                            val message = GroupWhatsAppBuilder.buildGroupInviteMessage(
-                                groupId = targetId,
-                                groupName = groupDisplayTitle
-                            )
-                            groupShareScope.launch {
-                                platformShare?.share(
-                                    text = message,
-                                    title = "Convite do grupo"
-                                )
-                            }
-                        }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.groups_hub_action_games),
-                        description = stringResource(Res.string.groups_hub_action_games_body),
-                        icon = Icons.Filled.SportsSoccer,
-                        onClick = { navController.navigateToTopLevel(AppRoutes.GAMES) }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.group_detail_action_cashbox),
-                        description = stringResource(Res.string.group_detail_action_cashbox_body),
-                        icon = Icons.Filled.QueryStats,
-                        onClick = {
-                            selectedGroupId = effectiveGroupId
-                            navController.navigate(AppRoutes.CASHBOX)
-                        }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.game_detail_invite_players),
-                        description = "Convidar jogadores para o grupo",
-                        icon = Icons.Filled.Person,
-                        onClick = {
-                            val targetGroup = effectiveGroupId
-                            if (!targetGroup.isNullOrBlank()) {
-                                selectedGroupId = targetGroup
-                                navController.navigate(AppRoutes.invitePlayers(targetGroup))
-                            }
-                        }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.groups_hub_action_blocked),
-                        description = stringResource(Res.string.groups_hub_action_blocked_body),
-                        icon = Icons.Filled.Block,
-                        onClick = { navController.navigate(AppRoutes.BLOCKED_PLAYERS) }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.report_group_action_label),
-                        description = stringResource(Res.string.report_group_action_body),
-                        icon = Icons.Filled.Flag,
-                        onClick = { showGroupReport = true }
-                    ),
-                    FeatureHubAction(
-                        label = stringResource(Res.string.groups_hub_action_whats_new),
-                        description = stringResource(Res.string.groups_hub_action_whats_new_body),
-                        icon = Icons.Filled.NewReleases,
-                        onClick = { navController.navigate(AppRoutes.WHATS_NEW) }
-                    )
-                )
+                onCreateGameClick = { targetId ->
+                    selectedGroupId = targetId
+                    navController.navigate(AppRoutes.CREATE_GAME)
+                },
+                onOpenGameDetail = { gameId ->
+                    selectedGameId = gameId
+                    navController.navigate(AppRoutes.gameDetail(gameId))
+                },
+                onOpenCashbox = { targetId ->
+                    selectedGroupId = targetId
+                    navController.navigate(AppRoutes.CASHBOX)
+                },
+                onOpenInvitePlayers = { targetId ->
+                    selectedGroupId = targetId
+                    navController.navigate(AppRoutes.invitePlayers(targetId))
+                },
+                onShareWhatsApp = { message, title ->
+                    groupShareScope.launch {
+                        platformShare?.share(text = message, title = title)
+                    }
+                },
+                onReportGroupClick = { groupName ->
+                    reportGroupName = groupName
+                    showGroupReport = true
+                }
             )
-            if (showGroupReport && reportDataSource != null && !reporterId.isNullOrBlank() &&
+            if (showGroupReport && groupDataSource != null && !reporterId.isNullOrBlank() &&
                 !effectiveGroupId.isNullOrBlank()
             ) {
                 ReportDialog(
                     targetType = ReportTargetType.GROUP,
-                    targetName = "",
+                    targetName = reportGroupName,
                     onDismiss = { showGroupReport = false },
                     onSubmit = { reason, details ->
                         reportLog(reportPreferences).submitOnce(
                             reporterId, ReportTargetType.GROUP.code, effectiveGroupId
                         ) {
-                            reportDataSource.submitContentReport(
+                            groupDataSource.submitContentReport(
                                 targetType = ReportTargetType.GROUP.code,
                                 targetId = effectiveGroupId,
-                                targetName = "",
+                                targetName = reportGroupName,
                                 reason = reason,
                                 groupId = effectiveGroupId,
                                 details = details
@@ -1513,8 +1422,11 @@ fun AppNavigation(
         // Cashbox
         composable(AppRoutes.CASHBOX) {
             val cashboxShareScope = rememberCoroutineScope()
+            val cashboxUserId = authRepository?.getCurrentUserId()
+                ?: koinInjectOrNull<FirebaseDataSource>()?.getCurrentUserId()
             CashboxRouteScreen(
                 groupId = selectedGroupId,
+                currentUserId = cashboxUserId,
                 onNavigateBack = { navController.popBackStack() },
                 onShareStatement = { message ->
                     cashboxShareScope.launch {
@@ -1577,7 +1489,8 @@ private fun GameDetailRoute(
     onOpenTeamFormation: (Game) -> Unit,
     onOpenVoting: (Game) -> Unit,
     onOpenInvitePlayers: (Game) -> Unit,
-    onOpenBlockedPlayers: () -> Unit
+    onOpenBlockedPlayers: () -> Unit,
+    onShareGameWhatsApp: (String) -> Unit = {}
 ) {
     var retryKey by remember { mutableIntStateOf(0) }
     var state by remember(gameId, dataSource, retryKey) {
@@ -1591,6 +1504,7 @@ private fun GameDetailRoute(
     }
     var actionInProgress by remember { mutableStateOf(false) }
     var actionFeedback by remember { mutableStateOf<String?>(null) }
+    var actionFeedbackIsError by remember { mutableStateOf(false) }
     val actionScope = rememberCoroutineScope()
     // Muda a cada presença confirmada ou cancelada. Em pelada pública, quem não é do
     // grupo não lê a lista antes de confirmar: o listener recebe PERMISSION_DENIED e
@@ -1672,13 +1586,16 @@ private fun GameDetailRoute(
             currentUserId = currentUserId,
             actionInProgress = actionInProgress,
             actionFeedback = actionFeedback,
+            actionFeedbackIsError = actionFeedbackIsError,
             onConfirmPresence = { position ->
                 val uid = currentUserId ?: dataSource?.getCurrentUserId()
                 if (uid.isNullOrBlank() || dataSource == null) {
+                    actionFeedbackIsError = true
                     actionFeedback = "Faça login para confirmar presença."
                 } else {
                     actionInProgress = true
                     actionFeedback = null
+                    actionFeedbackIsError = false
                     actionScope.launch {
                         val user = dataSource.getCurrentUser().getOrNull()
                         val result = dataSource.confirmPresence(
@@ -1694,6 +1611,7 @@ private fun GameDetailRoute(
                             MonetizationHolder.onFirstWin()
                             presenceKey += 1
                         }
+                        actionFeedbackIsError = result.isFailure
                         actionFeedback = if (result.isSuccess) {
                             "Presença confirmada com sucesso!"
                         } else {
@@ -1705,14 +1623,17 @@ private fun GameDetailRoute(
             onCancelPresence = {
                 val uid = currentUserId ?: dataSource?.getCurrentUserId()
                 if (uid.isNullOrBlank() || dataSource == null) {
+                    actionFeedbackIsError = true
                     actionFeedback = "Faça login para cancelar presença."
                 } else {
                     actionInProgress = true
                     actionFeedback = null
+                    actionFeedbackIsError = false
                     actionScope.launch {
                         val result = dataSource.cancelConfirmation(current.data.id, uid)
                         actionInProgress = false
                         if (result.isSuccess) presenceKey += 1
+                        actionFeedbackIsError = result.isFailure
                         actionFeedback = if (result.isSuccess) {
                             "Presença cancelada."
                         } else {
@@ -1723,13 +1644,16 @@ private fun GameDetailRoute(
             },
             onJoinWaitlist = { position ->
                 if (dataSource == null) {
+                    actionFeedbackIsError = true
                     actionFeedback = "Serviço indisponível."
                 } else {
                     actionInProgress = true
                     actionFeedback = null
+                    actionFeedbackIsError = false
                     actionScope.launch {
                         val result = dataSource.joinWaitlist(current.data.id, position)
                         actionInProgress = false
+                        actionFeedbackIsError = result.isFailure
                         actionFeedback = if (result.isSuccess) {
                             val pos = result.getOrNull()?.queuePosition ?: 1
                             "Você entrou na lista de espera (posição #$pos)."
@@ -1742,13 +1666,16 @@ private fun GameDetailRoute(
             onLeaveWaitlist = {
                 val uid = currentUserId ?: dataSource?.getCurrentUserId()
                 if (uid.isNullOrBlank() || dataSource == null) {
+                    actionFeedbackIsError = true
                     actionFeedback = "Serviço indisponível."
                 } else {
                     actionInProgress = true
                     actionFeedback = null
+                    actionFeedbackIsError = false
                     actionScope.launch {
                         val result = dataSource.leaveWaitlist(current.data.id, uid)
                         actionInProgress = false
+                        actionFeedbackIsError = result.isFailure
                         actionFeedback = if (result.isSuccess) {
                             "Você saiu da lista de espera."
                         } else {
@@ -1756,6 +1683,39 @@ private fun GameDetailRoute(
                         }
                     }
                 }
+            },
+            onToggleListStatus = {
+                if (dataSource != null) {
+                    val nextStatus = if (current.data.status == GameStatus.SCHEDULED.name) {
+                        GameStatus.CONFIRMED.name
+                    } else {
+                        GameStatus.SCHEDULED.name
+                    }
+                    actionInProgress = true
+                    actionFeedback = null
+                    actionScope.launch {
+                        val result = dataSource.updateGame(current.data.id, mapOf("status" to nextStatus))
+                        actionInProgress = false
+                        actionFeedbackIsError = result.isFailure
+                        actionFeedback = if (result.isSuccess) {
+                            if (nextStatus == GameStatus.CONFIRMED.name) "Lista fechada para novas confirmações."
+                            else "Lista reaberta para confirmações."
+                        } else {
+                            result.exceptionOrNull()?.message ?: "Não foi possível atualizar status da lista."
+                        }
+                    }
+                }
+            },
+            onShareWhatsApp = {
+                val game = current.data
+                val msg = buildString {
+                    append("⚽ *${game.locationName.ifBlank { "Pelada" }}*\n")
+                    append("📅 ${game.date} às ${game.time.ifBlank { "horário a definir" }}\n")
+                    if (game.locationAddress.isNotBlank()) append("📍 ${game.locationAddress}\n")
+                    append("👥 Confirmados: ${maxOf(game.playersCount, confirmations.size)}/${game.maxPlayers}\n")
+                    append("🔗 https://futebadosparcas.com.br/game/${game.id}")
+                }
+                onShareGameWhatsApp(msg)
             },
             onNavigateBack = onNavigateBack,
             onOpenPostGameReport = { onOpenPostGameReport(current.data) },
@@ -2163,6 +2123,12 @@ private fun TeamFormationRoute(
     var playerNames by remember(gameId, dataSource, retryKey) {
         mutableStateOf<Map<String, String>>(emptyMap())
     }
+    var confirmedList by remember(gameId, dataSource, retryKey) {
+        mutableStateOf<List<GameConfirmation>>(emptyList())
+    }
+    var isSavingTeams by remember { mutableStateOf(false) }
+    var teamFeedback by remember { mutableStateOf<String?>(null) }
+    val teamScope = rememberCoroutineScope()
 
     LaunchedEffect(gameId, dataSource, retryKey) {
         if (gameId.isNullOrBlank()) {
@@ -2176,6 +2142,7 @@ private fun TeamFormationRoute(
         launch {
             dataSource.getGameConfirmationsFlow(gameId).collect { confResult ->
                 val confirmations = confResult.getOrNull().orEmpty()
+                confirmedList = confirmations.filter { it.status == ConfirmationStatus.CONFIRMED.name }
                 if (confirmations.isNotEmpty()) {
                     playerNames = playerNames + confirmations.associate {
                         it.userId to it.getDisplayName()
@@ -2219,6 +2186,72 @@ private fun TeamFormationRoute(
         is RealtimeRouteState.Success -> TeamFormationScreen(
             teams = current.data,
             playerNames = playerNames,
+            confirmedCount = confirmedList.size,
+            isSaving = isSavingTeams,
+            feedbackMessage = teamFeedback,
+            onGenerateBalancedTeams = { numTeams ->
+                if (dataSource == null || gameId.isNullOrBlank()) return@TeamFormationScreen
+                if (confirmedList.size < numTeams) {
+                    teamFeedback = "É preciso ter pelo menos $numTeams jogadores confirmados para sortear."
+                    return@TeamFormationScreen
+                }
+                isSavingTeams = true
+                teamFeedback = null
+                teamScope.launch {
+                    val palette = listOf("Azul", "Vermelho", "Verde", "Amarelo")
+                    val goalkeepers = confirmedList.filter { it.position.uppercase() in setOf("GOALKEEPER", "GK") }
+                    val fieldPlayers = confirmedList.filterNot { it.position.uppercase() in setOf("GOALKEEPER", "GK") }
+                    val ordered = goalkeepers + fieldPlayers
+                    val buckets = List(numTeams) { mutableListOf<String>() }
+                    ordered.forEachIndexed { idx, player ->
+                        val round = idx / numTeams
+                        val slot = if (round % 2 == 0) idx % numTeams else (numTeams - 1) - (idx % numTeams)
+                        buckets[slot].add(player.userId)
+                    }
+                    val generated = buckets.mapIndexed { idx, ids ->
+                        Team(
+                            id = "team_${idx + 1}",
+                            gameId = gameId,
+                            name = "Time ${'A' + idx}",
+                            color = palette.getOrElse(idx) { "Azul" },
+                            playerIds = ids
+                        )
+                    }
+                    val res = dataSource.saveTeams(gameId, generated)
+                    isSavingTeams = false
+                    teamFeedback = if (res.isSuccess) "Times equilibrados gerados!"
+                    else res.exceptionOrNull()?.message ?: "Não foi possível salvar os times."
+                }
+            },
+            onClearTeams = {
+                if (dataSource == null || gameId.isNullOrBlank()) return@TeamFormationScreen
+                isSavingTeams = true
+                teamFeedback = null
+                teamScope.launch {
+                    val res = dataSource.clearGameTeams(gameId)
+                    isSavingTeams = false
+                    teamFeedback = if (res.isSuccess) "Times limpos."
+                    else res.exceptionOrNull()?.message ?: "Não foi possível limpar os times."
+                }
+            },
+            onMovePlayer = { playerId, fromTeamId, toTeamId ->
+                if (dataSource == null || gameId.isNullOrBlank()) return@TeamFormationScreen
+                isSavingTeams = true
+                teamFeedback = null
+                teamScope.launch {
+                    val updated = current.data.map { t ->
+                        when (t.id) {
+                            fromTeamId -> t.copy(playerIds = t.playerIds.filterNot { it == playerId })
+                            toTeamId -> t.copy(playerIds = (t.playerIds + playerId).distinct())
+                            else -> t
+                        }
+                    }
+                    val res = dataSource.saveTeams(gameId, updated)
+                    isSavingTeams = false
+                    teamFeedback = if (res.isSuccess) "Jogador movido!"
+                    else res.exceptionOrNull()?.message ?: "Não foi possível mover o jogador."
+                }
+            },
             onRetry = { retryKey += 1 },
             onNavigateBack = onNavigateBack
         )
@@ -2230,9 +2263,18 @@ private fun TeamFormationRoute(
 private fun TeamFormationScreen(
     teams: List<Team>,
     playerNames: Map<String, String>,
+    confirmedCount: Int = 0,
+    isSaving: Boolean = false,
+    feedbackMessage: String? = null,
+    onGenerateBalancedTeams: (Int) -> Unit = {},
+    onClearTeams: () -> Unit = {},
+    onMovePlayer: (playerId: String, fromTeamId: String, toTeamId: String) -> Unit = { _, _, _ -> },
     onRetry: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    var teamCount by rememberSaveable { mutableIntStateOf(2) }
+    var playerToMove by remember { mutableStateOf<Pair<String, String>?>(null) }
+
     Scaffold(
         topBar = {
             AdaptiveTopBar(
@@ -2248,54 +2290,115 @@ private fun TeamFormationScreen(
             )
         }
     ) { paddingValues ->
-        if (teams.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Group,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Nenhum time foi formado para este jogo ainda.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .adaptiveContentWidth(maxWidth = 920.dp),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Painel de sorteio equilibrado (WCAG 2.5.7 + 2027)
+            item(key = "team_balancer_controls") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
                 ) {
-                    OutlinedButton(onClick = onRetry) {
-                        Text(stringResource(Res.string.route_unavailable_retry))
-                    }
-                    OutlinedButton(onClick = onNavigateBack) {
-                        Text(stringResource(Res.string.route_unavailable_back))
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Sorteio equilibrado ($confirmedCount confirmados)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf(2, 3, 4).forEach { count ->
+                                FilterChip(
+                                    selected = teamCount == count,
+                                    onClick = { teamCount = count },
+                                    label = { Text("$count times") }
+                                )
+                            }
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = { onGenerateBalancedTeams(teamCount) },
+                                enabled = !isSaving && confirmedCount >= 2,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text(if (isSaving) "Salvando..." else "Sortear times")
+                            }
+                            if (teams.isNotEmpty()) {
+                                OutlinedButton(
+                                    onClick = onClearTeams,
+                                    enabled = !isSaving,
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Text("Limpar times")
+                                }
+                            }
+                        }
+                        if (!feedbackMessage.isNullOrBlank()) {
+                            Text(
+                                text = feedbackMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            )
+                        }
                     }
                 }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .widthIn(max = 920.dp),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+
+            if (teams.isEmpty()) {
+                item(key = "teams_empty") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Group,
+                                contentDescription = null,
+                                modifier = Modifier.size(44.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "Nenhum time foi formado para este jogo ainda.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center
+                            )
+                            OutlinedButton(onClick = onRetry) {
+                                Text(stringResource(Res.string.route_unavailable_retry))
+                            }
+                        }
+                    }
+                }
+            } else {
                 items(teams, key = { it.id.ifBlank { it.name } }) { team ->
                     val teamColor = parseTeamColorOrNull(team.color) ?: MaterialTheme.colorScheme.primary
                     Card(
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -2351,11 +2454,31 @@ private fun TeamFormationScreen(
                                     val displayName = playerNames[playerId]
                                         ?.takeIf { it.isNotBlank() }
                                         ?: playerId
-                                    Text(
-                                        text = "${index + 1}. $displayName",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .clickable(enabled = teams.size > 1 && !isSaving) {
+                                                playerToMove = playerId to team.id
+                                            }
+                                            .padding(vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "${index + 1}. $displayName",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (teams.size > 1) {
+                                            Text(
+                                                text = "Mover",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -2363,6 +2486,36 @@ private fun TeamFormationScreen(
                 }
             }
         }
+    }
+
+    playerToMove?.let { (playerId, fromTeamId) ->
+        val destinations = teams.filter { it.id != fromTeamId }
+        val playerLabel = playerNames[playerId]?.takeIf { it.isNotBlank() } ?: "Jogador"
+        AlertDialog(
+            onDismissRequest = { playerToMove = null },
+            title = { Text("Mover $playerLabel para:") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    destinations.forEach { target ->
+                        FilledTonalButton(
+                            onClick = {
+                                playerToMove = null
+                                onMovePlayer(playerId, fromTeamId, target.id)
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
+                            Text(target.name.ifBlank { "Time" })
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { playerToMove = null }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -2540,10 +2693,13 @@ private fun GameDetailHub(
     currentUserId: String?,
     actionInProgress: Boolean,
     actionFeedback: String?,
+    actionFeedbackIsError: Boolean = false,
     onConfirmPresence: (String) -> Unit,
     onCancelPresence: () -> Unit,
     onJoinWaitlist: (String) -> Unit,
     onLeaveWaitlist: () -> Unit,
+    onToggleListStatus: () -> Unit = {},
+    onShareWhatsApp: () -> Unit = {},
     onNavigateBack: () -> Unit,
     onOpenPostGameReport: () -> Unit,
     onOpenOwnerStats: (() -> Unit)?,
@@ -2553,6 +2709,7 @@ private fun GameDetailHub(
     onOpenBlockedPlayers: () -> Unit
 ) {
     var selectedPosition by remember { mutableStateOf("FIELD") }
+    var showCancelConfirmDialog by remember { mutableStateOf(false) }
     val confirmedPlayers = remember(confirmations) {
         confirmations.filter { it.status == ConfirmationStatus.CONFIRMED.name }
     }
@@ -2560,12 +2717,46 @@ private fun GameDetailHub(
     val isGameFull = game.maxPlayers > 0 && confirmedCount >= game.maxPlayers
     val isUserConfirmed = !currentUserId.isNullOrBlank() &&
         confirmedPlayers.any { it.userId == currentUserId }
+    val isOwner = !currentUserId.isNullOrBlank() &&
+        (game.ownerId == currentUserId || currentUserId in game.coOrganizers)
     val userWaitlistEntry = remember(waitlistEntries, currentUserId) {
         if (currentUserId.isNullOrBlank()) null
         else waitlistEntries.firstOrNull {
             it.userId == currentUserId &&
                 (it.status == WaitlistStatus.WAITING.name || it.status == WaitlistStatus.NOTIFIED.name)
         }
+    }
+    val statusLabel = when (game.status.uppercase()) {
+        "SCHEDULED", "OPEN" -> "Lista Aberta"
+        "CONFIRMED" -> "Lista Fechada"
+        "LIVE" -> "Ao Vivo"
+        "FINISHED" -> "Encerrado"
+        "CANCELLED" -> "Cancelado"
+        else -> game.status
+    }
+
+    if (showCancelConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelConfirmDialog = false },
+            title = { Text("Cancelar presença?") },
+            text = { Text("Sua vaga será liberada para outro jogador da lista.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showCancelConfirmDialog = false
+                        onCancelPresence()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Cancelar Presença")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelConfirmDialog = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -2577,6 +2768,14 @@ private fun GameDetailHub(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.cd_back)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onShareWhatsApp) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Chat,
+                            contentDescription = "Compartilhar no WhatsApp"
                         )
                     }
                 }
@@ -2620,12 +2819,36 @@ private fun GameDetailHub(
                     modifier = Modifier.semantics { heading() }
                 )
                 Text(
-                    text = listOf(game.date, game.time, game.status)
+                    text = listOf(game.date, game.time, statusLabel)
                         .filter { it.isNotBlank() }
                         .joinToString(" • "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (game.locationAddress.isNotBlank() || game.dailyPrice > 0.0 || !game.groupName.isNullOrBlank()) {
+                    val infoLine = buildList {
+                        if (game.gameType.isNotBlank()) add(game.gameType)
+                        if (game.dailyPrice > 0.0) {
+                            val cents = kotlin.math.round(game.dailyPrice * 100.0).toLong()
+                            add("R$ ${cents / 100},${(cents % 100).toString().padStart(2, '0')}")
+                        }
+                        game.groupName?.takeIf { it.isNotBlank() }?.let { add(it) }
+                    }.joinToString(" • ")
+                    if (infoLine.isNotBlank()) {
+                        Text(
+                            text = infoLine,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (game.locationAddress.isNotBlank()) {
+                        Text(
+                            text = game.locationAddress,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
 
                 // Banner de status de recompensas (paridade web/Android, #4629):
                 // HELD_FOR_REVIEW/iníneligível/rejeitado ganham um card informativo.
@@ -2722,9 +2945,9 @@ private fun GameDetailHub(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 OutlinedButton(
-                                    onClick = onCancelPresence,
+                                    onClick = { showCancelConfirmDialog = true },
                                     enabled = !actionInProgress,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 ) {
                                     if (actionInProgress) {
                                         CircularProgressIndicator(
@@ -2794,9 +3017,107 @@ private fun GameDetailHub(
                             Text(
                                 text = actionFeedback,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = if (actionFeedbackIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                             )
                         }
+                    }
+                }
+
+                // Lista real de jogadores confirmados (paridade 2027 com Web/Android)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Confirmados (${confirmedPlayers.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        if (confirmedPlayers.isEmpty()) {
+                            Text(
+                                text = "Nenhum jogador confirmado visível ainda.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            confirmedPlayers.forEachIndexed { idx, conf ->
+                                val posLabel = when (conf.position.uppercase()) {
+                                    "GOALKEEPER", "GK" -> "Goleiro"
+                                    else -> "Linha"
+                                }
+                                val isPaid = conf.paymentStatus.uppercase() == "PAID"
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${idx + 1}. ${conf.getDisplayName().ifBlank { "Jogador" }}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = posLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = if (isPaid) MaterialTheme.colorScheme.primaryContainer
+                                        else MaterialTheme.colorScheme.surfaceContainerHighest
+                                    ) {
+                                        Text(
+                                            text = if (isPaid) "Pago" else "Pendente",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isPaid) MaterialTheme.colorScheme.onPrimaryContainer
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (waitlistEntries.isNotEmpty()) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            Text(
+                                text = "Lista de espera (${waitlistEntries.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            waitlistEntries.forEach { w ->
+                                Text(
+                                    text = "#${w.queuePosition.coerceAtLeast(1)} • ${w.userName.ifBlank { "Jogador" }}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (isOwner && game.status in setOf(GameStatus.SCHEDULED.name, GameStatus.CONFIRMED.name)) {
+                    OutlinedButton(
+                        onClick = onToggleListStatus,
+                        enabled = !actionInProgress,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            if (game.status == GameStatus.SCHEDULED.name) "Fechar lista de presenças"
+                            else "Reabrir lista de presenças"
+                        )
                     }
                 }
 
@@ -2848,7 +3169,7 @@ private fun GameDetailHub(
 /**
  * Rota para criação de jogo (#4437 — G4) no `composeApp`.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun CreateGameRoute(
     dataSource: FirebaseDataSource?,
@@ -2857,24 +3178,96 @@ private fun CreateGameRoute(
     onNavigateBack: () -> Unit,
     onGameCreated: (Game) -> Unit
 ) {
-    var locationName by remember { mutableStateOf("") }
-    var locationAddress by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(tomorrowIsoDate()) }
-    var time by remember { mutableStateOf("20:00") }
-    var endTime by remember { mutableStateOf("21:30") }
-    var maxPlayersText by remember { mutableStateOf("14") }
-    var dailyPriceText by remember { mutableStateOf("20.0") }
-    var gameType by remember { mutableStateOf("Society") }
+    val locationRepository: LocationRepository? = koinInjectOrNull<LocationRepository>()
+    var locationId by rememberSaveable { mutableStateOf("") }
+    var locationName by rememberSaveable { mutableStateOf("") }
+    var locationAddress by rememberSaveable { mutableStateOf("") }
+    var date by rememberSaveable { mutableStateOf(tomorrowIsoDate()) }
+    var time by rememberSaveable { mutableStateOf("20:00") }
+    var endTime by rememberSaveable { mutableStateOf("21:30") }
+    var maxPlayersText by rememberSaveable { mutableStateOf("14") }
+    var dailyPriceText by rememberSaveable { mutableStateOf("20.00") }
+    var gameType by rememberSaveable { mutableStateOf("Society") }
+    var selectedGender by rememberSaveable { mutableStateOf(GameGender.MIXED.name) }
+    var selectedVisibility by rememberSaveable {
+        mutableStateOf(
+            if (selectedGroupId.isNullOrBlank()) GameVisibility.PUBLIC_OPEN.name
+            else GameVisibility.GROUP_ONLY.name
+        )
+    }
+    var chosenGroupId by rememberSaveable(selectedGroupId) { mutableStateOf(selectedGroupId.orEmpty()) }
+    var availableGroups by remember { mutableStateOf<List<UserGroup>>(emptyList()) }
+    var availableLocations by remember { mutableStateOf<List<Location>>(emptyList()) }
     var isSaving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(dataSource, currentUserId, locationRepository) {
+        val uid = currentUserId ?: dataSource?.getCurrentUserId()
+        if (dataSource != null && !uid.isNullOrBlank()) {
+            availableGroups = dataSource.getUserGroups(uid).getOrDefault(emptyList())
+            if (chosenGroupId.isBlank() && availableGroups.isNotEmpty()) {
+                chosenGroupId = availableGroups.first().groupId
+            }
+        }
+        if (locationRepository != null) {
+            availableLocations = locationRepository.getLocationsWithPagination(limit = 20).getOrDefault(emptyList())
+        }
+    }
+
+    val isDirty = locationName.isNotBlank() || locationAddress.isNotBlank()
+    val handleBack = {
+        if (isDirty && !isSaving) showDiscardDialog = true else onNavigateBack()
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text("Descartar jogo?") },
+            text = { Text("Os dados preenchidos ainda não foram salvos.") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDiscardDialog = false
+                        onNavigateBack()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Descartar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text("Continuar editando")
+                }
+            }
+        )
+    }
+
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
+    val datePresets = remember(today) {
+        listOf(
+            "Hoje" to today.toString(),
+            "Amanhã" to today.plus(1, DateTimeUnit.DAY).toString(),
+            "+2 dias" to today.plus(2, DateTimeUnit.DAY).toString(),
+            "+7 dias" to today.plus(7, DateTimeUnit.DAY).toString()
+        )
+    }
+    val timePresets = remember {
+        listOf(
+            "19:00" to "20:30",
+            "20:00" to "21:30",
+            "21:00" to "22:30"
+        )
+    }
 
     Scaffold(
         topBar = {
             AdaptiveTopBar(
                 title = "Criar Jogo",
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = handleBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.cd_back)
@@ -2901,10 +3294,63 @@ private fun CreateGameRoute(
                 modifier = Modifier.semantics { heading() }
             )
 
+            if (availableGroups.isNotEmpty()) {
+                Text(
+                    text = "Grupo",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    availableGroups.forEach { group ->
+                        FilterChip(
+                            selected = chosenGroupId == group.groupId,
+                            onClick = { chosenGroupId = group.groupId },
+                            label = { Text(group.groupName.ifBlank { "Grupo" }) }
+                        )
+                    }
+                }
+            }
+
+            if (availableLocations.isNotEmpty()) {
+                Text(
+                    text = "Quadras cadastradas",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    availableLocations.take(10).forEach { loc ->
+                        FilterChip(
+                            selected = locationId == loc.id && loc.id.isNotBlank(),
+                            onClick = {
+                                locationId = loc.id
+                                locationName = loc.name
+                                locationAddress = loc.address
+                                errorMessage = null
+                            },
+                            label = { Text(loc.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        )
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = locationName,
-                onValueChange = { locationName = it },
-                label = { Text("Local / Nome da quadra") },
+                onValueChange = {
+                    locationName = it
+                    locationId = ""
+                    errorMessage = null
+                },
+                label = { Text("Local / Nome da quadra *") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -2917,20 +3363,58 @@ private fun CreateGameRoute(
                 singleLine = true
             )
 
+            Text(
+                text = "Data e horário",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                datePresets.forEach { (label, iso) ->
+                    FilterChip(
+                        selected = date == iso,
+                        onClick = { date = iso },
+                        label = { Text(label) }
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                timePresets.forEach { (start, end) ->
+                    FilterChip(
+                        selected = time == start,
+                        onClick = {
+                            time = start
+                            endTime = end
+                        },
+                        label = { Text("$start – $end") }
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedTextField(
                     value = date,
-                    onValueChange = { date = it },
+                    onValueChange = { date = it; errorMessage = null },
                     label = { Text("Data (AAAA-MM-DD)") },
                     modifier = Modifier.weight(1f),
                     singleLine = true
                 )
                 OutlinedTextField(
                     value = time,
-                    onValueChange = { time = it },
+                    onValueChange = { time = it; errorMessage = null },
                     label = { Text("Início (HH:MM)") },
                     modifier = Modifier.weight(1f),
                     singleLine = true
@@ -2950,8 +3434,9 @@ private fun CreateGameRoute(
                 )
                 OutlinedTextField(
                     value = maxPlayersText,
-                    onValueChange = { maxPlayersText = it },
+                    onValueChange = { maxPlayersText = it.filter { ch -> ch.isDigit() } },
                     label = { Text("Máx. jogadores") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                     singleLine = true
                 )
@@ -2961,15 +3446,21 @@ private fun CreateGameRoute(
                 value = dailyPriceText,
                 onValueChange = { dailyPriceText = it },
                 label = { Text("Valor por jogador (R$)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
 
-            Row(
+            Text(
+                text = "Tipo de quadra",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf("Society", "Futsal", "Campo").forEach { type ->
+                listOf("Society", "Futsal", "Campo", "Areia").forEach { type ->
                     FilterChip(
                         selected = gameType == type,
                         onClick = { gameType = type },
@@ -2978,12 +3469,65 @@ private fun CreateGameRoute(
                 }
             }
 
+            Text(
+                text = "Categoria",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    GameGender.MIXED.name to "Misto",
+                    GameGender.MALE.name to "Masculino",
+                    GameGender.FEMALE.name to "Feminino"
+                ).forEach { (key, label) ->
+                    FilterChip(
+                        selected = selectedGender == key,
+                        onClick = { selectedGender = key },
+                        label = { Text(label) }
+                    )
+                }
+            }
+
+            Text(
+                text = "Visibilidade",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    GameVisibility.GROUP_ONLY.name to "Só do grupo",
+                    GameVisibility.PUBLIC_OPEN.name to "Público aberto"
+                ).forEach { (key, label) ->
+                    FilterChip(
+                        selected = selectedVisibility == key,
+                        onClick = { selectedVisibility = key },
+                        label = { Text(label) }
+                    )
+                }
+            }
+
             if (!errorMessage.isNullOrBlank()) {
-                Text(
-                    text = errorMessage.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = errorMessage.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
             }
 
             Button(
@@ -3016,6 +3560,7 @@ private fun CreateGameRoute(
                             scope.launch {
                                 val user = dataSource.getCurrentUser().getOrNull()
                                 val ownerId = currentUserId ?: user?.id.orEmpty()
+                                val resolvedGroup = availableGroups.firstOrNull { it.groupId == chosenGroupId }
                                 val newGame = Game(
                                     date = trimmedDate,
                                     time = trimmedTime,
@@ -3023,12 +3568,17 @@ private fun CreateGameRoute(
                                     status = GameStatus.SCHEDULED.name,
                                     maxPlayers = maxPlayers,
                                     dailyPrice = dailyPrice,
+                                    locationId = locationId,
                                     locationName = trimmedLocation,
                                     locationAddress = locationAddress.trim(),
                                     gameType = gameType,
+                                    gender = selectedGender,
+                                    visibility = selectedVisibility,
+                                    isPublic = selectedVisibility != GameVisibility.GROUP_ONLY.name,
                                     ownerId = ownerId,
                                     ownerName = user?.name.orEmpty(),
-                                    groupId = selectedGroupId
+                                    groupId = chosenGroupId.ifBlank { null },
+                                    groupName = resolvedGroup?.groupName
                                 )
                                 val result = dataSource.createGame(newGame)
                                 isSaving = false
@@ -3045,13 +3595,16 @@ private fun CreateGameRoute(
                         }
                     }
                 },
-                enabled = !isSaving && locationName.isNotBlank() && date.isNotBlank() && time.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
+                enabled = !isSaving,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
                         modifier = Modifier.width(18.dp),
-                        strokeWidth = 2.dp
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                 }

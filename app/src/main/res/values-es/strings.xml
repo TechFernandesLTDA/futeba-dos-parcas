@@ -728,4 +728,17 @@
     <string name="player_swipe_remove">Eliminar</string>
     <string name="team_formation_move_player">Mover al otro equipo</string>
     <string name="team_formation_move_player_to">Mover a %1$s a %2$s</string>
+    <string name="create_group_public_toggle_title">Grupo abierto (público)</string>
+    <string name="create_group_public_toggle_desc">Permite que los jugadores encuentren este grupo en Descubrir Grupos y soliciten unirse</string>
+    <string name="games_search_hint">Buscar por cancha, grupo o dirección</string>
+    <string name="games_clear_filters">Limpiar filtros</string>
+    <string name="games_filtered_empty_title">Ningún partido con estos filtros</string>
+    <string name="games_filtered_empty_desc">Limpia o ajusta los filtros para ver otros partidos disponibles.</string>
+    <string name="cancel_presence_confirm_title">¿Cancelar asistencia?</string>
+    <string name="cancel_presence_confirm_message">Tu lugar quedará disponible para otro jugador de la lista.</string>
+    <string name="time_picker_switch_to_input">Escribir horario</string>
+    <string name="time_picker_switch_to_clock">Usar reloj</string>
+    <string name="public_games_joined_success">¡Asistencia confirmada en el partido!</string>
+    <string name="cashbox_add_income_short">Ingreso</string>
+    <string name="cashbox_add_expense_short">Gasto</string>
 </resources>

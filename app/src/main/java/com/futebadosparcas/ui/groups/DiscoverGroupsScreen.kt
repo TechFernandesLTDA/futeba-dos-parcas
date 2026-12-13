@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.imePadding
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +59,13 @@ fun DiscoverGroupsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState) {
+        if (uiState !is DiscoverGroupsUiState.Loading) {
+            isRefreshing = false
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -66,41 +75,60 @@ fun DiscoverGroupsScreen(
             )
         }
     ) { paddingValues ->
-        Box(
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                viewModel.load()
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .imePadding()
         ) {
-            when (val state = uiState) {
-                is DiscoverGroupsUiState.Loading -> {
-                    LoadingState(
-                        shimmerCount = 6,
-                        itemType = LoadingItemType.CARD
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .adaptiveContentWidth()
+            ) {
+                if (uiState is DiscoverGroupsUiState.Success || uiState is DiscoverGroupsUiState.Empty) {
+                    DiscoverSearchBar(
+                        query = searchQuery,
+                        onQueryChange = viewModel::onSearchQueryChange,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
 
-                is DiscoverGroupsUiState.Error -> {
-                    ErrorState(
-                        message = state.message,
-                        onRetry = { viewModel.load() }
-                    )
-                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    when (val state = uiState) {
+                        is DiscoverGroupsUiState.Loading -> {
+                            LoadingState(
+                                shimmerCount = 6,
+                                itemType = LoadingItemType.CARD
+                            )
+                        }
 
-                is DiscoverGroupsUiState.Empty -> {
-                    DiscoverEmptyContent(
-                        searchQuery = searchQuery,
-                        onClearSearch = { viewModel.onSearchQueryChange("") }
-                    )
-                }
+                        is DiscoverGroupsUiState.Error -> {
+                            ErrorState(
+                                message = state.message,
+                                onRetry = { viewModel.load() }
+                            )
+                        }
 
-                is DiscoverGroupsUiState.Success -> {
-                    DiscoverSuccessContent(
-                        groups = state.groups,
-                        searchQuery = searchQuery,
-                        onSearchQueryChange = viewModel::onSearchQueryChange,
-                        onGroupClick = onGroupClick
-                    )
+                        is DiscoverGroupsUiState.Empty -> {
+                            DiscoverEmptyContent(
+                                searchQuery = searchQuery,
+                                onClearSearch = { viewModel.onSearchQueryChange("") }
+                            )
+                        }
+
+                        is DiscoverGroupsUiState.Success -> {
+                            DiscoverSuccessContent(
+                                groups = state.groups,
+                                onGroupClick = onGroupClick
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -146,24 +174,12 @@ private fun DiscoverTopBar(
 @Composable
 private fun DiscoverSuccessContent(
     groups: List<Group>,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
     onGroupClick: (String) -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .adaptiveContentWidth(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
-        item {
-            DiscoverSearchBar(
-                query = searchQuery,
-                onQueryChange = onSearchQueryChange,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-        }
-
         items(
             items = groups,
             key = { it.id }
@@ -348,10 +364,10 @@ private fun MemberCountChip(memberCount: Int) {
         enabled = false,
         label = {
             Text(
-                text = stringResource(
-                    R.string.discover_groups_chip_member_count,
+                text = pluralStringResource(
+                    R.plurals.groups_member_count,
                     memberCount,
-                    if (memberCount == 1) "membro" else "membros"
+                    memberCount
                 ),
                 style = MaterialTheme.typography.labelSmall
             )

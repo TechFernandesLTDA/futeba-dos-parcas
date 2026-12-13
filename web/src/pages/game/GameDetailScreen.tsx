@@ -308,7 +308,6 @@ export const GameDetailScreen: React.FC = () => {
 
   // Breakpoints para layout responsivo
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const isLg = useMediaQuery(theme.breakpoints.up('lg'));
   const navigateBack = useNavigateBack('/?tab=1');
 
   const { game, confirmations, loading, error } = useGameDetail(gameId || null);
@@ -937,44 +936,43 @@ export const GameDetailScreen: React.FC = () => {
         ]}
       />
 
-      {/* ====== Painel de informações + Listas de jogadores ====== */}
-      {isLg ? (
-        <PageContainer maxWidth="detail">
-          {rewardAlert && (
-            <Alert
-              severity={rewardAlert.severity}
-              sx={{ mb: 2 }}
-              action={rewardAlert.cta ? (
-                <Button color="inherit" size="small" onClick={() => navigate(rewardAlert.cta!)}>
-                  {rewardAlert.ctaLabel}
-                </Button>
-              ) : undefined}
-            >
-              <Typography variant="body2" fontWeight={700}>{rewardAlert.title}</Typography>
-              <Typography variant="body2">{rewardAlert.body}</Typography>
-              {rewardAlert.reasons.length > 0 && (
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  Motivos: {rewardAlert.reasons.join(' • ')}
-                </Typography>
-              )}
-              {rewardAlert.reviewReason && (
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  Revisão: {rewardAlert.reviewReason}
-                </Typography>
-              )}
-            </Alert>
-          )}
-          <Grid container spacing={3}>
-            <Grid xs={12} lg={4}>
-              <GameInfoPanel game={game} />
-            </Grid>
-            <Grid xs={12} lg={8}>
-              {canManage && pendingPlayers.length > 0 && (
-                <PendingPlayersSection gameId={gameId!} pendingPlayers={pendingPlayers} />
-              )}
-              <GamePlayersSection
-                game={game}
-                confirmedPlayers={confirmedPlayers}
+      {/* ====== Painel de informações + Listas de jogadores (layout unificado Desktop & Mobile) ====== */}
+      <PageContainer maxWidth="detail">
+        {rewardAlert && (
+          <Alert
+            severity={rewardAlert.severity}
+            sx={{ mb: 2, borderRadius: 3 }}
+            action={rewardAlert.cta ? (
+              <Button color="inherit" size="small" onClick={() => navigate(rewardAlert.cta!)}>
+                {rewardAlert.ctaLabel}
+              </Button>
+            ) : undefined}
+          >
+            <Typography variant="body2" fontWeight={700}>{rewardAlert.title}</Typography>
+            <Typography variant="body2">{rewardAlert.body}</Typography>
+            {rewardAlert.reasons.length > 0 && (
+              <Typography variant="body2" sx={{ mt: 1 }}>
+                Motivos: {rewardAlert.reasons.join(' • ')}
+              </Typography>
+            )}
+            {rewardAlert.reviewReason && (
+              <Typography variant="body2" sx={{ mt: 1 }}>
+                Revisão: {rewardAlert.reviewReason}
+              </Typography>
+            )}
+          </Alert>
+        )}
+        <Grid container spacing={3} alignItems="flex-start">
+          <Grid xs={12} lg={4} sx={{ position: { lg: 'sticky' }, top: { lg: 84 } }}>
+            <GameInfoPanel game={game} />
+          </Grid>
+          <Grid xs={12} lg={8}>
+            {canManage && pendingPlayers.length > 0 && (
+              <PendingPlayersSection gameId={gameId!} pendingPlayers={pendingPlayers} />
+            )}
+            <GamePlayersSection
+              game={game}
+              confirmedPlayers={confirmedPlayers}
               goalkeepers={goalkeepers}
               waitlist={waitlist}
               waitlistLoading={waitlistLoading}
@@ -983,168 +981,74 @@ export const GameDetailScreen: React.FC = () => {
               confirmations={confirmations}
               tabValue={tabValue}
               onTabChange={setTabValue}
-              />
-              <PositionReinforcementsPanel
-                game={game}
-                confirmations={confirmations}
-                canManage={isOwner || isCurrentUserAdmin}
-              />
-              {showCheckInSocial && (
-                <CheckInSocialPanel
-                  checkedInPlayers={checkedInPlayers}
-                  canCheckIn={!!canCheckInNow}
-                  loading={checkInLoading}
-                  onCheckIn={handleCheckIn}
-                />
-              )}
-              <GameChatPanel
-                gameId={gameId!}
-                isConfirmedPlayer={isConfirmed}
-                isOwner={isOwner}
-                canManage={!!canManage}
-                isArchived={isChatArchived}
-              />
-              <GameCommentsPanel
-                gameId={gameId!}
-                canWrite={!!(isConfirmed || canManage)}
-                canManage={!!canManage}
-              />
-              {showPostGameMessages && (
-                <GamePhotosTab
-                  gameId={gameId!}
-                  isFinished={showPostGameMessages}
-                  isConfirmedPlayer={isConfirmed}
-                  isOwner={isOwner}
-                  canManage={canManagePostGameContent}
-                />
-              )}
-              {showPostGameMessages && (
-                <GameVideosTab
-                  gameId={gameId!}
-                  isFinished={showPostGameMessages}
-                  isConfirmedPlayer={isConfirmed}
-                  isOwner={isOwner}
-                  canManage={canManagePostGameContent}
-                />
-              )}
-              {showPostGameMessages && (
-                <PostGameHighlightsPanel
-                  game={game}
-                  confirmations={confirmations}
-                />
-              )}
-              {showPostGameMessages && <PostGameMessagesPanel gameId={gameId!} canWrite={canWritePostGameMessage} />}
-              {showPostGameMessages && (
-                <PostGameReputationPanel
-                  gameId={gameId!}
-                  confirmations={confirmations}
-                  currentUserId={currentUser?.uid}
-                  canWrite={!!isConfirmed}
-                />
-              )}
-            </Grid>
-          </Grid>
-        </PageContainer>
-      ) : (
-        <PageContainer maxWidth="detail">
-          {rewardAlert && (
-            <Alert
-              severity={rewardAlert.severity}
-              sx={{ mb: 2 }}
-              action={rewardAlert.cta ? (
-                <Button color="inherit" size="small" onClick={() => navigate(rewardAlert.cta!)}>
-                  {rewardAlert.ctaLabel}
-                </Button>
-              ) : undefined}
-            >
-              <Typography variant="body2" fontWeight={700}>{rewardAlert.title}</Typography>
-              <Typography variant="body2">{rewardAlert.body}</Typography>
-              {rewardAlert.reasons.length > 0 && (
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  Motivos: {rewardAlert.reasons.join(' • ')}
-                </Typography>
-              )}
-              {rewardAlert.reviewReason && (
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  Revisão: {rewardAlert.reviewReason}
-                </Typography>
-              )}
-            </Alert>
-          )}
-          <GameInfoPanel game={game} />
-          {canManage && pendingPlayers.length > 0 && (
-            <PendingPlayersSection gameId={gameId!} pendingPlayers={pendingPlayers} />
-          )}
-          <GamePlayersSection
-            game={game}
-            confirmedPlayers={confirmedPlayers}
-            goalkeepers={goalkeepers}
-            waitlist={waitlist}
-            waitlistLoading={waitlistLoading}
-            waitlistError={waitlistError}
-            waitlistAction={waitlistAction}
-            confirmations={confirmations}
-            tabValue={tabValue}
-            onTabChange={setTabValue}
-          />
-          <PositionReinforcementsPanel
-            game={game}
-            confirmations={confirmations}
-            canManage={isOwner || isCurrentUserAdmin}
-          />
-          {showCheckInSocial && (
-            <CheckInSocialPanel
-              checkedInPlayers={checkedInPlayers}
-              canCheckIn={!!canCheckInNow}
-              loading={checkInLoading}
-              onCheckIn={handleCheckIn}
             />
-          )}
-          <GameChatPanel
-            gameId={gameId!}
-            isConfirmedPlayer={isConfirmed}
-            isOwner={isOwner}
-            canManage={!!canManage}
-            isArchived={isChatArchived}
-          />
-          {showPostGameMessages && (
-            <GamePhotosTab
-              gameId={gameId!}
-              isFinished={showPostGameMessages}
-              isConfirmedPlayer={isConfirmed}
-              isOwner={isOwner}
-              canManage={canManagePostGameContent}
-            />
-          )}
-          {showPostGameMessages && (
-            <GameVideosTab
-              gameId={gameId!}
-              isFinished={showPostGameMessages}
-              isConfirmedPlayer={isConfirmed}
-              isOwner={isOwner}
-              canManage={canManagePostGameContent}
-            />
-          )}
-          {showPostGameMessages && (
-            <PostGameHighlightsPanel
+            <PositionReinforcementsPanel
               game={game}
               confirmations={confirmations}
+              canManage={isOwner || isCurrentUserAdmin}
             />
-          )}
-          {showPostGameMessages && <PostGameMessagesPanel gameId={gameId!} canWrite={canWritePostGameMessage} />}
-          {showPostGameMessages && (
-            <PostGameReputationPanel
+            {showCheckInSocial && (
+              <CheckInSocialPanel
+                checkedInPlayers={checkedInPlayers}
+                canCheckIn={!!canCheckInNow}
+                loading={checkInLoading}
+                onCheckIn={handleCheckIn}
+              />
+            )}
+            <GameChatPanel
               gameId={gameId!}
-              confirmations={confirmations}
-              currentUserId={currentUser?.uid}
-              canWrite={!!isConfirmed}
+              isConfirmedPlayer={isConfirmed}
+              isOwner={isOwner}
+              canManage={!!canManage}
+              isArchived={isChatArchived}
             />
-          )}
-        </PageContainer>
-      )}
+            <GameCommentsPanel
+              gameId={gameId!}
+              canWrite={!!(isConfirmed || canManage)}
+              canManage={!!canManage}
+            />
+            {showPostGameMessages && (
+              <GamePhotosTab
+                gameId={gameId!}
+                isFinished={showPostGameMessages}
+                isConfirmedPlayer={isConfirmed}
+                isOwner={isOwner}
+                canManage={canManagePostGameContent}
+              />
+            )}
+            {showPostGameMessages && (
+              <GameVideosTab
+                gameId={gameId!}
+                isFinished={showPostGameMessages}
+                isConfirmedPlayer={isConfirmed}
+                isOwner={isOwner}
+                canManage={canManagePostGameContent}
+              />
+            )}
+            {showPostGameMessages && (
+              <PostGameHighlightsPanel
+                game={game}
+                confirmations={confirmations}
+              />
+            )}
+            {showPostGameMessages && <PostGameMessagesPanel gameId={gameId!} canWrite={canWritePostGameMessage} />}
+            {showPostGameMessages && (
+              <PostGameReputationPanel
+                gameId={gameId!}
+                confirmations={confirmations}
+                currentUserId={currentUser?.uid}
+                canWrite={!!isConfirmed}
+              />
+            )}
+          </Grid>
+        </Grid>
+      </PageContainer>
 
-      {/* ====== Bottom Action Bar (#2178: FixedBottomBar) ====== */}
-
+      {/* ====== Bottom Action Bar (#2178: FixedBottomBar) — oculta quando sem CTA ====== */}
+      {(game.status === 'SCHEDULED' ||
+        game.status === 'CONFIRMED' ||
+        game.status === 'LIVE' ||
+        (game.status === 'FINISHED' && !game.votingConcluded)) && (
       <FixedBottomBar>
         <Box sx={{ width: '100%' }}>
           {game.status === 'SCHEDULED' || game.status === 'CONFIRMED' ? (
@@ -1155,6 +1059,7 @@ export const GameDetailScreen: React.FC = () => {
                   startIcon={qrLoading ? <CircularProgress size={16} color="inherit" /> : <QrCodeIcon />}
                   onClick={handleGenerateQr}
                   disabled={qrLoading}
+                  sx={{ borderRadius: 999, minHeight: 44 }}
                 >
                   {t('games.detail.qrCode')}
                 </Button>
@@ -1168,6 +1073,7 @@ export const GameDetailScreen: React.FC = () => {
                     startIcon={confirmLoading ? <CircularProgress size={16} color="inherit" /> : undefined}
                     onClick={() => setCancelDialogOpen(true)}
                     disabled={confirmLoading}
+                    sx={{ borderRadius: 999, minHeight: 44, fontWeight: 700 }}
                   >
                     {t('games.cancelPresence')}
                   </Button>
@@ -1179,6 +1085,7 @@ export const GameDetailScreen: React.FC = () => {
                       startIcon={statusLoading || lifecycleLoading ? <CircularProgress size={16} color="inherit" /> : <PlayIcon />}
                       onClick={handleStartGame}
                       disabled={statusLoading || lifecycleLoading}
+                      sx={{ borderRadius: 999, minHeight: 44, fontWeight: 700 }}
                     >
                       {t('games.live.startGame')}
                     </Button>
@@ -1193,6 +1100,7 @@ export const GameDetailScreen: React.FC = () => {
                   startIcon={confirmLoading ? <CircularProgress size={16} color="inherit" /> : <CheckIcon />}
                   onClick={() => setPositionDialogOpen(true)}
                   disabled={confirmLoading}
+                  sx={{ borderRadius: 999, minHeight: 46, fontWeight: 800 }}
                 >
                   {t('games.confirmPresence')}
                 </Button>
@@ -1207,6 +1115,7 @@ export const GameDetailScreen: React.FC = () => {
                   startIcon={checkInLoading ? <CircularProgress size={16} color="inherit" /> : <CheckInIcon />}
                   onClick={handleCheckIn}
                   disabled={checkInLoading}
+                  sx={{ borderRadius: 999, minHeight: 44, fontWeight: 700 }}
                 >
                   {t('games.detail.checkIn')}
                 </Button>
@@ -1217,6 +1126,7 @@ export const GameDetailScreen: React.FC = () => {
                   startIcon={qrLoading ? <CircularProgress size={16} color="inherit" /> : <QrCodeIcon />}
                   onClick={handleGenerateQr}
                   disabled={qrLoading}
+                  sx={{ borderRadius: 999, minHeight: 44 }}
                 >
                   {t('games.detail.qrCode')}
                 </Button>
@@ -1227,23 +1137,26 @@ export const GameDetailScreen: React.FC = () => {
                 color="error"
                 startIcon={<SoccerIcon />}
                 onClick={() => navigate(`/game/${gameId}/live`)}
+                sx={{ borderRadius: 999, minHeight: 46, fontWeight: 800 }}
               >
                 {t('games.detail.watchLive')}
               </Button>
             </Box>
-          ) : game.status === 'FINISHED' && !game.votingConcluded ? (
+          ) : (
             <Button
               variant="contained"
               fullWidth
               color="primary"
               startIcon={<VoteIcon />}
               onClick={() => navigate(`/game/${gameId}/vote`)}
+              sx={{ borderRadius: 999, minHeight: 46, fontWeight: 800 }}
             >
               {t('games.detail.voteMvp')}
             </Button>
-          ) : null}
+          )}
         </Box>
       </FixedBottomBar>
+      )}
 
       {/* ====== Dialogs ====== */}
       <PositionChoiceDialog

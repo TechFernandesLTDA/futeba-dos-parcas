@@ -1,6 +1,6 @@
 import Grid from '@mui/material/Unstable_Grid2';
 import { PageContainer } from '../../components/common/PageContainer';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -604,8 +604,6 @@ export const GroupDetailScreen: React.FC = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [ownerChecklistDismissed, setOwnerChecklistDismissed] = useState(false);
-  const [isCreateGameTopVisible, setIsCreateGameTopVisible] = useState(true);
-  const createGameTopSentinelRef = useRef<HTMLDivElement | null>(null);
 
   const myMember = members.find((m) => m.userId === currentUser?.uid);
   const isGroupOwner = group?.ownerId === currentUser?.uid;
@@ -620,38 +618,6 @@ export const GroupDetailScreen: React.FC = () => {
   });
   const isMember = isGroupOwner || hasActiveMember || isLegacyOwnerMember;
   const canCreateGroupGame = isMember;
-
-  useEffect(() => {
-    if (!isMobile || !canCreateGroupGame || loading) {
-      setIsCreateGameTopVisible(true);
-      return undefined;
-    }
-    const sentinel = createGameTopSentinelRef.current;
-    if (!sentinel) return undefined;
-
-    if (typeof IntersectionObserver !== 'undefined') {
-      const observer = new IntersectionObserver(
-        ([entry]) => setIsCreateGameTopVisible(entry.isIntersecting),
-        { threshold: 0.01 },
-      );
-      observer.observe(sentinel);
-      return () => observer.disconnect();
-    }
-
-    const main = document.getElementById('main-content');
-    const scrollContainer = main instanceof HTMLElement &&
-      ['auto', 'scroll'].includes(window.getComputedStyle(main).overflowY)
-      ? main
-      : null;
-    const update = () => {
-      const scrollTop = scrollContainer ? scrollContainer.scrollTop : window.scrollY;
-      setIsCreateGameTopVisible(scrollTop <= 8);
-    };
-    update();
-    const target: EventTarget = scrollContainer ?? window;
-    target.addEventListener('scroll', update, { passive: true });
-    return () => target.removeEventListener('scroll', update);
-  }, [canCreateGroupGame, groupId, isMobile, loading]);
   // Habilita listener de join request apenas se nao-membro em grupo publico.
   const shouldTrackJoinRequest = !isMember && group?.isPublic === true;
   const {
@@ -807,7 +773,7 @@ export const GroupDetailScreen: React.FC = () => {
 
   const { finishedGames, upcomingGames, lastGame } = gamesDerived;
   const activeMembersCount = activeMemberDocCount || group.memberCount || 0;
-  const totalGamesCount = group.totalGamesPlayed || games.length;
+  const totalGamesCount = finishedGames || games.length || group.totalGamesPlayed || 0;
   const balanceValue = balanceCents / 100;
   const balanceLabel = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(balanceValue);
   const nextGame = upcomingGames[0];
@@ -926,13 +892,6 @@ export const GroupDetailScreen: React.FC = () => {
         }
       />
 
-      <Box
-        ref={createGameTopSentinelRef}
-        data-testid="create-game-top-sentinel"
-        aria-hidden
-        sx={{ width: '1px', height: '1px', pointerEvents: 'none' }}
-      />
-
       <AppBreadcrumbs
         items={[
           { label: t('nav.groups'), to: '/?tab=2' },
@@ -941,10 +900,10 @@ export const GroupDetailScreen: React.FC = () => {
       />
 
       <PageContainer maxWidth="detail">
-        <Card sx={{ mb: 2, overflow: 'hidden' }}>
+        <Card sx={{ mb: 2, overflow: 'hidden', borderRadius: 3.5 }}>
           <Box
             sx={{
-              p: { xs: 2, sm: 3 },
+              p: { xs: 2, sm: 2.75 },
               color: theme.palette.common.white,
               background: `
                 linear-gradient(135deg, ${alpha(theme.palette.primary.dark, 0.96)}, ${alpha(theme.palette.success.dark, 0.88)}),
@@ -957,18 +916,19 @@ export const GroupDetailScreen: React.FC = () => {
                 src={group.photoUrl}
                 alt={group.name}
                 sx={{
-                  width: { xs: 72, sm: 88 },
-                  height: { xs: 72, sm: 88 },
+                  width: { xs: 68, sm: 80 },
+                  height: { xs: 68, sm: 80 },
                   bgcolor: alpha(theme.palette.common.white, 0.18),
                   border: `3px solid ${alpha(theme.palette.common.white, 0.8)}`,
-                  fontSize: { xs: '2rem', sm: '2.4rem' },
+                  fontSize: { xs: '1.85rem', sm: '2.2rem' },
+                  fontWeight: 800,
                 }}
               >
                 {group.name.charAt(0).toUpperCase()}
               </Avatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                  <Typography variant={isMobile ? 'h5' : 'h4'} component="p" fontWeight={900} sx={{ color: 'inherit' }}>
+                  <Typography variant={isMobile ? 'h5' : 'h4'} component="p" fontWeight={900} sx={{ color: 'inherit', letterSpacing: '-0.02em' }}>
                     {group.name}
                   </Typography>
                   <Chip
@@ -983,13 +943,14 @@ export const GroupDetailScreen: React.FC = () => {
                   />
                 </Stack>
                 {group.description && (
-                  <Typography variant="body2" sx={{ mt: 1, maxWidth: 780, color: theme.palette.common.white }}>
+                  <Typography variant="body2" sx={{ mt: 0.75, maxWidth: 780, color: theme.palette.common.white }}>
                     {group.description}
                   </Typography>
                 )}
-                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 2 }}>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: 1.5 }}>
                   <Chip icon={<PeopleIcon />} label={t('groups.membersCount', { count: activeMembersCount })} size="small" sx={{ bgcolor: alpha(theme.palette.common.black, 0.24), color: 'inherit', '& .MuiChip-icon': { color: 'inherit' } }} />
                   <Chip icon={<SoccerIcon />} label={t('groups.gamesCount', { count: totalGamesCount })} size="small" sx={{ bgcolor: alpha(theme.palette.common.black, 0.24), color: 'inherit', '& .MuiChip-icon': { color: 'inherit' } }} />
+                  <Chip icon={<MoneyIcon />} label={balanceLabel} size="small" sx={{ bgcolor: alpha(theme.palette.common.black, 0.24), color: 'inherit', '& .MuiChip-icon': { color: 'inherit' }, fontWeight: 700 }} />
                   {nextGame && (
                     <Chip icon={<CalendarIcon />} label={`${t('groups.nextGame')}: ${formatDateShort(nextGame.dateTime)}`} size="small" sx={{ bgcolor: alpha(theme.palette.common.black, 0.24), color: 'inherit', '& .MuiChip-icon': { color: 'inherit' } }} />
                   )}
@@ -998,21 +959,6 @@ export const GroupDetailScreen: React.FC = () => {
             </Stack>
           </Box>
         </Card>
-
-        <Grid container spacing={1.5} sx={{ mb: 2 }}>
-          <Grid xs={6} md={3}>
-            <GroupStatCard icon={<PeopleIcon />} label={t('groupDetail.activeMembers')} value={activeMembersCount} helper={t('groupDetail.activeMembersHint')} />
-          </Grid>
-          <Grid xs={6} md={3}>
-            <GroupStatCard icon={<SoccerIcon />} label={t('groupDetail.playedGames')} value={totalGamesCount} helper={t('groupDetail.playedGamesHint', { count: finishedGames })} color="success" />
-          </Grid>
-          <Grid xs={6} md={3}>
-            <GroupStatCard icon={<CalendarIcon />} label={t('groupDetail.nextGames')} value={upcomingGames.length} helper={nextGame ? formatDateShort(nextGame.dateTime) : t('groupDetail.noNextGame')} color="info" />
-          </Grid>
-          <Grid xs={6} md={3}>
-            <GroupStatCard icon={<MoneyIcon />} label={t('groupDetail.currentBalance')} value={balanceLabel} helper={t('groupDetail.cashboxHint')} color={balanceValue >= 0 ? 'warning' : 'error'} />
-          </Grid>
-        </Grid>
 
         <FirstStepsChecklist
           steps={ownerChecklistSteps}
@@ -1099,21 +1045,21 @@ export const GroupDetailScreen: React.FC = () => {
           <Tabs
             value={tabValue}
             onChange={(_, v) => setTabValue(v)}
-            variant={isMobile ? 'scrollable' : 'fullWidth'}
-            scrollButtons={isMobile ? 'auto' : false}
+            variant="scrollable"
+            scrollButtons="auto"
             allowScrollButtonsMobile
             aria-label={t('groupDetail.sectionsAria')}
             sx={{
               minHeight: 48,
-              borderRadius: 2,
+              borderRadius: 3,
               bgcolor: 'background.paper',
               border: `1px solid ${theme.palette.divider}`,
               '& .MuiTab-root': {
                 minHeight: 48,
-                minWidth: isMobile ? 112 : undefined,
-                px: isMobile ? 1.5 : undefined,
+                minWidth: 108,
+                px: 1.75,
                 textTransform: 'none',
-                fontWeight: 800,
+                fontWeight: 700,
               },
             }}
           >
@@ -1229,14 +1175,23 @@ export const GroupDetailScreen: React.FC = () => {
                   </Typography>
                 </Box>
                 {canInviteMembers && (
-                  <Button
-                    variant="contained"
-                    startIcon={<InviteIcon />}
-                    onClick={() => setInviteDialogOpen(true)}
-                    sx={{ minHeight: 44 }}
-                  >
-                    {t('groupDetail.invite')}
-                  </Button>
+                  <Stack direction="row" spacing={1}>
+                    <Button
+                      variant="outlined"
+                      onClick={() => navigate(`/group/${groupId}/invite`)}
+                      sx={{ minHeight: 44, borderRadius: 999, fontWeight: 600 }}
+                    >
+                      {t('groups.invitePlayers')}
+                    </Button>
+                    <Button
+                      variant="contained"
+                      startIcon={<InviteIcon />}
+                      onClick={() => setInviteDialogOpen(true)}
+                      sx={{ minHeight: 44, borderRadius: 999, fontWeight: 700 }}
+                    >
+                      {t('groupDetail.invite')}
+                    </Button>
+                  </Stack>
                 )}
               </Stack>
             </CardContent>
@@ -1319,9 +1274,8 @@ export const GroupDetailScreen: React.FC = () => {
           conteúdo (mobile bottom-bar e barra flutuante desktop). */}
       {canCreateGroupGame && isMobile && <Box aria-hidden sx={{ height: 80 }} />}
 
-      {/* #2164/#2270: barra fixa via FixedBottomBar (centralizada no conteúdo
-          + safe-area), substituindo a versão hand-rolled centrada no viewport. */}
-      {canCreateGroupGame && isMobile && isCreateGameTopVisible && (
+      {/* Barra fixa persistente no mobile (não desaparece ao rolar 1px) */}
+      {canCreateGroupGame && isMobile && (
         <FixedBottomBar>
           <PageContainer maxWidth="detail" disablePadding>
             <Button
@@ -1329,6 +1283,7 @@ export const GroupDetailScreen: React.FC = () => {
               fullWidth
               startIcon={<AddIcon />}
               onClick={() => navigate(`/game/create?groupId=${groupId}`)}
+              sx={{ minHeight: 46, borderRadius: 999, fontWeight: 800 }}
             >
               {t('games.createGame')}
             </Button>

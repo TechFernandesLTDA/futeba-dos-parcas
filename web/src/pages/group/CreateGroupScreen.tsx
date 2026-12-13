@@ -1,4 +1,3 @@
-import { PageContainer } from '../../components/common/PageContainer';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -14,10 +13,12 @@ import {
   CircularProgress,
   IconButton,
   Avatar,
+  alpha,
 } from '@mui/material';
 import {
   Add as AddIcon,
   PhotoCamera as CameraIcon,
+  Close as CloseIcon,
 } from '@mui/icons-material';
 import MenuItem from '@mui/material/MenuItem';
 import { FormScaffold, AdaptiveFormSheet } from '../../components/layout';
@@ -54,6 +55,7 @@ export const CreateGroupScreen: React.FC = () => {
     defaultGender: undefined,
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const requestCloseRef = useRef<(() => void) | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
@@ -73,6 +75,15 @@ export const CreateGroupScreen: React.FC = () => {
   };
 
   const handlePhotoClick = () => fileInputRef.current?.click();
+
+  const handleClearPhoto = () => {
+    if (previewUrl && previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -117,26 +128,66 @@ export const CreateGroupScreen: React.FC = () => {
     }
   };
 
+  const handleCancel = () => {
+    if (requestCloseRef.current) {
+      requestCloseRef.current();
+    } else {
+      navigate('/?tab=2');
+    }
+  };
+
   return (
     <AdaptiveFormSheet closeDestination="/?tab=2" isDirty={isDirty}>
-    <FormScaffold
-      title={t('groups.createGroup')}
-      closeDestination="/?tab=2"
-      closeVariant="X"
-      isDirty={isDirty}
-      loading={loading}
-    >
-      <PageContainer maxWidth="form">
+      <FormScaffold
+        title={t('groups.createGroup')}
+        closeDestination="/?tab=2"
+        closeVariant="X"
+        isDirty={isDirty}
+        loading={loading}
+        requestCloseRef={requestCloseRef}
+        footer={(
+          <>
+            <Button
+              variant="outlined"
+              onClick={handleCancel}
+              disabled={loading}
+              sx={{ flex: { xs: 1, md: 'none' }, minWidth: { md: 120 }, minHeight: 44, borderRadius: 999, fontWeight: 600 }}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="contained"
+              onClick={handleSubmit}
+              disabled={loading}
+              startIcon={loading ? <CircularProgress size={18} color="inherit" /> : <AddIcon />}
+              sx={{ flex: { xs: 1, md: 'none' }, minWidth: { md: 170 }, minHeight: 44, borderRadius: 999, px: 3, fontWeight: 700 }}
+            >
+              {t('groups.createGroup')}
+            </Button>
+          </>
+        )}
+      >
         {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
+          <Alert severity="error" sx={{ mb: 2, borderRadius: 2.5 }} role="alert">
             {error}
           </Alert>
         )}
 
-        <Card>
-          <CardContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+        <Card sx={{ borderRadius: 3.5 }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+              {/* Identidade & Foto do Grupo */}
+              <Box
+                sx={(theme) => ({
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 1.25,
+                  p: 2.5,
+                  borderRadius: 3,
+                  bgcolor: theme.palette.mode === 'dark' ? alpha(theme.palette.common.white, 0.03) : theme.palette.surfaceContainerLow,
+                })}
+              >
                 <Box sx={{ position: 'relative' }}>
                   <input
                     type="file"
@@ -150,10 +201,11 @@ export const CreateGroupScreen: React.FC = () => {
                     src={previewUrl || undefined}
                     alt={formData.name}
                     sx={{
-                      width: 100,
-                      height: 100,
+                      width: 96,
+                      height: 96,
                       bgcolor: 'primary.main',
-                      fontSize: '2.5rem',
+                      fontSize: '2.4rem',
+                      fontWeight: 800,
                     }}
                   >
                     {formData.name.charAt(0).toUpperCase() || 'G'}
@@ -161,10 +213,10 @@ export const CreateGroupScreen: React.FC = () => {
                   <IconButton
                     sx={{
                       position: 'absolute',
-                      bottom: 0,
-                      right: 0,
+                      bottom: -2,
+                      right: -2,
                       bgcolor: 'background.paper',
-                      boxShadow: 1,
+                      boxShadow: 2,
                       '&:hover': { bgcolor: 'background.paper' },
                     }}
                     size="small"
@@ -172,9 +224,30 @@ export const CreateGroupScreen: React.FC = () => {
                     onClick={handlePhotoClick}
                     disabled={loading}
                   >
-                    <CameraIcon />
+                    <CameraIcon fontSize="small" />
                   </IconButton>
+                  {previewUrl && (
+                    <IconButton
+                      sx={{
+                        position: 'absolute',
+                        top: -4,
+                        right: -4,
+                        bgcolor: 'background.paper',
+                        boxShadow: 1,
+                        '&:hover': { bgcolor: 'background.paper' },
+                      }}
+                      size="small"
+                      aria-label={t('common.clear')}
+                      onClick={handleClearPhoto}
+                      disabled={loading}
+                    >
+                      <CloseIcon fontSize="small" />
+                    </IconButton>
+                  )}
                 </Box>
+                <Typography variant="subtitle1" fontWeight={800} sx={{ textAlign: 'center' }}>
+                  {formData.name.trim() || t('groups.groupNamePlaceholder')}
+                </Typography>
               </Box>
 
               <TextField
@@ -186,7 +259,7 @@ export const CreateGroupScreen: React.FC = () => {
                 fullWidth
                 required
                 placeholder={t('groups.groupNamePlaceholder')}
-                inputProps={{ maxLength: 100 }}
+                inputProps={{ maxLength: 50 }}
               />
 
               <TextField
@@ -202,22 +275,35 @@ export const CreateGroupScreen: React.FC = () => {
                 inputProps={{ maxLength: 500 }}
               />
 
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={formData.isPublic}
-                    onChange={(e) => handleInputChange('isPublic', e.target.checked)}
-                  />
-                }
-                label={
-                  <Box>
-                    <Typography variant="body1">{t('groups.publicGroup')}</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {t('groups.publicGroupDesc')}
-                    </Typography>
-                  </Box>
-                }
-              />
+              <Box
+                sx={(theme) => ({
+                  p: 1.75,
+                  borderRadius: 3,
+                  border: 1,
+                  borderColor: formData.isPublic ? 'primary.main' : alpha(theme.palette.divider, 0.9),
+                  bgcolor: formData.isPublic
+                    ? alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.14 : 0.05)
+                    : 'transparent',
+                })}
+              >
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={formData.isPublic}
+                      onChange={(e) => handleInputChange('isPublic', e.target.checked)}
+                    />
+                  }
+                  label={
+                    <Box>
+                      <Typography variant="body1" fontWeight={600}>{t('groups.publicGroup')}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {t('groups.publicGroupDesc')}
+                      </Typography>
+                    </Box>
+                  }
+                  sx={{ m: 0, width: '100%', alignItems: 'flex-start', gap: 1 }}
+                />
+              </Box>
 
               <TextField
                 select
@@ -236,35 +322,15 @@ export const CreateGroupScreen: React.FC = () => {
                 <MenuItem value="MIXED">{t('games.genderFilter.mixed')}</MenuItem>
               </TextField>
 
-              <Alert severity="info">
+              <Alert severity="info" sx={{ borderRadius: 2.5 }}>
                 <Typography variant="body2">
                   {t('groups.ownerInfo')}
                 </Typography>
               </Alert>
-
-              <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
-                <Button
-                  variant="outlined"
-                   onClick={() => navigate('/?tab=2')}
-                  fullWidth
-                >
-                  {t('common.cancel')}
-                </Button>
-                <Button
-                  variant="contained"
-                  onClick={handleSubmit}
-                  disabled={loading}
-                  fullWidth
-                  startIcon={loading ? <CircularProgress size={20} /> : <AddIcon />}
-                >
-                  {t('groups.createGroup')}
-                </Button>
-              </Box>
             </Box>
           </CardContent>
         </Card>
-      </PageContainer>
-    </FormScaffold>
+      </FormScaffold>
     </AdaptiveFormSheet>
   );
 };

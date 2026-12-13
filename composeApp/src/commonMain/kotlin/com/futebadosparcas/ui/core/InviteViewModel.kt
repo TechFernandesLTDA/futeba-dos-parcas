@@ -8,6 +8,8 @@ import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.repository.GroupRepository
 import com.futebadosparcas.domain.repository.InviteRepository
 import com.futebadosparcas.domain.repository.UserRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,10 +62,19 @@ class InviteViewModel(
     private val _inviteActionState = MutableStateFlow<InviteActionState>(InviteActionState.Idle)
     val inviteActionState: StateFlow<InviteActionState> = _inviteActionState.asStateFlow()
 
-    fun searchUsers(query: String) {
-        viewModelScope.launch {
+    private val _invitingUserIds = MutableStateFlow<Set<String>>(emptySet())
+    val invitingUserIds: StateFlow<Set<String>> = _invitingUserIds.asStateFlow()
+
+    private var searchJob: Job? = null
+
+    fun searchUsers(query: String, immediate: Boolean = false) {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            if (!immediate && query.isNotBlank()) {
+                delay(300)
+            }
             _searchUsersState.value = SearchUsersState.Loading
-            val result = userRepository.searchUsers(query)
+            val result = userRepository.searchUsers(query.trim())
             result.fold(
                 onSuccess = { users ->
                     _searchUsersState.value = if (users.isEmpty()) {
@@ -116,8 +127,11 @@ class InviteViewModel(
     }
 
     fun inviteUser(groupId: String, invitedUserId: String) {
+        if (invitedUserId in _invitingUserIds.value) return
         viewModelScope.launch {
+            _invitingUserIds.value = _invitingUserIds.value + invitedUserId
             val result = inviteRepository.createInvite(groupId, invitedUserId)
+            _invitingUserIds.value = _invitingUserIds.value - invitedUserId
             result.fold(
                 onSuccess = {
                     _inviteActionState.value = InviteActionState.InviteSent("Convite enviado com sucesso!")

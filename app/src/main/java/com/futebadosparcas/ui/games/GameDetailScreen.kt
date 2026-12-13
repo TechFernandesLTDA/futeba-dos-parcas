@@ -97,6 +97,9 @@ fun GameDetailScreen(
     ) { isGranted ->
         if (isGranted) {
             getLastLocationAndStartGame(context, viewModel, gameId)
+        } else {
+            // Fallback sem GPS quando permissão é negada, evitando botão silencioso
+            viewModel.startGame(gameId, null, null)
         }
     }
 
@@ -264,7 +267,14 @@ fun GameDetailTopBar(
     val votingPresentation = resolveGameDetailVotingPresentation(game.status, hasVoted)
 
     TopAppBar(
-        title = { Text(stringResource(R.string.game_details)) },
+        title = {
+            Text(
+                text = stringResource(R.string.game_details),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
+        },
         navigationIcon = {
             IconButton(onClick = onBackClick) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -358,6 +368,7 @@ fun GameDetailContent(
     var showGenerateTeamsDialog by remember { mutableStateOf(false) }
     var showFinishGameDialog by remember { mutableStateOf(false) }
     var showPositionDialog by remember { mutableStateOf(false) }
+    var showCancelPresenceDialog by remember { mutableStateOf(false) }
     var showMovePlayerDialog by remember { mutableStateOf<Pair<String,String>?>(null) }
     var playerPendingRemoval by remember { mutableStateOf<GameConfirmation?>(null) }
 
@@ -448,8 +459,35 @@ fun GameDetailContent(
         }
     }
 
+    if (showCancelPresenceDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelPresenceDialog = false },
+            title = { Text(stringResource(R.string.cancel_presence_confirm_title)) },
+            text = { Text(stringResource(R.string.cancel_presence_confirm_message)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showCancelPresenceDialog = false
+                        viewModel.toggleConfirmation(gameId)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(stringResource(R.string.cancel_presence))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelPresenceDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     if (showGenerateTeamsDialog) {
         GenerateTeamsDialog(
+            hasExistingTeams = state.teams.isNotEmpty(),
             onDismiss = { showGenerateTeamsDialog = false },
             onGenerate = { count, balanced ->
                 viewModel.generateTeams(gameId, count, balanced)
@@ -486,10 +524,15 @@ fun GameDetailContent(
         )
     }
 
+    val canTogglePresence = state.game.status !in setOf(
+        GameStatus.FINISHED.name,
+        GameStatus.CANCELLED.name
+    ) && (state.isUserConfirmed || state.isUserPending || state.game.status == GameStatus.SCHEDULED.name)
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.adaptiveContentWidth(),
-            contentPadding = PaddingValues(bottom = 16.dp)
+            contentPadding = PaddingValues(bottom = if (canTogglePresence) 96.dp else 24.dp)
         ) {
             // Header
             item {
@@ -640,41 +683,43 @@ fun GameDetailContent(
             }
         }
 
-        // Floating Button for Main Action
-        Box(modifier = Modifier.align(Alignment.BottomCenter)) {
-            Button(
-                onClick = {
-                    if (state.isUserConfirmed) {
-                        viewModel.toggleConfirmation(gameId)
-                    } else {
-                        showPositionDialog = true
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (state.isUserConfirmed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                ),
-                enabled = !state.isPresenceSubmitting,
-                modifier = Modifier.padding(16.dp).fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                if (state.isPresenceSubmitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-                Text(
-                    text = when {
-                        state.isPresenceSubmitting -> stringResource(R.string.game_detail_updating_presence)
-                        state.isUserConfirmed -> stringResource(R.string.cancel_presence)
-                        state.isUserPending -> stringResource(R.string.accept_invite)
-                        else -> stringResource(R.string.confirm_presence)
+        // Floating Button for Main Action (oculto em jogos encerrados/cancelados)
+        if (canTogglePresence) {
+            Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                Button(
+                    onClick = {
+                        if (state.isUserConfirmed) {
+                            showCancelPresenceDialog = true
+                        } else {
+                            showPositionDialog = true
+                        }
                     },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (state.isUserConfirmed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    ),
+                    enabled = !state.isPresenceSubmitting,
+                    modifier = Modifier.padding(16.dp).fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    if (state.isPresenceSubmitting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = when {
+                            state.isPresenceSubmitting -> stringResource(R.string.game_detail_updating_presence)
+                            state.isUserConfirmed -> stringResource(R.string.cancel_presence)
+                            state.isUserPending -> stringResource(R.string.accept_invite)
+                            else -> stringResource(R.string.confirm_presence)
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }
@@ -1071,7 +1116,12 @@ fun ConfirmationCard(
                         iconSize = 18
                     )
                 }
-                Text(confirmation.position, style = MaterialTheme.typography.bodySmall)
+                val localizedPosition = when (confirmation.position.uppercase()) {
+                    "GOALKEEPER", "GK" -> stringResource(R.string.goalkeeper)
+                    "LINE", "FIELD" -> stringResource(R.string.field_player)
+                    else -> confirmation.position
+                }
+                Text(localizedPosition, style = MaterialTheme.typography.bodySmall)
             }
 
             if (currentUserId == confirmation.userId && confirmation.status == "PENDING") {
@@ -1226,22 +1276,33 @@ fun PositionSelectionDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.select_position)) },
         text = {
-            Column {
-                Button(onClick = { onConfirm(PlayerPosition.GOALKEEPER) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.goalkeeper))
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = { onConfirm(PlayerPosition.LINE) }, modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = { onConfirm(PlayerPosition.LINE) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
                     Text(stringResource(R.string.field_player))
+                }
+                FilledTonalButton(
+                    onClick = { onConfirm(PlayerPosition.GOALKEEPER) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.goalkeeper))
                 }
             }
         },
-        confirmButton = {}
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
     )
 }
 
 @Composable
 fun GenerateTeamsDialog(
+    hasExistingTeams: Boolean = false,
     onDismiss: () -> Unit,
     onGenerate: (Int, Boolean) -> Unit,
     onClear: () -> Unit
@@ -1253,22 +1314,34 @@ fun GenerateTeamsDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.generate_teams)) },
         text = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.how_many_teams))
-                Row {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(2, 3, 4).forEach { num ->
                         FilterChip(
                             selected = selectedTeams == num,
                             onClick = { selectedTeams = num },
-                            label = { Text("$num") },
-                            modifier = Modifier.padding(horizontal = 4.dp)
+                            label = { Text("$num") }
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable { balanced = !balanced }
+                ) {
                     Checkbox(checked = balanced, onCheckedChange = { balanced = it })
                     Text(stringResource(R.string.balance_by_skill))
+                }
+                if (hasExistingTeams) {
+                    OutlinedButton(
+                        onClick = onClear,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.clear_teams))
+                    }
                 }
             }
         },
@@ -1278,8 +1351,8 @@ fun GenerateTeamsDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onClear) {
-                Text(stringResource(R.string.clear_teams))
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
             }
         }
     )
@@ -1297,22 +1370,28 @@ fun MovePlayerDialog(
         state.teams.filter { it.id != sourceTeamId }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Card {
-            Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.move_to), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.move_to)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 teams.forEach { team ->
-                    TextButton(
+                    FilledTonalButton(
                         onClick = { onMove(team.id) },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text(team.name)
                     }
                 }
             }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
         }
-    }
+    )
 }
 
 @Composable

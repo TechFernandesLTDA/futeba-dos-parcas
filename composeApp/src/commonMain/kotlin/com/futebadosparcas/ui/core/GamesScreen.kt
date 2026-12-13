@@ -4,19 +4,28 @@ import com.futebadosparcas.domain.artes.ArteId
 import com.futebadosparcas.ui.artes.ArteDeEstado
 import com.futebadosparcas.compose.di.koinViewModelOrNull
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.futebadosparcas.ui.adaptive.PlatformChromeKind
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.adaptive.platformChromeKind
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -69,65 +78,96 @@ fun GamesScreen(
     val fallbackState = remember {
         mutableStateOf<GamesUiState>(GamesUiState.Error("Dados de jogos indisponíveis neste ambiente."))
     }
+    val fallbackRefreshing = remember { mutableStateOf(false) }
     val uiState by (viewModel?.uiState?.collectAsStateWithLifecycle() ?: fallbackState)
+    val isRefreshing by (viewModel?.isRefreshing?.collectAsStateWithLifecycle() ?: fallbackRefreshing)
     val title = stringResource(Res.string.games_title)
+    val createGameCd = stringResource(Res.string.games_create_game_cd)
+    val isCupertino = platformChromeKind == PlatformChromeKind.Cupertino
+
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable { mutableStateOf("ALL") }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             AdaptiveTopBar(
                 title = title,
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = MaterialTheme.colorScheme.surface,
+                actions = {
+                    if (isCupertino) {
+                        IconButton(onClick = onCreateGameClick) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = createGameCd,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onCreateGameClick,
-                containerColor = MaterialTheme.colorScheme.primary
-            ) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = stringResource(Res.string.games_create_game_cd)
-                )
+            if (!isCupertino) {
+                FloatingActionButton(
+                    onClick = onCreateGameClick,
+                    containerColor = MaterialTheme.colorScheme.primary
+                ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = createGameCd
+                    )
+                }
             }
         }
     ) { paddingValues ->
-        BoxWithConstraints(
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { viewModel?.refresh() },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.TopCenter
+                .background(MaterialTheme.colorScheme.background)
         ) {
-            val contentMaxWidth = if (maxWidth >= 840.dp) 920.dp else 720.dp
-            when (val state = uiState) {
-                is GamesUiState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = contentMaxWidth),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                val contentMaxWidth = if (maxWidth >= 840.dp) 920.dp else 720.dp
+                when (val state = uiState) {
+                    is GamesUiState.Loading -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = contentMaxWidth),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
                     }
-                }
-                is GamesUiState.Success -> {
-                    GamesList(
-                        games = state.games,
-                        onGameClick = onGameClick,
-                        maxWidth = contentMaxWidth
-                    )
-                }
-                is GamesUiState.Empty -> {
-                    GamesEmptyState(
-                        onCreateGameClick = onCreateGameClick,
-                        maxWidth = contentMaxWidth
-                    )
-                }
-                is GamesUiState.Error -> {
-                    GamesErrorState(
-                        message = state.message,
-                        onRetry = { viewModel?.loadGames() },
-                        maxWidth = contentMaxWidth
-                    )
+                    is GamesUiState.Success -> {
+                        GamesList(
+                            games = state.games,
+                            searchQuery = searchQuery,
+                            onSearchQueryChange = { searchQuery = it },
+                            selectedFilter = selectedFilter,
+                            onFilterChange = { selectedFilter = it },
+                            onGameClick = onGameClick,
+                            bottomPadding = if (isCupertino) 24.dp else 88.dp,
+                            maxWidth = contentMaxWidth
+                        )
+                    }
+                    is GamesUiState.Empty -> {
+                        GamesEmptyState(
+                            onCreateGameClick = onCreateGameClick,
+                            maxWidth = contentMaxWidth
+                        )
+                    }
+                    is GamesUiState.Error -> {
+                        GamesErrorState(
+                            message = state.message,
+                            onRetry = { viewModel?.loadGames() },
+                            maxWidth = contentMaxWidth
+                        )
+                    }
                 }
             }
         }
@@ -139,25 +179,129 @@ fun GamesScreen(
 // =============================================================================
 
 /**
- * Lista de cards de jogos
+ * Lista de cards de jogos com busca e filtros 2027
  */
 @Composable
 private fun GamesList(
     games: List<GameWithConfirmations>,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    selectedFilter: String,
+    onFilterChange: (String) -> Unit,
     onGameClick: (String) -> Unit,
+    bottomPadding: androidx.compose.ui.unit.Dp,
     maxWidth: androidx.compose.ui.unit.Dp
 ) {
+    val filteredGames = remember(games, searchQuery, selectedFilter) {
+        val q = searchQuery.trim().lowercase()
+        games.filter { item ->
+            val filterOk = when (selectedFilter) {
+                "OPEN" -> item.game.status.uppercase() in setOf("SCHEDULED", "OPEN") &&
+                    (item.game.maxPlayers <= 0 || item.game.playersCount < item.game.maxPlayers)
+                "CONFIRMED" -> item.isUserConfirmed
+                "LIVE" -> item.game.status.uppercase() == "LIVE"
+                else -> true
+            }
+            val queryOk = q.isEmpty() ||
+                item.game.locationName.lowercase().contains(q) ||
+                item.game.locationAddress.lowercase().contains(q) ||
+                item.game.groupName.orEmpty().lowercase().contains(q) ||
+                item.game.gameType.lowercase().contains(q)
+            filterOk && queryOk
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = maxWidth),
-        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = bottomPadding),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        items(games, key = { it.game.id }) { game ->
-            GameCard(
-                game = game,
-                onClick = { onGameClick(game.game.id) },
-                modifier = Modifier.fillMaxWidth()
-            )
+        item(key = "games_search_filters") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    placeholder = { Text("Buscar por quadra, grupo ou tipo") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { onSearchQueryChange("") }) {
+                                Icon(Icons.Default.Close, contentDescription = "Limpar busca")
+                            }
+                        }
+                    } else null,
+                    singleLine = true,
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        "ALL" to "Todos (${games.size})",
+                        "OPEN" to "Com vagas",
+                        "CONFIRMED" to "Confirmados",
+                        "LIVE" to "Ao vivo"
+                    ).forEach { (key, label) ->
+                        FilterChip(
+                            selected = selectedFilter == key,
+                            onClick = { onFilterChange(key) },
+                            label = { Text(label) },
+                            modifier = Modifier.heightIn(min = 40.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (filteredGames.isEmpty()) {
+            item(key = "games_filtered_empty") {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Nenhum jogo encontrado com esse filtro",
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            text = "Limpe a busca ou troque o filtro para ver outras peladas.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        FilledTonalButton(
+                            onClick = {
+                                onSearchQueryChange("")
+                                onFilterChange("ALL")
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            Text("Limpar filtros")
+                        }
+                    }
+                }
+            }
+        } else {
+            items(filteredGames, key = { it.game.id }) { game ->
+                GameCard(
+                    game = game,
+                    onClick = { onGameClick(game.game.id) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
@@ -247,16 +391,17 @@ private fun GameCard(
                         )
                     }
                 }
-                // Badge de tipo de campo
+                // Badge de tipo de campo com par container/onContainer (WCAG 2.2 AA)
+                val (fieldBg, fieldFg) = gameFieldTypeColors(game.game.gameType)
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = gameFieldTypeColor(game.game.gameType),
+                    shape = RoundedCornerShape(8.dp),
+                    color = fieldBg,
                     modifier = Modifier.padding(start = 8.dp)
                 ) {
                     Text(
                         text = game.game.gameType,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = fieldFg,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -302,26 +447,41 @@ private fun GameCard(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = stringResource(Res.string.games_confirmed_count, game.game.playersCount),
+                    text = if (game.game.maxPlayers > 0) {
+                        "${game.game.playersCount}/${game.game.maxPlayers}"
+                    } else {
+                        stringResource(Res.string.games_confirmed_count, game.game.playersCount)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.weight(1f))
 
                 if (game.game.status.isNotEmpty()) {
+                    val (statusBg, statusFg) = gameStatusColors(game.game.status)
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = gameStatusColor(game.game.status),
+                        shape = RoundedCornerShape(8.dp),
+                        color = statusBg,
                         modifier = Modifier.padding(end = 4.dp)
                     ) {
                         Text(
                             text = gameStatusText(game.game.status),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            color = statusFg,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
+            }
+            if (game.game.maxPlayers > 0) {
+                val progress = (game.game.playersCount.toFloat() / game.game.maxPlayers.toFloat()).coerceIn(0f, 1f)
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(5.dp),
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
             }
         }
     }
@@ -423,29 +583,28 @@ private fun GamesErrorState(
 // =============================================================================
 
 /**
- * Retorna a cor associada ao tipo de campo
+ * Retorna par semântico (container, onContainer) para tipo de campo (WCAG 2.2 AA).
  */
 @Composable
-private fun gameFieldTypeColor(fieldType: String) = when (fieldType.lowercase()) {
-    "society" -> MaterialTheme.colorScheme.tertiary
-    "futsal"  -> MaterialTheme.colorScheme.secondary
-    "grama", "campo" -> MaterialTheme.colorScheme.primary
-    "areia"   -> MaterialTheme.colorScheme.error
-    else      -> MaterialTheme.colorScheme.outline
+private fun gameFieldTypeColors(fieldType: String): Pair<Color, Color> = when (fieldType.lowercase()) {
+    "society" -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+    "futsal"  -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+    "grama", "campo" -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+    "areia"   -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    else      -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 /**
- * Retorna a cor associada ao status do jogo
+ * Retorna par semântico (container, onContainer) para status do jogo (WCAG 2.2 AA).
  */
 @Composable
-private fun gameStatusColor(status: String) = when (status.uppercase()) {
-    "OPEN"      -> MaterialTheme.colorScheme.tertiary
-    "CONFIRMED" -> MaterialTheme.colorScheme.secondary
-    "SCHEDULED" -> MaterialTheme.colorScheme.primary
-    "LIVE"      -> MaterialTheme.colorScheme.primary
-    "FINISHED"  -> MaterialTheme.colorScheme.outline
-    "CANCELLED" -> MaterialTheme.colorScheme.error
-    else        -> MaterialTheme.colorScheme.outline
+private fun gameStatusColors(status: String): Pair<Color, Color> = when (status.uppercase()) {
+    "OPEN", "SCHEDULED" -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+    "CONFIRMED" -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+    "LIVE"      -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    "FINISHED"  -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+    "CANCELLED" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    else        -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 /**

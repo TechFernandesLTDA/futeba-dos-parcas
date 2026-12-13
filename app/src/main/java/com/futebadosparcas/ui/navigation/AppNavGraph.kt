@@ -402,6 +402,17 @@ fun AppNavHost(
                 onTacticalBoardClick = {
                     navController.navigate(Screen.TacticalBoard.route)
                 },
+                onLiveGameClick = { gameId ->
+                    navController.navigate(Screen.LiveGame.createRoute(gameId))
+                },
+                onLocationClick = { locationId ->
+                    if (locationId.isNotBlank()) {
+                        navController.navigate(Screen.LocationDetail.createRoute(locationId))
+                    }
+                },
+                onBlockedPlayersClick = {
+                    navController.navigate(Screen.BlockedPlayers.route)
+                },
                 onNotificationsClick = {
                     navController.navigate(Screen.Notifications.route)
                 },
@@ -722,23 +733,19 @@ fun AppNavHost(
             val gameId = backStackEntry.arguments?.getString("gameId")
             val groupId = backStackEntry.arguments?.getString("groupId")
             val viewModel: com.futebadosparcas.ui.games.CreateGameViewModel = koinViewModel()
-            SecondaryScreenWrapper(
-                titleResId = Screen.CreateGame.titleResId,
-                onNavigateBack = { navController.popBackStack() }
-            ) {
-                CreateGameScreen(
-                    gameId = gameId,
-                    initialGroupId = groupId,
-                    viewModel = viewModel,
-                    hapticManager = hapticManager,
-                    onNavigateBack = { navController.popBackStack() },
-                    onGameCreated = { newGameId ->
-                        navController.navigate(Screen.GameDetail.createRoute(newGameId)) {
-                            popUpTo(Screen.Games.route)
-                        }
+            // CreateGameScreen gerencia sua própria TopBar para que o botão Voltar respeite o dirty guard
+            CreateGameScreen(
+                gameId = gameId,
+                initialGroupId = groupId,
+                viewModel = viewModel,
+                hapticManager = hapticManager,
+                onNavigateBack = { navController.popBackStack() },
+                onGameCreated = { newGameId ->
+                    navController.navigate(Screen.GameDetail.createRoute(newGameId)) {
+                        popUpTo(Screen.Games.route)
                     }
-                )
-            }
+                }
+            )
         }
 
         composable(
@@ -1240,7 +1247,10 @@ fun AppNavHost(
 
         composable(Screen.PublicGames.route) {
             PublicGamesScreen(
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onGameClick = { gameId ->
+                    navController.navigate(Screen.GameDetail.createRoute(gameId))
+                }
             )
         }
     }

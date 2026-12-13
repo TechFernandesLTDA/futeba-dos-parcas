@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -167,15 +168,17 @@ fun GroupDetailScreen(
     // Confirmation Dialogs using shared components
     val group = (uiState as? GroupDetailUiState.Success)?.group
     val members = (uiState as? GroupDetailUiState.Success)?.members ?: emptyList()
-    // ✅ OTIMIZAÇÃO: derivedStateOf para membros elegíveis (evita recálculos desnecessários)
-    val eligibleMembersForTransfer = remember { derivedStateOf { members.filter { it.getRoleEnum() != GroupMemberRole.OWNER } } }.value
+    // FIX 2027: key = members evita derivedStateOf sem chave que congelava a lista vazia e travava Transferir Propriedade.
+    val eligibleMembersForTransfer = remember(members) {
+        members.filter { it.getRoleEnum() != GroupMemberRole.OWNER }
+    }
 
     if (showEditDialog && group != null) {
         EditGroupDialog(
             group = group,
             onDismiss = { showEditDialog = false },
-            onSave = { name, description, photoUri, defaultGender ->
-                viewModel.updateGroup(name, description, photoUri, defaultGender)
+            onSave = { name, description, photoUri, defaultGender, isPublic ->
+                viewModel.updateGroup(name, description, photoUri, defaultGender, isPublic)
                 showEditDialog = false
             }
         )
@@ -529,6 +532,7 @@ private fun GroupDetailTopBar(
  * Conteúdo principal quando os dados estão carregados (CMD-30)
  * Com estados vazios e UX melhorada
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GroupDetailContent(
     group: Group,
@@ -553,11 +557,28 @@ private fun GroupDetailContent(
 ) {
     val isMember = myRole != null
     val isOwnerOrAdmin = myRole == GroupMemberRole.OWNER || myRole == GroupMemberRole.ADMIN
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().adaptiveContentWidth(),
-        contentPadding = PaddingValues(AppDimensions.spacing_large),
-        verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_large)
+    var isRefreshing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isRefreshing) {
+        if (isRefreshing) {
+            kotlinx.coroutines.delay(500)
+            isRefreshing = false
+        }
+    }
+
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            isRefreshing = true
+            onRefresh()
+        },
+        modifier = Modifier.fillMaxSize()
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().adaptiveContentWidth(),
+            contentPadding = PaddingValues(AppDimensions.spacing_large),
+            verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_large)
+        ) {
         // Header do grupo com informações enriquecidas
         item {
             EnhancedGroupHeader(
@@ -728,6 +749,7 @@ private fun GroupDetailContent(
             }
         }
     }
+    }
 }
 
 /**
@@ -860,31 +882,34 @@ private fun EnhancedGroupHeader(
  */
 @Composable
 private fun RoleBadgeChip(myRole: GroupMemberRole?) {
-    val (text, icon, color) = when (myRole) {
-        GroupMemberRole.OWNER -> Triple(
-            stringResource(R.string.groups_role_owner),
-            Icons.Default.Star,
-            GamificationColors.Gold
-        )
-        GroupMemberRole.ADMIN -> Triple(
-            stringResource(R.string.groups_role_admin),
-            Icons.Default.Shield,
-            MaterialTheme.colorScheme.primary
-        )
-        GroupMemberRole.MEMBER -> Triple(
-            stringResource(R.string.groups_role_member),
-            Icons.Default.Person,
-            MaterialTheme.colorScheme.secondary
-        )
-        null -> Triple(
-            stringResource(R.string.groups_role_visitor),
-            Icons.Default.Visibility,
-            MaterialTheme.colorScheme.surfaceVariant
-        )
+    // WCAG 2.2 AA: pares semânticos container/onContainer garantem >= 4.5:1 no modo claro e escuro.
+    val text = when (myRole) {
+        GroupMemberRole.OWNER -> stringResource(R.string.groups_role_owner)
+        GroupMemberRole.ADMIN -> stringResource(R.string.groups_role_admin)
+        GroupMemberRole.MEMBER -> stringResource(R.string.groups_role_member)
+        null -> stringResource(R.string.groups_role_visitor)
+    }
+    val icon = when (myRole) {
+        GroupMemberRole.OWNER -> Icons.Default.Star
+        GroupMemberRole.ADMIN -> Icons.Default.Shield
+        GroupMemberRole.MEMBER -> Icons.Default.Person
+        null -> Icons.Default.Visibility
+    }
+    val containerColor = when (myRole) {
+        GroupMemberRole.OWNER -> MaterialTheme.colorScheme.secondaryContainer
+        GroupMemberRole.ADMIN -> MaterialTheme.colorScheme.primaryContainer
+        GroupMemberRole.MEMBER -> MaterialTheme.colorScheme.tertiaryContainer
+        null -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val contentColor = when (myRole) {
+        GroupMemberRole.OWNER -> MaterialTheme.colorScheme.onSecondaryContainer
+        GroupMemberRole.ADMIN -> MaterialTheme.colorScheme.onPrimaryContainer
+        GroupMemberRole.MEMBER -> MaterialTheme.colorScheme.onTertiaryContainer
+        null -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     Surface(
-        color = color.copy(alpha = 0.15f),
+        color = containerColor,
         shape = MaterialTheme.shapes.large
     ) {
         Row(
@@ -896,13 +921,13 @@ private fun RoleBadgeChip(myRole: GroupMemberRole?) {
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = color
+                tint = contentColor
             )
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelSmall,
-                color = color,
-                fontWeight = FontWeight.Medium
+                color = contentColor,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }

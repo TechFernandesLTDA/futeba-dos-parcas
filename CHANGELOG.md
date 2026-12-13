@@ -37,6 +37,13 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.53.0][android-1.53.0] - 2026-12-13
+
+#### Mudado
+- Correções e reconstrução em `GroupDetailScreen.kt` (key `members` em `eligibleMembersForTransfer`, `PullToRefreshBox`, `RoleBadgeChip` WCAG AA), `CashboxScreen.kt` + `CashboxViewModel.kt` (nome real do grupo, ação explícita de estorno, `ExtendedFloatingActionButton >= 48dp`, scroll unificado), `CreateGroupScreen.kt`, `ComposeGroupDialogs.kt`, `DiscoverGroupsScreen.kt` e `GroupRepository.kt` + `AndroidEscritoresFirestore.kt` (suporte a `isPublic`).
+- Reconstrução de `CreateGameScreen.kt` + `AppNavGraph.kt` (TopBar própria conectada a `attemptExit`, `rememberSaveable`, `PickerFieldButton` acessível), `DateTimePickerDialogs.kt` (`SelectableDates`, `TimeInput` toggle + scroll), `GameDetailScreen.kt` (fallback sem GPS, confirmação ao cancelar presença, diálogos com botão Cancelar, padding `96.dp`), `GamesScreen.kt`, `PublicGamesScreen.kt` e `SchedulesScreen.kt`.
+- Spec registrada em `specs/feat-2026-12-13-games-groups-2027-rebuild.md`.
+
 ### [1.52.0][android-1.52.0] - 2026-12-12
 
 #### Adicionado
@@ -624,6 +631,14 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.70.0][web-1.70.0] - 2026-12-13
+
+#### Mudado
+- Reconstrução completa de criação e agendamento em `web/src/pages/game/CreateGameScreen.tsx`, `CreateDateTimeSection.tsx`, `CreateSettingsSection.tsx`, `CreateGameSummary.tsx`, `QuickCreateCard.tsx`, `FieldAvailabilityTimeline.tsx`, `SchedulesScreen.tsx` e `FormScaffold.tsx` (`contentMaxWidth`, `requestCloseRef`), corrigindo rotas 404 pós-criação, corrida de restauração de rascunho e refetch em cascata de quadras.
+- Reconstrução de seleção e detalhe de jogos em `GamesTab.tsx`, `PublicGamesScreen.tsx`, `GameCard.tsx` (`getCountdown` ISO + DD/MM/YYYY), `GameDetailScreen.tsx` (layout único preservando `GameCommentsPanel` no mobile), `GameInfoPanel.tsx`, `GamePlayersSection.tsx`, `PositionChoiceDialog.tsx` e `usePublicGames.ts`.
+- Reconstrução do ecossistema de grupos em `GroupsTab.tsx`, `CreateGroupScreen.tsx`, `GroupEditScreen.tsx` (`AdaptiveFormSheet`), `GroupDetailScreen.tsx`, `DiscoverGroupsScreen.tsx`, `InvitePlayersScreen.tsx` (permissão para `ADMIN` + debounce 350ms), `CashboxScreen.tsx` (`ConfirmDialog` obrigatório para estorno + KPIs), `GroupSettingsScreen.tsx` (busca de membros) e `JoinByInviteScreen.tsx`.
+- Spec registrada em `specs/feat-2026-12-13-games-groups-2027-rebuild.md`.
 
 ### [1.69.0][web-1.69.0] - 2026-12-12
 
@@ -2660,6 +2675,16 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.18.0][ios-1.18.0] - 2026-12-13
+
+#### Adicionado
+- Novas telas `GroupsHubScreen` e `GroupDetailRouteScreen` em `composeApp/src/commonMain/kotlin/com/futebadosparcas/ui/core/GroupsHubScreens.kt`.
+
+#### Mudado
+- Ajustes Apple HIG em `PlatformChrome.kt` (`CenterAlignedTopAppBar` para telas empilhadas em Cupertino), `GamesScreen.kt` + `GamesViewModel.kt` (ação `+` na barra Cupertino, busca, filtros, `PullToRefreshBox`, contraste semântico container/onContainer), `InviteViewModel.kt` + `InvitePlayersScreen.kt` (debounce 300ms + cancelamento de Job + `heightIn(min = 48.dp)` + chips desabilitados acessíveis).
+- Reconstrução interativa de `CashboxRouteScreen` em `RouteOverviewScreens.kt` (nome real do grupo, `addEntry`, `deleteEntry` com confirmação) e de `CreateGameRoute`, `GameDetailRoute`/`GameDetailHub` e `TeamFormationRoute`/`TeamFormationScreen` em `composeApp/src/commonMain/kotlin/com/futebadosparcas/compose/App.kt`.
+- Spec registrada em `specs/feat-2026-12-13-games-groups-2027-rebuild.md`.
+
 ### [1.17.0][ios-1.17.0] - 2026-12-12
 
 #### Adicionado
@@ -3883,6 +3908,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.53.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.0.md
 [android-1.52.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.52.0.md
 [android-1.51.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.51.0.md
 [android-1.50.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.50.1.md
@@ -3930,6 +3956,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.70.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.0.md
 [web-1.69.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.69.0.md
 [web-1.68.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.68.0.md
 [web-1.67.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.67.0.md
@@ -4121,6 +4148,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.18.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.0.md
 [ios-1.17.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.17.0.md
 [ios-1.16.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.16.0.md
 [ios-1.15.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.15.1.md

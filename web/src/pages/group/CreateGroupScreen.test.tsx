@@ -39,10 +39,11 @@ vi.mock('../../hooks/useDocumentTitle', () => ({
 }));
 
 vi.mock('../../components/layout', () => ({
-  FormScaffold: ({ title, children }: { title: string; children: React.ReactNode }) => (
+  FormScaffold: ({ title, children, footer }: { title: string; children: React.ReactNode; footer?: React.ReactNode }) => (
     <div>
       <h2>{title}</h2>
       {children}
+      {footer}
     </div>
   ),
   AdaptiveFormSheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

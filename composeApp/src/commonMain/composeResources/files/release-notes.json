@@ -1,7 +1,29 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-13T02:27:29.563Z",
+  "generatedAt": "2026-12-13T15:53:02.225Z",
   "notes": [
+    {
+      "version": "1.18.0",
+      "buildNumber": 42,
+      "releaseDate": "2026-12-13",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Reconstrução completa de Jogos, Grupos, Caixa e Formação de Times no iPhone seguindo Apple HIG e Liquid Glass 2027.",
+      "highlights": [],
+      "added": [
+        "**Grupos completos no iPhone**: nova aba de Grupos com busca, descoberta de grupos públicos, criação de grupo direto no app e painel real de detalhes mostrando descrição, membros, jogos do grupo, solicitação de entrada e mensagens de WhatsApp com o nome real do grupo.",
+        "**Criação de jogos e detalhe completos**: novo formulário com atalhos de quadras cadastradas, seleção de grupo, datas e horários rápidos, categoria, visibilidade e aviso antes de descartar alterações; no detalhe do jogo, lista real de confirmados com posição e pagamento, fila de espera, fechamento de lista e compartilhamento no WhatsApp.",
+        "**Caixa e Formação de Times interativos**: registre novas entradas e saídas e estorne lançamentos com confirmação direto no caixa do grupo, e faça sorteio equilibrado de 2 a 4 times ou mova jogadores com um toque."
+      ],
+      "improved": [
+        "Barras de navegação em telas internas ajustadas ao padrão compacto do iOS (Apple HIG), sem desperdiçar espaço no topo, e botão de criar movido para a barra superior no iPhone.",
+        "Lista de jogos com busca, filtros rápidos, barra de ocupação, contraste acessível WCAG 2.2 AA e puxar para atualizar.",
+        "Busca de jogadores para convidar otimizada com debounce e indicador individual de carregamento por jogador."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.17.0",
       "buildNumber": 41,

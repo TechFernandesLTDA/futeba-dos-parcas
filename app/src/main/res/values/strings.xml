@@ -5001,4 +5001,19 @@ subir no ranking!</string>
     <string name="group_whatsapp_summon_cta">Chamar pelada</string>
     <string name="group_whatsapp_invite_cta">Convite WhatsApp</string>
     <string name="cashbox_whatsapp_statement_cta">Prestação no WhatsApp</string>
+
+    <!-- Games & Groups 2027 Rebuild -->
+    <string name="create_group_public_toggle_title">Grupo aberto (público)</string>
+    <string name="create_group_public_toggle_desc">Permite que jogadores encontrem este grupo em Descobrir Grupos e peçam para entrar</string>
+    <string name="games_search_hint">Buscar por quadra, grupo ou endereço</string>
+    <string name="games_clear_filters">Limpar filtros</string>
+    <string name="games_filtered_empty_title">Nenhum jogo com esses filtros</string>
+    <string name="games_filtered_empty_desc">Limpe ou ajuste os filtros para ver outros jogos disponíveis.</string>
+    <string name="cancel_presence_confirm_title">Cancelar presença?</string>
+    <string name="cancel_presence_confirm_message">Sua vaga será liberada para outro jogador da lista.</string>
+    <string name="time_picker_switch_to_input">Digitar horário</string>
+    <string name="time_picker_switch_to_clock">Usar relógio</string>
+    <string name="public_games_joined_success">Presença confirmada na pelada!</string>
+    <string name="cashbox_add_income_short">Entrada</string>
+    <string name="cashbox_add_expense_short">Saída</string>
 </resources>
