@@ -141,6 +141,9 @@ class CreateGameViewModel(
     private val _availableGroups = MutableStateFlow<List<UserGroup>>(emptyList())
     val availableGroups: StateFlow<List<UserGroup>> = _availableGroups
 
+    private val _isGroupsLoading = MutableStateFlow(true)
+    val isGroupsLoading: StateFlow<Boolean> = _isGroupsLoading
+
     private val _selectedGroup = MutableStateFlow<UserGroup?>(null)
     val selectedGroup: StateFlow<UserGroup?> = _selectedGroup
     private var pendingInitialGroupId: String? = null
@@ -377,14 +380,22 @@ class CreateGameViewModel(
 
     private fun loadGroups() {
         viewModelScope.launch {
-            groupRepository.getValidGroupsForGame()
-                .onSuccess { groups ->
-                    _availableGroups.value = groups
-                    applyPendingInitialGroup()
-                }
-                .onFailure { error ->
-                    AppLogger.w(TAG) { "Falha ao carregar grupos: ${error.message}" }
-                }
+            _isGroupsLoading.value = true
+            try {
+                groupRepository.getValidGroupsForGame()
+                    .onSuccess { groups ->
+                        _availableGroups.value = groups
+                        applyPendingInitialGroup()
+                        if (_selectedGroup.value == null && groups.isNotEmpty() && !_isEditing.value) {
+                            selectGroup(groups.first())
+                        }
+                    }
+                    .onFailure { error ->
+                        AppLogger.w(TAG) { "Falha ao carregar grupos: ${error.message}" }
+                    }
+            } finally {
+                _isGroupsLoading.value = false
+            }
         }
     }
 
@@ -1074,8 +1085,8 @@ class CreateGameViewModel(
                         val isoDay = date.dayOfWeek.value
                         if (isoDay == 7) 0 else isoDay
                     } ?: 0,
-                    groupId = group?.id,
-                    groupName = group?.groupName
+                    groupId = group.groupId.ifBlank { group.id },
+                    groupName = group.groupName
                 )
 
                 val kmpSchedule = newSchedule.toKmpSchedule()
@@ -1131,8 +1142,8 @@ class CreateGameViewModel(
                     null
                 },
                 status = "SCHEDULED",
-                groupId = group?.id,
-                groupName = group?.groupName,
+                groupId = group.groupId.ifBlank { group.id },
+                groupName = group.groupName,
                 visibility = visibility.name,
                 isPublic = visibility != GameVisibility.GROUP_ONLY,
                 createdAt = java.util.Date.from(selectedDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant()).time
@@ -1141,7 +1152,7 @@ class CreateGameViewModel(
             if (game.id.isNotEmpty() && (gameId != null || _currentGameId != null)) {
                 gameRepository.updateGame(game).fold(
                     onSuccess = {
-                        summonGroupMembers(game)
+                        summonGroupMembers(game, confirmCreator = false)
                         _uiState.value = CreateGameUiState.Success(game)
                     },
                     onFailure = { error ->
@@ -1153,7 +1164,7 @@ class CreateGameViewModel(
                     onSuccess = { savedGame ->
                         // Primeira vitória (libera anúncio/consentimento): primeiro jogo criado.
                         com.futebadosparcas.monetization.MonetizationEvents.firstWin()
-                        summonGroupMembers(savedGame)
+                        summonGroupMembers(savedGame, confirmCreator = true)
                         _uiState.value = CreateGameUiState.Success(savedGame)
                     },
                     onFailure = { error ->
@@ -1164,41 +1175,60 @@ class CreateGameViewModel(
         }
     }
 
-    private suspend fun summonGroupMembers(game: Game) {
+    private suspend fun summonGroupMembers(game: Game, confirmCreator: Boolean = true) {
         val groupId = game.groupId ?: return
         val currentUserId = authRepository.getCurrentUserId() ?: ""
         val currentUserName = authRepository.getCurrentFirebaseUser()?.displayName ?: "Organizador"
 
+        val existingConfirmedIds = gameRepository.getGameConfirmations(game.id)
+            .getOrDefault(emptyList())
+            .map { it.userId }
+            .toSet()
+
         groupRepository.getGroupMembers(groupId).onSuccess { members ->
-            val summons = members.map { member ->
-                GameConfirmation(
-                    gameId = game.id,
-                    userId = member.userId,
-                    userName = member.userName,
-                    userPhoto = member.userPhoto,
-                    status = if (member.userId == currentUserId) "CONFIRMED" else "PENDING"
-                )
+            // firestore.rules (confirmations allow create) exige user_id != auth.uid para summon pelo dono;
+            // confirmações já existentes também não podem ser regravadas via create.
+            val otherMembers = members.filter { member ->
+                member.userId.isNotBlank() &&
+                    member.userId != currentUserId &&
+                    member.userId !in existingConfirmedIds
             }
-            if (summons.isNotEmpty()) {
+
+            if (otherMembers.isNotEmpty()) {
+                val summons = otherMembers.map { member ->
+                    GameConfirmation(
+                        gameId = game.id,
+                        userId = member.userId,
+                        userName = member.userName,
+                        userPhoto = member.userPhoto,
+                        status = "PENDING"
+                    )
+                }
                 gameRepository.summonPlayers(game.id, summons)
 
-                // Enviar notificacoes apenas para outros membros
-                val notifications = members
-                    .filter { it.userId != currentUserId }
-                    .map { member ->
-                        com.futebadosparcas.data.model.AppNotification.createGameSummonNotification(
-                            userId = member.userId,
-                            gameId = game.id,
-                            gameName = "Jogo de ${game.ownerName}",
-                            gameDate = "${game.date} as ${game.time}",
-                            groupName = game.groupName ?: "Individual",
-                            summonedById = currentUserId,
-                            summonedByName = currentUserName
-                        )
-                    }
+                val notifications = otherMembers.map { member ->
+                    com.futebadosparcas.data.model.AppNotification.createGameSummonNotification(
+                        userId = member.userId,
+                        gameId = game.id,
+                        gameName = "Jogo de ${game.ownerName}",
+                        gameDate = "${game.date} as ${game.time}",
+                        groupName = game.groupName ?: "Individual",
+                        summonedById = currentUserId,
+                        summonedByName = currentUserName
+                    )
+                }
                 if (notifications.isNotEmpty()) {
                     notificationRepository.batchCreateNotifications(notifications.toKmpAppNotifications())
                 }
+            }
+        }
+
+        // Auto-confirmação do organizador passa exclusivamente pela Cloud Function transacional.
+        if (confirmCreator && currentUserId.isNotBlank() && currentUserId !in existingConfirmedIds) {
+            runCatching {
+                gameRepository.confirmPresence(game.id, "FIELD", false)
+            }.onFailure { err ->
+                AppLogger.w(TAG) { "Auto-confirmação do organizador ignorada/falhou (jogo criado): ${err.message}" }
             }
         }
     }

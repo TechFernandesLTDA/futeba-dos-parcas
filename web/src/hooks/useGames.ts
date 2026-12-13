@@ -37,7 +37,6 @@ import { trackEvent } from '../utils/analytics';
 
 const logger = createLogger('useGames');
 
-const MIN_GROUP_MEMBERS_TO_CREATE_GAME = 5;
 /** Cap do elenco lido por jogo (listener de confirmations). */
 const CONFIRMATIONS_ROSTER_LIMIT = 300;
 function shouldCancelRideOnPresenceCancellation(raw: Record<string, unknown>) {
@@ -706,16 +705,28 @@ export function useCreateGame() {
 
         const groupData = snakeToCamel(groupSnap.data()) as {
           ownerId?: string;
-          memberCount?: number;
           status?: string;
+          deletedAt?: unknown;
         };
-        const memberCount = Number(groupData.memberCount ?? 0);
+        const isActiveGroup =
+          (!groupData.status || groupData.status === 'ACTIVE') && !groupData.deletedAt;
 
-        if (
-          groupData.ownerId !== uid ||
-          groupData.status === 'DELETED' ||
-          memberCount < MIN_GROUP_MEMBERS_TO_CREATE_GAME
-        ) {
+        if (!isActiveGroup) {
+          throw new Error(t('games.create.errorQualifiedOwnerGroupRequired'));
+        }
+
+        let canManageGroup = groupData.ownerId === uid;
+        if (!canManageGroup) {
+          const memberSnap = await getDoc(doc(db, 'groups', gameData.groupId, 'members', uid));
+          if (memberSnap.exists()) {
+            const memberData = memberSnap.data() as { role?: string; status?: string };
+            const isMemberActive = !memberData.status || memberData.status === 'ACTIVE';
+            const isOwnerOrAdmin = memberData.role === 'OWNER' || memberData.role === 'ADMIN';
+            canManageGroup = isMemberActive && isOwnerOrAdmin;
+          }
+        }
+
+        if (!canManageGroup) {
           throw new Error(t('games.create.errorQualifiedOwnerGroupRequired'));
         }
 

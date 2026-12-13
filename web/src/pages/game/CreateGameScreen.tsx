@@ -91,7 +91,6 @@ import {
   formatTime,
   GameFormData,
   getLocationDisplayAddress,
-  MIN_GROUP_MEMBERS_TO_CREATE_GAME,
   NumericField,
   parseCurrencyDraft,
   parseIntegerDraft,
@@ -315,15 +314,23 @@ export const CreateGameScreen: React.FC = () => {
   const eligibleOwnedGroups = useMemo(() => {
     if (!currentUserId) return [];
     return groups.filter((g) => {
-      const isOwner = g.role === 'OWNER' || g.ownerId === currentUserId;
-      const count = g.memberCount ?? 0;
-      return isOwner && count >= MIN_GROUP_MEMBERS_TO_CREATE_GAME;
+      const isActiveGroup = !g.deletedAt && (!g.status || g.status === 'ACTIVE');
+      const isOwnerOrAdmin =
+        g.ownerId === currentUserId ||
+        g.role === 'OWNER' ||
+        g.role === 'ADMIN';
+      return isActiveGroup && isOwnerOrAdmin;
     });
   }, [groups, currentUserId]);
 
   const hasAnyOwnedGroup = useMemo(() => {
     if (!currentUserId) return false;
-    return groups.some((g) => g.role === 'OWNER' || g.ownerId === currentUserId);
+    return groups.some(
+      (g) =>
+        g.ownerId === currentUserId ||
+        g.role === 'OWNER' ||
+        g.role === 'ADMIN'
+    );
   }, [groups, currentUserId]);
 
   const selectedEligibleGroup = useMemo(() => {
@@ -455,19 +462,37 @@ export const CreateGameScreen: React.FC = () => {
   );
 
   useEffect(() => {
-    if (preselectedGroup && !formData.groupId) {
-      const isOwner = preselectedGroup.ownerId === currentUserId;
-      const count = preselectedGroup.memberCount ?? 0;
-      if (isOwner && count >= MIN_GROUP_MEMBERS_TO_CREATE_GAME) {
+    if (
+      preselectedGroup &&
+      (!formData.groupId || (formData.groupId === preselectedGroup.id && !formData.groupName))
+    ) {
+      const listedMatch = groups.find((g) => g.id === preselectedGroup.id);
+      const isActiveGroup = !preselectedGroup.deletedAt && (!preselectedGroup.status || preselectedGroup.status === 'ACTIVE');
+      const isOwnerOrAdmin =
+        preselectedGroup.ownerId === currentUserId ||
+        listedMatch?.role === 'OWNER' ||
+        listedMatch?.role === 'ADMIN';
+      if (isActiveGroup && isOwnerOrAdmin) {
         setFormData((prev) => ({
           ...prev,
           groupId: preselectedGroup.id,
           groupName: preselectedGroup.name,
-          visibility: 'PUBLIC_OPEN',
+          visibility: prev.visibility || 'PUBLIC_OPEN',
         }));
       }
     }
-  }, [preselectedGroup, formData.groupId, currentUserId]);
+  }, [preselectedGroup, groups, formData.groupId, formData.groupName, currentUserId]);
+
+  useEffect(() => {
+    if (!groupId && !formData.groupId && !groupsLoading && eligibleOwnedGroups.length === 1) {
+      const onlyGroup = eligibleOwnedGroups[0];
+      setFormData((prev) => (prev.groupId ? prev : {
+        ...prev,
+        groupId: onlyGroup.id,
+        groupName: onlyGroup.name,
+      }));
+    }
+  }, [groupId, formData.groupId, groupsLoading, eligibleOwnedGroups]);
 
   useEffect(() => {
     if (initialLocation && !formData.locationId) {

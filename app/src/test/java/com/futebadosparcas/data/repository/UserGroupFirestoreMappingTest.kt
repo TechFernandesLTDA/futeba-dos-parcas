@@ -150,4 +150,65 @@ class UserGroupFirestoreMappingTest {
         assertTrue(activeUserGroupsFrom(emptyList(), "Teste").isEmpty())
         assertEquals(listOf("grupo-vazio"), activeUserGroupsFrom(listOf(doc("grupo-vazio", null)), "Teste").map { it.id })
     }
+
+    @Test
+    fun `reconcileUserGroupWithGroupData hidrata contagem real, foto, nome e papel OWNER`() {
+        val espelhoDesatualizado = userGroupFromFirestore(
+            "clube-quintas",
+            mapOf(
+                "group_id" to "clube-quintas",
+                "group_name" to "Clube das quintas",
+                "role" to GroupMemberRole.MEMBER.name,
+                "member_count" to 1L,
+                "group_status" to GroupStatus.ACTIVE.name
+            )
+        )
+        val grupoAutoritativo = mapOf(
+            "name" to "Clube das quintas",
+            "photo_url" to "https://example.com/clube.png",
+            "member_count" to 7L,
+            "owner_id" to "uid-renan",
+            "status" to GroupStatus.ACTIVE.name
+        )
+
+        val reconciliado = reconcileUserGroupWithGroupData(espelhoDesatualizado, grupoAutoritativo, "uid-renan")
+
+        assertEquals(7, reconciliado?.memberCount)
+        assertEquals("https://example.com/clube.png", reconciliado?.groupPhoto)
+        assertEquals(GroupMemberRole.OWNER.name, reconciliado?.role)
+        assertEquals(true, reconciliado?.isValidForGame())
+    }
+
+    @Test
+    fun `reconcileUserGroupWithGroupData descarta grupos arquivados ou soft-deletados`() {
+        val espelho = userGroupFromFirestore("g1", docComCampoId)
+
+        assertNull(reconcileUserGroupWithGroupData(espelho, mapOf("status" to "ARCHIVED"), "u1"))
+        assertNull(reconcileUserGroupWithGroupData(espelho, mapOf("status" to "ACTIVE", "deleted_at" to Date()), "u1"))
+    }
+
+    @Test
+    fun `domainGroupFromFirestore mapeia snake_case completo inclusive com campo id gravado`() {
+        val grupo = domainGroupFromFirestore(
+            "clube-quintas",
+            mapOf(
+                "id" to "clube-quintas",
+                "name" to "Clube das quintas",
+                "description" to "VIP (MENSALISTAS)",
+                "photo_url" to "https://example.com/logo.png",
+                "owner_id" to "uid-renan",
+                "owner_name" to "Renan",
+                "member_count" to 7L,
+                "is_public" to true,
+                "default_gender" to "MALE"
+            )
+        )
+
+        assertEquals("clube-quintas", grupo.id)
+        assertEquals("https://example.com/logo.png", grupo.photoUrl)
+        assertEquals("uid-renan", grupo.ownerId)
+        assertEquals(7, grupo.membersCount)
+        assertEquals(true, grupo.isPublic)
+        assertEquals("MALE", grupo.defaultGender)
+    }
 }

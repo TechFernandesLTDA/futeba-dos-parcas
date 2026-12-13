@@ -37,6 +37,13 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.53.1][android-1.53.1] - 2026-12-13
+
+#### Corrigido
+- `GroupRepository.kt`: hidratação em lotes (`whereIn`) de `getMyGroups()`/`getMyGroupsFlow()` contra `groups/{groupId}`, remoção do piso artificial `memberCount >= 2` em `getValidGroupsForGame()`/`UserGroup.isValidForGame()`, e mapeamento `domainGroupFromFirestore` para `getGroupById`/`getGroupFlow` preservando `photo_url`, `owner_id`, `member_count`, `is_public` e `default_gender`.
+- `GameRepositoryImpl.kt` e `CreateGameViewModel.kt`: gravação de `dateTime: Timestamp` no `createGame`, normalização de IDs opcionais vazios para `null`, omissão de chaves imutáveis em `updateGame`, pré-seleção automática do grupo e convocação (`summonGroupMembers`) filtrando `userId != currentUserId` + auto-confirmação via `confirmPresence`.
+- `GroupDetailScreen.kt`: botões em coluna/grade de 2 colunas evitando truncamento em larguras móveis padrão.
+
 ### [1.53.0][android-1.53.0] - 2026-12-13
 
 #### Mudado
@@ -631,6 +638,12 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.70.1][web-1.70.1] - 2026-12-13
+
+#### Corrigido
+- Alinhadas as regras em `firestore.rules` (`isQualifiedOwnedGroup` / `canCreateGameForQualifiedOwnedGroup`), `web/src/hooks/useGames.ts`, `web/src/hooks/useGroups.ts`, `web/src/pages/game/CreateGameScreen.tsx`, `web/src/pages/group/GroupDetailScreen.tsx`, `GroupInteractionHub.tsx` e `locales/{pt-BR,en,es}.json` para exigir grupo `ACTIVE` não soft-deleted e papel `OWNER` ou `ADMIN` ativo (mantendo `MIN_PLAYERS_FOR_XP = 6` no pagamento de XP).
+- Atualizados testes unitários em `web/src/hooks/useGames.test.ts` e `firestore-rules-tests/src/{games,permissions-games}.test.ts`.
 
 ### [1.70.0][web-1.70.0] - 2026-12-13
 
@@ -2675,6 +2688,12 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.18.1][ios-1.18.1] - 2026-12-13
+
+#### Corrigido
+- `FirebaseGroupsDataSource.kt`, `FirebaseMappingExtensions.kt` e `shared/.../Group.kt`: hidratação de `UserGroup` contra `groups/{groupId}`, leitura de `member_count` singular em `toGroupOrNull()`, fallback de `groupId`, e substituição da query incorreta `"status" == "ACTIVE"` pela filtragem de `group_status == "ACTIVE"` + `OWNER`/`ADMIN`.
+- `FirebaseGamesDataSource.kt` e `composeApp/.../App.kt`: `createGame` gravando mapa `snake_case` único com `dateTime: Timestamp` (sem campos server-only) e `CreateGameRoute` validando grupos ativos de dono/admin.
+
 ### [1.18.0][ios-1.18.0] - 2026-12-13
 
 #### Adicionado
@@ -3908,6 +3927,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.53.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.1.md
 [android-1.53.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.0.md
 [android-1.52.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.52.0.md
 [android-1.51.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.51.0.md
@@ -3956,6 +3976,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.70.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.1.md
 [web-1.70.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.0.md
 [web-1.69.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.69.0.md
 [web-1.68.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.68.0.md
@@ -4148,6 +4169,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.18.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.1.md
 [ios-1.18.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.0.md
 [ios-1.17.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.17.0.md
 [ios-1.16.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.16.0.md

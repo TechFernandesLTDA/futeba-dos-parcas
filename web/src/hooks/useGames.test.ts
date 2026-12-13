@@ -895,7 +895,99 @@ describe('useCreateGame', () => {
           maxPlayers: 14,
         });
       })
-    ).rejects.toThrow('Selecione um grupo seu com pelo menos 5 membros para criar o jogo.');
+    ).rejects.toThrow('Selecione um grupo ativo onde você seja dono ou administrador para criar o jogo.');
+
+    expect(mockAddDoc).not.toHaveBeenCalled();
+  });
+
+  it('permite criação por dono de grupo ativo com apenas 1 membro', async () => {
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        owner_id: 'test-user-id',
+        member_count: 1,
+        status: 'ACTIVE',
+      }),
+    });
+
+    const { result } = renderHook(() => useCreateGame(), { wrapper: createTestWrapper() });
+
+    await act(async () => {
+      const id = await result.current.createGame({
+        date: '2026-03-20',
+        time: '19:00',
+        maxPlayers: 14,
+        groupId: 'group-small-owner',
+      });
+      expect(id).toBe('new-game-id');
+    });
+
+    expect(mockAddDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('permite criação por administrador ativo do grupo (mesmo sem ser owner_id)', async () => {
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          owner_id: 'other-owner-id',
+          member_count: 2,
+          status: 'ACTIVE',
+        }),
+      })
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          role: 'ADMIN',
+          status: 'ACTIVE',
+        }),
+      });
+
+    const { result } = renderHook(() => useCreateGame(), { wrapper: createTestWrapper() });
+
+    await act(async () => {
+      const id = await result.current.createGame({
+        date: '2026-03-20',
+        time: '19:00',
+        maxPlayers: 14,
+        groupId: 'group-admin-managed',
+      });
+      expect(id).toBe('new-game-id');
+    });
+
+    expect(mockAddDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('bloqueia criação por membro comum (MEMBER)', async () => {
+    mockGetDoc
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          owner_id: 'other-owner-id',
+          member_count: 10,
+          status: 'ACTIVE',
+        }),
+      })
+      .mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({
+          role: 'MEMBER',
+          status: 'ACTIVE',
+        }),
+      });
+
+    const { result } = renderHook(() => useCreateGame(), { wrapper: createTestWrapper() });
+
+    await expect(
+      act(async () => {
+        await result.current.createGame({
+          date: '2026-03-20',
+          time: '19:00',
+          maxPlayers: 14,
+          groupId: 'group-common-member',
+        });
+      })
+    ).rejects.toThrow('Selecione um grupo ativo onde você seja dono ou administrador para criar o jogo.');
 
     expect(mockAddDoc).not.toHaveBeenCalled();
   });

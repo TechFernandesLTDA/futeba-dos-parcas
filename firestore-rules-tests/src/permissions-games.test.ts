@@ -8,7 +8,7 @@
  *   - funções auxiliares: linhas 56-800 (ex.: isFutureGameDate, canCreateGameForQualifiedOwnedGroup)
  *
  * Cobre (UC6):
- * - criar jogo (dono com grupo de 5+ membros, grupo pequeno, membro, visitante, anônimo)
+ * - criar jogo (dono com grupo de 5+ membros, dono com grupo pequeno ativo, admin ativo, membro comum, removido, visitante, anônimo)
  * - leitura de jogo GROUP_ONLY e PUBLIC_OPEN por papel
  * - transições de status (agendado, confirmado, cancelado, finalizado) e alterações proibidas
  * - contadores de presença, exclusão de jogo
@@ -145,11 +145,20 @@ describe("jogo — criação", () => {
     await assertFails(dono().doc("games/jogo-novo-4").set(jogo({ date_time: new Date(Date.now() - 2 * DIA) })));
   });
 
-  it("grupo com menos de 5 membros e membro comum (não dono) NÃO criam jogo no grupo", async () => {
-    await assertFails(
+  it("dono de grupo ativo com menos de 5 membros e administrador ativo criam jogo SCHEDULED", async () => {
+    await assertSucceeds(
       asUser(testEnv, UID_DONO_PEQUENO).doc("games/jogo-novo-5").set(jogo({ owner_id: UID_DONO_PEQUENO, group_id: GRUPO_PEQUENO }))
     );
+    await assertSucceeds(
+      admin().doc("games/jogo-novo-admin").set(jogo({ owner_id: UID_ADMIN, group_id: GRUPO_5 }))
+    );
+  });
+
+  it("membro comum e usuário removido NÃO criam jogo no grupo", async () => {
     await assertFails(membro().doc("games/jogo-novo-6").set(jogo({ owner_id: UID_MEMBRO })));
+    await assertFails(
+      asUser(testEnv, UID_REMOVIDO).doc("games/jogo-novo-removido").set(jogo({ owner_id: UID_REMOVIDO }))
+    );
   });
 
   it("visitante, anônimo e criação com campo de validação client-side são negados", async () => {

@@ -75,6 +75,10 @@ class CreateGameViewModelTest {
 
         coEvery { authRepository.getCurrentFirebaseUser() } returns null
         coEvery { groupRepository.getValidGroupsForGame() } returns Result.success(emptyList())
+        coEvery { groupRepository.getGroupById(any()) } returns Result.success(com.futebadosparcas.domain.model.Group())
+        coEvery { gameRepository.checkTimeConflict(any(), any(), any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { gameRepository.getFieldBusySlots(any(), any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { notificationRepository.batchCreateNotifications(any()) } returns Result.success(Unit)
         coEvery { gameTemplateRepository.getUserTemplates(any()) } returns Result.success(emptyList())
         coEvery { draftRepository.hasDraft() } returns false
     }
@@ -447,6 +451,100 @@ class CreateGameViewModelTest {
 
             viewModel.lookupCep("123")
             coVerify(exactly = 0) { addressRepository.getAddressByCep(any()) }
+        }
+    }
+
+    @Nested
+    @DisplayName("Grupos e Convocação na Criação")
+    inner class GroupSelectionAndSummonTests {
+
+        @Test
+        @DisplayName("auto-seleciona o primeiro grupo valido e encerra loading ao carregar grupos")
+        fun `loadGroups auto-selects first eligible group and clears loading`() = runTest {
+            val grupo = com.futebadosparcas.data.model.UserGroup(
+                id = "grupo-1",
+                groupId = "grupo-1",
+                groupName = "Clube das quintas",
+                role = "OWNER",
+                memberCount = 1,
+                groupStatus = "ACTIVE"
+            )
+            coEvery { groupRepository.getValidGroupsForGame() } returns Result.success(listOf(grupo))
+
+            viewModel = CreateGameViewModel(
+                gameRepository, authRepository, gameTemplateRepository,
+                scheduleRepository, groupRepository, notificationRepository,
+                draftRepository, timeSuggestionService, fieldAvailabilityService,
+                addressRepository
+            )
+            advanceUntilIdle()
+
+            assertFalse(viewModel.isGroupsLoading.value)
+            assertEquals(listOf(grupo), viewModel.availableGroups.value)
+            assertEquals(grupo, viewModel.selectedGroup.value)
+        }
+
+        @Test
+        @DisplayName("saveGame convoca apenas outros membros e confirma o proprio dono via confirmPresence")
+        fun `saveGame summons only other members and auto-confirms owner`() = runTest {
+            val ownerId = "uid-owner"
+            val otherId = "uid-member-2"
+            val grupo = com.futebadosparcas.data.model.UserGroup(
+                id = "grupo-1",
+                groupId = "grupo-1",
+                groupName = "Clube das quintas",
+                role = "OWNER",
+                memberCount = 7,
+                groupStatus = "ACTIVE"
+            )
+            coEvery { groupRepository.getValidGroupsForGame() } returns Result.success(listOf(grupo))
+            coEvery { authRepository.getCurrentUserId() } returns ownerId
+            coEvery { gameRepository.createGame(any()) } answers {
+                val g = firstArg<com.futebadosparcas.domain.model.Game>()
+                Result.success(g.copy(id = "game-created-1"))
+            }
+            coEvery { gameRepository.getGameConfirmations("game-created-1") } returns Result.success(emptyList())
+            coEvery { groupRepository.getGroupMembers("grupo-1") } returns Result.success(
+                listOf(
+                    com.futebadosparcas.data.model.GroupMember(
+                        id = ownerId, userId = ownerId, userName = "Renan", role = "OWNER", status = "ACTIVE"
+                    ),
+                    com.futebadosparcas.data.model.GroupMember(
+                        id = otherId, userId = otherId, userName = "Eduardo", role = "MEMBER", status = "ACTIVE"
+                    )
+                )
+            )
+            coEvery { gameRepository.summonPlayers(any(), any()) } returns Result.success(Unit)
+            coEvery { gameRepository.confirmPresence(any(), any(), any()) } returns Result.success(
+                com.futebadosparcas.domain.model.GameConfirmation(id = "game-created-1_$ownerId")
+            )
+
+            viewModel = CreateGameViewModel(
+                gameRepository, authRepository, gameTemplateRepository,
+                scheduleRepository, groupRepository, notificationRepository,
+                draftRepository, timeSuggestionService, fieldAvailabilityService,
+                addressRepository
+            )
+            advanceUntilIdle()
+
+            viewModel.setLocation(Location(id = "loc-1", name = "Arena"))
+            viewModel.setField(Field(id = "field-1", locationId = "loc-1", name = "Quadra 1", type = "SOCIETY"))
+            val targetDate = LocalDate.now().plusDays(2)
+            viewModel.setDate(targetDate.year, targetDate.monthValue - 1, targetDate.dayOfMonth)
+            viewModel.setTime(19, 30)
+            viewModel.setEndTime(21, 0)
+
+            viewModel.saveGame(gameId = null, ownerName = "Renan", price = 20.0, maxPlayers = 14, recurrence = "none")
+            advanceUntilIdle()
+
+            assertInstanceOf(CreateGameUiState.Success::class.java, viewModel.uiState.value)
+            coVerify(exactly = 1) {
+                gameRepository.summonPlayers(
+                    "game-created-1",
+                    match { summons -> summons.size == 1 && summons.first().userId == otherId }
+                )
+            }
+            coVerify(exactly = 1) { gameRepository.confirmPresence("game-created-1", "FIELD", false) }
         }
     }
 }

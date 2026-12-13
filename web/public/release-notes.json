@@ -1,7 +1,24 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-13T15:53:02.224Z",
+  "generatedAt": "2026-12-13T18:20:35.513Z",
   "notes": [
+    {
+      "version": "1.70.1",
+      "buildNumber": null,
+      "releaseDate": "2026-12-13",
+      "type": "patch",
+      "showPopup": true,
+      "published": true,
+      "headline": "Donos e administradores de grupos ativos agora podem agendar jogos normalmente, mesmo em grupos recém-criados.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [
+        "**Criação de jogos liberada para donos e administradores**: removida a trava que exigia 5 membros já cadastrados antes mesmo de agendar o primeiro jogo, permitindo que donos e administradores ativos criem partidas imediatamente e chamem a galera.",
+        "**Permissões unificadas na tela do grupo**: a ação \"Criar Jogo\" agora aparece de forma consistente para donos e administradores ativos (e não para membros comuns) e reconcilia o papel do dono mesmo quando o espelho do perfil estava desatualizado."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.70.0",
       "buildNumber": null,

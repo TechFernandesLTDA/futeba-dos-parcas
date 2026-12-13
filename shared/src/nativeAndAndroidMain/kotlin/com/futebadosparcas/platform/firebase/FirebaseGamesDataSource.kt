@@ -161,22 +161,67 @@ internal class FirebaseGamesDataSource(
 
     suspend fun createGame(game: Game): Result<Game> = suspendRunCatching {
         val docRef = firestore.collection(COLLECTION_GAMES).document
-        val gameWithId = game.copy(id = docRef.id)
-        docRef.set(gameWithId)
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() } ?: game.ownerId
+        val gameWithId = game.copy(id = docRef.id, ownerId = uid)
 
-        // Escreve campo "dateTime" como Firestore Timestamp para permitir
-        // consultas por data (ex: getUpcomingGames usa where { "dateTime" >= nowTs }).
-        // A classe Game tem dateTime como computed getter (String), não como campo
-        // armazenado, então é necessário escrever explicitamente (issue #877).
+        // Grava em snake_case contendo somente campos permitidos ao cliente pelas firestore.rules
+        // (sem xp_* / validation_*, com dateTime Timestamp ja no create).
+        val normalizedTime = if (gameWithId.time.length == 5) gameWithId.time else gameWithId.time.take(5)
         val dateTimeTs = runCatching {
-            val localDateTime = LocalDateTime.parse("${game.date}T${game.time}")
-            val epochSeconds = localDateTime.toInstant(kotlinx.datetime.TimeZone.currentSystemDefault()).epochSeconds
+            val localDateTime = LocalDateTime.parse("${gameWithId.date}T$normalizedTime")
+            val epochSeconds = localDateTime.toInstant(TimeZone.currentSystemDefault()).epochSeconds
             Timestamp(epochSeconds, 0)
         }.getOrNull()
-        if (dateTimeTs != null) {
-            docRef.update(mapOf("dateTime" to dateTimeTs))
+
+        val writeData = buildMap<String, Any?> {
+            put("schedule_id", gameWithId.scheduleId)
+            put("date", gameWithId.date)
+            if (dateTimeTs != null) put("dateTime", dateTimeTs)
+            put("time", gameWithId.time)
+            put("end_time", gameWithId.endTime)
+            put("status", GameStatus.SCHEDULED.name)
+            put("max_players", gameWithId.maxPlayers)
+            put("max_goalkeepers", gameWithId.maxGoalkeepers)
+            put("players_count", 0)
+            put("goalkeepers_count", 0)
+            put("daily_price", gameWithId.dailyPrice)
+            put("total_cost", gameWithId.totalCost)
+            put("pix_key", gameWithId.pixKey)
+            put("number_of_teams", gameWithId.numberOfTeams)
+            put("owner_id", uid)
+            put("owner_name", gameWithId.ownerName)
+            put("location_id", gameWithId.locationId.takeIf { it.isNotBlank() })
+            put("field_id", gameWithId.fieldId.takeIf { it.isNotBlank() })
+            put("location_name", gameWithId.locationName)
+            put("location_address", gameWithId.locationAddress)
+            gameWithId.locationLat?.let { put("location_lat", it) }
+            gameWithId.locationLng?.let { put("location_lng", it) }
+            put("field_name", gameWithId.fieldName)
+            put("game_type", gameWithId.gameType)
+            put("gender", gameWithId.gender)
+            put("recurrence", gameWithId.recurrence)
+            put("visibility", gameWithId.visibility)
+            put("team1_score", 0)
+            put("team2_score", 0)
+            put("team1_name", gameWithId.team1Name)
+            put("team2_name", gameWithId.team2Name)
+            gameWithId.groupId?.takeIf { it.isNotBlank() }?.let { put("group_id", it) }
+            gameWithId.groupName?.takeIf { it.isNotBlank() }?.let { put("group_name", it) }
+            put("co_organizers", gameWithId.coOrganizers)
+            put("auto_close_hours", gameWithId.autoCloseHours)
+            put("require_checkin", gameWithId.requireCheckin)
+            put("checkin_radius_meters", gameWithId.checkinRadiusMeters)
+            put("rules", gameWithId.rules)
+            put("is_soft_deleted", false)
+            put("is_public", gameWithId.visibility != GameVisibility.GROUP_ONLY.name)
+            put("voting_concluded", false)
+            put("post_game_report_generated", false)
+            put("auto_closed", false)
+            put("created_at", FieldValue.serverTimestamp)
+            put("updated_at", FieldValue.serverTimestamp)
         }
 
+        docRef.set(writeData)
         gameWithId
     }
 

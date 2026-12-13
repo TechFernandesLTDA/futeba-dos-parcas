@@ -53,6 +53,7 @@ export interface GroupInteractionHubProps {
   balanceCents: number;
   onOpenGame: (gameId: string) => void;
   onCreateGame: () => void;
+  canCreateGame?: boolean;
   onOpenCashbox: () => void;
   onSelectTab: (tabIndex: number) => void;
 }
@@ -79,6 +80,7 @@ export const GroupInteractionHub: React.FC<GroupInteractionHubProps> = ({
   balanceCents,
   onOpenGame,
   onCreateGame,
+  canCreateGame = true,
   onOpenCashbox,
   onSelectTab,
 }) => {
@@ -278,7 +280,7 @@ export const GroupInteractionHub: React.FC<GroupInteractionHubProps> = ({
                       ? t('groupHub.spotsLeftCta', { count: nextGameSpotsLeft })
                       : t('groupHub.openNextGame')}
                   </Button>
-                ) : (
+                ) : canCreateGame ? (
                   <Button
                     variant="outlined"
                     size="small"
@@ -287,7 +289,7 @@ export const GroupInteractionHub: React.FC<GroupInteractionHubProps> = ({
                   >
                     {t('groupHub.scheduleGame')}
                   </Button>
-                )}
+                ) : null}
               </Stack>
             </Stack>
 

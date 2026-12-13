@@ -134,5 +134,11 @@ data class UserGroup(
     @SerialName("group_name") val groupName: String = "",
     @SerialName("group_photo") val groupPhoto: String? = null,
     val role: String = GroupMemberRole.MEMBER.name,
-    @SerialName("joined_at") val joinedAt: Long? = null
-)
+    @SerialName("joined_at") val joinedAt: Long? = null,
+    @SerialName("member_count") val memberCount: Int = 0,
+    @SerialName("group_status") val groupStatus: String = "ACTIVE"
+) {
+    fun isOwner(): Boolean = role == GroupMemberRole.OWNER.name
+    fun isAdmin(): Boolean = role == GroupMemberRole.ADMIN.name || isOwner()
+    fun isValidForGame(): Boolean = groupStatus == "ACTIVE" && isAdmin()
+}

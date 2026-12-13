@@ -120,6 +120,7 @@ import com.futebadosparcas.compose.di.composeAppKoinModules
 import com.futebadosparcas.compose.navigation.AppRoutes
 import com.futebadosparcas.compose.resources.cancel
 import com.futebadosparcas.compose.resources.cd_back
+import com.futebadosparcas.compose.resources.create_game_no_groups_warning
 import com.futebadosparcas.compose.resources.game_detail_rewards_held_title
 import com.futebadosparcas.compose.resources.game_detail_rewards_held_body
 import com.futebadosparcas.compose.resources.game_detail_rewards_rejected_title
@@ -3197,6 +3198,7 @@ private fun CreateGameRoute(
     }
     var chosenGroupId by rememberSaveable(selectedGroupId) { mutableStateOf(selectedGroupId.orEmpty()) }
     var availableGroups by remember { mutableStateOf<List<UserGroup>>(emptyList()) }
+    var isGroupsLoading by remember { mutableStateOf(true) }
     var availableLocations by remember { mutableStateOf<List<Location>>(emptyList()) }
     var isSaving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -3204,15 +3206,23 @@ private fun CreateGameRoute(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(dataSource, currentUserId, locationRepository) {
-        val uid = currentUserId ?: dataSource?.getCurrentUserId()
-        if (dataSource != null && !uid.isNullOrBlank()) {
-            availableGroups = dataSource.getUserGroups(uid).getOrDefault(emptyList())
-            if (chosenGroupId.isBlank() && availableGroups.isNotEmpty()) {
-                chosenGroupId = availableGroups.first().groupId
+        isGroupsLoading = true
+        try {
+            val uid = currentUserId ?: dataSource?.getCurrentUserId()
+            if (dataSource != null && !uid.isNullOrBlank()) {
+                val eligibleGroups = dataSource.getUserGroups(uid)
+                    .getOrDefault(emptyList())
+                    .filter { it.isValidForGame() }
+                availableGroups = eligibleGroups
+                if (eligibleGroups.none { it.groupId == chosenGroupId }) {
+                    chosenGroupId = eligibleGroups.firstOrNull()?.groupId.orEmpty()
+                }
             }
-        }
-        if (locationRepository != null) {
-            availableLocations = locationRepository.getLocationsWithPagination(limit = 20).getOrDefault(emptyList())
+            if (locationRepository != null) {
+                availableLocations = locationRepository.getLocationsWithPagination(limit = 20).getOrDefault(emptyList())
+            }
+        } finally {
+            isGroupsLoading = false
         }
     }
 
@@ -3313,6 +3323,20 @@ private fun CreateGameRoute(
                             label = { Text(group.groupName.ifBlank { "Grupo" }) }
                         )
                     }
+                }
+            } else if (!isGroupsLoading) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = stringResource(Res.string.create_game_no_groups_warning),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(12.dp)
+                    )
                 }
             }
 
@@ -3539,6 +3563,9 @@ private fun CreateGameRoute(
                     val dailyPrice = dailyPriceText.trim().replace(',', '.').toDoubleOrNull() ?: -1.0
 
                     when {
+                        chosenGroupId.isBlank() || availableGroups.isEmpty() -> {
+                            errorMessage = "Selecione um grupo ativo onde você seja Dono ou Administrador."
+                        }
                         trimmedLocation.isEmpty() -> {
                             errorMessage = "Informe o nome do local."
                         }
@@ -3595,7 +3622,7 @@ private fun CreateGameRoute(
                         }
                     }
                 },
-                enabled = !isSaving,
+                enabled = !isSaving && !isGroupsLoading && availableGroups.isNotEmpty() && chosenGroupId.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)

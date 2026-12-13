@@ -30,6 +30,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.Date
 import com.futebadosparcas.data.util.toObjectOrNullSafely
@@ -91,6 +92,88 @@ internal fun activeUserGroupsFrom(documents: List<DocumentSnapshot>, tag: String
     documents
         .mapDocumentsSafely(tag) { doc -> userGroupFromFirestore(doc.id, doc.data.orEmpty()) }
         .filter { it.groupStatus == GroupStatus.ACTIVE.name }
+
+/**
+ * Reconcilia o espelho `users/{uid}/groups/{groupId}` com o documento autoritativo `groups/{groupId}`.
+ * Retorna `null` quando o grupo foi arquivado ou soft-deletado.
+ */
+internal fun reconcileUserGroupWithGroupData(
+    mirror: UserGroup,
+    groupData: Map<String, Any?>?,
+    currentUserId: String
+): UserGroup? {
+    if (groupData == null) return mirror
+
+    val deletedAt = groupData["deleted_at"] ?: groupData["deletedAt"]
+    if (deletedAt != null) return null
+
+    val status = (groupData["status"] as? String)?.uppercase() ?: GroupStatus.ACTIVE.name
+    if (status != GroupStatus.ACTIVE.name) return null
+
+    val liveName = (groupData["name"] as? String)?.takeIf { it.isNotBlank() } ?: mirror.groupName
+    val livePhoto = (groupData["photo_url"] as? String)?.takeIf { it.isNotBlank() }
+        ?: (groupData["photoUrl"] as? String)?.takeIf { it.isNotBlank() }
+        ?: mirror.groupPhoto
+    val liveMemberCount = ((groupData["member_count"] ?: groupData["members_count"]) as? Number)?.toInt()
+        ?: mirror.memberCount
+    val liveOwnerId = (groupData["owner_id"] as? String) ?: (groupData["ownerId"] as? String)
+    val resolvedRole = if (!liveOwnerId.isNullOrBlank() && liveOwnerId == currentUserId) {
+        GroupMemberRole.OWNER.name
+    } else {
+        mirror.role
+    }
+
+    return mirror.copy(
+        groupName = liveName,
+        groupPhoto = livePhoto,
+        memberCount = liveMemberCount,
+        groupStatus = status,
+        role = resolvedRole
+    )
+}
+
+/**
+ * Converte um mapa Firestore (`groups/{id}`) em [Group] de domínio sem depender de reflection/`@SerialName`.
+ * Suporta snake_case canônico e camelCase legado sem falhar quando há campo literal `id` no documento.
+ */
+internal fun domainGroupFromFirestore(docId: String, data: Map<String, Any?>): Group {
+    fun asMillis(value: Any?): Long? = when (value) {
+        is Timestamp -> value.toDate().time
+        is Date -> value.time
+        is Number -> value.toLong()
+        else -> null
+    }
+
+    val photoUrl = (data["photo_url"] as? String)?.takeIf { it.isNotBlank() }
+        ?: (data["photoUrl"] as? String)?.takeIf { it.isNotBlank() }
+    val memberCount = ((data["member_count"] ?: data["members_count"] ?: data["membersCount"]) as? Number)?.toInt() ?: 0
+
+    return Group(
+        id = docId,
+        name = data["name"] as? String ?: "",
+        description = data["description"] as? String ?: "",
+        photoUrl = photoUrl,
+        ownerId = (data["owner_id"] as? String) ?: (data["ownerId"] as? String) ?: "",
+        ownerName = (data["owner_name"] as? String) ?: (data["ownerName"] as? String) ?: "",
+        membersCount = memberCount,
+        gamesCount = ((data["games_count"] ?: data["gamesCount"]) as? Number)?.toInt() ?: 0,
+        isPublic = (data["is_public"] as? Boolean) ?: (data["isPublic"] as? Boolean) ?: false,
+        inviteCode = (data["invite_code"] as? String) ?: (data["inviteCode"] as? String),
+        pixKey = (data["pix_key"] as? String) ?: (data["pixKey"] as? String),
+        defaultLocationId = (data["default_location_id"] as? String) ?: (data["defaultLocationId"] as? String),
+        defaultLocationName = (data["default_location_name"] as? String) ?: (data["defaultLocationName"] as? String),
+        defaultDayOfWeek = ((data["default_day_of_week"] ?: data["defaultDayOfWeek"]) as? Number)?.toInt(),
+        defaultTime = (data["default_time"] as? String) ?: (data["defaultTime"] as? String),
+        defaultMaxPlayers = ((data["default_max_players"] ?: data["defaultMaxPlayers"]) as? Number)?.toInt()
+            ?: Group.DEFAULT_MAX_PLAYERS,
+        defaultPrice = ((data["default_price"] ?: data["defaultPrice"]) as? Number)?.toDouble() ?: 0.0,
+        defaultGender = (data["default_gender"] as? String) ?: (data["defaultGender"] as? String),
+        createdAt = asMillis(data["created_at"] ?: data["createdAt"]),
+        updatedAt = asMillis(data["updated_at"] ?: data["updatedAt"]),
+        waitlistAutoPromoteMinutes = ((data["waitlist_auto_promote_minutes"] ?: data["waitlistAutoPromoteMinutes"]) as? Number)?.toInt(),
+        autoCloseHours = ((data["auto_close_hours"] ?: data["autoCloseHours"]) as? Number)?.toInt()
+    )
+}
 
 class GroupRepository constructor(
     private val firestore: FirebaseFirestore,
@@ -232,7 +315,37 @@ class GroupRepository constructor(
     }
 
     /**
-     * Busca todos os grupos do usuário atual
+     * Busca metadados atualizados em `groups/{groupId}` (em lotes de 10) para corrigir
+     * contagem de membros, foto, nome e papel de dono no espelho `users/{uid}/groups`.
+     */
+    private suspend fun hydrateUserGroups(userId: String, mirrors: List<UserGroup>): List<UserGroup> {
+        if (mirrors.isEmpty()) return emptyList()
+
+        val groupIds = mirrors.map { it.groupId.ifBlank { it.id } }.distinct()
+        val liveGroupsById = mutableMapOf<String, Map<String, Any?>>()
+
+        groupIds.chunked(10).forEach { chunk ->
+            try {
+                val snap = groupsCollection
+                    .whereIn(FieldPath.documentId(), chunk)
+                    .get()
+                    .await()
+                snap.documents.forEach { groupDoc ->
+                    liveGroupsById[groupDoc.id] = groupDoc.data.orEmpty()
+                }
+            } catch (e: Exception) {
+                AppLogger.w(TAG) { "Falha ao hidratar lote de grupos (${chunk.size}): ${e.message}" }
+            }
+        }
+
+        return mirrors.mapNotNull { mirror ->
+            val targetId = mirror.groupId.ifBlank { mirror.id }
+            reconcileUserGroupWithGroupData(mirror, liveGroupsById[targetId], userId)
+        }
+    }
+
+    /**
+     * Busca todos os grupos do usuário atual (hidratados contra `groups/{groupId}`)
      */
     suspend fun getMyGroups(): Result<List<UserGroup>> {
         return try {
@@ -245,14 +358,15 @@ class GroupRepository constructor(
                 .get()
                 .await()
 
-            Result.success(activeUserGroupsFrom(snapshot.documents, TAG))
+            val mirrors = activeUserGroupsFrom(snapshot.documents, TAG)
+            Result.success(hydrateUserGroups(userId, mirrors))
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
     /**
-     * Observa os grupos do usuário atual em tempo real
+     * Observa os grupos do usuário atual em tempo real (hidratando com `groups/{groupId}`)
      */
     fun getMyGroupsFlow(): Flow<List<UserGroup>> = callbackFlow {
         var firestoreListener: com.google.firebase.firestore.ListenerRegistration? = null
@@ -274,7 +388,12 @@ class GroupRepository constructor(
                             return@addSnapshotListener
                         }
                         // Sem toObjects aqui: uma exceção do mapper neste callback fecha o app.
-                        trySend(activeUserGroupsFrom(snapshot?.documents.orEmpty(), TAG))
+                        val mirrors = activeUserGroupsFrom(snapshot?.documents.orEmpty(), TAG)
+                        trySend(mirrors)
+                        launch {
+                            val hydrated = hydrateUserGroups(uid, mirrors)
+                            trySend(hydrated)
+                        }
                     }
             }
         }
@@ -315,7 +434,7 @@ class GroupRepository constructor(
     }
 
     /**
-     * Busca grupos válidos para criar jogos (>= 2 membros ativos)
+     * Busca grupos válidos para criar jogos: grupos ativos onde o usuário é Dono ou Administrador.
      */
     suspend fun getValidGroupsForGame(): Result<List<UserGroup>> {
         return try {
@@ -325,7 +444,7 @@ class GroupRepository constructor(
             }
 
             val validGroups = result.getOrDefault(emptyList())
-                .filter { it.memberCount >= 2 && it.isAdmin() }
+                .filter { it.groupStatus == GroupStatus.ACTIVE.name && it.isAdmin() }
 
             Result.success(validGroups)
         } catch (e: Exception) {
@@ -341,9 +460,7 @@ class GroupRepository constructor(
             val doc = groupsCollection.document(groupId).get().await()
 
             if (doc.exists()) {
-                val group = doc.toObjectTolerant(Group::class.java)
-                    ?: return Result.failure(Exception("Erro ao converter grupo"))
-                Result.success(group)
+                Result.success(domainGroupFromFirestore(doc.id, doc.data.orEmpty()))
             } else {
                 Result.failure(Exception("Grupo não encontrado"))
             }
@@ -364,12 +481,7 @@ class GroupRepository constructor(
                 }
 
                 if (snapshot != null && snapshot.exists()) {
-                    val group = snapshot.toObjectOrNullSafely(Group::class.java)
-                    if (group != null) {
-                        trySend(Result.success(group))
-                    } else {
-                        trySend(Result.failure(Exception("Erro ao converter grupo")))
-                    }
+                    trySend(Result.success(domainGroupFromFirestore(snapshot.id, snapshot.data.orEmpty())))
                 } else {
                     trySend(Result.failure(Exception("Grupo não encontrado")))
                 }
