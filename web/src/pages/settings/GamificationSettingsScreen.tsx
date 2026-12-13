@@ -159,7 +159,7 @@ export const GamificationSettingsScreen: React.FC = () => {
 
   return (
     <Box sx={{ pb: 4 }}>
-      <ScreenHeader title="Gamificação" onBack={goBack} />
+      <ScreenHeader title="Gamificação" maxWidth="form" onBack={goBack} />
 
       {error ? (
         <ErrorState

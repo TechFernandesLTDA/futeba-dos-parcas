@@ -63,7 +63,7 @@ export const AboutScreen: React.FC = () => {
   return (
     <Box sx={{ pb: 4 }}>
       {/* #2174: header padronizado via ScreenHeader */}
-      <ScreenHeader title={t('about.title')} onBack={goBack} />
+      <ScreenHeader title={t('about.title')} maxWidth="detail" onBack={goBack} />
 
       <PageContainer maxWidth="detail">
         <Card sx={{ mb: 2, textAlign: 'center' }}>

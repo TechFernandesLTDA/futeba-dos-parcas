@@ -28,10 +28,10 @@ import {
 } from '@mui/material';
 import Grid from '@mui/material/Unstable_Grid2';
 import PageContainer from '../../components/common/PageContainer';
+import { ScreenHeader } from '../../components/common/ScreenHeader';
 import { LocationEnhancementsPanel } from '../../components/locations/LocationEnhancementsPanel';
 import { LocationCommunityHub } from '../../components/locations/LocationCommunityHub';
 import {
-  ArrowBack as BackIcon,
   LocationOn as LocationIcon,
   Phone as PhoneIcon,
   Language as WebsiteIcon,
@@ -408,18 +408,26 @@ export const LocationDetailScreen: React.FC = () => {
   };
 
   const renderHeader = (title: string) => (
-    <Box sx={{ position: 'sticky', top: 0, bgcolor: 'background.paper', zIndex: 10, borderBottom: `1px solid ${theme.palette.divider}` }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
-        <IconButton onClick={() => navigate(locationsListPath)} aria-label={t('a11y.back')}><BackIcon /></IconButton>
-        <Typography variant="h6" sx={{ ml: 1, flex: 1 }} noWrap>{title}</Typography>
-        {userCanEdit && location && (
-          <IconButton onClick={() => navigate(`/location/${location.id}/edit`)} aria-label={t('a11y.editLocation')}><EditIcon /></IconButton>
-        )}
-        {userCanDelete && location && (
-          <IconButton onClick={() => setDeleteOpen(true)} aria-label={t('a11y.deleteLocation')} color="error"><DeleteIcon /></IconButton>
-        )}
-      </Box>
-    </Box>
+    <ScreenHeader
+      title={title}
+      maxWidth="detail"
+      onBack={() => navigate(locationsListPath)}
+      backAriaLabel={t('a11y.back')}
+      actions={
+        <>
+          {userCanEdit && location && (
+            <IconButton onClick={() => navigate(`/location/${location.id}/edit`)} aria-label={t('a11y.editLocation')}>
+              <EditIcon />
+            </IconButton>
+          )}
+          {userCanDelete && location && (
+            <IconButton onClick={() => setDeleteOpen(true)} aria-label={t('a11y.deleteLocation')} color="error">
+              <DeleteIcon />
+            </IconButton>
+          )}
+        </>
+      }
+    />
   );
 
   if (loading) {

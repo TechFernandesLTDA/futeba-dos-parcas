@@ -897,6 +897,7 @@ export const GroupDetailScreen: React.FC = () => {
     <Box sx={{ pb: 10 }}>
       <ScreenHeader
         title={group.name}
+        maxWidth="detail"
         onBack={() => navigate('/?tab=2')}
         actions={
           <>

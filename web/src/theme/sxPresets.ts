@@ -35,9 +35,15 @@ export const sxPresets = {
   }),
 
   gradientHero: (theme: Theme) => ({
-    background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-    color: theme.palette.primary.contrastText,
-    overflow: 'visible',
+    background: theme.palette.mode === 'dark'
+      ? `linear-gradient(135deg, ${theme.palette.primary.dark} 0%, ${alpha(theme.palette.primary.main, 0.34)} 100%)`
+      : `linear-gradient(135deg, ${theme.palette.primary.dark} 0%, ${theme.palette.primary.main} 62%, ${theme.palette.success.main} 100%)`,
+    color: theme.palette.common.white,
+    border: `1px solid ${alpha(theme.palette.common.white, theme.palette.mode === 'dark' ? 0.14 : 0.16)}`,
+    boxShadow: theme.palette.mode === 'dark'
+      ? `0 12px 32px ${alpha(theme.palette.common.black, 0.45)}`
+      : `0 12px 32px ${alpha(theme.palette.primary.dark, 0.22)}`,
+    overflow: 'hidden',
     position: 'relative',
   }),
 

@@ -25,9 +25,12 @@ import {
   TextField,
   Avatar,
   Alert,
+  alpha,
+  useTheme,
 } from '@mui/material';
 import {
   Business as BusinessIcon,
+  ChevronRight as ChevronRightIcon,
   Edit as EditIcon,
   Palette as PaletteIcon,
   Info as InfoIcon,
@@ -68,6 +71,7 @@ interface Settings {
 
 export const SettingsScreen: React.FC = () => {
   const { t } = useTranslation();
+  const theme = useTheme();
   useDocumentTitle(t('page.title.settings'));
   const navigate = useNavigate();
   const goBack = useNavigateBack();
@@ -183,15 +187,33 @@ export const SettingsScreen: React.FC = () => {
     setDeleteStep2Open(false);
   };
 
+  const renderRowBadge = (icon: React.ReactNode, color: string) => (
+    <Box
+      sx={{
+        width: 36,
+        height: 36,
+        borderRadius: 2.25,
+        display: 'grid',
+        placeItems: 'center',
+        bgcolor: alpha(color, theme.palette.mode === 'dark' ? 0.18 : 0.11),
+        color,
+        flexShrink: 0,
+      }}
+    >
+      {icon}
+    </Box>
+  );
+
   return (
     <Box sx={{ pb: 4 }}>
       <ScreenHeader
         title={t('settings.title')}
+        maxWidth="form"
         onBack={goBack}
         backAriaLabel={t('common.back')}
       />
 
-      <PageContainer maxWidth="form">
+      <PageContainer maxWidth="form" sx={{ pt: { xs: 2, md: 3 } }}>
         {error ? (
           <ErrorState
             message={error}
@@ -199,14 +221,15 @@ export const SettingsScreen: React.FC = () => {
           />
         ) : loading ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Skeleton variant="rectangular" height={80} sx={{ borderRadius: 2 }} />
-            <Skeleton variant="rectangular" height={200} sx={{ borderRadius: 2 }} />
+            <Skeleton variant="rectangular" height={92} sx={{ borderRadius: 3 }} />
+            <Skeleton variant="rectangular" height={200} sx={{ borderRadius: 3 }} />
           </Box>
         ) : (
           <>
-            <Card sx={{ mb: 2 }}>
+            <Card sx={{ mb: 2.5, borderRadius: 3.5 }}>
               <CardContent
                 sx={{
+                  p: { xs: 2, sm: 2.5 },
                   display: 'flex',
                   alignItems: { xs: 'stretch', sm: 'center' },
                   flexDirection: { xs: 'column', sm: 'row' },
@@ -217,18 +240,23 @@ export const SettingsScreen: React.FC = () => {
                   <Avatar
                     src={user?.photoUrl}
                     alt={user?.name || t('settings.defaultUserName')}
-                    sx={{ width: avatarSizes.md, height: avatarSizes.md, bgcolor: 'primary.main' }}
+                    sx={{
+                      width: avatarSizes.md,
+                      height: avatarSizes.md,
+                      bgcolor: 'primary.main',
+                      border: `2px solid ${alpha(theme.palette.primary.main, 0.28)}`,
+                    }}
                   >
                     {(user?.name || t('settings.defaultUserName')).charAt(0).toUpperCase()}
                   </Avatar>
                   <Box sx={{ minWidth: 0 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography variant="subtitle1" fontWeight={600} noWrap>
+                      <Typography variant="subtitle1" fontWeight={700} noWrap sx={{ letterSpacing: '-0.01em' }}>
                         {user?.name || t('settings.defaultUserName')}
                       </Typography>
                       <TeamBadge teamId={user?.favoriteTeam} size={24} />
                     </Box>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography variant="body2" color="text.secondary" noWrap>
                       {user?.email}
                     </Typography>
                   </Box>
@@ -237,26 +265,29 @@ export const SettingsScreen: React.FC = () => {
                   variant="outlined"
                   startIcon={<EditIcon />}
                   onClick={() => navigate('/profile/edit')}
-                  sx={{ minHeight: 48, width: { xs: '100%', sm: 'auto' }, flexShrink: 0 }}
+                  sx={{ minHeight: 44, borderRadius: 999, px: 2.5, width: { xs: '100%', sm: 'auto' }, flexShrink: 0 }}
                 >
                   {t('profile.editProfile')}
                 </Button>
               </CardContent>
             </Card>
 
-            {/* #3189: Contas conectadas — vincular/desvincular Google */}
+            {/* #3189: Contas conectadas — vincular/desvincular Google e Apple */}
             <ConnectedAccounts />
 
-            <Card sx={{ mb: 2 }}>
-              <CardContent>
-                <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
-                  {t('nav.notifications')}
-                </Typography>
+            <Card sx={{ mb: 2.5, borderRadius: 3.5 }}>
+              <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 2 }}>
+                  {renderRowBadge(<NotificationsIcon fontSize="small" />, theme.palette.primary.main)}
+                  <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
+                    {t('nav.notifications')}
+                  </Typography>
+                </Box>
                 <Box
                   sx={{
                     display: 'grid',
                     gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
-                    gap: 1,
+                    gap: 1.25,
                   }}
                 >
                   <FormControlLabel
@@ -267,7 +298,16 @@ export const SettingsScreen: React.FC = () => {
                       />
                     }
                     label={t('settings.pushNotifications')}
-                    sx={{ m: 0, px: 1, minHeight: 48, border: 1, borderColor: 'divider', borderRadius: 2 }}
+                    sx={{
+                      m: 0,
+                      px: 1.5,
+                      py: 0.75,
+                      minHeight: 52,
+                      border: 1,
+                      borderColor: settings.notifications ? alpha(theme.palette.primary.main, 0.32) : 'divider',
+                      bgcolor: settings.notifications ? alpha(theme.palette.primary.main, 0.04) : 'transparent',
+                      borderRadius: 2.5,
+                    }}
                   />
                   <FormControlLabel
                     control={
@@ -277,7 +317,16 @@ export const SettingsScreen: React.FC = () => {
                       />
                     }
                     label={t('settings.emailNotifications')}
-                    sx={{ m: 0, px: 1, minHeight: 48, border: 1, borderColor: 'divider', borderRadius: 2 }}
+                    sx={{
+                      m: 0,
+                      px: 1.5,
+                      py: 0.75,
+                      minHeight: 52,
+                      border: 1,
+                      borderColor: settings.emailNotifications ? alpha(theme.palette.primary.main, 0.32) : 'divider',
+                      bgcolor: settings.emailNotifications ? alpha(theme.palette.primary.main, 0.04) : 'transparent',
+                      borderRadius: 2.5,
+                    }}
                   />
                   <FormControlLabel
                     control={
@@ -287,7 +336,16 @@ export const SettingsScreen: React.FC = () => {
                       />
                     }
                     label={t('settings.gameReminders')}
-                    sx={{ m: 0, px: 1, minHeight: 48, border: 1, borderColor: 'divider', borderRadius: 2 }}
+                    sx={{
+                      m: 0,
+                      px: 1.5,
+                      py: 0.75,
+                      minHeight: 52,
+                      border: 1,
+                      borderColor: settings.gameReminders ? alpha(theme.palette.primary.main, 0.32) : 'divider',
+                      bgcolor: settings.gameReminders ? alpha(theme.palette.primary.main, 0.04) : 'transparent',
+                      borderRadius: 2.5,
+                    }}
                   />
                 </Box>
                 <Box sx={{ mt: 2, display: 'flex', justifyContent: 'flex-end' }}>
@@ -295,8 +353,8 @@ export const SettingsScreen: React.FC = () => {
                     variant="contained"
                     onClick={handleSaveSettings}
                     disabled={saving}
-                    startIcon={saving ? <CircularProgress size={20} /> : undefined}
-                    sx={{ minHeight: 48, width: { xs: '100%', sm: 'auto' } }}
+                    startIcon={saving ? <CircularProgress size={18} color="inherit" /> : undefined}
+                    sx={{ minHeight: 44, borderRadius: 999, px: 3, width: { xs: '100%', sm: 'auto' } }}
                   >
                     {saving ? t('common.saving') : t('settings.saveSettings')}
                   </Button>
@@ -304,126 +362,207 @@ export const SettingsScreen: React.FC = () => {
               </CardContent>
             </Card>
 
-            <Card sx={{ mb: 2 }}>
+            <Card sx={{ mb: 2.5, borderRadius: 3.5, overflow: 'hidden' }}>
               <List disablePadding aria-label={t('settings.configOptionsAria')}>
-                <ListItemButton onClick={() => navigate('/settings/theme')}>
-                  <ListItemIcon>
-                    <PaletteIcon />
+                <ListItemButton onClick={() => navigate('/settings/theme')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    {renderRowBadge(<PaletteIcon fontSize="small" />, theme.palette.primary.main)}
                   </ListItemIcon>
-                  <ListItemText primary={t('theme.title')} secondary={t('settings.customizeAppearance')} />
+                  <ListItemText
+                    primary={t('theme.title')}
+                    secondary={t('settings.customizeAppearance')}
+                    primaryTypographyProps={{ fontWeight: 600 }}
+                  />
+                  <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
                 </ListItemButton>
-                <Divider />
-                <ListItemButton onClick={() => navigate('/settings/notifications')}>
-                  <ListItemIcon>
-                    <NotificationsIcon />
+                <Divider component="li" sx={{ ml: 8 }} />
+                <ListItemButton onClick={() => navigate('/settings/notifications')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    {renderRowBadge(<NotificationsIcon fontSize="small" />, theme.palette.info.main)}
                   </ListItemIcon>
-                  <ListItemText primary={t('nav.notifications')} secondary={t('settings.notificationsPrefs')} />
+                  <ListItemText
+                    primary={t('nav.notifications')}
+                    secondary={t('settings.notificationsPrefs')}
+                    primaryTypographyProps={{ fontWeight: 600 }}
+                  />
+                  <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
                 </ListItemButton>
-                <Divider />
-                <ListItemButton onClick={() => navigate('/guide')}>
-                  <ListItemIcon>
-                    <RocketLaunchIcon />
+                <Divider component="li" sx={{ ml: 8 }} />
+                <ListItemButton onClick={() => navigate('/guide')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    {renderRowBadge(<RocketLaunchIcon fontSize="small" />, theme.palette.secondary.main)}
                   </ListItemIcon>
-                  <ListItemText primary={t('settings.playerGuide')} secondary={t('settings.playerGuideDesc')} />
+                  <ListItemText
+                    primary={t('settings.playerGuide')}
+                    secondary={t('settings.playerGuideDesc')}
+                    primaryTypographyProps={{ fontWeight: 600 }}
+                  />
+                  <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
                 </ListItemButton>
-                <Divider />
-                <ListItemButton onClick={() => navigate('/owner/onboarding')}>
-                  <ListItemIcon>
-                    <BusinessIcon />
+                <Divider component="li" sx={{ ml: 8 }} />
+                <ListItemButton onClick={() => navigate('/owner/onboarding')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    {renderRowBadge(<BusinessIcon fontSize="small" />, theme.palette.warning.main)}
                   </ListItemIcon>
                   <ListItemText
                     primary={t('settings.ownerOnboardingTitle')}
                     secondary={t('settings.ownerOnboardingDesc')}
+                    primaryTypographyProps={{ fontWeight: 600 }}
                   />
+                  <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
                 </ListItemButton>
-                <Divider />
+                <Divider component="li" sx={{ ml: 8 }} />
                 {user?.role === 'ADMIN' && (
                   <>
-                    <ListItemButton onClick={() => navigate('/settings/gamification')}>
-                      <ListItemIcon>
-                        <TrophyIcon />
+                    <ListItemButton onClick={() => navigate('/settings/gamification')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                      <ListItemIcon sx={{ minWidth: 36 }}>
+                        {renderRowBadge(<TrophyIcon fontSize="small" />, theme.palette.warning.main)}
                       </ListItemIcon>
-                      <ListItemText primary={t('settings.gamificationTitle')} secondary={t('settings.gamificationDesc')} />
+                      <ListItemText
+                        primary={t('settings.gamificationTitle')}
+                        secondary={t('settings.gamificationDesc')}
+                        primaryTypographyProps={{ fontWeight: 600 }}
+                      />
+                      <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
                     </ListItemButton>
-                    <Divider />
+                    <Divider component="li" sx={{ ml: 8 }} />
                   </>
                 )}
-                <ListItemButton onClick={() => navigate('/whats-new')}>
-                  <ListItemIcon>
-                    <NewReleasesIcon />
+                <ListItemButton onClick={() => navigate('/whats-new')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    {renderRowBadge(<NewReleasesIcon fontSize="small" />, theme.palette.success.main)}
                   </ListItemIcon>
-                  <ListItemText primary={t('whatsNew.settingsTitle')} secondary={t('whatsNew.settingsDesc')} />
+                  <ListItemText
+                    primary={t('whatsNew.settingsTitle')}
+                    secondary={t('whatsNew.settingsDesc')}
+                    primaryTypographyProps={{ fontWeight: 600 }}
+                  />
+                  <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
                 </ListItemButton>
-                <Divider />
-                <ListItemButton onClick={() => navigate('/about')}>
-                  <ListItemIcon>
-                    <InfoIcon />
+                <Divider component="li" sx={{ ml: 8 }} />
+                <ListItemButton onClick={() => navigate('/about')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    {renderRowBadge(<InfoIcon fontSize="small" />, theme.palette.text.secondary)}
                   </ListItemIcon>
-                  <ListItemText primary={t('settings.aboutApp')} secondary={t('settings.appVersion', { version: import.meta.env.VITE_APP_VERSION ?? 'dev' })} />
+                  <ListItemText
+                    primary={t('settings.aboutApp')}
+                    secondary={t('settings.appVersion', { version: import.meta.env.VITE_APP_VERSION ?? 'dev' })}
+                    primaryTypographyProps={{ fontWeight: 600 }}
+                  />
+                  <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
                 </ListItemButton>
-                <Divider />
-                <ListItemButton onClick={() => setFeedbackOpen(true)}>
-                  <ListItemIcon>
-                    <FeedbackIcon />
+                <Divider component="li" sx={{ ml: 8 }} />
+                <ListItemButton onClick={() => setFeedbackOpen(true)} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    {renderRowBadge(<FeedbackIcon fontSize="small" />, theme.palette.info.main)}
                   </ListItemIcon>
-                  <ListItemText primary={t('feedback.sendFeedback')} secondary={t('settings.feedbackDesc')} />
+                  <ListItemText
+                    primary={t('feedback.sendFeedback')}
+                    secondary={t('settings.feedbackDesc')}
+                    primaryTypographyProps={{ fontWeight: 600 }}
+                  />
+                  <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
                 </ListItemButton>
-                <Divider />
-                <ListItemButton onClick={() => navigate('/settings/feedbacks')}>
-                  <ListItemIcon>
-                    <FeedbackIcon />
+                <Divider component="li" sx={{ ml: 8 }} />
+                <ListItemButton onClick={() => navigate('/settings/feedbacks')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    {renderRowBadge(<FeedbackIcon fontSize="small" />, theme.palette.secondary.main)}
                   </ListItemIcon>
-                  <ListItemText primary={t('feedback.myFeedbacks')} secondary={t('settings.myFeedbacksDesc')} />
+                  <ListItemText
+                    primary={t('feedback.myFeedbacks')}
+                    secondary={t('settings.myFeedbacksDesc')}
+                    primaryTypographyProps={{ fontWeight: 600 }}
+                  />
+                  <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
                 </ListItemButton>
               </List>
             </Card>
 
-            {/* Exportação dos dados do titular — LGPD art. 18, V (#4482) */}
-            <Box sx={{ mt: 2 }}>
-              <Typography
-                id="export-my-data-desc"
-                variant="body2"
-                color="text.secondary"
-                sx={{ mb: 1 }}
-              >
-                {t('settings.exportMyDataDesc')}
-              </Typography>
-              <Button
-                variant="outlined"
-                fullWidth
-                onClick={() => {
-                  void startExportMyData();
-                }}
-                disabled={exporting}
-                aria-busy={exporting}
-                aria-describedby="export-my-data-desc"
-                startIcon={
-                  exporting ? <CircularProgress size={18} color="inherit" /> : <DownloadIcon />
-                }
-                sx={{ minHeight: 48 }}
-              >
-                {exporting ? t('settings.exportMyDataLoading') : t('settings.exportMyData')}
-              </Button>
-              {exportStatus === 'error' && exportErrorMessage && (
-                <Alert severity="error" role="alert" sx={{ mt: 1 }}>
-                  {exportErrorMessage}
-                </Alert>
-              )}
-            </Box>
+            {/* Privacidade e Conta — LGPD art. 18 (#4482) */}
+            <Card sx={{ borderRadius: 3.5, overflow: 'hidden' }}>
+              <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { xs: 'stretch', sm: 'center' },
+                    justifyContent: 'space-between',
+                    gap: 2,
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, flex: 1, minWidth: 0 }}>
+                    {renderRowBadge(<DownloadIcon fontSize="small" />, theme.palette.primary.main)}
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="subtitle2" fontWeight={700}>
+                        {t('settings.exportMyData')}
+                      </Typography>
+                      <Typography
+                        id="export-my-data-desc"
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ mt: 0.25 }}
+                      >
+                        {t('settings.exportMyDataDesc')}
+                      </Typography>
+                    </Box>
+                  </Box>
+                  <Button
+                    variant="outlined"
+                    onClick={() => {
+                      void startExportMyData();
+                    }}
+                    disabled={exporting}
+                    aria-busy={exporting}
+                    aria-describedby="export-my-data-desc"
+                    startIcon={
+                      exporting ? <CircularProgress size={18} color="inherit" /> : <DownloadIcon />
+                    }
+                    sx={{ minHeight: 44, borderRadius: 999, px: 2.5, flexShrink: 0, width: { xs: '100%', sm: 'auto' } }}
+                  >
+                    {exporting ? t('settings.exportMyDataLoading') : t('settings.exportMyData')}
+                  </Button>
+                </Box>
+                {exportStatus === 'error' && exportErrorMessage && (
+                  <Alert severity="error" role="alert" sx={{ mt: 1.5 }}>
+                    {exportErrorMessage}
+                  </Alert>
+                )}
 
-            {/* Seção de exclusão de conta — LGPD art. 18 */}
-            <Box sx={{ mt: 2 }}>
-              <Button
-                variant="outlined"
-                color="error"
-                fullWidth
-                onClick={() => setDeleteStep1Open(true)}
-                startIcon={<DeleteForeverIcon />}
-                aria-label={t('settings.deleteAccountAria')}
-              >
-                {t('settings.deleteAccount')}
-              </Button>
-            </Box>
+                <Divider sx={{ my: 2.25 }} />
+
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { xs: 'stretch', sm: 'center' },
+                    justifyContent: 'space-between',
+                    gap: 2,
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1, minWidth: 0 }}>
+                    {renderRowBadge(<DeleteForeverIcon fontSize="small" />, theme.palette.error.main)}
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="subtitle2" fontWeight={700} color="error.main">
+                        {t('settings.deleteAccount')}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
+                        {t('settings.deleteStep1Warning')}
+                      </Typography>
+                    </Box>
+                  </Box>
+                  <Button
+                    variant="outlined"
+                    color="error"
+                    onClick={() => setDeleteStep1Open(true)}
+                    startIcon={<DeleteForeverIcon />}
+                    aria-label={t('settings.deleteAccountAria')}
+                    sx={{ minHeight: 44, borderRadius: 999, px: 2.5, flexShrink: 0, width: { xs: '100%', sm: 'auto' } }}
+                  >
+                    {t('settings.deleteAccount')}
+                  </Button>
+                </Box>
+              </CardContent>
+            </Card>
           </>
         )}
       </PageContainer>

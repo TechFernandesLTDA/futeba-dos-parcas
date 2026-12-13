@@ -301,403 +301,479 @@ export function ProfileTab() {
   }
 
   return (
-    <Box sx={{ pb: pageSpacing.pagePaddingBottom }}>
-      {/* Profile Header */}
-      <Box
+    <PageContainer maxWidth="dashboard" sx={{ pt: { xs: 2, md: 2.5 } }}>
+      {/* Profile Hero 2027 — Horizontal 2 zonas no desktop, centrado no mobile */}
+      <Card
         sx={{
+          mb: 2.5,
+          borderRadius: 4,
+          overflow: 'hidden',
           background: profileHeaderBackground,
-          pt: 2,
-          pb: 6,
-          px: 2,
-          textAlign: 'center',
+          border: `1px solid ${alpha(theme.palette.primary.main, isDarkTheme ? 0.28 : 0.16)}`,
         }}
       >
-        <Box sx={{ position: 'relative', display: 'inline-block' }}>
-          <Avatar
-            src={user?.photoUrl}
-            alt={user?.name || t('settings.defaultUserName')}
-            slotProps={{ img: { loading: 'lazy' } }}
-            sx={{
-              width: 100,
-              height: 100,
-              bgcolor: 'background.paper',
-              color: 'primary.main',
-              fontSize: '2.5rem',
-              fontWeight: 'bold',
-              border: '4px solid',
-              borderColor: 'background.paper',
-              boxShadow: `0 4px 12px ${alpha(theme.palette.common.black, 0.2)}`,
-            }}
-          >
-            {user?.name ? getInitials(user.name) : '?'}
-          </Avatar>
-
-          {/* Level Badge */}
+        <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
           <Box
             sx={{
-              position: 'absolute',
-              bottom: -6,
-              right: -6,
-              width: 42,
-              height: 42,
-              filter: `drop-shadow(0 2px 6px ${alpha(levelColor, 0.5)})`,
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.35fr) minmax(260px, 340px)' },
+              gap: { xs: 2.5, md: 3 },
+              alignItems: 'center',
             }}
           >
+            {/* Identidade */}
             <Box
-              component="img"
-              src={getLevelBadgeImage(currentLevel)}
-              onError={handleBadgeImageError}
-              loading="lazy"
-              decoding="async"
-              alt={getLevelBadgeDescription(currentLevel, currentEntry.name)}
-              sx={{ width: '100%', height: '100%', objectFit: 'contain' }}
-            />
-          </Box>
-        </Box>
-
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mt: 2 }}>
-          <Typography variant="h5" fontWeight="bold" sx={{ color: profileHeaderTextColor }}>
-            {user?.name || 'Jogador'}
-          </Typography>
-          <TeamBadge teamId={user?.favoriteTeam} size={28} />
-        </Box>
-
-        {user?.nickname && (
-          <Typography variant="body2" sx={{ color: profileHeaderMutedColor }}>
-            "{user.nickname}"
-          </Typography>
-        )}
-
-        <Typography variant="body2" sx={{ color: profileHeaderMutedColor, mt: 0.5 }}>
-          {user?.email}
-        </Typography>
-
-        {/* A ação principal precisa ficar acima da dobra também no desktop.
-            Antes ela aparecia somente após todo o conteúdo do perfil. */}
-        <Button
-          variant="contained"
-          startIcon={<Edit />}
-          onClick={() => navigate('/profile/edit')}
-          sx={{
-            mt: 2,
-            minWidth: { xs: 200, sm: 240 },
-            minHeight: 48,
-            borderRadius: 3,
-            bgcolor: 'background.paper',
-            color: 'primary.main',
-            '&:hover': {
-              bgcolor: (buttonTheme) => buttonTheme.palette.mode === 'dark'
-                ? buttonTheme.palette.background.default
-                : buttonTheme.palette.grey[100],
-            },
-          }}
-        >
-          {t('profile.editProfile')}
-        </Button>
-
-        {/* Level Card — glassmorphism para integrar com gradiente do header (#1370) */}
-        <Card
-          sx={{
-            mt: 3,
-            mx: 'auto',
-            maxWidth: 300,
-            borderRadius: 3,
-            bgcolor: profileLevelCardBg,
-            border: '1px solid',
-            borderColor: profileLevelCardBorder,
-            backdropFilter: 'blur(8px)',
-            boxShadow: 'none',
-            color: profileHeaderTextColor,
-          }}
-        >
-          <CardActionArea
-            onClick={() => navigate('/level-journey')}
-            aria-label={t('profile.viewLevelJourneyAria', { level: currentLevel })}
-            sx={{ borderRadius: 'inherit', color: 'inherit' }}
-          >
-            <CardContent>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-                <Typography variant="subtitle2" sx={{ color: profileHeaderTextColor }}>
-                  {t('profile.level')} {currentLevel}
-                </Typography>
-                <Typography variant="caption" fontWeight={600} sx={{ color: profileHeaderMutedColor }}>
-                  {currentEntry.name}
-                </Typography>
-              </Box>
-
-              <LinearProgress
-                variant="determinate"
-                value={animatedProgress}
-                aria-label={t('profile.levelProgressAria')}
-                sx={{
-                  height: 8,
-                  borderRadius: 4,
-                  bgcolor: alpha(profileHeaderTextColor, 0.14),
-                  '& .MuiLinearProgress-bar': {
-                    borderRadius: 4,
-                    background: `linear-gradient(90deg, ${levelColor}, ${alpha(levelColor, 0.7)})`,
-                    transition: 'transform 1s ease-in-out',
-                  },
-                }}
-              />
-
-              <Typography
-                variant="caption"
-                sx={{ display: 'block', mt: 1, color: profileHeaderMutedColor }}
-              >
-                {currentLevel >= 20
-                  ? t('player.card.maxLevel')
-                  : `${Math.max(0, xpInLevel)} / ${xpNeededForNext} XP`}
-              </Typography>
-            </CardContent>
-          </CardActionArea>
-        </Card>
-      </Box>
-
-      <PageContainer maxWidth="list">
-      {/* Stats Cards */}
-      <Box sx={{ mt: -3 }}>
-        <Box sx={{ display: 'flex', gap: { xs: 1, sm: 2 }, flexWrap: 'wrap' }}>
-          <Card sx={{ flex: 1, minWidth: 80, overflow: 'hidden' }}>
-            <CardContent sx={{ textAlign: 'center', py: 2 }}>
-              <SportsSoccer sx={{ color: 'primary.main', mb: 0.5 }} />
-              <Typography variant="h5" fontWeight="bold" noWrap sx={{ textOverflow: 'ellipsis', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
-                {user?.totalGames || 0}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t('profile.games')}
-              </Typography>
-            </CardContent>
-          </Card>
-
-          <Card sx={{ flex: 1, minWidth: 80, overflow: 'hidden' }}>
-            <CardContent sx={{ textAlign: 'center', py: 2 }}>
-              <EmojiEvents sx={{ color: 'warning.main', mb: 0.5 }} />
-              <Typography variant="h5" fontWeight="bold" noWrap sx={{ textOverflow: 'ellipsis', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
-                {user?.totalGoals || 0}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t('profile.goals')}
-              </Typography>
-            </CardContent>
-          </Card>
-
-          <Card sx={{ flex: 1, minWidth: 80, overflow: 'hidden' }}>
-            <CardContent sx={{ textAlign: 'center', py: 2 }}>
-              <Star sx={{ color: 'secondary.main', mb: 0.5 }} />
-              <Typography variant="h5" fontWeight="bold" noWrap sx={{ textOverflow: 'ellipsis', fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
-                {user?.mvpCount || 0}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t('profile.mvps')}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Box>
-      </Box>
-
-      <Box sx={{ mt: 2 }}>
-        <Card>
-          <CardContent sx={{ display: 'flex', alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
-            <Box sx={{ minWidth: 0 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
-                <Typography variant="subtitle2" fontWeight={700}>
-                  {t('profile.lookingForGameTitle')}
-                </Typography>
-                <Chip
-                  size="small"
-                  color={lookingForGameToday ? 'success' : 'default'}
-                  label={t(lookingForGameToday ? 'profile.lookingForGameActive' : 'profile.lookingForGameInactive')}
-                />
-              </Box>
-              <Typography variant="body2" color="text.secondary">
-                {t(lookingForGameToday ? 'profile.lookingForGameActiveDescription' : 'profile.lookingForGameDescription')}
-              </Typography>
-            </Box>
-            <Button
-              variant={lookingForGameToday ? 'outlined' : 'contained'}
-              color={lookingForGameToday ? 'inherit' : 'success'}
-              disabled={lookingForGameLoading}
-              onClick={handleLookingForGameToggle}
-              startIcon={lookingForGameLoading ? <CircularProgress size={18} color="inherit" /> : <SportsSoccer />}
-              sx={{ borderRadius: 3, flexShrink: 0 }}
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: 'center',
+                gap: 2.5,
+                textAlign: { xs: 'center', sm: 'left' },
+                minWidth: 0,
+              }}
             >
-              {t(lookingForGameToday ? 'profile.lookingForGameDisable' : 'profile.lookingForGameEnable')}
-            </Button>
-          </CardContent>
-        </Card>
-      </Box>
+              <Box sx={{ position: 'relative', flexShrink: 0 }}>
+                <Avatar
+                  src={user?.photoUrl}
+                  alt={user?.name || t('settings.defaultUserName')}
+                  slotProps={{ img: { loading: 'lazy' } }}
+                  sx={{
+                    width: { xs: 88, sm: 92 },
+                    height: { xs: 88, sm: 92 },
+                    bgcolor: 'background.paper',
+                    color: 'primary.main',
+                    fontSize: '2.25rem',
+                    fontWeight: 'bold',
+                    border: '3px solid',
+                    borderColor: 'background.paper',
+                    boxShadow: `0 6px 18px ${alpha(theme.palette.common.black, 0.18)}`,
+                  }}
+                >
+                  {user?.name ? getInitials(user.name) : '?'}
+                </Avatar>
 
-      {/* Streak Card */}
-      {(user?.currentStreak || 0) > 0 && (
-        <Box sx={{ mt: 2 }}>
-          <Card
-            sx={{
-              background: `linear-gradient(135deg, ${alpha(gColors.streak, 0.12)}, ${alpha(gColors.streak, 0.06)})`,
-              border: `1px solid ${alpha(gColors.streak, 0.25)}`,
-            }}
-          >
-            <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 2 }}>
-              <LocalFireDepartment sx={{ fontSize: iconSizes.xl, color: gTextColors.streak }} />
-              <Box>
-                <Typography variant="subtitle1" fontWeight="bold">
-                  {t('profile.streakActive', { count: user?.currentStreak || 0 })}
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    bottom: -6,
+                    right: -6,
+                    width: 40,
+                    height: 40,
+                    filter: `drop-shadow(0 2px 6px ${alpha(levelColor, 0.5)})`,
+                  }}
+                >
+                  <Box
+                    component="img"
+                    src={getLevelBadgeImage(currentLevel)}
+                    onError={handleBadgeImageError}
+                    loading="lazy"
+                    decoding="async"
+                    alt={getLevelBadgeDescription(currentLevel, currentEntry.name)}
+                    sx={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                  />
+                </Box>
+              </Box>
+
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: { xs: 'center', sm: 'flex-start' },
+                    gap: 1,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <Typography
+                    variant="h5"
+                    fontWeight={800}
+                    sx={{
+                      color: profileHeaderTextColor,
+                      letterSpacing: '-0.02em',
+                      fontSize: { xs: '1.35rem', sm: '1.6rem' },
+                    }}
+                  >
+                    {user?.name || 'Jogador'}
+                  </Typography>
+                  <TeamBadge teamId={user?.favoriteTeam} size={26} />
+                </Box>
+
+                {user?.nickname && (
+                  <Typography variant="body2" sx={{ color: profileHeaderMutedColor, fontWeight: 500 }}>
+                    "{user.nickname}"
+                  </Typography>
+                )}
+
+                <Typography variant="body2" noWrap sx={{ color: profileHeaderMutedColor, mt: 0.25 }}>
+                  {user?.email}
+                </Typography>
+
+                <Button
+                  variant="contained"
+                  size="small"
+                  startIcon={<Edit />}
+                  onClick={() => navigate('/profile/edit')}
+                  sx={{
+                    mt: 1.75,
+                    minHeight: 40,
+                    px: 2.5,
+                    borderRadius: 999,
+                    bgcolor: 'background.paper',
+                    color: 'primary.main',
+                    '&:hover': {
+                      bgcolor: (buttonTheme) => buttonTheme.palette.mode === 'dark'
+                        ? buttonTheme.palette.background.default
+                        : buttonTheme.palette.grey[100],
+                    },
+                  }}
+                >
+                  {t('profile.editProfile')}
+                </Button>
+              </Box>
+            </Box>
+
+            {/* Level Card */}
+            <Card
+              sx={{
+                borderRadius: 3,
+                bgcolor: profileLevelCardBg,
+                border: '1px solid',
+                borderColor: profileLevelCardBorder,
+                backdropFilter: 'blur(8px)',
+                boxShadow: 'none',
+                color: profileHeaderTextColor,
+              }}
+            >
+              <CardActionArea
+                onClick={() => navigate('/level-journey')}
+                aria-label={t('profile.viewLevelJourneyAria', { level: currentLevel })}
+                sx={{ borderRadius: 'inherit', color: 'inherit' }}
+              >
+                <CardContent sx={{ p: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                    <Typography variant="subtitle2" fontWeight={700} sx={{ color: profileHeaderTextColor }}>
+                      {t('profile.level')} {currentLevel}
+                    </Typography>
+                    <Typography variant="caption" fontWeight={700} sx={{ color: profileHeaderMutedColor }}>
+                      {currentEntry.name}
+                    </Typography>
+                  </Box>
+
+                  <LinearProgress
+                    variant="determinate"
+                    value={animatedProgress}
+                    aria-label={t('profile.levelProgressAria')}
+                    sx={{
+                      height: 8,
+                      borderRadius: 4,
+                      bgcolor: alpha(profileHeaderTextColor, 0.14),
+                      '& .MuiLinearProgress-bar': {
+                        borderRadius: 4,
+                        background: `linear-gradient(90deg, ${levelColor}, ${alpha(levelColor, 0.75)})`,
+                        transition: 'transform 1s ease-in-out',
+                      },
+                    }}
+                  />
+
+                  <Typography
+                    variant="caption"
+                    fontWeight={600}
+                    sx={{ display: 'block', mt: 1, color: profileHeaderMutedColor }}
+                  >
+                    {currentLevel >= 20
+                      ? t('player.card.maxLevel')
+                      : `${Math.max(0, xpInLevel)} / ${xpNeededForNext} XP`}
+                  </Typography>
+                </CardContent>
+              </CardActionArea>
+            </Card>
+          </Box>
+        </CardContent>
+      </Card>
+
+      {/* Bento 2 colunas no desktop, vertical fluido no mobile */}
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.35fr) minmax(0, 0.95fr)' },
+          gap: 2.5,
+          alignItems: 'start',
+        }}
+      >
+        {/* Coluna esquerda: Stats + Disponibilidade + Streak + Insights + Ratings */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, minWidth: 0 }}>
+          {/* Stats Cards */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 1.25, sm: 2 } }}>
+            {[
+              { icon: <SportsSoccer fontSize="small" />, color: theme.palette.primary.main, value: user?.totalGames || 0, label: t('profile.games') },
+              { icon: <EmojiEvents fontSize="small" />, color: theme.palette.warning.main, value: user?.totalGoals || 0, label: t('profile.goals') },
+              { icon: <Star fontSize="small" />, color: theme.palette.secondary.main, value: user?.mvpCount || 0, label: t('profile.mvps') },
+            ].map((stat) => (
+              <Card key={stat.label} sx={{ borderRadius: 3.5 }}>
+                <CardContent sx={{ textAlign: 'center', p: { xs: 1.5, sm: 2 } }}>
+                  <Box
+                    sx={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 2.25,
+                      mx: 'auto',
+                      mb: 1,
+                      display: 'grid',
+                      placeItems: 'center',
+                      bgcolor: alpha(stat.color, theme.palette.mode === 'dark' ? 0.18 : 0.1),
+                      color: stat.color,
+                    }}
+                  >
+                    {stat.icon}
+                  </Box>
+                  <Typography
+                    variant="h5"
+                    fontWeight={800}
+                    noWrap
+                    sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' }, fontVariantNumeric: 'tabular-nums' }}
+                  >
+                    {stat.value}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                    {stat.label}
+                  </Typography>
+                </CardContent>
+              </Card>
+            ))}
+          </Box>
+
+          <Card sx={{ borderRadius: 3.5 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 2.5 }, display: 'flex', alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
+              <Box sx={{ minWidth: 0 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
+                  <Typography variant="subtitle2" fontWeight={700}>
+                    {t('profile.lookingForGameTitle')}
+                  </Typography>
+                  <Chip
+                    size="small"
+                    color={lookingForGameToday ? 'success' : 'default'}
+                    label={t(lookingForGameToday ? 'profile.lookingForGameActive' : 'profile.lookingForGameInactive')}
+                  />
+                </Box>
+                <Typography variant="body2" color="text.secondary">
+                  {t(lookingForGameToday ? 'profile.lookingForGameActiveDescription' : 'profile.lookingForGameDescription')}
+                </Typography>
+              </Box>
+              <Button
+                variant={lookingForGameToday ? 'outlined' : 'contained'}
+                color={lookingForGameToday ? 'inherit' : 'success'}
+                disabled={lookingForGameLoading}
+                onClick={handleLookingForGameToggle}
+                startIcon={lookingForGameLoading ? <CircularProgress size={18} color="inherit" /> : <SportsSoccer />}
+                sx={{ borderRadius: 999, px: 2.5, flexShrink: 0 }}
+              >
+                {t(lookingForGameToday ? 'profile.lookingForGameDisable' : 'profile.lookingForGameEnable')}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Streak Card */}
+          {(user?.currentStreak || 0) > 0 && (
+            <Card
+              sx={{
+                borderRadius: 3.5,
+                background: `linear-gradient(135deg, ${alpha(gColors.streak, 0.12)}, ${alpha(gColors.streak, 0.04)})`,
+                border: `1px solid ${alpha(gColors.streak, 0.25)}`,
+              }}
+            >
+              <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, p: { xs: 2, sm: 2.5 } }}>
+                <LocalFireDepartment sx={{ fontSize: iconSizes.xl, color: gTextColors.streak }} />
+                <Box>
+                  <Typography variant="subtitle1" fontWeight="bold">
+                    {t('profile.streakActive', { count: user?.currentStreak || 0 })}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {t('profile.streakRecord', { count: user?.bestStreak || 0 })}
+                  </Typography>
+                </Box>
+              </CardContent>
+            </Card>
+          )}
+
+          {(nearLevelInsight || nearBadgeInsights.length > 0) && (
+            <Card sx={{ borderRadius: 3.5 }}>
+              <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
+                  {t('profile.gamificationFocus')}
+                </Typography>
+                {nearLevelInsight && (
+                  <Alert severity="warning" sx={{ mb: nearBadgeInsights.length > 0 ? 1.5 : 0, borderRadius: 2.5 }}>
+                    {t('profile.nearLevelHint', {
+                      xp: nearLevelInsight.remainingXp.toLocaleString('pt-BR'),
+                      level: nearLevelInsight.level,
+                      levelName: nearLevelInsight.levelName,
+                    })}
+                  </Alert>
+                )}
+                {nearBadgeInsights.map((insight) => (
+                  <Alert key={insight.badgeId} severity="info" sx={{ mb: 1, borderRadius: 2.5 }}>
+                    {t('profile.nearBadgeHint', {
+                      count: insight.remaining,
+                      badge: insight.badge.name,
+                      current: insight.currentValue,
+                      target: insight.threshold,
+                    })}
+                  </Alert>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Ratings por Posição — Grade 2x2 no sm+ */}
+          <Card sx={{ borderRadius: 3.5 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
+                  {t('profile.skillsByPosition')}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {t('profile.streakRecord', { count: user?.bestStreak || 0 })}
+                  {t('profile.scaleLabel')}
                 </Typography>
               </Box>
-            </CardContent>
-          </Card>
-        </Box>
-      )}
-
-      {(nearLevelInsight || nearBadgeInsights.length > 0) && (
-        <Box sx={{ mt: 2 }}>
-          <Card>
-            <CardContent>
-              <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
-                {t('profile.gamificationFocus')}
-              </Typography>
-              {nearLevelInsight && (
-                <Alert severity="warning" sx={{ mb: nearBadgeInsights.length > 0 ? 1.5 : 0 }}>
-                  {t('profile.nearLevelHint', {
-                    xp: nearLevelInsight.remainingXp.toLocaleString('pt-BR'),
-                    level: nearLevelInsight.level,
-                    levelName: nearLevelInsight.levelName,
-                  })}
-                </Alert>
-              )}
-              {nearBadgeInsights.map((insight) => (
-                <Alert key={insight.badgeId} severity="info" sx={{ mb: 1 }}>
-                  {t('profile.nearBadgeHint', {
-                    count: insight.remaining,
-                    badge: insight.badge.name,
-                    current: insight.currentValue,
-                    target: insight.threshold,
-                  })}
-                </Alert>
-              ))}
-            </CardContent>
-          </Card>
-        </Box>
-      )}
-
-      {/* Ratings por Posição - como Android */}
-      <Box sx={{ mt: 2 }}>
-        <Card>
-          <CardContent>
-            <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1.5 }}>
-              {t('profile.skillsByPosition')}
-            </Typography>
-            {positionRatings.map((pos, index) => (
-              <Box key={pos.label} sx={{ mb: index < positionRatings.length - 1 ? 1.5 : 0 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ color: pos.color }}>{pos.icon}</Box>
-                    <Typography variant="body2">{pos.label}</Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="body2" fontWeight={600} color={pos.color}>
-                      {formatRating(pos.value)}
-                    </Typography>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                  gap: 1.5,
+                }}
+              >
+                {positionRatings.map((pos) => (
+                  <Box
+                    key={pos.label}
+                    sx={{
+                      p: 1.5,
+                      borderRadius: 2.5,
+                      bgcolor: theme.palette.mode === 'light' ? theme.palette.surfaceContainerLow : 'action.hover',
+                      border: 1,
+                      borderColor: 'divider',
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.75 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ color: pos.color, display: 'flex' }}>{pos.icon}</Box>
+                        <Typography variant="body2" fontWeight={600}>{pos.label}</Typography>
+                      </Box>
+                      <Typography variant="body2" fontWeight={800} sx={{ color: pos.color, fontVariantNumeric: 'tabular-nums' }}>
+                        {formatRating(pos.value)}
+                      </Typography>
+                    </Box>
+                    <LinearProgress
+                      variant="determinate"
+                      value={Math.min(100, Math.max(0, (pos.value / 5) * 100))}
+                      aria-label={`${pos.label}: ${formatRating(pos.value)}`}
+                      sx={{
+                        height: 6,
+                        borderRadius: 3,
+                        bgcolor: alpha(pos.color, 0.14),
+                        '& .MuiLinearProgress-bar': {
+                          borderRadius: 3,
+                          bgcolor: pos.color,
+                        },
+                      }}
+                    />
                     {pos.autoValue > 0 && (
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'right' }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
                         {t('profile.autoRatingValue', { value: formatRating(pos.autoValue) })}
                       </Typography>
                     )}
                   </Box>
-                </Box>
-                <LinearProgress
-                  variant="determinate"
-                  value={Math.min(100, Math.max(0, (pos.value / 5) * 100))}
-                  aria-label={`${pos.label}: ${formatRating(pos.value)}`}
-                  sx={{
-                    height: 6,
-                    borderRadius: 3,
-                    bgcolor: alpha(pos.color, 0.1),
-                    '& .MuiLinearProgress-bar': {
-                      borderRadius: 3,
-                      bgcolor: pos.color,
-                    },
-                  }}
-                />
+                ))}
               </Box>
-            ))}
-            {positionRatings.some((pos) => pos.autoValue > 0) && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-                {t('profile.autoRatingExplain')}
-              </Typography>
-            )}
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5, textAlign: 'right' }}>
-              {t('profile.scaleLabel')}
-            </Typography>
-          </CardContent>
-        </Card>
-      </Box>
+              {positionRatings.some((pos) => pos.autoValue > 0) && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+                  {t('profile.autoRatingExplain')}
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
+        </Box>
 
-      {/* Menu Items */}
-      <Box sx={{ mt: 2 }}>
-        <Card>
-          <List disablePadding aria-label={t('a11y.profileMenu')}>
-            {menuItems.map((item, index) => (
-              <React.Fragment key={item.label}>
-                {index > 0 && <Divider />}
-                {/* #2136: ListItemButton em vez de ListItem component="button" —
-                    o <button> nativo aplicava `color: ButtonText` e impedia o
-                    ListItemText de herdar text.primary em dark/OLED. */}
-                <ListItemButton onClick={item.onClick} aria-label={item.label}>
-                  <ListItemIcon sx={{ minWidth: 40 }}>{item.icon}</ListItemIcon>
-                  <ListItemText primary={item.label} />
-                  <ChevronRight color="action" />
-                </ListItemButton>
-              </React.Fragment>
-            ))}
-          </List>
-        </Card>
-      </Box>
-
-      {/* Seção Administração — só ADMIN/FIELD_OWNER */}
-      {adminMenuItems.length > 0 && (
-        <Box sx={{ mt: 2 }}>
-          <Typography
-            variant="overline"
-            sx={{ color: 'text.secondary', pl: 1, fontWeight: 600 }}
-          >
-            Administração
-          </Typography>
-          <Card sx={{ mt: 0.5 }}>
-            <List disablePadding aria-label={t('a11y.adminMenu')}>
-              {adminMenuItems.map((item, index) => (
+        {/* Coluna direita: Atalhos do perfil + Administração + Sair */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, minWidth: 0 }}>
+          <Card sx={{ borderRadius: 3.5, overflow: 'hidden' }}>
+            <List disablePadding aria-label={t('a11y.profileMenu')}>
+              {menuItems.map((item, index) => (
                 <React.Fragment key={item.label}>
-                  {index > 0 && <Divider />}
-                  {/* #2136: ListItemButton para herdar text.primary em dark/OLED */}
-                  <ListItemButton onClick={item.onClick} aria-label={item.label}>
-                    <ListItemIcon sx={{ minWidth: 40, color: 'primary.main' }}>
-                      {item.icon}
+                  {index > 0 && <Divider component="li" sx={{ ml: 7.5 }} />}
+                  <ListItemButton onClick={item.onClick} aria-label={item.label} sx={{ py: 1.5, px: 2, gap: 1.5 }}>
+                    <ListItemIcon sx={{ minWidth: 36 }}>
+                      <Box
+                        sx={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 2.25,
+                          display: 'grid',
+                          placeItems: 'center',
+                          bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.18 : 0.1),
+                          color: 'primary.main',
+                        }}
+                      >
+                        {item.icon}
+                      </Box>
                     </ListItemIcon>
-                    <ListItemText primary={item.label} />
-                    <ChevronRight color="action" />
+                    <ListItemText primary={item.label} primaryTypographyProps={{ fontWeight: 600 }} />
+                    <ChevronRight sx={{ color: 'text.disabled' }} fontSize="small" />
                   </ListItemButton>
                 </React.Fragment>
               ))}
             </List>
           </Card>
-        </Box>
-      )}
 
-      {/* Account action */}
-      <Box sx={{ mt: 2 }}>
-        <Button
-          variant="outlined"
-          color="error"
-          startIcon={<Logout />}
-          fullWidth
-          onClick={() => setLogoutDialogOpen(true)}
-          sx={{ borderRadius: 3 }}
-        >
-          {t('nav.logout')}
-        </Button>
+          {adminMenuItems.length > 0 && (
+            <Box>
+              <Typography
+                variant="overline"
+                sx={{ color: 'text.secondary', pl: 1, fontWeight: 700, letterSpacing: '0.08em' }}
+              >
+                Administração
+              </Typography>
+              <Card sx={{ mt: 0.75, borderRadius: 3.5, overflow: 'hidden' }}>
+                <List disablePadding aria-label={t('a11y.adminMenu')}>
+                  {adminMenuItems.map((item, index) => (
+                    <React.Fragment key={item.label}>
+                      {index > 0 && <Divider component="li" sx={{ ml: 7.5 }} />}
+                      <ListItemButton onClick={item.onClick} aria-label={item.label} sx={{ py: 1.4, px: 2, gap: 1.5 }}>
+                        <ListItemIcon sx={{ minWidth: 36 }}>
+                          <Box
+                            sx={{
+                              width: 36,
+                              height: 36,
+                              borderRadius: 2.25,
+                              display: 'grid',
+                              placeItems: 'center',
+                              bgcolor: alpha(theme.palette.secondary.main, theme.palette.mode === 'dark' ? 0.18 : 0.1),
+                              color: 'secondary.main',
+                            }}
+                          >
+                            {item.icon}
+                          </Box>
+                        </ListItemIcon>
+                        <ListItemText primary={item.label} primaryTypographyProps={{ fontWeight: 600 }} />
+                        <ChevronRight sx={{ color: 'text.disabled' }} fontSize="small" />
+                      </ListItemButton>
+                    </React.Fragment>
+                  ))}
+                </List>
+              </Card>
+            </Box>
+          )}
+
+          <Button
+            variant="outlined"
+            color="error"
+            startIcon={<Logout />}
+            fullWidth
+            onClick={() => setLogoutDialogOpen(true)}
+            sx={{ borderRadius: 999, minHeight: 44 }}
+          >
+            {t('nav.logout')}
+          </Button>
+        </Box>
       </Box>
 
       {/* Logout Confirmation Dialog */}
@@ -722,7 +798,6 @@ export function ProfileTab() {
           </Button>
         </DialogActions>
       </Dialog>
-      </PageContainer>
-    </Box>
+    </PageContainer>
   );
 }

@@ -27,8 +27,12 @@ import {
   ToggleButton,
   ToggleButtonGroup,
   useMediaQuery,
+  Container,
+  alpha,
 } from '@mui/material';
 import PageContainer from '../../components/common/PageContainer';
+import { getNavigationGlassStyles } from '../../theme/navigationGlass';
+import { pageSpacing } from '../../theme/pageTokens';
 import {
   ArrowBack as BackIcon,
   Search as SearchIcon,
@@ -961,16 +965,29 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
         sx={{
           position: 'sticky',
           top: 0,
-          bgcolor: 'background.paper',
+          ...getNavigationGlassStyles(theme, 'desktop'),
           zIndex: 10,
-          borderBottom: `1px solid ${theme.palette.divider}`,
+          borderBottom: `1px solid ${alpha(theme.palette.divider, 0.85)}`,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
-          <IconButton onClick={() => navigate('/?tab=4')} aria-label={t('a11y.back')}>
-            <BackIcon />
+        <Box sx={{ px: pageSpacing.pagePadding }}>
+        <Container
+          maxWidth="xl"
+          disableGutters
+          sx={{ maxWidth: { lg: 'min(100%, 1320px)', xl: 'min(100%, 1500px)' } }}
+        >
+        <Box sx={{ display: 'flex', alignItems: 'center', py: 1, gap: 1 }}>
+          <IconButton
+            onClick={() => navigate('/?tab=4')}
+            aria-label={t('a11y.back')}
+            sx={{
+              bgcolor: alpha(theme.palette.text.primary, theme.palette.mode === 'dark' ? 0.08 : 0.05),
+              '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.12), color: 'primary.main' },
+            }}
+          >
+            <BackIcon fontSize="small" />
           </IconButton>
-          <Typography variant="h6" sx={{ ml: 1, flex: 1 }}>
+          <Typography variant="h6" sx={{ flex: 1, fontWeight: 800, letterSpacing: '-0.02em' }}>
             {t('locations.manage')}
           </Typography>
           {isAdmin && (
@@ -978,7 +995,7 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
               variant="outlined"
               startIcon={<AdminIcon />}
               onClick={() => navigate('/admin/users')}
-              sx={{ display: { xs: 'none', md: 'inline-flex' }, mr: 1 }}
+              sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 999, px: 2, fontWeight: 600 }}
             >
               Usuários
             </Button>
@@ -987,15 +1004,14 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
             variant="contained"
             startIcon={<AddIcon />}
             onClick={() => navigate('/location/create')}
-            sx={{ display: { xs: 'none', md: 'inline-flex' } }}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 999, px: 2.25, fontWeight: 700 }}
           >
             {t('locations.addLocation')}
           </Button>
         </Box>
         <Box
           sx={{
-            px: 2,
-            pb: 2,
+            pb: 1.5,
             '& .MuiInputBase-root': {
               minHeight: { xs: 44, sm: 'auto' },
             },
@@ -1074,6 +1090,8 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
               <ManageLocationActiveChips chips={activeChips} onClear={(patch) => update(patch)} onClearAll={clearAll} />
             )}
           </Stack>
+        </Box>
+        </Container>
         </Box>
       </Box>
 

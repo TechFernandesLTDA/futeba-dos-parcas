@@ -413,12 +413,15 @@ export function AppSidebar() {
           to="/"
           onClick={() => triggerHaptic('light')}
           sx={{
-            p: 1.5,
+            px: 1.75,
+            pt: 2,
+            pb: 1.5,
             display: 'flex',
             alignItems: 'center',
-            gap: 1,
+            gap: 1.25,
             textDecoration: 'none',
             color: 'inherit',
+            minWidth: 0,
           }}
           aria-label={t('nav.home')}
         >
@@ -426,13 +429,24 @@ export function AppSidebar() {
             size="small"
             shape="circle"
             alt={t('alt.logo')}
-            sx={{ width: appSidebarLayoutTokens.logoSize, height: appSidebarLayoutTokens.logoSize }}
+            sx={{ width: appSidebarLayoutTokens.logoSize, height: appSidebarLayoutTokens.logoSize, flexShrink: 0 }}
           />
-          <Typography variant="h6" fontWeight={700} color="primary.main">
+          <Typography
+            variant="subtitle1"
+            noWrap
+            sx={{
+              fontWeight: 800,
+              fontSize: '1.02rem',
+              letterSpacing: '-0.02em',
+              lineHeight: 1.2,
+              color: 'primary.main',
+              minWidth: 0,
+            }}
+          >
             {t('common.appName')}
           </Typography>
         </Box>
-        <Box sx={{ px: 1.5, pb: 0.75 }}>
+        <Box sx={{ px: 1.5, pb: 1 }}>
           <Button
             variant="contained"
             fullWidth
@@ -440,31 +454,44 @@ export function AppSidebar() {
             data-prefetch-route="/game/create"
             {...prefetchHandlers}
             onClick={() => navigateWithHaptic('/game/create')}
-            sx={{ borderRadius: 6 }}
+            sx={{
+              borderRadius: 999,
+              minHeight: 40,
+              py: 0.75,
+              fontWeight: 700,
+              letterSpacing: '-0.01em',
+            }}
           >
             {t('games.createGame')}
           </Button>
         </Box>
-        <Divider sx={{ mx: 1.5, mb: 0.75 }} />
-        <Box sx={{ px: 1.5, pb: 0.75 }}>
+        <Box sx={{ px: 1.5, pb: 1 }}>
           <Button
             variant="outlined"
             fullWidth
-            startIcon={<SearchIcon />}
+            startIcon={<SearchIcon fontSize="small" />}
             onClick={openSearch}
-            sx={{
-              borderRadius: 2,
+            sx={(t) => ({
+              borderRadius: 2.5,
+              minHeight: 38,
+              py: 0.5,
+              px: 1.25,
               justifyContent: 'flex-start',
               color: 'text.secondary',
+              bgcolor: t.palette.mode === 'light' ? t.palette.surfaceContainerLow : 'action.hover',
               borderColor: 'divider',
               textTransform: 'none',
-              '&:hover': { borderColor: 'primary.main', color: 'primary.main' },
-            }}
+              '&:hover': {
+                borderColor: 'primary.main',
+                color: 'text.primary',
+                bgcolor: 'background.paper',
+              },
+            })}
           >
             <Typography
               component="span"
               noWrap
-              sx={appSidebarStyles.desktopSearchLabel}
+              sx={{ ...appSidebarStyles.desktopSearchLabel, fontSize: '0.84rem' }}
             >
               {t('nav.search')}...
             </Typography>
@@ -472,12 +499,19 @@ export function AppSidebar() {
               label={searchShortcut}
               size="small"
               variant="outlined"
-              sx={{ height: navigationControlTokens.shortcutChipHeight, ...md3TypeScale.labelMedium, marginInlineStart: 1 }}
+              sx={{
+                height: navigationControlTokens.shortcutChipHeight,
+                ...md3TypeScale.labelMedium,
+                marginInlineStart: 1,
+                borderRadius: 1.5,
+                bgcolor: 'background.paper',
+              }}
             />
           </Button>
         </Box>
+        <Divider sx={{ mx: 1.5, opacity: 0.6 }} />
         <List sx={{ py: 0.5, flex: 1, minHeight: 0, overflowY: 'auto' }}>
-          <ListSubheader sx={appSidebarStyles.drawerSubheader}>
+          <ListSubheader sx={{ ...appSidebarStyles.drawerSubheader, px: 2, pt: 1, pb: 0.25, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '0.68rem', color: 'text.secondary' }}>
             {t('nav.sectionPrimary')}
           </ListSubheader>
           {PRIMARY_NAV_ITEMS.map((item) => {
@@ -493,29 +527,33 @@ export function AppSidebar() {
                   {...prefetchHandlers}
                   onClick={() => navigateWithHaptic(destination)}
                   sx={{
-                    borderRadius: 2,
-                    mx: 0.75,
-                    my: 0.25,
-                    py: 0.75,
+                    borderRadius: 2.5,
+                    mx: 1,
+                    my: 0.2,
+                    py: 0.65,
+                    px: 1.25,
                     '&.Mui-selected': {
                       bgcolor: 'action.selected',
                       '& .MuiListItemIcon-root': { color: getNavSelectedText(theme) },
                       '& .MuiListItemText-primary': {
                         color: getNavSelectedText(theme),
-                        fontWeight: 600,
+                        fontWeight: 700,
                       },
                     },
                   }}
                 >
-                  <ListItemIcon sx={{ color: 'text.secondary' }}>
-                    {React.cloneElement(item.icon, { 'aria-hidden': true, sx: { fontSize: iconSizes.lg } })}
+                  <ListItemIcon sx={{ color: 'text.secondary', minWidth: 34 }}>
+                    {React.cloneElement(item.icon, { 'aria-hidden': true, sx: { fontSize: 20 } })}
                   </ListItemIcon>
-                  <ListItemText primary={t(item.labelKey)} />
+                  <ListItemText
+                    primary={t(item.labelKey)}
+                    primaryTypographyProps={{ variant: 'body2', fontWeight: active ? 700 : 500, noWrap: true }}
+                  />
                 </ListItemButton>
               </Tooltip>
             );
           })}
-          <ListSubheader sx={appSidebarStyles.drawerSubheader}>
+          <ListSubheader sx={{ ...appSidebarStyles.drawerSubheader, px: 2, pt: 1.25, pb: 0.25, textTransform: 'uppercase', letterSpacing: '0.06em', fontSize: '0.68rem', color: 'text.secondary' }}>
             {t('nav.sectionMore')}
           </ListSubheader>
           {/* #3726/#3727: seção "Mais" agora deriva de NAV_ITEMS (fonte única).
@@ -527,7 +565,7 @@ export function AppSidebar() {
             const isNotifItem = item.labelKey === 'nav.notifications';
             const icon = isNotifItem ? (
               <Badge badgeContent={unreadCount} color="error" max={99} invisible={unreadCount === 0}>
-                {item.icon}
+                {React.cloneElement(item.icon, { 'aria-hidden': true, sx: { fontSize: 20 } })}
               </Badge>
             ) : item.icon;
             return (
@@ -542,16 +580,17 @@ export function AppSidebar() {
                   {...prefetchHandlers}
                   onClick={() => navigateWithHaptic(destination)}
                   sx={{
-                    borderRadius: 2,
-                    mx: 0.75,
-                    my: 0.25,
-                    py: 0.75,
+                    borderRadius: 2.5,
+                    mx: 1,
+                    my: 0.2,
+                    py: 0.65,
+                    px: 1.25,
                     '&.Mui-selected': {
                       bgcolor: 'action.selected',
                       '& .MuiListItemIcon-root': { color: getNavSelectedText(theme) },
                       '& .MuiListItemText-primary': {
                         color: getNavSelectedText(theme),
-                        fontWeight: 600,
+                        fontWeight: 700,
                       },
                     },
                   }}
@@ -559,6 +598,7 @@ export function AppSidebar() {
                   <ListItemIcon
                     sx={{
                       color: 'text.secondary',
+                      minWidth: 34,
                       animation: isNotifItem && shouldAnimateNotificationBell(unreadCount, reducedMotion)
                         ? `${pulse} 2s ease-in-out ${NOTIFICATION_PULSE_CYCLES}`
                         : undefined,
@@ -566,9 +606,12 @@ export function AppSidebar() {
                   >
                     {isNotifItem
                       ? icon
-                      : React.cloneElement(icon, { 'aria-hidden': true, sx: { fontSize: iconSizes.lg } })}
+                      : React.cloneElement(icon, { 'aria-hidden': true, sx: { fontSize: 20 } })}
                   </ListItemIcon>
-                  <ListItemText primary={t(item.labelKey)} />
+                  <ListItemText
+                    primary={t(item.labelKey)}
+                    primaryTypographyProps={{ variant: 'body2', fontWeight: active ? 700 : 500, noWrap: true }}
+                  />
                 </ListItemButton>
               </Tooltip>
             );
@@ -579,24 +622,26 @@ export function AppSidebar() {
           onClick={() => window.dispatchEvent(new Event('open-shortcuts'))}
           sx={{
             ...appSidebarStyles.desktopShortcutsButton,
-            borderRadius: 2,
-            mx: 0.75,
-            py: 0.75,
+            borderRadius: 2.5,
+            mx: 1,
+            mb: 0.5,
+            py: 0.6,
+            px: 1.25,
           }}
           aria-label={t('shortcuts.openLabel')}
         >
-          <ListItemIcon sx={{ color: 'text.secondary' }}>
+          <ListItemIcon sx={{ color: 'text.secondary', minWidth: 34 }}>
             <KeyboardIcon aria-hidden sx={appSidebarStyles.shortcutIcon} />
           </ListItemIcon>
           <ListItemText
             primary={t('shortcuts.title')}
-            primaryTypographyProps={{ variant: 'body2', color: 'text.secondary' }}
+            primaryTypographyProps={{ variant: 'caption', fontWeight: 500, color: 'text.secondary', noWrap: true }}
           />
           <Chip
             label="?"
             size="small"
             variant="outlined"
-            sx={{ height: navigationControlTokens.shortcutChipHeight, ...md3TypeScale.labelMedium }}
+            sx={{ height: navigationControlTokens.shortcutChipHeight, ...md3TypeScale.labelMedium, borderRadius: 1.5 }}
           />
         </ListItemButton>
         {/* #3733: rodapé permanece visível e leva diretamente à edição do perfil. */}
@@ -606,12 +651,20 @@ export function AppSidebar() {
             {...prefetchHandlers}
             onClick={() => navigateWithHaptic('/profile/edit')}
             aria-label={`${user?.name || t('settings.defaultUserName')} — ${t('profile.editProfile')}`}
-            sx={{
-              minHeight: 64,
-              borderRadius: 2,
-              gap: 1.5,
+            sx={(t) => ({
+              minHeight: 54,
+              borderRadius: 2.5,
+              gap: 1.25,
               px: 1,
-            }}
+              py: 0.75,
+              bgcolor: t.palette.mode === 'light' ? t.palette.surfaceContainerLow : 'action.hover',
+              border: 1,
+              borderColor: 'divider',
+              '&:hover': {
+                borderColor: 'primary.main',
+                bgcolor: 'background.paper',
+              },
+            })}
           >
             <Avatar src={user?.photoUrl} alt={user?.name || t('settings.defaultUserName')} sx={{ width: avatarSizes.sidebar, height: avatarSizes.sidebar, bgcolor: 'primary.main' }}>
               {userInitial}
@@ -620,7 +673,7 @@ export function AppSidebar() {
               <Typography variant="body2" fontWeight={600} noWrap>
                 {user?.name || t('settings.defaultUserName')}
               </Typography>
-              <Typography variant="caption" color="text.secondary" noWrap>
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
                 {user?.email || t('profile.editProfile')}
               </Typography>
             </Box>

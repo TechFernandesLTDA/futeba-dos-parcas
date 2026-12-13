@@ -625,6 +625,13 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 
 ## Web
 
+### [1.69.0][web-1.69.0] - 2026-12-12
+
+#### Mudado
+- Tema e superfícies em `web/src/theme/index.ts` e `web/src/theme/sxPresets.ts` preservando 100% da paridade de `shared/design-tokens.json`, com bordas nítidas de cartões, foco de campos aprimorado, `scrollPaddingBottom` (WCAG 2.4.11) e `textWrap: balance/pretty`.
+- Shell adaptativo em `AppLayout.tsx`, `AppSidebar.tsx`, `MobileBottomNav.tsx`, `ScreenHeader.tsx` (novo `maxWidth` alinhado ao `PageContainer` + Liquid Glass), `AdaptiveFormSheet.tsx` e `FormScaffold.tsx`.
+- Reformulação visual das telas `HomeScreen.tsx`, `HomeTab.tsx`, `StreakWidget.tsx`, `HomeInviteCard.tsx`, `SettingsScreen.tsx`, `ConnectedAccounts.tsx`, `EditProfileScreen.tsx`, `ProfileTab.tsx`, `GamesTab.tsx`, `GroupsTab.tsx`, `LeagueScreen.tsx`, `StatisticsScreen.tsx`, `ManageLocationsScreen.tsx`, `LocationDetailScreen.tsx`, `LoginScreen.tsx`, `RegisterScreen.tsx`, `ForgotPasswordScreen.tsx` e alinhamento de cabeçalhos em subtelas conforme `specs/feat-2026-12-12-web-2027-visual-redesign.md`.
+
 ### [1.68.0][web-1.68.0] - 2026-12-12
 
 #### Adicionado
@@ -3923,6 +3930,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.69.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.69.0.md
 [web-1.68.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.68.0.md
 [web-1.67.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.67.0.md
 [web-1.66.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.66.1.md

@@ -28,12 +28,18 @@ const BOTTOM_NAV_ICONS = BOTTOM_NAV_ITEMS.map((item) => (
 // #3918: cor do item selecionado theme-aware (primary.dark no light → AA 4.5:1).
 // Definido no escopo do módulo para não recriar a fn a cada item do .map().
 const selectedActionSx = (theme: Theme) => ({
+  borderRadius: 999,
+  mx: 0.35,
+  my: 0.65,
+  transition: theme.transitions.create(['background-color', 'color'], {
+    duration: theme.transitions.duration.shortest,
+  }),
   '&.Mui-selected': {
     color: getNavSelectedText(theme),
     bgcolor: 'action.selected',
-    borderRadius: 2,
+    borderRadius: 999,
     '& .MuiBottomNavigationAction-label': {
-      fontWeight: 600,
+      fontWeight: 700,
     },
   },
 });

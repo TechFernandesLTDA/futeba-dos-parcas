@@ -143,7 +143,7 @@ export const BadgesScreen: React.FC = () => {
 
   return (
     <Box>
-      <ScreenHeader title={t('badges.title')} onBack={goBack} />
+      <ScreenHeader title={t('badges.title')} maxWidth="dashboard" onBack={goBack} />
 
       <PageContainer maxWidth="dashboard">
         {error ? (

@@ -1,7 +1,29 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-12T22:42:50.482Z",
+  "generatedAt": "2026-12-13T02:27:29.562Z",
   "notes": [
+    {
+      "version": "1.69.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-12",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Novo visual 2027 para Web Desktop e Mobile, redesenhado no padrão Material 3 Expressive e Apple HIG em perfeita sintonia com Android e iOS.",
+      "highlights": [],
+      "added": [
+        "**Início em Bento Grid editorial**: novo cabeçalho de perfil em duas zonas no desktop com barra de XP, cartões translúcidos de métricas, convite de amigos integrado à coluna lateral e avisos mais enxutos.",
+        "**Editar Perfil em folha flutuante**: no computador, a edição de perfil agora abre em uma folha elevada com cantos arredondados, cabeçalho e rodapé em vidro translúcido, campos organizados em duas colunas e notas por posição em grade moderna.",
+        "**Configurações e Contas Conectadas redesenhadas**: seções agrupadas no estilo iOS e Android com ícones tonais, cabeçalho alinhado ao conteúdo e bloco dedicado de privacidade com botões proporcionais."
+      ],
+      "improved": [
+        "Barra lateral no desktop corrigida sem quebra de marca ou corte no rodapé, canvas tonal suave destacando os cartões e navegação inferior mobile com indicador em pílula.",
+        "Cabeçalhos translúcidos alinhados ao conteúdo em Jogos, Grupos, Perfil, Liga, Estatísticas, Quadras, Conquistas, Novidades, Sobre e telas de detalhe.",
+        "Telas de Login, Cadastro e Recuperação de Senha unificadas com botões em pílula, contraste reforçado e alvos de toque acessíveis no celular."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.68.0",
       "buildNumber": null,

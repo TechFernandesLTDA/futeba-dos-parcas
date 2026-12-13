@@ -227,24 +227,26 @@ export function RegisterScreen() {
         <Box
           sx={{
             flex: 1,
-            background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+            ...sxPresets.gradientHero(theme),
+            border: 'none',
+            boxShadow: 'none',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            p: 4,
+            p: 5,
           }}
         >
           <AppLogo
-            size="medium"
+            size="large"
             shape="circle"
             alt={t('alt.logo')}
-            sx={{ mb: 2 }}
+            sx={{ mb: 2.5, boxShadow: `0 12px 32px ${alpha(theme.palette.common.black, 0.25)}` }}
           />
-          <Typography component="h1" variant="h5" fontWeight="bold" color="primary.contrastText">
+          <Typography component="h1" variant="h4" fontWeight={800} color="primary.contrastText" sx={{ letterSpacing: '-0.02em' }}>
             {t('auth.createAccountTitle')}
           </Typography>
-          <Typography variant="body1" sx={{ color: alpha(theme.palette.primary.contrastText, 0.8), mt: 0.5 }}>
+          <Typography variant="body1" color="primary.contrastText" sx={{ mt: 0.75, textAlign: 'center', maxWidth: 340 }}>
             {t('auth.joinTagline')}
           </Typography>
         </Box>
@@ -255,9 +257,9 @@ export function RegisterScreen() {
           display: 'flex',
           alignItems: { xs: 'flex-start', md: 'center' },
           justifyContent: 'center',
-          p: { xs: 1.5, sm: 2 },
+          p: { xs: 1.5, sm: 3 },
           ...(isMd
-            ? { bgcolor: 'background.paper' }
+            ? { bgcolor: theme.palette.mode === 'dark' ? 'background.default' : theme.palette.surfaceContainerLow }
             : {
                 background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
                 minHeight: '100dvh',
@@ -266,10 +268,10 @@ export function RegisterScreen() {
       >
       <Card
         sx={{
-          maxWidth: 420,
+          maxWidth: 440,
           width: '100%',
           borderRadius: 4,
-          boxShadow: isMd ? undefined : (t) => t.shadows[16],
+          boxShadow: isMd ? theme.shadows[2] : (t) => t.shadows[16],
           position: 'relative',
         }}
       >
@@ -290,22 +292,22 @@ export function RegisterScreen() {
               alt={t('alt.logo')}
               sx={{ mx: 'auto', mb: 2 }}
             />
-            <Typography component="h1" variant="h5" fontWeight="bold">
+            <Typography component="h1" variant="h5" fontWeight={800} color="primary">
               {t('auth.createAccountTitle')}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
               {t('auth.joinTagline')}
             </Typography>
           </Box>
           )}
 
           {error && (
-            <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} role="alert" aria-live="assertive">
+            <Alert severity="error" sx={{ mb: 2, borderRadius: 2.5 }} role="alert" aria-live="assertive">
               {error}
             </Alert>
           )}
 
-          <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
+          <Alert severity="info" sx={{ mb: 2.5, borderRadius: 2.5 }}>
             {t('auth.inviteOnlyNotice')}
           </Alert>
 
@@ -451,8 +453,10 @@ export function RegisterScreen() {
               sx={[
                 sxPresets.gradientPrimary,
                 {
-                  py: 1.5,
+                  py: 1.4,
                   fontSize: '1rem',
+                  fontWeight: 700,
+                  borderRadius: 999,
                   '&:hover': {
                     background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.dark})`,
                   },
@@ -475,8 +479,10 @@ export function RegisterScreen() {
               disabled={loading}
               sx={{
                 minHeight: 48,
-                py: 1.5,
+                py: 1.35,
                 px: { xs: 1.25, sm: 2 },
+                fontWeight: 600,
+                borderRadius: 999,
                 whiteSpace: 'nowrap',
                 borderColor: theme.palette.info.main,
                 color: theme.palette.info.main,
@@ -499,8 +505,10 @@ export function RegisterScreen() {
               disabled={loading}
               sx={{
                 minHeight: 48,
-                py: 1.5,
+                py: 1.35,
                 px: { xs: 1.25, sm: 2 },
+                fontWeight: 600,
+                borderRadius: 999,
                 whiteSpace: 'nowrap',
                 bgcolor: theme.palette.mode === 'dark'
                   ? theme.palette.common.white
@@ -525,7 +533,12 @@ export function RegisterScreen() {
           <Box sx={{ textAlign: 'center', mt: 3 }}>
             <Typography variant="body2" color="text.secondary">
               {t('auth.alreadyHaveAccount')}{' '}
-              <Link component={RouterLink} to="/login" underline="hover" sx={{ whiteSpace: 'nowrap' }}>
+              <Link
+                component={RouterLink}
+                to="/login"
+                underline="hover"
+                sx={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', minHeight: 48, px: 0.5 }}
+              >
                 {t('auth.login')}
               </Link>
             </Typography>

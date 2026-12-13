@@ -35,24 +35,41 @@ export function InstallAppPrompt({ sx }: InstallAppPromptProps) {
           gridTemplateColumns: `${!canPrompt ? 'auto ' : ''}1fr auto${canPrompt ? ' auto' : ''}`,
           alignItems: 'center',
           gap: 1.25,
-          p: 1.25,
-          mb: 2,
-          borderRadius: 2,
-          border: `1px solid ${alpha(theme.palette.primary.main, 0.22)}`,
-          bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.14 : 0.07),
+          px: 1.5,
+          py: 1,
+          mb: 1.5,
+          borderRadius: 3,
+          border: `1px solid ${alpha(theme.palette.divider, 0.9)}`,
+          bgcolor: 'background.paper',
+          boxShadow: theme.shadowsCustom?.nav,
         },
         ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
       ]}
     >
-      {!canPrompt && (usesShareMenu
-        ? <IosShare color="primary" fontSize="small" aria-hidden="true" sx={{ alignSelf: 'start', mt: 0.25 }} />
-        : <Download color="primary" fontSize="small" aria-hidden="true" sx={{ alignSelf: 'start', mt: 0.25 }} />)}
+      {!canPrompt && (
+        <Box
+          sx={{
+            width: 32,
+            height: 32,
+            borderRadius: 2,
+            display: 'grid',
+            placeItems: 'center',
+            bgcolor: alpha(theme.palette.primary.main, 0.1),
+            color: 'primary.main',
+            flexShrink: 0,
+          }}
+        >
+          {usesShareMenu
+            ? <IosShare sx={{ fontSize: 17 }} aria-hidden="true" />
+            : <Download sx={{ fontSize: 17 }} aria-hidden="true" />}
+        </Box>
+      )}
 
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="subtitle2" sx={{ lineHeight: 1.25 }}>
+        <Typography variant="body2" fontWeight={600} sx={{ lineHeight: 1.25 }}>
           {t('pwa.installTitle')}
         </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35, mt: 0.25 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35, mt: 0.125 }}>
           {hint}
         </Typography>
       </Box>

@@ -13,12 +13,13 @@ export function HomeInviteCard({ onInvite }: HomeInviteCardProps) {
 
   return (
     <Card
-      variant="outlined"
       sx={{
         mb: 2,
         overflow: 'hidden',
-        borderColor: alpha(theme.palette.primary.main, 0.35),
-        background: `linear-gradient(120deg, ${alpha(theme.palette.primary.main, 0.13)}, ${alpha(theme.palette.success.main, 0.07)})`,
+        border: `1px solid ${alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.3 : 0.2)}`,
+        background: theme.palette.mode === 'dark'
+          ? `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.16)}, ${alpha(theme.palette.background.paper, 0.96)})`
+          : `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.08)}, ${theme.palette.background.paper} 65%)`,
       }}
     >
       <CardActionArea
@@ -26,28 +27,28 @@ export function HomeInviteCard({ onInvite }: HomeInviteCardProps) {
         aria-label={t('home.inviteFriends')}
         sx={{ p: { xs: 1.75, sm: 2 } }}
       >
-        <Stack direction="row" spacing={1.75} alignItems="center">
+        <Stack direction="row" spacing={1.5} alignItems="center">
           <Box
             sx={{
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               borderRadius: 2.5,
               display: 'grid',
               placeItems: 'center',
               flexShrink: 0,
               color: 'primary.contrastText',
               bgcolor: 'primary.main',
-              boxShadow: `0 8px 20px ${alpha(theme.palette.primary.main, 0.24)}`,
+              boxShadow: `0 6px 16px ${alpha(theme.palette.primary.main, 0.24)}`,
             }}
           >
-            <InviteIcon />
+            <InviteIcon fontSize="small" />
           </Box>
 
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="subtitle1" fontWeight={800}>
+            <Typography variant="subtitle2" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
               {t('home.inviteFriends')}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25, lineHeight: 1.4 }}>
               {t('invite.shareDescription')}
             </Typography>
           </Box>
@@ -56,12 +57,12 @@ export function HomeInviteCard({ onInvite }: HomeInviteCardProps) {
             sx={{
               display: 'grid',
               placeItems: 'center',
-              width: 36,
-              height: 36,
+              width: 34,
+              height: 34,
               borderRadius: '50%',
               flexShrink: 0,
               color: 'primary.main',
-              bgcolor: alpha(theme.palette.background.paper, 0.8),
+              bgcolor: alpha(theme.palette.primary.main, 0.1),
             }}
             aria-hidden
           >

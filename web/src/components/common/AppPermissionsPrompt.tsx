@@ -76,23 +76,25 @@ export function AppPermissionsPrompt() {
     <Box
       aria-label={t('permissions.title')}
       sx={{
-        border: `1px solid ${alpha(theme.palette.info.main, 0.24)}`,
-        bgcolor: alpha(theme.palette.info.main, theme.palette.mode === 'dark' ? 0.14 : 0.07),
-        borderRadius: 2,
-        p: 1.25,
-        mb: { xs: 1, md: 1.25 },
+        border: `1px solid ${alpha(theme.palette.divider, 0.9)}`,
+        bgcolor: 'background.paper',
+        boxShadow: theme.shadowsCustom?.nav,
+        borderRadius: 3,
+        px: 1.5,
+        py: 1.25,
+        mb: 1,
       }}
     >
-      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={1}>
+      <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle2" sx={{ lineHeight: 1.25 }}>
+          <Typography variant="body2" fontWeight={700} sx={{ lineHeight: 1.25 }}>
             {t('permissions.title')}
           </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35, mt: 0.25 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35, mt: 0.125 }}>
             {t('permissions.description')}
           </Typography>
         </Box>
-        <Button size="small" color="inherit" onClick={handleSnooze} sx={{ flexShrink: 0, minWidth: 0 }}>
+        <Button size="small" color="inherit" onClick={handleSnooze} sx={{ flexShrink: 0, minWidth: 0, color: 'text.secondary' }}>
           {t('common.later')}
         </Button>
       </Stack>

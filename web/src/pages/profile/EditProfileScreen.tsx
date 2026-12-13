@@ -15,6 +15,9 @@ import {
   Slider,
   Tooltip,
   Divider,
+  Chip,
+  alpha,
+  useTheme,
 } from '@mui/material';
 import {
   PhotoCamera as CameraIcon,
@@ -99,6 +102,7 @@ interface RawEditProfileDoc {
 
 export const EditProfileScreen: React.FC = () => {
   const { t } = useTranslation();
+  const theme = useTheme();
   useDocumentTitle(t('profile.editTitle'));
   const navigate = useNavigate();
   const { currentUser, updateUserProfile } = useAuth();
@@ -444,29 +448,57 @@ export const EditProfileScreen: React.FC = () => {
         loading={saving || uploadingAvatar}
         footer={
           <>
-            <Button onClick={handleCancel} disabled={saving || uploadingAvatar}>{t('common.cancel')}</Button>
-            <Button variant="contained" onClick={handleSave} disabled={saving || uploadingAvatar}>
+            <Button
+              variant="outlined"
+              onClick={handleCancel}
+              disabled={saving || uploadingAvatar}
+              sx={{ minWidth: 112, borderRadius: 999, flex: { xs: 1, md: 'none' } }}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="contained"
+              onClick={handleSave}
+              disabled={saving || uploadingAvatar}
+              sx={{ minWidth: 132, borderRadius: 999, flex: { xs: 1, md: 'none' } }}
+            >
               {saving || uploadingAvatar ? t('common.saving') : t('common.save')}
             </Button>
           </>
         }
       >
-        <PageContainer maxWidth="form">
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        )}
-        {success && (
-          <Alert severity="success" sx={{ mb: 2 }} aria-live="polite">
-            {t('profile.updatedSuccess')}
-          </Alert>
-        )}
+        <Box sx={{ pb: 1 }}>
+          {error && (
+            <Alert severity="error" sx={{ mb: 2, borderRadius: 2.5 }}>
+              {error}
+            </Alert>
+          )}
+          {success && (
+            <Alert severity="success" sx={{ mb: 2, borderRadius: 2.5 }} aria-live="polite">
+              {t('profile.updatedSuccess')}
+            </Alert>
+          )}
 
-        <Card sx={{ mb: 2 }}>
-          <CardContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3 }}>
-              <Box sx={{ position: 'relative' }}>
+          {/* Hero de identidade do jogador */}
+          <Card
+            sx={{
+              mb: 2.5,
+              borderRadius: 3.5,
+              background: theme.palette.mode === 'dark'
+                ? `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.16)}, ${theme.palette.background.paper})`
+                : `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.08)}, ${theme.palette.background.paper} 65%)`,
+            }}
+          >
+            <CardContent
+              sx={{
+                p: { xs: 2, sm: 2.5 },
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: 'center',
+                gap: 2.5,
+              }}
+            >
+              <Box sx={{ position: 'relative', flexShrink: 0 }}>
                 <input
                   type="file"
                   accept={STORAGE_IMAGE_ACCEPT}
@@ -479,10 +511,12 @@ export const EditProfileScreen: React.FC = () => {
                   src={previewUrl || currentUser?.photoURL || undefined}
                   alt={formData.name || ''}
                   sx={{
-                    width: 100,
-                    height: 100,
+                    width: 88,
+                    height: 88,
                     bgcolor: 'primary.main',
-                    fontSize: '2.5rem',
+                    fontSize: '2.2rem',
+                    border: `3px solid ${alpha(theme.palette.primary.main, 0.35)}`,
+                    boxShadow: `0 6px 20px ${alpha(theme.palette.primary.main, 0.18)}`,
                   }}
                 >
                   {formData.name?.charAt(0)?.toUpperCase() || '?'}
@@ -491,163 +525,217 @@ export const EditProfileScreen: React.FC = () => {
                   onClick={handlePhotoClick}
                   sx={{
                     position: 'absolute',
-                    bottom: 0,
-                    right: 0,
-                    bgcolor: 'background.paper',
-                    boxShadow: 1,
-                    // action.hover adapta light/dark; grey.100 era quase branco em dark (#1379)
-                    '&:hover': { bgcolor: 'action.hover' },
+                    bottom: -4,
+                    right: -4,
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                    border: `2px solid ${theme.palette.background.paper}`,
+                    boxShadow: 2,
+                    width: 36,
+                    height: 36,
+                    minWidth: 36,
+                    minHeight: 36,
+                    '&:hover': { bgcolor: 'primary.dark' },
                   }}
                   size="small"
                   aria-label={t('profile.changePhotoAria')}
                 >
-                  <CameraIcon fontSize="small" />
+                  <CameraIcon sx={{ fontSize: 18 }} />
                 </IconButton>
               </Box>
-              <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
-                {t('profile.tapToChangePhoto')}
-              </Typography>
-            </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              <TextField
-                label={t('profile.fullNameLabel')}
-                value={formData.name}
-                onChange={(e) => handleInputChange('name', e.target.value)}
-                error={!!formErrors.name}
-                helperText={formErrors.name}
-                fullWidth
-                required
-                autoComplete="name"
-                inputProps={{ maxLength: 100 }}
-              />
-
-              <TextField
-                label={t('profile.nicknameLabel')}
-                value={formData.nickname}
-                onChange={(e) => handleInputChange('nickname', e.target.value)}
-                error={!!formErrors.nickname}
-                helperText={formErrors.nickname || t('profile.nicknameHelper')}
-                fullWidth
-                inputProps={{ maxLength: 20 }}
-              />
-
-              <TextField
-                label={t('profile.phoneLabel')}
-                value={formData.phone}
-                disabled
-                error={!!formErrors.phone}
-                helperText={formErrors.phone || t('onboarding.phonePrivacy')}
-                fullWidth
-                type="tel"
-                autoComplete="tel"
-                placeholder={t('profile.phonePlaceholder')}
-                inputProps={{ maxLength: 20, inputMode: 'tel' }}
-              />
-
-              <TextField
-                select
-                label={t('profile.preferredPosition')}
-                value={formData.preferredPosition || ''}
-                onChange={(e) => handleInputChange('preferredPosition', e.target.value || undefined)}
-                fullWidth
-              >
-                <MenuItem value="">
-                  <em>{t('profile.positionNone')}</em>
-                </MenuItem>
-                {POSITION_VALUES.map((pos) => (
-                  <MenuItem key={pos} value={pos}>
-                    {POSITION_LABELS[pos]}
-                  </MenuItem>
-                ))}
-              </TextField>
-
-              <TeamSelector
-                value={formData.favoriteTeam || null}
-                onChange={(teamId) => handleInputChange('favoriteTeam', teamId)}
-                optional
-              />
-
-              <TextField
-                select
-                label={t('profile.gender')}
-                value={gender}
-                onChange={(e) => setGender(e.target.value as UserGender | '')}
-                fullWidth
-              >
-                <MenuItem value="">
-                  <em>{t('profile.genderNone')}</em>
-                </MenuItem>
-                {USER_GENDER_VALUES.map((g) => (
-                  <MenuItem key={g} value={g}>
-                    {USER_GENDER_LABELS[g]}
-                  </MenuItem>
-                ))}
-              </TextField>
-
-              <TextField
-                label={t('profile.bioLabel')}
-                value={formData.bio}
-                onChange={(e) => handleInputChange('bio', e.target.value)}
-                fullWidth
-                multiline
-                rows={3}
-                placeholder={t('profile.bioPlaceholder')}
-                inputProps={{ maxLength: 500 }}
-              />
-            </Box>
-          </CardContent>
-        </Card>
-
-        <Card sx={{ mb: 2 }}>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-              <Typography variant="subtitle1" fontWeight={600}>
-                {t('profile.skillsByPosition')}
-              </Typography>
-              <Tooltip title={t('profile.skillsHint')}>
-                <InfoIcon fontSize="small" color="action" />
-              </Tooltip>
-            </Box>
-            {[
-              { key: 'strikerRating' as const, label: t('profile.positionForward'), autoKey: 'autoStrikerRating' as const },
-              { key: 'midRating' as const, label: t('profile.midfield'), autoKey: 'autoMidRating' as const },
-              { key: 'defenderRating' as const, label: t('profile.positionDefender'), autoKey: 'autoDefenderRating' as const },
-              { key: 'gkRating' as const, label: t('profile.positionGoalkeeper'), autoKey: 'autoGkRating' as const },
-            ].map(({ key, label, autoKey }) => (
-              <Box key={key} sx={{ mb: 2 }}>
-                <Typography variant="body2" color="text.secondary" gutterBottom>
-                  {label}: {formData[key]?.toFixed(1) || '0.0'}
-                  {formData[autoKey] > 0 && (
-                    <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                      {t('profile.autoRatingPrefix')}: {formData[autoKey].toFixed(1)}
-                    </Typography>
-                  )}
+              <Box sx={{ flex: 1, minWidth: 0, textAlign: { xs: 'center', sm: 'left' } }}>
+                <Typography variant="h6" fontWeight={700} noWrap sx={{ letterSpacing: '-0.015em' }}>
+                  {formData.name || currentUser?.displayName || t('profile.defaultPlayerName')}
                 </Typography>
-                <Slider
-                  value={Math.round((formData[key] || 0) * 20)}
-                  onChange={(_, v) => handleInputChange(key, Number(v) / 20)}
-                  min={0}
-                  max={100}
-                  step={1}
-                  marks={[
-                    { value: 0, label: '0' },
-                    { value: 50, label: '2.5' },
-                    { value: 100, label: '5' },
-                  ]}
-                  valueLabelFormat={(value) => (value / 20).toFixed(1)}
-                  valueLabelDisplay="auto"
-                />
+                {formData.nickname && (
+                  <Typography variant="body2" color="text.secondary" noWrap>
+                    “{formData.nickname}”
+                  </Typography>
+                )}
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                  {t('profile.tapToChangePhoto')}
+                </Typography>
               </Box>
-            ))}
-            <Divider sx={{ my: 2 }} />
-            <Typography variant="caption" color="text.secondary">
-              {t('profile.autoRatingNote')}
-            </Typography>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-      </PageContainer>
+          {/* Dados pessoais & em campo — Grid 2 colunas no desktop, 1 coluna no mobile */}
+          <Card sx={{ mb: 2.5, borderRadius: 3.5 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                  gap: 2.25,
+                }}
+              >
+                <TextField
+                  label={t('profile.fullNameLabel')}
+                  value={formData.name}
+                  onChange={(e) => handleInputChange('name', e.target.value)}
+                  error={!!formErrors.name}
+                  helperText={formErrors.name}
+                  fullWidth
+                  required
+                  autoComplete="name"
+                  inputProps={{ maxLength: 100 }}
+                />
+
+                <TextField
+                  label={t('profile.nicknameLabel')}
+                  value={formData.nickname}
+                  onChange={(e) => handleInputChange('nickname', e.target.value)}
+                  error={!!formErrors.nickname}
+                  helperText={formErrors.nickname || t('profile.nicknameHelper')}
+                  fullWidth
+                  inputProps={{ maxLength: 20 }}
+                />
+
+                <TextField
+                  label={t('profile.phoneLabel')}
+                  value={formData.phone}
+                  disabled
+                  error={!!formErrors.phone}
+                  helperText={formErrors.phone || t('onboarding.phonePrivacy')}
+                  fullWidth
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder={t('profile.phonePlaceholder')}
+                  inputProps={{ maxLength: 20, inputMode: 'tel' }}
+                />
+
+                <TextField
+                  select
+                  label={t('profile.gender')}
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value as UserGender | '')}
+                  fullWidth
+                >
+                  <MenuItem value="">
+                    <em>{t('profile.genderNone')}</em>
+                  </MenuItem>
+                  {USER_GENDER_VALUES.map((g) => (
+                    <MenuItem key={g} value={g}>
+                      {USER_GENDER_LABELS[g]}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  label={t('profile.preferredPosition')}
+                  value={formData.preferredPosition || ''}
+                  onChange={(e) => handleInputChange('preferredPosition', e.target.value || undefined)}
+                  fullWidth
+                >
+                  <MenuItem value="">
+                    <em>{t('profile.positionNone')}</em>
+                  </MenuItem>
+                  {POSITION_VALUES.map((pos) => (
+                    <MenuItem key={pos} value={pos}>
+                      {POSITION_LABELS[pos]}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TeamSelector
+                  value={formData.favoriteTeam || null}
+                  onChange={(teamId) => handleInputChange('favoriteTeam', teamId)}
+                  optional
+                />
+
+                <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
+                  <TextField
+                    label={t('profile.bioLabel')}
+                    value={formData.bio}
+                    onChange={(e) => handleInputChange('bio', e.target.value)}
+                    fullWidth
+                    multiline
+                    rows={3}
+                    placeholder={t('profile.bioPlaceholder')}
+                    inputProps={{ maxLength: 500 }}
+                  />
+                </Box>
+              </Box>
+            </CardContent>
+          </Card>
+
+          {/* Habilidades por posição — Grid 2x2 no desktop */}
+          <Card sx={{ mb: 1, borderRadius: 3.5 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                <Typography variant="subtitle1" fontWeight={700} sx={{ letterSpacing: '-0.01em' }}>
+                  {t('profile.skillsByPosition')}
+                </Typography>
+                <Tooltip title={t('profile.skillsHint')}>
+                  <InfoIcon fontSize="small" color="action" />
+                </Tooltip>
+              </Box>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
+                  gap: 1.75,
+                }}
+              >
+                {[
+                  { key: 'strikerRating' as const, label: t('profile.positionForward'), autoKey: 'autoStrikerRating' as const },
+                  { key: 'midRating' as const, label: t('profile.midfield'), autoKey: 'autoMidRating' as const },
+                  { key: 'defenderRating' as const, label: t('profile.positionDefender'), autoKey: 'autoDefenderRating' as const },
+                  { key: 'gkRating' as const, label: t('profile.positionGoalkeeper'), autoKey: 'autoGkRating' as const },
+                ].map(({ key, label, autoKey }) => (
+                  <Box
+                    key={key}
+                    sx={{
+                      p: 1.75,
+                      borderRadius: 2.5,
+                      bgcolor: theme.palette.mode === 'light' ? theme.palette.surfaceContainerLow : 'action.hover',
+                      border: 1,
+                      borderColor: 'divider',
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.75, gap: 1 }}>
+                      <Typography variant="body2" fontWeight={600}>
+                        {label}
+                      </Typography>
+                      <Chip
+                        label={(formData[key] || 0).toFixed(1)}
+                        size="small"
+                        color="primary"
+                        variant="outlined"
+                        sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', height: 24 }}
+                      />
+                    </Box>
+                    {formData[autoKey] > 0 && (
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                        {t('profile.autoRatingPrefix')}: {formData[autoKey].toFixed(1)}
+                      </Typography>
+                    )}
+                    <Slider
+                      value={Math.round((formData[key] || 0) * 20)}
+                      onChange={(_, v) => handleInputChange(key, Number(v) / 20)}
+                      min={0}
+                      max={100}
+                      step={1}
+                      marks={[
+                        { value: 0, label: '0' },
+                        { value: 50, label: '2.5' },
+                        { value: 100, label: '5' },
+                      ]}
+                      valueLabelFormat={(value) => (value / 20).toFixed(1)}
+                      valueLabelDisplay="auto"
+                    />
+                  </Box>
+                ))}
+              </Box>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="caption" color="text.secondary">
+                {t('profile.autoRatingNote')}
+              </Typography>
+            </CardContent>
+          </Card>
+        </Box>
       </FormScaffold>
     </AdaptiveFormSheet>
   );

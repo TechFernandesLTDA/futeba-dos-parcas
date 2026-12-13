@@ -734,6 +734,7 @@ export const LiveGameScreen: React.FC = () => {
       {/* Cabeçalho padronizado — som e timer passados via prop `actions` */}
       <ScreenHeader
         title={t('games.liveTitle')}
+        maxWidth="detail"
         onBack={navigateBack}
         backAriaLabel={t('common.back')}
         actions={

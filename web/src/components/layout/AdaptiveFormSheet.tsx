@@ -1,4 +1,5 @@
 import {
+  alpha,
   Button,
   Dialog,
   DialogActions,
@@ -96,16 +97,33 @@ export function AdaptiveFormSheet({
           keepMounted: false,
           role: 'dialog',
           'aria-modal': true,
+          BackdropProps: {
+            sx: (t) => ({
+              bgcolor: alpha(t.palette.common.black, t.palette.mode === 'dark' ? 0.62 : 0.32),
+              backdropFilter: 'blur(8px)',
+              WebkitBackdropFilter: 'blur(8px)',
+              '@media (prefers-reduced-transparency: reduce)': {
+                backdropFilter: 'none',
+                WebkitBackdropFilter: 'none',
+              },
+            }),
+          },
         }}
         PaperProps={{
-          sx: {
-            width: { md: 600, lg: 720 },
-            maxWidth: '100vw',
-            // Garante scroll interno caso o conteúdo exceda a altura
-            overflowY: 'auto',
+          sx: (t) => ({
+            width: { md: 640, lg: 760 },
+            maxWidth: 'calc(100vw - 32px)',
+            height: 'calc(100dvh - 32px)',
+            m: 2,
+            borderRadius: 4,
+            border: 1,
+            borderColor: alpha(t.palette.divider, 0.9),
+            bgcolor: t.palette.mode === 'light' ? t.palette.surfaceContainerLow : t.palette.background.default,
+            boxShadow: t.shadowsCustom?.modal ?? t.shadows[24],
+            overflow: 'hidden',
             // Previne rubber-band scroll no body em iOS Safari (H5 fix)
             overscrollBehavior: 'contain',
-          },
+          }),
         }}
         // Elevação padrão do Drawer; backdrop cobre o layout atrás
         sx={{
