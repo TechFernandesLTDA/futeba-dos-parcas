@@ -1064,7 +1064,7 @@ export function HomeTab() {
           >
             {/* Coluna esquerda: Identidade + XP */}
             <Box sx={{ minWidth: 0 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 2 }, mb: 2, flexWrap: 'wrap' }}>
                 <Box sx={{ position: 'relative', flexShrink: 0 }}>
                   <Avatar
                     src={user?.photoUrl}
@@ -1167,8 +1167,9 @@ export function HomeTab() {
                   size="small"
                   onClick={() => navigate('/level-journey')}
                   sx={{
-                    display: { xs: 'none', sm: 'inline-flex' },
                     flexShrink: 0,
+                    ml: { xs: 0, sm: 'auto' },
+                    width: { xs: '100%', sm: 'auto' },
                     borderRadius: 999,
                     px: 2,
                     minHeight: 36,
@@ -1288,26 +1289,6 @@ export function HomeTab() {
                   </ButtonBase>
                 ))}
               </Box>
-
-              {/* No mobile, botão "Ver jornada" compacto abaixo dos KPIs */}
-              <Button
-                variant="outlined"
-                fullWidth
-                size="small"
-                onClick={() => navigate('/level-journey')}
-                sx={{
-                  display: { xs: 'inline-flex', sm: 'none' },
-                  mt: 1.5,
-                  borderRadius: 999,
-                  minHeight: 38,
-                  color: 'common.white',
-                  borderColor: alpha(theme.palette.common.white, 0.36),
-                  bgcolor: alpha(theme.palette.common.white, 0.1),
-                  fontWeight: 600,
-                }}
-              >
-                {t('profile.viewLevelJourney')}
-              </Button>
             </Box>
           </Box>
         </CardContent>
