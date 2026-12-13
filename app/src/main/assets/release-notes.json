@@ -1,7 +1,25 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-13T15:53:02.220Z",
+  "generatedAt": "2026-12-13T18:20:35.507Z",
   "notes": [
+    {
+      "version": "1.53.1",
+      "buildNumber": 108,
+      "releaseDate": "2026-12-13",
+      "type": "patch",
+      "showPopup": true,
+      "published": true,
+      "headline": "Correção crítica na criação de jogos por donos e administradores de grupos, contagem real de membros e layout de ações do grupo.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [
+        "**Criar Jogo desbloqueado para donos e admins**: donos de grupos (mesmo recém-criados ou que ainda apareciam com contagem defasada) agora veem seus grupos normalmente no seletor ao criar jogo, sem o aviso falso de permissão insuficiente.",
+        "**Contagem real de membros e foto do grupo restaurados**: a lista de grupos agora mostra a quantidade real de membros e a estrela de Dono sincronizada com o grupo, e a foto do grupo voltou a aparecer na tela de detalhes.",
+        "**Botões sem cortes na tela do grupo**: reorganização dos botões Criar Jogo, Convidar, Caixinha e Chamado rápido no WhatsApp para exibição completa em telas estreitas."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.53.0",
       "buildNumber": 107,

@@ -449,10 +449,10 @@ data class UserGroup(
     fun isAdmin(): Boolean = getRoleEnum() == GroupMemberRole.ADMIN || isOwner()
 
     /**
-     * Verifica se o grupo é válido para criar jogos (>= 2 membros)
+     * Verifica se o grupo está ativo e o usuário pode agendar jogos nele (Dono ou Admin).
      */
     @Exclude
-    fun isValidForGame(): Boolean = memberCount >= 2
+    fun isValidForGame(): Boolean = groupStatus == GroupStatus.ACTIVE.name && isAdmin()
 }
 
 /**
@@ -468,6 +468,7 @@ fun com.futebadosparcas.data.model.Group.toDomainGroup(): com.futebadosparcas.do
         ownerName = this.ownerName,
         membersCount = this.memberCount,
         isPublic = this.isPublic,
+        defaultGender = this.defaultGender,
         createdAt = this.createdAt?.time,
         updatedAt = this.updatedAt?.time
     )

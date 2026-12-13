@@ -617,7 +617,7 @@ export const GroupDetailScreen: React.FC = () => {
     memberStatus: myMember?.status,
   });
   const isMember = isGroupOwner || hasActiveMember || isLegacyOwnerMember;
-  const canCreateGroupGame = isMember;
+  const canCreateGroupGame = isAdmin || isLegacyOwnerMember;
   // Habilita listener de join request apenas se nao-membro em grupo publico.
   const shouldTrackJoinRequest = !isMember && group?.isPublic === true;
   const {
@@ -830,7 +830,7 @@ export const GroupDetailScreen: React.FC = () => {
   const ownerChecklistVisible = !ownerChecklistDismissed && canInviteMembers && ownerChecklistSteps.some((step) => !step.completed);
 
   const quickActions: GroupQuickAction[] = [
-    ...(!isMobile ? [{
+    ...(!isMobile && canCreateGroupGame ? [{
       label: t('games.createGame'),
       icon: <AddIcon />,
       onClick: () => navigate(`/game/create?groupId=${groupId}`),
@@ -982,6 +982,7 @@ export const GroupDetailScreen: React.FC = () => {
             balanceCents={balanceCents}
             onOpenGame={(gId) => navigate(`/game/${gId}`)}
             onCreateGame={() => navigate(`/game/create?groupId=${groupId}`)}
+            canCreateGame={canCreateGroupGame}
             onOpenCashbox={() => navigate(`/group/${groupId}/cashbox`)}
             onSelectTab={(nextTab) => setTabValue(nextTab)}
           />

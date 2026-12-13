@@ -1,7 +1,24 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-13T15:53:02.225Z",
+  "generatedAt": "2026-12-13T18:20:35.515Z",
   "notes": [
+    {
+      "version": "1.18.1",
+      "buildNumber": 43,
+      "releaseDate": "2026-12-13",
+      "type": "patch",
+      "showPopup": true,
+      "published": true,
+      "headline": "Donos e administradores agora veem corretamente seus grupos ativos e conseguem agendar jogos sem bloqueio no iPhone.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [
+        "**Seletor e permissão de grupos corrigidos**: corrigida a filtragem que impedia donos e administradores de encontrar grupos elegíveis ao criar jogos e exibida a contagem real de membros.",
+        "**Publicação de jogos compatível com as regras atuais**: criação de jogos no iOS agora envia apenas campos permitidos e a data completa já no cadastro inicial."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.18.0",
       "buildNumber": 42,

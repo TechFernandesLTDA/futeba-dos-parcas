@@ -7,6 +7,8 @@ import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.auth
 import dev.gitlive.firebase.firestore.Direction
+import dev.gitlive.firebase.firestore.DocumentSnapshot
+import dev.gitlive.firebase.firestore.FieldPath
 import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.FirebaseFirestore
 import dev.gitlive.firebase.firestore.Timestamp
@@ -29,6 +31,53 @@ internal class FirebaseGroupsDataSource(
 ) {
     // ========== GROUPS ==========
 
+    private fun isGroupDocActive(doc: DocumentSnapshot): Boolean {
+        if (!doc.exists) return false
+        if (doc.tryGet<Timestamp?>("deleted_at") != null) return false
+        val status = (doc.tryGet<String>("status") ?: "ACTIVE").uppercase()
+        return status == "ACTIVE"
+    }
+
+    private suspend fun hydrateUserGroups(userId: String, mirrors: List<UserGroup>): List<UserGroup> {
+        val activeMirrors = mirrors.filter { it.groupStatus == "ACTIVE" }
+        if (activeMirrors.isEmpty()) return emptyList()
+
+        val groupIds = activeMirrors.map { it.groupId.ifBlank { it.id } }.distinct()
+        val liveDocs = mutableMapOf<String, DocumentSnapshot>()
+
+        groupIds.chunked(10).forEach { chunk ->
+            suspendRunCatching {
+                firestore.collection(COLLECTION_GROUPS)
+                    .where { FieldPath.documentId inArray chunk }
+                    .get()
+                    .documents
+            }.getOrNull()?.forEach { doc ->
+                liveDocs[doc.id] = doc
+            }
+        }
+
+        return activeMirrors.mapNotNull { mirror ->
+            val targetId = mirror.groupId.ifBlank { mirror.id }
+            val liveDoc = liveDocs[targetId] ?: return@mapNotNull mirror
+            if (!isGroupDocActive(liveDoc)) return@mapNotNull null
+
+            val liveGroup = liveDoc.toGroupOrNull() ?: return@mapNotNull mirror
+            val resolvedRole = if (liveGroup.ownerId == userId) {
+                GroupMemberRole.OWNER.name
+            } else {
+                mirror.role
+            }
+            mirror.copy(
+                groupId = targetId,
+                groupName = liveGroup.name.ifBlank { mirror.groupName },
+                groupPhoto = liveGroup.photoUrl?.takeIf { it.isNotBlank() } ?: mirror.groupPhoto,
+                memberCount = liveGroup.membersCount,
+                groupStatus = "ACTIVE",
+                role = resolvedRole
+            )
+        }
+    }
+
     suspend fun getUserGroups(userId: String): Result<List<UserGroup>> = suspendRunCatching {
         val snapshot = firestore.collection("users")
             .document(userId)
@@ -36,7 +85,7 @@ internal class FirebaseGroupsDataSource(
             .orderBy("joined_at", Direction.DESCENDING)
             .get()
 
-        snapshot.documents.mapNotNull { it.toUserGroupOrNull() }
+        hydrateUserGroups(userId, snapshot.documents.mapNotNull { it.toUserGroupOrNull() })
     }
 
     fun getUserGroupsFlow(userId: String): Flow<Result<List<UserGroup>>> {
@@ -45,7 +94,10 @@ internal class FirebaseGroupsDataSource(
             .collection("groups")
             .orderBy("joined_at", Direction.DESCENDING)
             .snapshots()
-            .map { snapshot -> Result.success(snapshot.documents.mapNotNull { it.toUserGroupOrNull() }) }
+            .map { snapshot ->
+                val mirrors = snapshot.documents.mapNotNull { it.toUserGroupOrNull() }
+                Result.success(hydrateUserGroups(userId, mirrors))
+            }
             .catch { e -> emit(Result.failure(e)) }
     }
 
@@ -662,46 +714,23 @@ internal class FirebaseGroupsDataSource(
     }
 
     suspend fun getMyAdminGroups(userId: String): Result<List<String>> = suspendRunCatching {
-        val snapshot = firestore.collection("users")
-            .document(userId)
-            .collection("groups")
-            .where { "role" inArray listOf("OWNER", "ADMIN") }
-            .get()
-
-        snapshot.documents.map { it.id }
+        getUserGroups(userId).getOrThrow()
+            .filter { it.isAdmin() }
+            .map { it.groupId.ifBlank { it.id } }
     }
 
     suspend fun getValidGroupsForGame(userId: String): Result<List<String>> = suspendRunCatching {
-        val snapshot = firestore.collection("users")
-            .document(userId)
-            .collection("groups")
-            .where { "status" equalTo "ACTIVE" }
-            .where { "role" inArray listOf("OWNER", "ADMIN") }
-            .get()
-
-        snapshot.documents.map { it.id }
+        getUserGroups(userId).getOrThrow()
+            .filter { it.isValidForGame() }
+            .map { it.groupId.ifBlank { it.id } }
     }
 
     suspend fun canCreateGames(userId: String): Result<Boolean> = suspendRunCatching {
-        val snapshot = firestore.collection("users")
-            .document(userId)
-            .collection("groups")
-            .where { "status" equalTo "ACTIVE" }
-            .where { "role" inArray listOf("OWNER", "ADMIN") }
-            .limit(1)
-            .get()
-
-        !snapshot.documents.isEmpty()
+        getUserGroups(userId).getOrThrow().any { it.isValidForGame() }
     }
 
     suspend fun countMyAdminGroups(userId: String): Result<Int> = suspendRunCatching {
-        val snapshot = firestore.collection("users")
-            .document(userId)
-            .collection("groups")
-            .where { "role" inArray listOf("OWNER", "ADMIN") }
-            .get()
-
-        snapshot.documents.size
+        getUserGroups(userId).getOrThrow().count { it.isAdmin() }
     }
 
     suspend fun syncAllMyGroupsMemberCount(userId: String): Result<Unit> = suspendRunCatching {

@@ -20,10 +20,15 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.functions
 import com.google.firebase.Firebase
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -63,19 +68,30 @@ class GameRepositoryImpl constructor(
         )
     }
 
+    private fun buildGameDateTimeTimestamp(date: String, time: String): Timestamp? {
+        if (date.isBlank() || time.isBlank()) return null
+        return runCatching {
+            val normalizedTime = if (time.length == 5) time else time.take(5)
+            val localDateTime = LocalDateTime.parse(
+                "$date $normalizedTime",
+                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+            )
+            Timestamp(Date.from(localDateTime.atZone(ZoneId.systemDefault()).toInstant()))
+        }.getOrNull()
+    }
+
     /**
      * Converte Game para um Map contendo apenas campos client-writable.
      * Remove todos os campos server-managed (xp_*, validation_*, finished_at, etc.)
      * que o Firestore rules bloqueia em creates/updates de games.
      * Usa snake_case para compatibilidade com as rules e CF triggers.
      */
-    private fun gameToClientWriteMap(game: Game, includeTimestamps: Boolean = true): MutableMap<String, Any?> {
+    internal fun gameToClientWriteMap(game: Game, includeTimestamps: Boolean = true): MutableMap<String, Any?> {
         val map = mutableMapOf<String, Any?>()
 
         // Mapeamento manual snake_case — NAO serializa o data class completo
         // (o Android SDK ignora @SerialName do KMP e produz camelCase)
         map["schedule_id"] = game.scheduleId
-        map["date"] = game.date
         map["time"] = game.time
         map["end_time"] = game.endTime
         map["status"] = game.status
@@ -87,10 +103,10 @@ class GameRepositoryImpl constructor(
         map["total_cost"] = game.totalCost
         map["pix_key"] = game.pixKey
         map["number_of_teams"] = game.numberOfTeams
-        map["owner_id"] = game.ownerId
         map["owner_name"] = game.ownerName
-        map["location_id"] = game.locationId
-        map["field_id"] = game.fieldId
+        // Evita enviar string vazia em location_id/field_id (firestore.rules exige null ou IDs nao vazios).
+        map["location_id"] = game.locationId.takeIf { it.isNotBlank() }
+        map["field_id"] = game.fieldId.takeIf { it.isNotBlank() }
         map["location_name"] = game.locationName
         map["location_address"] = game.locationAddress
         game.locationLat?.let { map["location_lat"] = it }
@@ -107,8 +123,7 @@ class GameRepositoryImpl constructor(
         map["team2_score"] = game.team2Score
         map["team1_name"] = game.team1Name
         map["team2_name"] = game.team2Name
-        game.groupId?.let { map["group_id"] = it }
-        game.groupName?.let { map["group_name"] = it }
+        game.groupName?.takeIf { it.isNotBlank() }?.let { map["group_name"] = it }
         map["co_organizers"] = game.coOrganizers
         map["auto_close_hours"] = game.autoCloseHours
         map["require_checkin"] = game.requireCheckin
@@ -125,6 +140,11 @@ class GameRepositoryImpl constructor(
         // started_at, finished_at, reviewed_at, etc.
 
         if (includeTimestamps) {
+            // Campos imutáveis em update (firestore.rules:1401-1410): só no CREATE.
+            map["date"] = game.date
+            buildGameDateTimeTimestamp(game.date, game.time)?.let { map["dateTime"] = it }
+            map["owner_id"] = game.ownerId
+            game.groupId?.takeIf { it.isNotBlank() }?.let { map["group_id"] = it }
             map["created_at"] = com.google.firebase.firestore.FieldValue.serverTimestamp()
             map["updated_at"] = com.google.firebase.firestore.FieldValue.serverTimestamp()
         }

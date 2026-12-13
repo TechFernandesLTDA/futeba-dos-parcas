@@ -664,9 +664,9 @@ private fun GroupDetailContent(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Button(
                                 onClick = {
@@ -677,7 +677,7 @@ private fun GroupDetailContent(
                                     )
                                 },
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                             ) {
                                 Icon(
@@ -704,7 +704,7 @@ private fun GroupDetailContent(
                                     )
                                 },
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                             ) {
                                 Text(
@@ -1058,55 +1058,17 @@ private fun GroupActionButtons(
 ) {
     val isOwnerOrAdmin = myRole == GroupMemberRole.OWNER || myRole == GroupMemberRole.ADMIN
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AppDimensions.spacing_small)
+        verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_small)
     ) {
-        // Invite Players (admin+)
-        if (isOwnerOrAdmin) {
-            OutlinedButton(
-                onClick = onInviteClick,
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PersonAdd,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(AppDimensions.spacing_extraSmall))
-                Text(
-                    text = stringResource(R.string.invite),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
-        }
-
-        // Cashbox (all)
-        OutlinedButton(
-            onClick = onCashboxClick,
-            modifier = Modifier.weight(1f)
-        ) {
-            Icon(
-                imageVector = Icons.Default.AccountBalanceWallet,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(AppDimensions.spacing_extraSmall))
-            Text(
-                text = stringResource(R.string.cashbox),
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelLarge
-            )
-        }
-
-        // Create Game (admin+)
+        // Create Game primário em largura total evita truncamento em telas estreitas
         if (isOwnerOrAdmin) {
             Button(
                 onClick = onCreateGameClick,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -1117,7 +1079,56 @@ private fun GroupActionButtons(
                 Text(
                     text = stringResource(R.string.create_game),
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(AppDimensions.spacing_small)
+        ) {
+            // Invite Players (admin+)
+            if (isOwnerOrAdmin) {
+                OutlinedButton(
+                    onClick = onInviteClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PersonAdd,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(AppDimensions.spacing_extraSmall))
+                    Text(
+                        text = stringResource(R.string.invite),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+
+            // Cashbox (all)
+            OutlinedButton(
+                onClick = onCashboxClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AccountBalanceWallet,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(AppDimensions.spacing_extraSmall))
+                Text(
+                    text = stringResource(R.string.cashbox),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLarge
                 )
             }

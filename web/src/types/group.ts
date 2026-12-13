@@ -4,6 +4,8 @@ export type GroupRole = 'OWNER' | 'ADMIN' | 'MEMBER';
 
 export type GroupType = 'PRIVATE' | 'PUBLIC';
 
+export type GroupStatus = 'ACTIVE' | 'ARCHIVED' | 'DELETED';
+
 export type GroupMemberStatus = 'ACTIVE' | 'INACTIVE' | 'REMOVED' | 'BLOCKED' | 'BANNED';
 
 export interface GroupMember {
@@ -26,6 +28,7 @@ export interface Group {
   
   // Type
   type: GroupType;
+  status?: GroupStatus | string;
   isPublic: boolean;
   isPrivate?: boolean;
   

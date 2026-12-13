@@ -527,14 +527,15 @@ service cloud.firestore {
              request.time < config.data.disable_after;
     }
 
-    // Criar jogo exige um grupo base qualificado: dono atual + >= 5 membros.
+    // Criar jogo exige grupo base ativo (nao soft-deleted) onde o usuario e dono ou admin ativo.
     // MICRO-066: get(groups/...) unico ligado a let (antes: 5 gets repetidos).
+    // owner_id == userId() vem antes de isGroupAdmin(groupId) para short-circuit (1 get para dono, max 2 gets para admin).
     function isQualifiedOwnedGroup(groupId) {
       let groupDoc = get(/databases/$(database)/documents/groups/$(groupId));
       return groupDoc != null &&
-             groupDoc.data.owner_id == userId() &&
-             (groupDoc.data.get('status', 'ACTIVE') == 'ACTIVE') &&
-             groupDoc.data.get('member_count', 0) >= 5;
+             groupDoc.data.get('status', 'ACTIVE') == 'ACTIVE' &&
+             (!('deleted_at' in groupDoc.data) || groupDoc.data.deleted_at == null) &&
+             (groupDoc.data.owner_id == userId() || isGroupAdmin(groupId));
     }
 
     function canCreateGameForQualifiedOwnedGroup(data) {
@@ -1384,7 +1385,7 @@ service cloud.firestore {
                        isValidGameGender(request.resource.data.get('gender', null)) &&
                        // Profile Complete Gate (claim = 0 reads; fallback = 1 read)
                        isProfileComplete() &&
-                       // Criacao de jogo exige grupo base do proprio dono com >=5 membros.
+                       // Criacao de jogo exige grupo base ativo onde o usuario e dono ou admin ativo.
                        (isAdmin() || canCreateGameForQualifiedOwnedGroup(request.resource.data)) &&
                        // P0 #3120: location_id catalogado so pode criar jogo
                        // se a quadra estiver publicada, em dia e com field ativo.

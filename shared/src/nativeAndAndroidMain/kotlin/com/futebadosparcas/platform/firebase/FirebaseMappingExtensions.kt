@@ -223,13 +223,18 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toStatisticsOrNull(
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserGroupOrNull(): UserGroup? {
     if (!exists) return null
+    val resolvedGroupId = (tryGet<String>("group_id") ?: tryGet<String>("groupId"))
+        ?.takeIf { it.isNotBlank() } ?: id
     return UserGroup(
-        id = id, userId = tryGet<String>("user_id") ?: tryGet<String>("userId") ?: "",
-        groupId = tryGet<String>("group_id") ?: tryGet<String>("groupId") ?: "",
+        id = id,
+        userId = tryGet<String>("user_id") ?: tryGet<String>("userId") ?: "",
+        groupId = resolvedGroupId,
         groupName = tryGet<String>("group_name") ?: tryGet<String>("groupName") ?: "",
         groupPhoto = tryGet<String>("group_photo") ?: tryGet<String>("groupPhoto"),
         role = tryGet<String>("role") ?: GroupMemberRole.MEMBER.name,
-        joinedAt = safeLong("joined_at") ?: safeLong("joinedAt")
+        joinedAt = safeLong("joined_at") ?: safeLong("joinedAt"),
+        memberCount = safeInt("member_count") ?: safeInt("members_count") ?: safeInt("memberCount") ?: 0,
+        groupStatus = (tryGet<String>("group_status") ?: tryGet<String>("groupStatus") ?: "ACTIVE").uppercase()
     )
 }
 
@@ -366,7 +371,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGroupOrNull(): Gr
         photoUrl = tryGet<String>("photo_url") ?: tryGet<String>("photoUrl"),
         ownerId = tryGet<String>("owner_id") ?: tryGet<String>("ownerId") ?: "",
         ownerName = tryGet<String>("owner_name") ?: tryGet<String>("ownerName") ?: "",
-        membersCount = safeInt("members_count") ?: safeInt("membersCount") ?: 0,
+        membersCount = safeInt("member_count") ?: safeInt("members_count") ?: safeInt("membersCount") ?: 0,
         gamesCount = safeInt("games_count") ?: safeInt("gamesCount") ?: 0,
         isPublic = tryGet<Boolean>("is_public") ?: tryGet<Boolean>("isPublic") ?: false,
         inviteCode = tryGet<String>("invite_code") ?: tryGet<String>("inviteCode"),

@@ -160,7 +160,12 @@ async function fetchUserGroups(uid: string): Promise<Group[]> {
     .map((entry) => {
       const groupDoc = groupsMap.get(entry.groupId);
       if (groupDoc) {
-        return { ...groupDoc, role: entry.role, memberCount: groupDoc.memberCount || entry.fallbackMemberCount };
+        const resolvedRole = groupDoc.ownerId === uid ? 'OWNER' : entry.role;
+        return {
+          ...groupDoc,
+          role: resolvedRole,
+          memberCount: groupDoc.memberCount ?? entry.fallbackMemberCount,
+        };
       }
       return {
         id: entry.groupId,
@@ -170,7 +175,7 @@ async function fetchUserGroups(uid: string): Promise<Group[]> {
         role: entry.role,
       } as unknown as Group;
     })
-    .filter((g) => !g.deletedAt);
+    .filter((g) => !g.deletedAt && (!g.status || g.status === 'ACTIVE'));
 }
 
 // ====== Public Group Discovery ======

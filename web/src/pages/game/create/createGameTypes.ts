@@ -15,7 +15,7 @@ export const TIME_SLOTS = [
   '22:00', '22:30', '23:00',
 ];
 
-export const MIN_GROUP_MEMBERS_TO_CREATE_GAME = 5;
+export const MIN_GROUP_MEMBERS_TO_CREATE_GAME = 1;
 
 // Teto inviolável da série recorrente (1 ano de jogos semanais).
 // Espelha RECURRENCE_HARD_CAP do backend (functions/src/games/recurrence-limits.ts)

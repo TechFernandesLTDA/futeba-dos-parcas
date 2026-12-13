@@ -88,6 +88,7 @@ fun CreateGameScreen(
     val selectedField by viewModel.selectedField.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     val availableGroups by viewModel.availableGroups.collectAsStateWithLifecycle()
+    val isGroupsLoading by viewModel.isGroupsLoading.collectAsStateWithLifecycle()
     val selectedGroup by viewModel.selectedGroup.collectAsStateWithLifecycle()
     val selectedVisibility by viewModel.selectedVisibility.collectAsStateWithLifecycle()
     val selectedGender by viewModel.selectedGender.collectAsStateWithLifecycle()
@@ -273,6 +274,7 @@ fun CreateGameScreen(
                 }
             },
             availableGroups = availableGroups,
+            isGroupsLoading = isGroupsLoading,
             selectedGroup = selectedGroup,
             onGroupSelected = { viewModel.selectGroup(it) },
             selectedVisibility = selectedVisibility,
@@ -477,6 +479,7 @@ private fun CreateGameContent(
     selectedField: Field?,
     onFieldClick: () -> Unit,
     availableGroups: List<com.futebadosparcas.data.model.UserGroup>,
+    isGroupsLoading: Boolean,
     selectedGroup: com.futebadosparcas.data.model.UserGroup?,
     onGroupSelected: (com.futebadosparcas.data.model.UserGroup) -> Unit,
     selectedVisibility: GameVisibility,
@@ -626,7 +629,22 @@ private fun CreateGameContent(
         )
 
         // Group selection
-        if (availableGroups.isNotEmpty()) {
+        if (isGroupsLoading && availableGroups.isEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                Text(
+                    text = stringResource(R.string.loading),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else if (availableGroups.isNotEmpty()) {
             var expanded by remember { mutableStateOf(false) }
 
             ExposedDropdownMenuBox(

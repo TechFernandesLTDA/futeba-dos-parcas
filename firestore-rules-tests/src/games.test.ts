@@ -41,6 +41,11 @@ const FIELD_INACTIVE = "field-inactive-game-001";
 const GROUP_PLAYER_A_QUALIFIED = "group-player-a-qualified";
 const GROUP_PLAYER_A_SMALL = "group-player-a-small";
 const GROUP_PLAYER_B_QUALIFIED = "group-player-b-qualified";
+const GROUP_WITH_ADMIN_A = "group-with-admin-a";
+const GROUP_WITH_REMOVED_ADMIN_A = "group-with-removed-admin-a";
+const GROUP_WITH_MEMBER_A = "group-with-member-a";
+const GROUP_ARCHIVED_A = "group-archived-a";
+const GROUP_SOFT_DELETED_A = "group-soft-deleted-a";
 
 // Data futura para evitar rejeição de data passada (SECFIX #422)
 const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -81,12 +86,58 @@ beforeAll(async () => {
     name: "Grupo Player A Pequeno",
     owner_id: UID_PLAYER_A,
     status: "ACTIVE",
-    member_count: 4,
+    member_count: 1,
   });
   await seedDoc(testEnv, `groups/${GROUP_PLAYER_B_QUALIFIED}`, {
     name: "Grupo Player B Qualificado",
     owner_id: UID_PLAYER_B,
     status: "ACTIVE",
+    member_count: 5,
+  });
+  await seedDoc(testEnv, `groups/${GROUP_WITH_ADMIN_A}`, {
+    name: "Grupo com Admin A",
+    owner_id: UID_PLAYER_B,
+    status: "ACTIVE",
+    member_count: 1,
+  });
+  await seedDoc(testEnv, `groups/${GROUP_WITH_ADMIN_A}/members/${UID_PLAYER_A}`, {
+    user_id: UID_PLAYER_A,
+    role: "ADMIN",
+    status: "ACTIVE",
+  });
+  await seedDoc(testEnv, `groups/${GROUP_WITH_REMOVED_ADMIN_A}`, {
+    name: "Grupo com Admin Removido",
+    owner_id: UID_PLAYER_B,
+    status: "ACTIVE",
+    member_count: 2,
+  });
+  await seedDoc(testEnv, `groups/${GROUP_WITH_REMOVED_ADMIN_A}/members/${UID_PLAYER_A}`, {
+    user_id: UID_PLAYER_A,
+    role: "ADMIN",
+    status: "REMOVED",
+  });
+  await seedDoc(testEnv, `groups/${GROUP_WITH_MEMBER_A}`, {
+    name: "Grupo com Membro Comum",
+    owner_id: UID_PLAYER_B,
+    status: "ACTIVE",
+    member_count: 3,
+  });
+  await seedDoc(testEnv, `groups/${GROUP_WITH_MEMBER_A}/members/${UID_PLAYER_A}`, {
+    user_id: UID_PLAYER_A,
+    role: "MEMBER",
+    status: "ACTIVE",
+  });
+  await seedDoc(testEnv, `groups/${GROUP_ARCHIVED_A}`, {
+    name: "Grupo Arquivado",
+    owner_id: UID_PLAYER_A,
+    status: "ARCHIVED",
+    member_count: 5,
+  });
+  await seedDoc(testEnv, `groups/${GROUP_SOFT_DELETED_A}`, {
+    name: "Grupo Deletado",
+    owner_id: UID_PLAYER_A,
+    status: "ACTIVE",
+    deleted_at: new Date(),
     member_count: 5,
   });
 
@@ -444,11 +495,44 @@ describe("games — criação", () => {
     );
   });
 
-  it("Player NÃO pode criar jogo com grupo próprio abaixo de 5 membros", async () => {
+  it("Dono pode criar jogo mesmo em grupo ativo com menos de 5 membros", async () => {
     const db = asPlayerA(testEnv);
-    await assertFails(
+    await assertSucceeds(
       db.doc("games/game-small-owner-group").set(validGamePayload({
         group_id: GROUP_PLAYER_A_SMALL,
+      }))
+    );
+  });
+
+  it("Administrador ativo pode criar jogo no grupo", async () => {
+    const db = asPlayerA(testEnv);
+    await assertSucceeds(
+      db.doc("games/game-admin-group").set(validGamePayload({
+        group_id: GROUP_WITH_ADMIN_A,
+      }))
+    );
+  });
+
+  it("Membro comum, admin removido e grupos inativos/deletados NÃO criam jogo", async () => {
+    const db = asPlayerA(testEnv);
+    await assertFails(
+      db.doc("games/game-member-only-group").set(validGamePayload({
+        group_id: GROUP_WITH_MEMBER_A,
+      }))
+    );
+    await assertFails(
+      db.doc("games/game-removed-admin-group").set(validGamePayload({
+        group_id: GROUP_WITH_REMOVED_ADMIN_A,
+      }))
+    );
+    await assertFails(
+      db.doc("games/game-archived-group").set(validGamePayload({
+        group_id: GROUP_ARCHIVED_A,
+      }))
+    );
+    await assertFails(
+      db.doc("games/game-deleted-group").set(validGamePayload({
+        group_id: GROUP_SOFT_DELETED_A,
       }))
     );
   });
