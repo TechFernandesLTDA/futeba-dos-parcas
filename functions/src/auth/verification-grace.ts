@@ -11,14 +11,14 @@
  * scripts/check-verification-grace-parity.js valida consistência entre os
  * dois no CI — é o gate que teria pego as extensões parciais anteriores.
  *
- * EXTENDIDA de 2026-08-03 para 2026-10-03 UTC (#3922).
+ * EXTENDIDA para 2027-06-01 UTC.
  */
 
 /** Data absoluta de fim do grace (UTC meia-noite). */
-export const VERIFICATION_GRACE_END_DATE = new Date(Date.UTC(2026, 9, 3));
+export const VERIFICATION_GRACE_END_DATE = new Date(Date.UTC(2027, 5, 1));
 
 /** Timestamp em milissegundos — consumido por callable guards. */
 export const VERIFICATION_GRACE_END_MS = VERIFICATION_GRACE_END_DATE.getTime();
 
 /** Formato YYYY-M-D para validação cruzada com firestore.rules. */
-export const VERIFICATION_GRACE_END_RULES_LITERAL = "2026, 10, 3";
+export const VERIFICATION_GRACE_END_RULES_LITERAL = "2027, 6, 1";

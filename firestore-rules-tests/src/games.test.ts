@@ -34,7 +34,10 @@ const GAME_DELETED = "game-deleted-001";
 const GAME_PLAYER_A_OWNER = "game-player-a-owner-001";
 const GAME_GROUP_ONLY_INVITED = "game-group-only-invited-001";
 const LOCATION_PUBLISHED = "loc-published-game-001";
+const LOCATION_DRAFT = "loc-draft-game-001";
 const LOCATION_SUSPENDED = "loc-suspended-game-001";
+const LOCATION_BLOCKED = "loc-blocked-game-001";
+const LOCATION_INACTIVE = "loc-inactive-game-001";
 const LOCATION_OVERDUE = "loc-overdue-game-001";
 const FIELD_ACTIVE = "field-active-game-001";
 const FIELD_INACTIVE = "field-inactive-game-001";
@@ -230,9 +233,23 @@ beforeAll(async () => {
   };
 
   await seedDoc(testEnv, `locations/${LOCATION_PUBLISHED}`, baseLocation);
+  await seedDoc(testEnv, `locations/${LOCATION_DRAFT}`, {
+    ...baseLocation,
+    is_verified: false,
+    publication_status: "DRAFT",
+    has_active_fields: false,
+  });
   await seedDoc(testEnv, `locations/${LOCATION_SUSPENDED}`, {
     ...baseLocation,
     publication_status: "SUSPENDED",
+  });
+  await seedDoc(testEnv, `locations/${LOCATION_BLOCKED}`, {
+    ...baseLocation,
+    publication_status: "BLOCKED",
+  });
+  await seedDoc(testEnv, `locations/${LOCATION_INACTIVE}`, {
+    ...baseLocation,
+    is_active: false,
   });
   await seedDoc(testEnv, `locations/${LOCATION_OVERDUE}`, {
     ...baseLocation,
@@ -243,6 +260,11 @@ beforeAll(async () => {
     location_id: LOCATION_PUBLISHED,
     is_active: true,
   });
+  await seedDoc(testEnv, `locations/${LOCATION_DRAFT}/fields/${FIELD_ACTIVE}`, {
+    name: "Quadra Catalogo 1",
+    location_id: LOCATION_DRAFT,
+    is_active: true,
+  });
   await seedDoc(testEnv, `locations/${LOCATION_PUBLISHED}/fields/${FIELD_INACTIVE}`, {
     name: "Quadra Inativa",
     location_id: LOCATION_PUBLISHED,
@@ -251,6 +273,16 @@ beforeAll(async () => {
   await seedDoc(testEnv, `locations/${LOCATION_SUSPENDED}/fields/${FIELD_ACTIVE}`, {
     name: "Quadra Suspensa",
     location_id: LOCATION_SUSPENDED,
+    is_active: true,
+  });
+  await seedDoc(testEnv, `locations/${LOCATION_BLOCKED}/fields/${FIELD_ACTIVE}`, {
+    name: "Quadra Bloqueada",
+    location_id: LOCATION_BLOCKED,
+    is_active: true,
+  });
+  await seedDoc(testEnv, `locations/${LOCATION_INACTIVE}/fields/${FIELD_ACTIVE}`, {
+    name: "Quadra Local Inativo",
+    location_id: LOCATION_INACTIVE,
     is_active: true,
   });
   await seedDoc(testEnv, `locations/${LOCATION_OVERDUE}/fields/${FIELD_ACTIVE}`, {
@@ -409,7 +441,7 @@ describe("games — criação", () => {
     );
   });
 
-  it("Player pode criar jogo em location publicada, em dia e com quadra ativa", async () => {
+  it("Player pode criar jogo em location publicada, rascunho de catalogo ou assinatura comercial suspensa/vencida com quadra ativa", async () => {
     const db = asPlayerA(testEnv);
     await assertSucceeds(
       db.doc("games/game-location-available").set(validGamePayload({
@@ -417,9 +449,21 @@ describe("games — criação", () => {
         field_id: FIELD_ACTIVE,
       }))
     );
+    await assertSucceeds(
+      db.doc("games/game-location-draft-catalog").set(validGamePayload({
+        location_id: LOCATION_DRAFT,
+        field_id: FIELD_ACTIVE,
+      }))
+    );
+    await assertSucceeds(
+      db.doc("games/game-location-overdue-commercial").set(validGamePayload({
+        location_id: LOCATION_OVERDUE,
+        field_id: FIELD_ACTIVE,
+      }))
+    );
   });
 
-  it("Player NÃO pode criar jogo em location suspensa", async () => {
+  it("Player NÃO pode criar jogo em location com publication_status suspensa/bloqueada ou is_active=false", async () => {
     const db = asPlayerA(testEnv);
     await assertFails(
       db.doc("games/game-location-suspended").set(validGamePayload({
@@ -427,13 +471,15 @@ describe("games — criação", () => {
         field_id: FIELD_ACTIVE,
       }))
     );
-  });
-
-  it("Player NÃO pode criar jogo em location com mensalidade vencida", async () => {
-    const db = asPlayerA(testEnv);
     await assertFails(
-      db.doc("games/game-location-overdue").set(validGamePayload({
-        location_id: LOCATION_OVERDUE,
+      db.doc("games/game-location-blocked").set(validGamePayload({
+        location_id: LOCATION_BLOCKED,
+        field_id: FIELD_ACTIVE,
+      }))
+    );
+    await assertFails(
+      db.doc("games/game-location-inactive").set(validGamePayload({
+        location_id: LOCATION_INACTIVE,
         field_id: FIELD_ACTIVE,
       }))
     );

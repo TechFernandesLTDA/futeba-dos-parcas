@@ -6,6 +6,7 @@ import com.futebadosparcas.domain.model.GameSummon
 import com.futebadosparcas.domain.model.PlayerPosition
 import com.futebadosparcas.domain.model.UpcomingGame
 import com.futebadosparcas.domain.repository.GameSummonRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -95,7 +96,7 @@ class GameSummonViewModel(
                 },
                 onFailure = { error ->
                     _pendingSummonsState.value = PendingSummonsState.Error(
-                        error.message ?: "Erro ao carregar convocações"
+                        FirestoreErrorMapper.toUserMessage(error.message, "carregar convocações")
                     )
                 }
             )
@@ -118,7 +119,7 @@ class GameSummonViewModel(
                 },
                 onFailure = { error ->
                     _upcomingGamesState.value = UpcomingGamesState.Error(
-                        error.message ?: "Erro ao carregar agenda"
+                        FirestoreErrorMapper.toUserMessage(error.message, "carregar agenda")
                     )
                 }
             )
@@ -145,7 +146,7 @@ class GameSummonViewModel(
                 },
                 onFailure = { error ->
                     _gameSummonsState.value = GameSummonsState.Error(
-                        error.message ?: "Erro ao carregar convocações do jogo"
+                        FirestoreErrorMapper.toUserMessage(error.message, "carregar convocações do jogo")
                     )
                 }
             )
@@ -165,7 +166,7 @@ class GameSummonViewModel(
             }
             .catch { e ->
                 _gameSummonsState.value = GameSummonsState.Error(
-                    e.message ?: "Erro ao observar convocações"
+                    FirestoreErrorMapper.toUserMessage(e.message, "observar convocações")
                 )
             }
             .launchIn(viewModelScope)
@@ -190,7 +191,7 @@ class GameSummonViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = SummonActionState.Error(
-                        error.message ?: "Erro ao confirmar presença"
+                        FirestoreErrorMapper.toUserMessage(error.message, "confirmar presença")
                     )
                 }
             )
@@ -209,7 +210,7 @@ class GameSummonViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = SummonActionState.Error(
-                        error.message ?: "Erro ao recusar convocação"
+                        FirestoreErrorMapper.toUserMessage(error.message, "recusar convocação")
                     )
                 }
             )
@@ -228,7 +229,7 @@ class GameSummonViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = SummonActionState.Error(
-                        error.message ?: "Erro ao cancelar presença"
+                        FirestoreErrorMapper.toUserMessage(error.message, "cancelar presença")
                     )
                 }
             )
@@ -259,7 +260,7 @@ class GameSummonViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = SummonActionState.Error(
-                        error.message ?: "Erro ao convocar jogadores"
+                        FirestoreErrorMapper.toUserMessage(error.message, "convocar jogadores")
                     )
                 }
             )

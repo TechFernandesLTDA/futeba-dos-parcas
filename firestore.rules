@@ -243,14 +243,14 @@ service cloud.firestore {
     }
 
     function isVerifiedOrGrace() {
-      // FIX #3922: grace period estendido para 2026-10-03 UTC. Fonte única
+      // FIX #3922: grace period estendido para 2027-06-01 UTC. Fonte única
       // da data em functions/src/auth/verification-grace.ts — este literal
       // é validado por scripts/check-verification-grace-parity.js no CI.
       // Para estender: mudar a data AQUI e em verification-grace.ts, depois
       // rodar o script de paridade.
       return isAuthenticated() && (
         ("verified" in request.auth.token && request.auth.token.verified == true) ||
-        request.time < timestamp.date(2026, 10, 3)
+        request.time < timestamp.date(2027, 6, 1)
       );
     }
 
@@ -291,14 +291,15 @@ service cloud.firestore {
       return gameDoc != null && gameDoc.data.owner_id == userId();
     }
 
-    // #4573: membro ativo do grupo do jogo lê a lista de confirmados mesmo
+    // #4573: membro ativo ou dono do grupo do jogo lê a lista de confirmados mesmo
     // antes de confirmar (o contador do jogo e a lista não podem se contradizer).
+    // Usa isGroupMemberOrOwner para nunca bloquear dono legado sem espelho em members/{uid}.
     // Jogo sem grupo continua restrito a dono, admin e confirmados.
     function isMemberOfGameGroup(gameId) {
       let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
       return gameDoc != null &&
         gameDoc.data.get('group_id', null) != null &&
-        isGroupMember(gameDoc.data.group_id);
+        isGroupMemberOrOwner(gameDoc.data.group_id);
     }
 
     // Escalação vira parte do estado autoritativo assim que o jogo entra ao
@@ -344,7 +345,7 @@ service cloud.firestore {
     // Elimina duplicacao isGroupOwnerById/isGroupOwnerById2 em members e join_requests
     function isGroupOwnerById(groupId) {
       let groupDoc = get(/databases/$(database)/documents/groups/$(groupId));
-      return groupDoc != null && groupDoc.data.owner_id == userId();
+      return groupDoc != null && groupDoc.data.get('owner_id', null) == userId();
     }
 
     // Verifica se usuario pode gerenciar jogo (owner ou co-organizer)
@@ -464,7 +465,7 @@ service cloud.firestore {
     function isGroupMemberUser(groupId, targetUserId) {
       let memberDoc = get(/databases/$(database)/documents/groups/$(groupId)/members/$(targetUserId));
       return memberDoc != null &&
-        memberDoc.data.user_id == targetUserId &&
+        memberDoc.data.get('user_id', null) == targetUserId &&
         (!('status' in memberDoc.data) || memberDoc.data.status == 'ACTIVE');
     }
 
@@ -481,8 +482,8 @@ service cloud.firestore {
     function isGroupAdmin(groupId) {
       let memberDoc = get(/databases/$(database)/documents/groups/$(groupId)/members/$(userId()));
       return memberDoc != null
-        && memberDoc.data.user_id == userId()
-        && (memberDoc.data.role == 'OWNER' || memberDoc.data.role == 'ADMIN')
+        && memberDoc.data.get('user_id', null) == userId()
+        && memberDoc.data.get('role', null) in ['OWNER', 'ADMIN']
         && (!('status' in memberDoc.data) || memberDoc.data.status == 'ACTIVE');
     }
 
@@ -688,14 +689,14 @@ service cloud.firestore {
              isValidLongitude(data.get('location_lng', null));
     }
 
+    // Permite qualquer local ativo, nao soft-deleted e nao bloqueado/suspenso
+    // por status de publicacao/moderacao (inclui locais de catalogo e legados).
     function isLocationAvailableForGame(locationId) {
       let loc = get(/databases/$(database)/documents/locations/$(locationId));
       return loc != null &&
-        loc.data.is_active == true &&
-        loc.data.is_verified == true &&
-        loc.data.get('publication_status', 'PUBLISHED') == 'PUBLISHED' &&
-        loc.data.get('subscription_status', 'ACTIVE') in ['TRIAL', 'ACTIVE'] &&
-        loc.data.get('has_active_fields', false) == true &&
+        loc.data.get('is_active', true) == true &&
+        loc.data.get('publication_status', 'PUBLISHED') != 'SUSPENDED' &&
+        loc.data.get('publication_status', 'PUBLISHED') != 'BLOCKED' &&
         (!('deleted_at' in loc.data) || loc.data.deleted_at == null);
     }
 
@@ -1387,8 +1388,8 @@ service cloud.firestore {
                        isProfileComplete() &&
                        // Criacao de jogo exige grupo base ativo onde o usuario e dono ou admin ativo.
                        (isAdmin() || canCreateGameForQualifiedOwnedGroup(request.resource.data)) &&
-                       // P0 #3120: location_id catalogado so pode criar jogo
-                       // se a quadra estiver publicada, em dia e com field ativo.
+                       // P0 #3120: location_id catalogado exige local ativo (nao
+                       // soft-deleted e nao SUSPENDED/BLOCKED) e field ativo.
                        isGameVenueAvailable(request.resource.data);
 
       function canAdminOrManagerUpdateGame() {
@@ -1866,12 +1867,12 @@ service cloud.firestore {
     match /schedules/{scheduleId} {
       // Usuario pode ler suas proprias recorrencias
       // Admins podem ler todas
-      // Membros de um grupo podem ler schedules do grupo (se group_id definido)
+      // Membros ou dono legado de um grupo podem ler schedules do grupo (se group_id definido)
       allow read: if isAuthenticated() &&
         (resource.data.owner_id == request.auth.uid ||
          isAdmin() ||
          (resource.data.get('group_id', null) != null &&
-          isGroupMember(resource.data.group_id)));
+          isGroupMemberOrOwner(resource.data.group_id)));
 
       // Usuario pode criar recorrencias para si mesmo
       // Admins podem criar para qualquer um

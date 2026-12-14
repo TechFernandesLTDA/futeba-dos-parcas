@@ -230,6 +230,7 @@ import com.futebadosparcas.compose.resources.profile_hub_title
 import com.futebadosparcas.compose.resources.theme_settings
 import com.futebadosparcas.compose.resources.theme_settings_unavailable_body
 import com.futebadosparcas.domain.model.ConfirmationStatus
+import com.futebadosparcas.domain.model.Field
 import com.futebadosparcas.domain.model.Game
 import com.futebadosparcas.domain.model.GameConfirmation
 import com.futebadosparcas.domain.model.GameGender
@@ -242,9 +243,11 @@ import com.futebadosparcas.domain.model.Team
 import com.futebadosparcas.domain.model.UserGroup
 import com.futebadosparcas.domain.model.VoteCategory
 import com.futebadosparcas.domain.model.WaitlistStatus
+import com.futebadosparcas.domain.policy.VenueBookingPolicy
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.ThemeRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
 import com.futebadosparcas.platform.PlatformShareFactory
@@ -328,6 +331,9 @@ internal fun CreateGameRoute(
     var locationId by rememberSaveable { mutableStateOf("") }
     var locationName by rememberSaveable { mutableStateOf("") }
     var locationAddress by rememberSaveable { mutableStateOf("") }
+    var fieldId by rememberSaveable { mutableStateOf("") }
+    var fieldName by rememberSaveable { mutableStateOf("") }
+    var availableFields by remember { mutableStateOf<List<Field>>(emptyList()) }
     var date by rememberSaveable { mutableStateOf(tomorrowIsoDate()) }
     var time by rememberSaveable { mutableStateOf("20:00") }
     var endTime by rememberSaveable { mutableStateOf("21:30") }
@@ -364,11 +370,29 @@ internal fun CreateGameRoute(
                 }
             }
             if (locationRepository != null) {
-                availableLocations = locationRepository.getLocationsWithPagination(limit = 20).getOrDefault(emptyList())
+                availableLocations = locationRepository.getLocationsWithPagination(limit = 20)
+                    .getOrDefault(emptyList())
+                    .filter { VenueBookingPolicy.isVenueSelectableForGame(it.isActive, it.publicationStatus) }
             }
         } finally {
             isGroupsLoading = false
         }
+    }
+
+    LaunchedEffect(locationId, locationRepository) {
+        if (locationId.isBlank() || locationRepository == null) {
+            availableFields = emptyList()
+            fieldId = ""
+            fieldName = ""
+            return@LaunchedEffect
+        }
+        val activeFields = locationRepository.getFieldsByLocation(locationId)
+            .getOrDefault(emptyList())
+            .filter { it.isActive }
+        availableFields = activeFields
+        val currentOrFirst = activeFields.firstOrNull { it.id == fieldId } ?: activeFields.firstOrNull()
+        fieldId = currentOrFirst?.id.orEmpty()
+        fieldName = currentOrFirst?.name.orEmpty()
     }
 
     val isDirty = locationName.isNotBlank() || locationAddress.isNotBlank()
@@ -504,9 +528,37 @@ internal fun CreateGameRoute(
                                 locationId = loc.id
                                 locationName = loc.name
                                 locationAddress = loc.address
+                                fieldId = ""
+                                fieldName = ""
                                 errorMessage = null
                             },
                             label = { Text(loc.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        )
+                    }
+                }
+            }
+
+            if (availableFields.isNotEmpty()) {
+                Text(
+                    text = "Quadra específica",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    availableFields.forEach { field ->
+                        FilterChip(
+                            selected = fieldId == field.id,
+                            onClick = {
+                                fieldId = field.id
+                                fieldName = field.name
+                                errorMessage = null
+                            },
+                            label = { Text(field.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         )
                     }
                 }
@@ -517,6 +569,9 @@ internal fun CreateGameRoute(
                 onValueChange = {
                     locationName = it
                     locationId = ""
+                    fieldId = ""
+                    fieldName = ""
+                    availableFields = emptyList()
                     errorMessage = null
                 },
                 label = { Text("Local / Nome da quadra *") },
@@ -733,6 +788,7 @@ internal fun CreateGameRoute(
                                 val user = dataSource.getCurrentUser().getOrNull()
                                 val ownerId = currentUserId ?: user?.id.orEmpty()
                                 val resolvedGroup = availableGroups.firstOrNull { it.groupId == chosenGroupId }
+                                val hasResolvedVenue = locationId.isNotBlank() && fieldId.isNotBlank()
                                 val newGame = Game(
                                     date = trimmedDate,
                                     time = trimmedTime,
@@ -740,7 +796,9 @@ internal fun CreateGameRoute(
                                     status = GameStatus.SCHEDULED.name,
                                     maxPlayers = maxPlayers,
                                     dailyPrice = dailyPrice,
-                                    locationId = locationId,
+                                    locationId = if (hasResolvedVenue) locationId else "",
+                                    fieldId = if (hasResolvedVenue) fieldId else "",
+                                    fieldName = if (hasResolvedVenue) fieldName else "",
                                     locationName = trimmedLocation,
                                     locationAddress = locationAddress.trim(),
                                     gameType = gameType,
@@ -760,7 +818,7 @@ internal fun CreateGameRoute(
                                         onGameCreated(created)
                                     },
                                     onFailure = { err ->
-                                        errorMessage = err.message ?: "Erro ao criar jogo."
+                                        errorMessage = FirestoreErrorMapper.toUserMessage(err.message, "criar o jogo")
                                     }
                                 )
                             }

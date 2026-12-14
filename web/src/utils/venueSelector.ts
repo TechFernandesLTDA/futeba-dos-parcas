@@ -3,6 +3,7 @@
  * "Não verificada" e ordenação (últimas utilizações → ordem alfabética).
  */
 import { Location } from '../types/location';
+import { isVenueSelectableForGame } from './venueBookingPolicy';
 import { filterVenuesByQuery, getVenueSearchFields, tokenizeVenueQuery } from './venueSearch';
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
@@ -19,16 +20,17 @@ export const isVenueUnverified = (venue: Pick<Location, 'isVerified' | 'publicat
 
 /**
  * Pode ser escolhida ao criar um jogo? Usuário logado vê quadras em rascunho
- * (importadas), mas não as suspensas/rejeitadas, inativas ou sem mensalidade
- * válida.
+ * (importadas) e locais ativos mesmo com mensalidade pendente, mas não os
+ * suspensos, bloqueados, rejeitados ou inativos.
  */
 export function isVenueSelectable(
-  venue: Pick<Location, 'isActive' | 'publicationStatus' | 'subscriptionStatus'>,
+  venue: Pick<Location, 'isActive' | 'publicationStatus' | 'subscriptionStatus'> & { deletedAt?: unknown },
 ): boolean {
-  if (venue.isActive === false) return false;
-  if (venue.publicationStatus === 'SUSPENDED' || venue.publicationStatus === 'REJECTED') return false;
-  if (venue.subscriptionStatus && !['TRIAL', 'ACTIVE'].includes(venue.subscriptionStatus)) return false;
-  return true;
+  return isVenueSelectableForGame({
+    isActive: venue.isActive,
+    publicationStatus: venue.publicationStatus,
+    deletedAt: venue.deletedAt,
+  });
 }
 
 /**

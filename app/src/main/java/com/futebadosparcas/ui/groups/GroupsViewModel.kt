@@ -17,6 +17,7 @@ import com.futebadosparcas.domain.usecase.group.LeaveGroupUseCase
 import com.futebadosparcas.domain.usecase.group.ManageMembersUseCase
 import com.futebadosparcas.domain.usecase.group.TransferOwnershipUseCase
 import com.futebadosparcas.domain.usecase.group.UpdateGroupUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -155,7 +156,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _createGroupState.value = CreateGroupUiState.Error(
-                        error.message ?: "Erro ao criar grupo"
+                        FirestoreErrorMapper.toUserMessage(error.message, "criar o grupo")
                     )
                 }
             )
@@ -181,7 +182,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = GroupActionState.Error(
-                        error.message ?: "Erro ao atualizar grupo"
+                        FirestoreErrorMapper.toUserMessage(error.message, "atualizar o grupo")
                     )
                 }
             )
@@ -200,7 +201,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = GroupActionState.Error(
-                        error.message ?: "Erro ao arquivar grupo"
+                        FirestoreErrorMapper.toUserMessage(error.message, "arquivar o grupo")
                     )
                 }
             )
@@ -219,7 +220,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = GroupActionState.Error(
-                        error.message ?: "Erro ao excluir grupo"
+                        FirestoreErrorMapper.toUserMessage(error.message, "excluir o grupo")
                     )
                 }
             )
@@ -238,7 +239,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = GroupActionState.Error(
-                        error.message ?: "Erro ao restaurar grupo"
+                        FirestoreErrorMapper.toUserMessage(error.message, "restaurar o grupo")
                     )
                 }
             )
@@ -257,7 +258,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = GroupActionState.Error(
-                        error.message ?: "Erro ao sair do grupo"
+                        FirestoreErrorMapper.toUserMessage(error.message, "sair do grupo")
                     )
                 }
             )
@@ -278,7 +279,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = GroupActionState.Error(
-                        error.message ?: "Erro ao transferir propriedade"
+                        FirestoreErrorMapper.toUserMessage(error.message, "transferir a propriedade")
                     )
                 }
             )
@@ -297,7 +298,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = GroupActionState.Error(
-                        error.message ?: "Erro ao promover membro"
+                        FirestoreErrorMapper.toUserMessage(error.message, "promover membro")
                     )
                 }
             )
@@ -316,7 +317,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = GroupActionState.Error(
-                        error.message ?: "Erro ao rebaixar membro"
+                        FirestoreErrorMapper.toUserMessage(error.message, "rebaixar membro")
                     )
                 }
             )
@@ -335,7 +336,7 @@ class GroupsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = GroupActionState.Error(
-                        error.message ?: "Erro ao remover membro"
+                        FirestoreErrorMapper.toUserMessage(error.message, "remover membro")
                     )
                 }
             )

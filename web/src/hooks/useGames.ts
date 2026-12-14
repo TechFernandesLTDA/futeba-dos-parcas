@@ -29,6 +29,7 @@ import { camelToSnake } from '../utils/camelToSnake';
 import { gameDateTimeFromLocal } from '../utils/gameDateTime';
 import { createLogger } from '../utils/logger';
 import { getFirestoreErrorMessage } from '../utils/firebaseErrors';
+import { mapFirestoreErrorMessage } from '../utils/firestoreErrorMapper';
 import { useTranslation } from 'react-i18next';
 import { getIsPublicFromVisibility } from '../utils/gameLifecycle';
 import { confirmGamePresence as confirmGamePresenceCallable } from '../services/cloudFunctions';
@@ -613,9 +614,10 @@ export function useConfirmPresence() {
         return true;
       } catch (err) {
         logger.error('Error confirming presence:', err);
-        setError((err as Error).message);
+        const msg = mapFirestoreErrorMessage(err, 'confirmar presença');
+        setError(msg);
         setLoading(false);
-        showError((err as Error).message || 'Erro ao confirmar presença.');
+        showError(msg);
         throw err;
       }
     },
@@ -664,9 +666,10 @@ export function useConfirmPresence() {
         return true;
       } catch (err) {
         logger.error('Error cancelling presence:', err);
-        setError((err as Error).message);
+        const msg = mapFirestoreErrorMessage(err, 'cancelar presença');
+        setError(msg);
         setLoading(false);
-        showError((err as Error).message || 'Erro ao cancelar presença.');
+        showError(msg);
         throw err;
       }
     },
@@ -794,9 +797,10 @@ export function useCreateGame() {
         return docRef.id;
       } catch (err) {
         logger.error('Error creating game:', err);
-        setError((err as Error).message);
+        const msg = mapFirestoreErrorMessage(err, 'criar o jogo');
+        setError(msg);
         setLoading(false);
-        showError((err as Error).message || 'Erro ao criar jogo.');
+        showError(msg);
         throw err;
       }
     },
@@ -854,9 +858,10 @@ export function useUpdateGameStatus() {
         return true;
       } catch (err) {
         logger.error('Error updating game status:', err);
-        setError((err as Error).message);
+        const msg = mapFirestoreErrorMessage(err, 'atualizar o status do jogo');
+        setError(msg);
         setLoading(false);
-        showError((err as Error).message || 'Erro ao atualizar status do jogo.');
+        showError(msg);
         throw err;
       }
     },

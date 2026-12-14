@@ -16,6 +16,7 @@ jest.mock("../../src/middleware/secure-callable-wrapper", () => ({
 }));
 
 import {checkRateLimit} from "../../src/middleware/rate-limiter";
+import {VERIFICATION_GRACE_END_MS} from "../../src/auth/verification-grace";
 import {resetFakeDb, seed, read, pathsWithPrefix, tsOf} from "./_fake-firestore";
 
 const {
@@ -180,7 +181,12 @@ describe("confirmGamePresence - jogador de grupo (UC6)", () => {
   });
 
   it("usuário não verificado fora da carência não confirma presença", async () => {
-    await expectCode(presence("member-1", {}, {verified: false}), "permission-denied");
+    jest.useFakeTimers().setSystemTime(new Date(VERIFICATION_GRACE_END_MS + 86_400_000));
+    try {
+      await expectCode(presence("member-1", {}, {verified: false}), "permission-denied");
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

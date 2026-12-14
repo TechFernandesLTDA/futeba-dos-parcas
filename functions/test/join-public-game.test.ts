@@ -49,6 +49,7 @@ import {
   joinPublicGame,
 } from "../src/games/join-public-game";
 import {checkRateLimit} from "../src/middleware/rate-limiter";
+import {VERIFICATION_GRACE_END_MS} from "../src/auth/verification-grace";
 
 describe("join public game capacity", () => {
   test("conta somente CONFIRMED em jogo publico recorrente", () => {
@@ -128,7 +129,7 @@ describe("joinPublicGame rate limit", () => {
   });
 
   test("aplica a mesma verificação ao ingresso público após o grace period", async () => {
-    jest.useFakeTimers().setSystemTime(new Date("2026-10-04T00:00:00.000Z"));
+    jest.useFakeTimers().setSystemTime(new Date(VERIFICATION_GRACE_END_MS + 86_400_000));
     try {
       await expect(joinPublicGame({
         auth: {uid: "user1", token: {}},

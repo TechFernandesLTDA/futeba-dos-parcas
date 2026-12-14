@@ -130,12 +130,13 @@ describe('useLocations', () => {
     expect(result.current.locations[0].isVerified).toBe(false);
   });
 
-  it('esconde quadras suspensas, rejeitadas, inativas ou sem mensalidade válida', async () => {
+  it('esconde quadras suspensas, rejeitadas, bloqueadas ou inativas e mantem ativas mesmo com mensalidade pendente', async () => {
     mockGetDocs.mockResolvedValueOnce({
       docs: [
         { id: 'loc-active', data: () => locationData({ name: 'Arena Ativa' }) },
         { id: 'loc-suspended', data: () => locationData({ publication_status: 'SUSPENDED' }) },
         { id: 'loc-rejected', data: () => locationData({ publication_status: 'REJECTED' }) },
+        { id: 'loc-blocked', data: () => locationData({ publication_status: 'BLOCKED' }) },
         { id: 'loc-overdue', data: () => locationData({ subscription_status: 'OVERDUE' }) },
         { id: 'loc-inactive', data: () => locationData({ is_active: false }) },
       ],
@@ -144,7 +145,7 @@ describe('useLocations', () => {
     const { result } = renderHook(() => useLocations(CURITIBA), { wrapper: createTestWrapper() });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.locations.map((l) => l.id)).toEqual(['loc-active']);
+    expect(result.current.locations.map((l) => l.id)).toEqual(['loc-active', 'loc-overdue']);
   });
 
   it('não esconde quadras quando a cidade passa de 300 (pagina por cursor)', async () => {

@@ -7,6 +7,7 @@ import com.futebadosparcas.domain.model.CashboxCategory
 import com.futebadosparcas.domain.model.CashboxEntryType
 import com.futebadosparcas.domain.model.GroupMemberRole
 import com.futebadosparcas.domain.repository.CashboxRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.data.repository.GroupRepository
 import com.futebadosparcas.data.model.AndroidCashboxEntry
 import com.futebadosparcas.data.model.AndroidCashboxSummary
@@ -198,7 +199,7 @@ class CashboxViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = CashboxActionState.Error(
-                        error.message ?: "Erro ao registrar entrada"
+                        FirestoreErrorMapper.toUserMessage(error.message, "registrar no caixa")
                     )
                 }
             )
@@ -255,7 +256,7 @@ class CashboxViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = CashboxActionState.Error(
-                        error.message ?: "Erro ao remover entrada"
+                        FirestoreErrorMapper.toUserMessage(error.message, "remover lançamento")
                     )
                 }
             )
@@ -284,7 +285,7 @@ class CashboxViewModel(
                 },
                 onFailure = { error ->
                     _historyState.value = CashboxHistoryState.Error(
-                        error.message ?: "Erro ao filtrar histórico"
+                        FirestoreErrorMapper.toUserMessage(error.message, "filtrar histórico do caixa")
                     )
                 }
             )
@@ -335,7 +336,7 @@ class CashboxViewModel(
                 },
                 onFailure = { error ->
                     _historyState.value = CashboxHistoryState.Error(
-                        error.message ?: "Erro ao carregar mês"
+                        FirestoreErrorMapper.toUserMessage(error.message, "carregar extrato do mês")
                     )
                 }
             )
@@ -360,7 +361,7 @@ class CashboxViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = CashboxActionState.Error(
-                        error.message ?: "Erro ao recalcular saldo"
+                        FirestoreErrorMapper.toUserMessage(error.message, "recalcular saldo")
                     )
                 }
             )
@@ -392,7 +393,7 @@ class CashboxViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = CashboxActionState.Error(
-                        error.message ?: "Erro ao calcular totais"
+                        FirestoreErrorMapper.toUserMessage(error.message, "calcular totais por categoria")
                     )
                 }
             )
@@ -418,7 +419,7 @@ class CashboxViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = CashboxActionState.Error(
-                        error.message ?: "Erro ao calcular totais por jogador"
+                        FirestoreErrorMapper.toUserMessage(error.message, "calcular totais por jogador")
                     )
                 }
             )

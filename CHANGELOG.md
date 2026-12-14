@@ -37,6 +37,14 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.53.3][android-1.53.3] - 2026-12-14
+
+#### Corrigido
+- Criados `VenueBookingPolicy` e `FirestoreErrorMapper` em `shared/src/commonMain/...`, com testes unitários em `shared/src/commonTest/`.
+- Atualizados `VenueCity.kt`, `CreateGameViewModel.kt`, `GroupsViewModel.kt`, `GamesViewModel.kt`, `GameSummonViewModel.kt`, `CashboxViewModel.kt`, `InviteViewModel.kt` e `GroupWallViewModel.kt`.
+- Adicionado retry com refresh único do Firebase ID token em `GameRepositoryImpl.createGame` para `FirebaseFirestoreException.Code.PERMISSION_DENIED`.
+- Atualizadas `firestore.rules` (`isLocationAvailableForGame`, `isVerifiedOrGrace`, `isMemberOfGameGroup` e `schedules` `allow read`) e validadas com `firestore-rules-tests` no emulador.
+
 ### [1.53.2][android-1.53.2] - 2026-12-13
 
 #### Mudado
@@ -646,6 +654,14 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.70.3][web-1.70.3] - 2026-12-14
+
+#### Corrigido
+- Criados `web/src/utils/venueBookingPolicy.ts` (`isVenueSelectableForGame`) e `web/src/utils/firestoreErrorMapper.ts` (`mapFirestoreErrorMessage`) espelhando `firestore.rules` e o módulo KMP `:shared`.
+- Atualizado `web/src/utils/venueSelector.ts` (`isVenueSelectable`) para delegar a `isVenueSelectableForGame` sem bloquear locais ativos por `subscriptionStatus`.
+- Atualizado `web/src/hooks/useGames.ts` para usar `mapFirestoreErrorMessage` nos fluxos de criação, confirmação, cancelamento e atualização de status.
+- Sincronizado `shared/verification-grace.json` e `web/src/components/common/VerificationGraceBanner.test.tsx` com a carência estendida até `2027-06-01`.
 
 ### [1.70.2][web-1.70.2] - 2026-12-13
 
@@ -2703,6 +2719,12 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.18.3][ios-1.18.3] - 2026-12-14
+
+#### Corrigido
+- Adicionado suporte a `fieldId`/`fieldName` e seleção automática via `LocationRepository.getFieldsByLocation` em `CreateGameRouteScreen.kt`, além de filtro com `VenueBookingPolicy` e tradução com `FirestoreErrorMapper`.
+- Atualizados `VenueBookingPolicy` e `FirestoreErrorMapper` em `:shared` para paridade híbrida entre iOS, Android e Web.
+
 ### [1.18.2][ios-1.18.2] - 2026-12-13
 
 #### Mudado
@@ -2935,6 +2957,12 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.23.2][functions-1.23.2] - 2026-12-14
+
+#### Corrigido
+- Atualizado `functions/src/auth/verification-grace.ts` (`VERIFICATION_GRACE_END_DATE = 2027-06-01`) em paridade estrita com `firestore.rules` e `shared/verification-grace.json`.
+- Atualizados os testes `functions/test/join-public-game.test.ts`, `functions/test/permissions/cashbox.test.ts` e `functions/test/permissions/game-presence-waitlist.test.ts` para usar `VERIFICATION_GRACE_END_MS`.
 
 ### [1.23.1][functions-1.23.1] - 2026-12-13
 
@@ -3954,6 +3982,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.53.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.3.md
 [android-1.53.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.2.md
 [android-1.53.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.1.md
 [android-1.53.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.0.md
@@ -4004,6 +4033,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.70.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.3.md
 [web-1.70.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.2.md
 [web-1.70.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.1.md
 [web-1.70.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.0.md
@@ -4198,6 +4228,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.18.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.3.md
 [ios-1.18.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.2.md
 [ios-1.18.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.1.md
 [ios-1.18.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.0.md
@@ -4221,6 +4252,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.23.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.2.md
 [functions-1.23.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.1.md
 [functions-1.23.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.0.md
 [functions-1.22.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.22.0.md

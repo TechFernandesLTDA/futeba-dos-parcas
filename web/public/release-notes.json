@@ -1,7 +1,24 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-13T23:02:32.912Z",
+  "generatedAt": "2026-12-14T03:26:33.872Z",
   "notes": [
+    {
+      "version": "1.70.3",
+      "buildNumber": null,
+      "releaseDate": "2026-12-14",
+      "type": "patch",
+      "showPopup": true,
+      "published": true,
+      "headline": "Criação de jogos liberada em todas as quadras ativas do catálogo, com mensagens de erro claras em português.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [
+        "**Quadras ativas do catálogo e locais com assinatura comercial pendente**: locais ativos que não estão suspensos ou bloqueados por moderação agora podem ser escolhidos normalmente ao agendar jogos.",
+        "**Mensagens de erro mais úteis**: falhas de permissão, rede ou pré-condição ao criar jogo, confirmar presença ou atualizar status agora explicam exatamente o que conferir em português."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.70.2",
       "buildNumber": null,

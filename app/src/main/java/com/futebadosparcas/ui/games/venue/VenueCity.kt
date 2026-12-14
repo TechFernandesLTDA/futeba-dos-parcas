@@ -2,6 +2,7 @@ package com.futebadosparcas.ui.games.venue
 
 import com.futebadosparcas.domain.model.Game
 import com.futebadosparcas.domain.model.Location
+import com.futebadosparcas.domain.policy.VenueBookingPolicy
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
@@ -218,14 +219,20 @@ object VenueListBuilder {
         query: String,
         lastUsedAt: Map<String, Long>
     ): VenueListResult {
-        val inCity = cityPool.filter { it.isActive }
+        val inCity = cityPool.filter {
+            VenueBookingPolicy.isVenueSelectableForGame(it.isActive, it.publicationStatus)
+        }
         val cityMatches = VenueOrdering.order(VenueSearch.filter(inCity, query), lastUsedAt)
         val searching = VenueSearch.tokenize(query).isNotEmpty()
         if (!searching || cityMatches.isNotEmpty()) return VenueListResult(cityMatches, emptyList())
 
         val cityIds = inCity.map { it.id }.toSet()
         val outside = otherPool
-            .filter { it.isActive && it.id !in cityIds && !(city != null && city.sameAs(VenueCity.of(it))) }
+            .filter {
+                VenueBookingPolicy.isVenueSelectableForGame(it.isActive, it.publicationStatus) &&
+                    it.id !in cityIds &&
+                    !(city != null && city.sameAs(VenueCity.of(it)))
+            }
             .distinctBy { it.id }
         return VenueListResult(emptyList(), VenueOrdering.order(VenueSearch.filter(outside, query), lastUsedAt))
     }
