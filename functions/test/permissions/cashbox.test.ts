@@ -14,6 +14,7 @@ jest.mock("../../src/middleware/secure-callable-wrapper", () => ({
 }));
 
 import {checkRateLimit} from "../../src/middleware/rate-limiter";
+import {VERIFICATION_GRACE_END_MS} from "../../src/auth/verification-grace";
 import {resetFakeDb, seed, read} from "./_fake-firestore";
 
 const {createCashboxEntry, voidCashboxEntry} = require("../../src/cashbox/callable");
@@ -130,8 +131,13 @@ describe("createCashboxEntry - permissões por papel (UC4/UC5)", () => {
   });
 
   it("usuário não verificado e fora da carência é barrado antes de qualquer leitura", async () => {
-    await expectCode(callCreate("admin-1", {}, {verified: false}), "permission-denied");
-    expect(read(`groups/g1/cashbox/${REQ_ID}`)).toBeUndefined();
+    jest.useFakeTimers().setSystemTime(new Date(VERIFICATION_GRACE_END_MS + 86_400_000));
+    try {
+      await expectCode(callCreate("admin-1", {}, {verified: false}), "permission-denied");
+      expect(read(`groups/g1/cashbox/${REQ_ID}`)).toBeUndefined();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("sem autenticação devolve unauthenticated", async () => {

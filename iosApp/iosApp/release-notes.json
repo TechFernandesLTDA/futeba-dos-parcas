@@ -1,7 +1,24 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-13T23:02:32.913Z",
+  "generatedAt": "2026-12-14T03:26:33.873Z",
   "notes": [
+    {
+      "version": "1.18.3",
+      "buildNumber": 45,
+      "releaseDate": "2026-12-14",
+      "type": "patch",
+      "showPopup": true,
+      "published": true,
+      "headline": "Seleção de quadras e criação de jogos corrigidas no iOS, sem erro falso de permissão.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [
+        "**Quadra específica vinculada automaticamente**: ao escolher um local cadastrado, o app carrega e seleciona a quadra ativa automaticamente antes de publicar o jogo.",
+        "**Mensagens de erro claras**: erros do servidor ao criar partidas passam a ser exibidos em português com o motivo e como resolver."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.18.2",
       "buildNumber": 44,

@@ -73,11 +73,11 @@ describe('isVenueSelectable', () => {
     expect(isVenueSelectable({ isActive: true, publicationStatus: 'PENDING_REVIEW' })).toBe(true);
   });
 
-  it('recusa inativa, suspensa, rejeitada ou sem mensalidade válida', () => {
+  it('recusa inativa, suspensa ou rejeitada, e aceita status comercial vencido se local ativo', () => {
     expect(isVenueSelectable({ isActive: false })).toBe(false);
     expect(isVenueSelectable({ isActive: true, publicationStatus: 'SUSPENDED' })).toBe(false);
     expect(isVenueSelectable({ isActive: true, publicationStatus: 'REJECTED' })).toBe(false);
-    expect(isVenueSelectable({ isActive: true, subscriptionStatus: 'OVERDUE' })).toBe(false);
+    expect(isVenueSelectable({ isActive: true, subscriptionStatus: 'OVERDUE' })).toBe(true);
     expect(isVenueSelectable({ isActive: true, subscriptionStatus: 'TRIAL' })).toBe(true);
   });
 });

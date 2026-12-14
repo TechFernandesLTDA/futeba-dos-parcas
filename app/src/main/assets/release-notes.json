@@ -1,7 +1,25 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-13T23:02:32.903Z",
+  "generatedAt": "2026-12-14T03:26:33.862Z",
   "notes": [
+    {
+      "version": "1.53.3",
+      "buildNumber": 110,
+      "releaseDate": "2026-12-14",
+      "type": "patch",
+      "showPopup": true,
+      "published": true,
+      "headline": "Corrigido o erro de permissão ao criar jogos em quadras ativas e melhorado o feedback de erros em grupos e partidas.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [
+        "**Criação de jogos destravada**: locais ativos do catálogo agora são aceitos na criação de partidas sem bloqueio indevido por status comercial ou verificação pendente.",
+        "**Renovação automática de sessão**: quando o perfil acabou de ser verificado, o app renova o token automaticamente e refaz a tentativa ao criar o jogo.",
+        "**Mensagens em português**: erros técnicos como PERMISSION_DENIED agora aparecem traduzidos com orientação prática no app."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.53.2",
       "buildNumber": 109,

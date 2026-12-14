@@ -9,6 +9,7 @@ import com.futebadosparcas.data.repository.GroupWallPage
 import com.futebadosparcas.data.repository.GroupWallRealtimeSnapshot
 import com.futebadosparcas.data.repository.GroupWallRepository
 import com.futebadosparcas.data.repository.mergeWallPostTimeline
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import kotlinx.coroutines.CancellationException
@@ -115,7 +116,7 @@ class GroupWallViewModel(
                 onFailure = { error ->
                     setTimelineState(
                         loadingMore = false,
-                        loadMoreError = error.message ?: "Erro ao carregar mensagens antigas"
+                        loadMoreError = FirestoreErrorMapper.toUserMessage(error.message, "carregar mensagens antigas")
                     )
                 }
             )
@@ -230,7 +231,9 @@ class GroupWallViewModel(
                             // Draft encerrado não aceita novo upload com o mesmo UUID.
                             pendingPostRequest = null
                         }
-                        GroupWallActionState.Error(error.message ?: "Erro ao publicar")
+                        GroupWallActionState.Error(
+                            FirestoreErrorMapper.toUserMessage(error.message, "publicar no mural")
+                        )
                     }
                 )
             } catch (cancellation: CancellationException) {

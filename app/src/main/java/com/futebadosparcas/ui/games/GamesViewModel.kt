@@ -8,6 +8,7 @@ import com.futebadosparcas.data.repository.GameRepository
 import com.futebadosparcas.data.repository.GameFilterType
 import com.futebadosparcas.domain.usecase.ConfirmationUseCase
 import com.futebadosparcas.domain.usecase.notification.ObserveUnreadCountUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -146,7 +147,7 @@ class GamesViewModel(
                             .onFailure { error ->
                                 AppLogger.e(TAG, "Erro ao carregar meus jogos", error)
                                 _uiState.value = GamesUiState.Error(
-                                    error.message ?: "Erro ao carregar meus jogos",
+                                    FirestoreErrorMapper.toUserMessage(error.message, "carregar seus jogos"),
                                     retryable = true
                                 )
                             }
@@ -159,7 +160,7 @@ class GamesViewModel(
                                 // Tratamento de erro de fluxo
                                 AppLogger.e(TAG, "Erro no fluxo de jogos", e)
                                 _uiState.value = GamesUiState.Error(
-                                    e.message ?: "Erro ao carregar jogos",
+                                    FirestoreErrorMapper.toUserMessage(e.message, "carregar os jogos"),
                                     retryable = true
                                 )
                             }
@@ -185,7 +186,7 @@ class GamesViewModel(
                                     onFailure = { error ->
                                         AppLogger.e(TAG, "Erro ao carregar jogos", error)
                                         _uiState.value = GamesUiState.Error(
-                                            error.message ?: "Erro ao carregar jogos",
+                                            FirestoreErrorMapper.toUserMessage(error.message, "carregar os jogos"),
                                             retryable = true
                                         )
                                     }
@@ -196,7 +197,7 @@ class GamesViewModel(
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro inesperado ao carregar jogos", e)
                 _uiState.value = GamesUiState.Error(
-                    e.message ?: "Erro inesperado",
+                    FirestoreErrorMapper.toUserMessage(e.message, "carregar os jogos"),
                     retryable = true
                 )
             }

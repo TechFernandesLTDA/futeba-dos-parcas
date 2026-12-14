@@ -19,6 +19,7 @@ import com.futebadosparcas.util.toAndroidGame
 import com.futebadosparcas.util.toAndroidGames
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.functions.functions
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
@@ -341,7 +342,17 @@ class GameRepositoryImpl constructor(
             val finalGame = game.copy(id = docRef.id, ownerId = uid)
             val writeData = gameToClientWriteMap(finalGame)
 
-            docRef.set(writeData).await()
+            try {
+                docRef.set(writeData).await()
+            } catch (e: FirebaseFirestoreException) {
+                if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    // Força refresh único do ID token para sincronizar claims recém-atualizadas (profileComplete/verified).
+                    runCatching { auth.currentUser?.getIdToken(true)?.await() }
+                    docRef.set(writeData).await()
+                } else {
+                    throw e
+                }
+            }
             Result.success(finalGame)
         } catch (e: Exception) {
             Result.failure(e)

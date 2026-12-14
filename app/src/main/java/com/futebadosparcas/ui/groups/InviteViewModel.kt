@@ -2,6 +2,7 @@ package com.futebadosparcas.ui.groups
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.model.GroupInvite
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.data.repository.GroupRepository
@@ -96,7 +97,7 @@ class InviteViewModel(
                 },
                 onFailure = { error ->
                     _pendingInvitesState.value = PendingInvitesState.Error(
-                        error.message ?: "Erro ao carregar convites"
+                        FirestoreErrorMapper.toUserMessage(error.message, "carregar convites")
                     )
                 }
             )
@@ -129,7 +130,7 @@ class InviteViewModel(
                 },
                 onFailure = { error ->
                     _searchUsersState.value = SearchUsersState.Error(
-                        error.message ?: "Erro ao buscar jogadores"
+                        FirestoreErrorMapper.toUserMessage(error.message, "buscar jogadores")
                     )
                 }
             )
@@ -150,7 +151,7 @@ class InviteViewModel(
                 },
                 onFailure = { error ->
                     _inviteActionState.value = InviteActionState.Error(
-                        error.message ?: "Erro ao enviar convite"
+                        FirestoreErrorMapper.toUserMessage(error.message, "enviar convite")
                     )
                 }
             )
@@ -171,7 +172,7 @@ class InviteViewModel(
                 },
                 onFailure = { error ->
                     _inviteActionState.value = InviteActionState.Error(
-                        error.message ?: "Erro ao aceitar convite"
+                        FirestoreErrorMapper.toUserMessage(error.message, "aceitar convite")
                     )
                 }
             )
@@ -192,7 +193,7 @@ class InviteViewModel(
                 },
                 onFailure = { error ->
                     _inviteActionState.value = InviteActionState.Error(
-                        error.message ?: "Erro ao recusar convite"
+                        FirestoreErrorMapper.toUserMessage(error.message, "recusar convite")
                     )
                 }
             )
@@ -213,7 +214,7 @@ class InviteViewModel(
                 },
                 onFailure = { error ->
                     _inviteActionState.value = InviteActionState.Error(
-                        error.message ?: "Erro ao cancelar convite"
+                        FirestoreErrorMapper.toUserMessage(error.message, "cancelar convite")
                     )
                 }
             )
@@ -241,7 +242,7 @@ class InviteViewModel(
                 },
                 onFailure = { error ->
                     _groupPendingInvitesState.value = GroupPendingInvitesState.Error(
-                        error.message ?: "Erro ao carregar convites pendentes"
+                        FirestoreErrorMapper.toUserMessage(error.message, "carregar convites pendentes")
                     )
                 }
             )
@@ -264,7 +265,7 @@ class InviteViewModel(
                 },
                 onFailure = { error ->
                     _groupMembersState.value = GroupMembersState.Error(
-                        error.message ?: "Erro ao carregar membros do grupo"
+                        FirestoreErrorMapper.toUserMessage(error.message, "carregar membros do grupo")
                     )
                 }
             )

@@ -38,6 +38,8 @@ import com.futebadosparcas.data.model.GroupMember
 import com.futebadosparcas.domain.model.GameConfirmation
 import com.futebadosparcas.domain.model.GameGender
 import com.futebadosparcas.domain.model.GameVisibility
+import com.futebadosparcas.domain.policy.VenueBookingPolicy
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.validation.GameValidation
 import com.futebadosparcas.domain.repository.AddressLookupResult
 import com.futebadosparcas.util.AppLogger
@@ -959,6 +961,11 @@ class CreateGameViewModel(
             return
         }
 
+        if (!VenueBookingPolicy.isVenueSelectableForGame(location.isActive, location.publicationStatus)) {
+            _uiState.value = CreateGameUiState.Error("Este local não está disponível para novos jogos no momento.")
+            return
+        }
+
         if (field == null) {
             _uiState.value = CreateGameUiState.Error("Selecione uma quadra")
             return
@@ -1158,7 +1165,9 @@ class CreateGameViewModel(
                         _uiState.value = CreateGameUiState.Success(game)
                     },
                     onFailure = { error ->
-                        _uiState.value = CreateGameUiState.Error(error.message ?: "Erro ao salvar jogo")
+                        _uiState.value = CreateGameUiState.Error(
+                            FirestoreErrorMapper.toUserMessage(error.message, "salvar o jogo")
+                        )
                     }
                 )
             } else {
@@ -1170,7 +1179,9 @@ class CreateGameViewModel(
                         _uiState.value = CreateGameUiState.Success(savedGame)
                     },
                     onFailure = { error ->
-                        _uiState.value = CreateGameUiState.Error(error.message ?: "Erro ao salvar jogo")
+                        _uiState.value = CreateGameUiState.Error(
+                            FirestoreErrorMapper.toUserMessage(error.message, "criar o jogo")
+                        )
                     }
                 )
             }
@@ -1182,56 +1193,56 @@ class CreateGameViewModel(
         val currentUserId = authRepository.getCurrentUserId() ?: ""
         val currentUserName = authRepository.getCurrentFirebaseUser()?.displayName ?: "Organizador"
 
-        val existingConfirmedIds = gameRepository.getGameConfirmations(game.id)
-            .getOrDefault(emptyList())
-            .map { it.userId }
-            .toSet()
+        runCatching {
+            val existingConfirmedIds = gameRepository.getGameConfirmations(game.id)
+                .getOrDefault(emptyList())
+                .map { it.userId }
+                .toSet()
 
-        groupRepository.getGroupMembers(groupId).onSuccess { members ->
-            // firestore.rules (confirmations allow create) exige user_id != auth.uid para summon pelo dono;
-            // confirmações já existentes também não podem ser regravadas via create.
-            val otherMembers = members.filter { member ->
-                member.userId.isNotBlank() &&
-                    member.userId != currentUserId &&
-                    member.userId !in existingConfirmedIds
+            groupRepository.getGroupMembers(groupId).onSuccess { members ->
+                // firestore.rules (confirmations allow create) exige user_id != auth.uid para summon pelo dono;
+                // confirmações já existentes também não podem ser regravadas via create.
+                val otherMembers = members.filter { member ->
+                    member.userId.isNotBlank() &&
+                        member.userId != currentUserId &&
+                        member.userId !in existingConfirmedIds
+                }
+
+                if (otherMembers.isNotEmpty()) {
+                    val summons = otherMembers.map { member ->
+                        GameConfirmation(
+                            gameId = game.id,
+                            userId = member.userId,
+                            userName = member.userName,
+                            userPhoto = member.userPhoto,
+                            status = "PENDING"
+                        )
+                    }
+                    gameRepository.summonPlayers(game.id, summons)
+
+                    val notifications = otherMembers.map { member ->
+                        com.futebadosparcas.data.model.AppNotification.createGameSummonNotification(
+                            userId = member.userId,
+                            gameId = game.id,
+                            gameName = "Jogo de ${game.ownerName}",
+                            gameDate = "${game.date} as ${game.time}",
+                            groupName = game.groupName ?: "Individual",
+                            summonedById = currentUserId,
+                            summonedByName = currentUserName
+                        )
+                    }
+                    if (notifications.isNotEmpty()) {
+                        notificationRepository.batchCreateNotifications(notifications.toKmpAppNotifications())
+                    }
+                }
             }
 
-            if (otherMembers.isNotEmpty()) {
-                val summons = otherMembers.map { member ->
-                    GameConfirmation(
-                        gameId = game.id,
-                        userId = member.userId,
-                        userName = member.userName,
-                        userPhoto = member.userPhoto,
-                        status = "PENDING"
-                    )
-                }
-                gameRepository.summonPlayers(game.id, summons)
-
-                val notifications = otherMembers.map { member ->
-                    com.futebadosparcas.data.model.AppNotification.createGameSummonNotification(
-                        userId = member.userId,
-                        gameId = game.id,
-                        gameName = "Jogo de ${game.ownerName}",
-                        gameDate = "${game.date} as ${game.time}",
-                        groupName = game.groupName ?: "Individual",
-                        summonedById = currentUserId,
-                        summonedByName = currentUserName
-                    )
-                }
-                if (notifications.isNotEmpty()) {
-                    notificationRepository.batchCreateNotifications(notifications.toKmpAppNotifications())
-                }
-            }
-        }
-
-        // Auto-confirmação do organizador passa exclusivamente pela Cloud Function transacional.
-        if (confirmCreator && currentUserId.isNotBlank() && currentUserId !in existingConfirmedIds) {
-            runCatching {
+            // Auto-confirmação do organizador passa exclusivamente pela Cloud Function transacional.
+            if (confirmCreator && currentUserId.isNotBlank() && currentUserId !in existingConfirmedIds) {
                 gameRepository.confirmPresence(game.id, "FIELD", false)
-            }.onFailure { err ->
-                AppLogger.w(TAG) { "Auto-confirmação do organizador ignorada/falhou (jogo criado): ${err.message}" }
             }
+        }.onFailure { err ->
+            AppLogger.w(TAG) { "Convocação pós-criação parcial ignorada (jogo ${game.id} criado): ${err.message}" }
         }
     }
 
