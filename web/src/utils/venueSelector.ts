@@ -20,8 +20,8 @@ export const isVenueUnverified = (venue: Pick<Location, 'isVerified' | 'publicat
 
 /**
  * Pode ser escolhida ao criar um jogo? Usuário logado vê quadras em rascunho
- * (importadas), mas não as suspensas/rejeitadas, inativas ou sem mensalidade
- * válida.
+ * (importadas) e locais ativos mesmo com mensalidade pendente, mas não os
+ * suspensos, bloqueados, rejeitados ou inativos.
  */
 export function isVenueSelectable(
   venue: Pick<Location, 'isActive' | 'publicationStatus' | 'subscriptionStatus'> & { deletedAt?: unknown },
