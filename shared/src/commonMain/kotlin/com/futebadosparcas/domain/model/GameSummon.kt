@@ -22,7 +22,9 @@ enum class SummonStatus(val displayName: String) {
  * Extraido do companion object para evitar bug do compilador Kotlin 2.2.x.
  */
 fun summonStatusFromString(value: String?): SummonStatus {
-    return SummonStatus.entries.find { it.name == value } ?: SummonStatus.PENDING
+    val normalized = value?.trim()?.uppercase()
+    if (normalized == "ACCEPTED") return SummonStatus.CONFIRMED
+    return SummonStatus.entries.find { it.name == normalized } ?: SummonStatus.PENDING
 }
 
 /**

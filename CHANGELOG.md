@@ -37,6 +37,13 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.53.4][android-1.53.4] - 2026-12-15
+
+#### Corrigido
+- Atualizados 53 arquivos em `app/src/main/java/`: `GameConfirmationRepositoryImpl`, `ConfirmationUseCase`, `TeamFormationViewModel`, `GroupRepository`, `ScheduleRepositoryImpl`, `LiveGameRepository`, `GetGameDetailsUseCase`, `GameQueryRepositoryImpl`, `CreateGameViewModel`, `GameDetailViewModel`, `LiveGameViewModel`, `VoteResultViewModel`, `GroupDetailViewModel`, `CashboxViewModel` e ~30 ViewModels com `FirestoreErrorMapper` e rethrow de `CancellationException`.
+- Corrigido fuso horário `America/Sao_Paulo` em `WeeklyRankingViewModel` e chunking seguro de IDs (`chunkDistinctIds`) contra o limite do operador `whereIn` no Firestore.
+- Adicionadas e atualizadas 9 suítes JUnit 5 em `app/src/test/java/` com todas as validações passando.
+
 ### [1.53.3][android-1.53.3] - 2026-12-14
 
 #### Corrigido
@@ -654,6 +661,13 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.70.4][web-1.70.4] - 2026-12-15
+
+#### Corrigido
+- Adicionados `hasFirebaseErrorCode`, `resolveFirestoreErrorMessage` e `resolveFunctionsErrorMessage` em `web/src/utils/firebaseErrors.ts` com suíte `firebaseErrors.test.ts` e correção de `useLeague.test.ts`.
+- Aplicados guardas de `cancelled`/abort em `useEffect`, prevenção de duplo envio, limpeza de listeners e tema via `theme.palette`/`alpha` em 35 arquivos de `web/src/`.
+- Corrigida leitura de contratos no placar ao vivo, formação de times, mural do grupo e moderação/caixa.
 
 ### [1.70.3][web-1.70.3] - 2026-12-14
 
@@ -2719,6 +2733,13 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.18.4][ios-1.18.4] - 2026-12-15
+
+#### Corrigido
+- Atualizados modelos e payloads KMP em `:shared`: `GameWritePayloadBuilder`, `GameDateTimeParser`, `FirestoreWritePayloads`, `Location` (`@SerialName` snake_case), `Notification` e `GameSummon` (`SummonStatus.CONFIRMED`).
+- Atualizados DataSources e repositórios em `:shared` (`FirebaseGamesDataSource`, `FirebaseGroupsDataSource`, `GroupRepositoryImpl`, `FirebaseLocationsDataSource`, `FirebaseGamificationDataSource`, `FirebaseUsersDataSource`, `FirebaseFinanceDataSource`, `StatisticsRepositoryImpl` e helpers).
+- Protegidos fluxos em `composeApp` (`GameDetailRouteScreen`, `TeamFormationRouteScreen`, `MvpVotingRouteScreen`, `CreateGameRouteScreen`, `GroupsHubScreens` e ViewModels), validados com `:shared:testDebugUnitTest` e `:composeApp:linkDebugFrameworkIosSimulatorArm64`.
+
 ### [1.18.3][ios-1.18.3] - 2026-12-14
 
 #### Corrigido
@@ -2957,6 +2978,13 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.23.3][functions-1.23.3] - 2026-12-15
+
+#### Corrigido
+- Endurecidos 21 módulos em `functions/src/`: geofence/coordenadas (`check-in.ts`, `presence.ts`), lotes `WriteBatch` em `compact-streaks.ts`, clamping de settings em `xp/bonus-rules.ts`, sanitização numérica em `player-xp-transaction.ts`, `game/helpers.ts`, `game-badges.ts`, `activities.ts`, `mvp-voting.ts`, `live-events.ts`, `join-game-waitlist.ts`, `presence-notifications.ts` e módulos de locais/social/reputação.
+- Atualizadas `firestore.rules` com paridade de dono legado (`isGroupMemberOrOwner`/`isGroupAdminOrOwner`), guardas CEL nulas em reações/campos e cobertura em `firestore-rules-tests/src/legacy-owner-and-cel-safety.test.ts` (98 suítes, 1739 testes).
+- Validadas todas as 154 suítes Jest em `functions/` (2465 testes passando).
 
 ### [1.23.2][functions-1.23.2] - 2026-12-14
 
@@ -3982,6 +4010,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.53.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.4.md
 [android-1.53.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.3.md
 [android-1.53.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.2.md
 [android-1.53.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.1.md
@@ -4033,6 +4062,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.70.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.4.md
 [web-1.70.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.3.md
 [web-1.70.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.2.md
 [web-1.70.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.1.md
@@ -4228,6 +4258,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.18.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.4.md
 [ios-1.18.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.3.md
 [ios-1.18.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.2.md
 [ios-1.18.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.1.md
@@ -4252,6 +4283,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.23.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.3.md
 [functions-1.23.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.2.md
 [functions-1.23.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.1.md
 [functions-1.23.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.0.md

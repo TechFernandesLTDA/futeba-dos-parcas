@@ -3,6 +3,7 @@ package com.futebadosparcas.ui.core
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.GameWithConfirmations
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +66,9 @@ class GamesViewModel(
             observeGames()
                 .catch { e ->
                     _isRefreshing.value = false
-                    _uiState.value = GamesUiState.Error(e.message ?: "Erro inesperado")
+                    _uiState.value = GamesUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "carregar os jogos")
+                    )
                 }
                 .collect { result ->
                     _isRefreshing.value = false
@@ -79,7 +82,7 @@ class GamesViewModel(
                         },
                         onFailure = { error ->
                             _uiState.value = GamesUiState.Error(
-                                error.message ?: "Erro ao carregar jogos"
+                                FirestoreErrorMapper.toUserMessage(error.message, "carregar os jogos")
                             )
                         }
                     )
@@ -88,4 +91,9 @@ class GamesViewModel(
     }
 
     fun refresh() = loadGames(isPullRefresh = true)
+
+    override fun onCleared() {
+        super.onCleared()
+        loadJob?.cancel()
+    }
 }

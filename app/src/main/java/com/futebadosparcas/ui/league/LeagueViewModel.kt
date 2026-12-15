@@ -14,6 +14,7 @@ import com.futebadosparcas.domain.repository.GamificationRepository
 import com.futebadosparcas.domain.usecase.notification.ObserveUnreadCountUseCase
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import com.futebadosparcas.data.util.toObjectTolerant
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.chunkDistinctIds
 
 /**
@@ -97,9 +99,13 @@ class LeagueViewModel(
                 } else {
                     _uiState.value = LeagueUiState.NoActiveSeason
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao carregar seasons", e)
-                _uiState.value = LeagueUiState.Error("Erro ao carregar temporadas: ${e.message}")
+                _uiState.value = LeagueUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar temporadas")
+                )
             }
         }
     }
@@ -189,7 +195,9 @@ class LeagueViewModel(
             gamificationRepository.observeSeasonRanking(season.id, limit = 100, gender = _selectedGender.value?.name)
                 .catch { e ->
                     AppLogger.e(TAG, "Erro no Flow de ranking", e)
-                    _uiState.value = LeagueUiState.Error("Erro ao carregar ranking: ${e.message}")
+                    _uiState.value = LeagueUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar ranking")
+                    )
                 }
                 .collectLatest { participations ->
                     // 1. Identificar usuários faltantes no cache
@@ -284,6 +292,8 @@ class LeagueViewModel(
                                 AppLogger.w(TAG) { "Falha ao desserializar user: ${doc.id}" }
                             }
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         AppLogger.e(TAG, "Erro ao buscar users batch", e)
 
@@ -298,6 +308,8 @@ class LeagueViewModel(
                                         AppLogger.d(TAG) { "User buscado individualmente: $userId" }
                                     }
                                 }
+                            } catch (e2: CancellationException) {
+                                throw e2
                             } catch (e2: Exception) {
                                 AppLogger.e(TAG, "Erro ao buscar user $userId", e2)
                             }

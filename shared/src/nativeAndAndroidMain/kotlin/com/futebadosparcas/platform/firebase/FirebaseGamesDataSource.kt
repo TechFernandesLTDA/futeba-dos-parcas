@@ -1,5 +1,6 @@
 package com.futebadosparcas.platform.firebase
 
+import com.futebadosparcas.domain.firestore.GameDateTimeParser
 import com.futebadosparcas.domain.firestore.GameWritePayloadBuilder
 import com.futebadosparcas.domain.model.*
 import com.futebadosparcas.domain.util.chunkDistinctIds
@@ -84,17 +85,21 @@ internal class FirebaseGamesDataSource(
 
         // 3. Buscar jogos em chunks (whereIn limit = 10), com fallback individual por documento.
         val games = fetchConfirmedGamesByChunks(gameIds).getOrThrow()
+            .filterNot { it.isSoftDeleted }
 
         // 4. Ordenar por data do jogo
         games.sortedBy { "${it.date} ${it.time}" }
     }
 
     private suspend fun fetchConfirmedGamesByChunks(gameIds: List<String>): Result<List<Game>> {
+        val chunks = chunkDistinctIds(gameIds)
+        if (chunks.isEmpty()) return Result.success(emptyList())
+
         val games = mutableListOf<Game>()
         var lastError: Exception? = null
         var anyReadSucceeded = false
 
-        for (chunk in chunkDistinctIds(gameIds)) {
+        for (chunk in chunks) {
             val chunkResult = suspendRunCatching {
                 firestore.collection(COLLECTION_GAMES)
                     .where { FieldPath.documentId inArray chunk }
@@ -145,7 +150,7 @@ internal class FirebaseGamesDataSource(
             .limit(limit)
             .get()
 
-        snapshot.documents.mapNotNull { it.toGameOrNull() }
+        snapshot.documents.mapNotNull { it.toGameOrNull() }.filterNot { it.isSoftDeleted }
     }
 
     suspend fun getPublicGames(limit: Int): Result<List<Game>> = suspendRunCatching {
@@ -158,22 +163,29 @@ internal class FirebaseGamesDataSource(
             .limit(limit)
             .get()
 
-        snapshot.documents.mapNotNull { it.toGameOrNull() }
+        snapshot.documents.mapNotNull { it.toGameOrNull() }.filterNot { it.isSoftDeleted }
     }
 
     suspend fun createGame(game: Game): Result<Game> = suspendRunCatching {
+        val normalizedDate = GameDateTimeParser.normalizeDate(game.date)
+            ?: throw IllegalArgumentException("Data do jogo inválida: ${game.date}")
+        val normalizedTime = GameDateTimeParser.normalizeTime(game.time)
+            ?: throw IllegalArgumentException("Horário do jogo inválido: ${game.time}")
+        val epochSeconds = GameDateTimeParser.parseEpochSeconds(normalizedDate, normalizedTime)
+            ?: throw IllegalArgumentException("Data/horário do jogo inválidos")
+
         val docRef = firestore.collection(COLLECTION_GAMES).document
         val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() } ?: game.ownerId
-        val gameWithId = game.copy(id = docRef.id, ownerId = uid)
+        val gameWithId = game.copy(
+            id = docRef.id,
+            ownerId = uid,
+            date = normalizedDate,
+            time = normalizedTime
+        )
 
         // Grava em snake_case contendo somente campos permitidos ao cliente pelas firestore.rules
         // (sem xp_* / validation_*, com dateTime Timestamp ja no create).
-        val normalizedTime = if (gameWithId.time.length == 5) gameWithId.time else gameWithId.time.take(5)
-        val dateTimeTs = runCatching {
-            val localDateTime = LocalDateTime.parse("${gameWithId.date}T$normalizedTime")
-            val epochSeconds = localDateTime.toInstant(TimeZone.currentSystemDefault()).epochSeconds
-            Timestamp(epochSeconds, 0)
-        }.getOrNull()
+        val dateTimeTs = Timestamp(epochSeconds, 0)
 
         val writeData = GameWritePayloadBuilder.buildClientWriteMap(
             game = gameWithId,
@@ -394,7 +406,13 @@ internal class FirebaseGamesDataSource(
         val status = if (isPaid) "PAID" else "PENDING"
         val batch = firestore.batch()
         snapshot.documents.forEach { doc ->
-            batch.update(doc.reference, mapOf("payment_status" to status))
+            batch.update(
+                doc.reference,
+                mapOf(
+                    "payment_status" to status,
+                    "updated_at" to FieldValue.serverTimestamp
+                )
+            )
         }
         batch.commit()
     }
@@ -438,26 +456,30 @@ internal class FirebaseGamesDataSource(
         gameId: String,
         confirmations: List<GameConfirmation>
     ): Result<Unit> = suspendRunCatching {
-        val batch = firestore.batch()
-        confirmations.forEach { confirmation ->
-            val docRef = firestore.collection(COLLECTION_CONFIRMATIONS)
-                .document("${gameId}_${confirmation.userId}")
-            // FIX #2296: removidas as chaves camelCase duplicadas. O
-            // parsing usa @SerialName(snake_case), então as duplicatas
-            // eram redundantes e infladas o payload de escrita.
-            val confirmationData = mapOf(
-                "id" to docRef.id,
-                "game_id" to gameId,
-                "user_id" to confirmation.userId,
-                "user_name" to confirmation.userName,
-                "user_photo" to confirmation.userPhoto,
-                "position" to confirmation.position,
-                "status" to "PENDING",
-                "is_casual_player" to confirmation.isCasualPlayer
-            )
-            batch.set(docRef, confirmationData)
+        confirmations.chunked(450).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { confirmation ->
+                val docRef = firestore.collection(COLLECTION_CONFIRMATIONS)
+                    .document("${gameId}_${confirmation.userId}")
+                // FIX #2296: removidas as chaves camelCase duplicadas. O
+                // parsing usa @SerialName(snake_case), então as duplicatas
+                // eram redundantes e inflavam o payload de escrita.
+                val confirmationData = mapOf(
+                    "id" to docRef.id,
+                    "game_id" to gameId,
+                    "user_id" to confirmation.userId,
+                    "user_name" to confirmation.userName,
+                    "user_photo" to confirmation.userPhoto,
+                    "position" to confirmation.position,
+                    "status" to "PENDING",
+                    "is_casual_player" to confirmation.isCasualPlayer,
+                    "created_at" to FieldValue.serverTimestamp,
+                    "updated_at" to FieldValue.serverTimestamp
+                )
+                batch.set(docRef, confirmationData)
+            }
+            batch.commit()
         }
-        batch.commit()
     }
 
     suspend fun acceptInvitation(
@@ -545,7 +567,7 @@ internal class FirebaseGamesDataSource(
                         userName = doc.tryGet<String>("user_name") ?: "",
                         userPhoto = doc.tryGet<String>("user_photo"),
                         position = doc.tryGet<String>("position") ?: "FIELD",
-                        queuePosition = doc.tryGet<Long>("queue_position")?.toInt() ?: 0,
+                        queuePosition = doc.safeInt("queue_position") ?: 0,
                         status = status,
                         addedAt = doc.safeLong("added_at"),
                         notifiedAt = doc.safeLong("notified_at"),
@@ -582,7 +604,7 @@ internal class FirebaseGamesDataSource(
                 userName = doc.tryGet<String>("user_name") ?: (auth.currentUser?.displayName ?: ""),
                 userPhoto = doc.tryGet<String>("user_photo"),
                 position = doc.tryGet<String>("position") ?: normalizedPos,
-                queuePosition = doc.tryGet<Long>("queue_position")?.toInt() ?: 1,
+                queuePosition = doc.safeInt("queue_position") ?: 1,
                 status = doc.tryGet<String>("status") ?: WaitlistStatus.WAITING.name
             )
         } else {
@@ -634,22 +656,57 @@ internal class FirebaseGamesDataSource(
     }
 
     suspend fun saveTeams(gameId: String, teams: List<Team>): Result<Unit> = suspendRunCatching {
-        val batch = firestore.batch()
+        val teamsCollection = firestore.collection(COLLECTION_TEAMS)
+        val existingDocs = teamsCollection
+            .where { "game_id" equalTo gameId }
+            .get()
+            .documents
+        val existingById = existingDocs.associateBy { it.id }
+
+        val operations = mutableListOf<(dev.gitlive.firebase.firestore.WriteBatch) -> Unit>()
+        val retainedIds = mutableSetOf<String>()
 
         teams.forEach { team ->
-            val docRef = firestore.collection(COLLECTION_TEAMS).document
-            val teamData = mapOf(
-                "id" to docRef.id,
-                "game_id" to gameId,
-                "name" to team.name,
-                "color" to team.color,
-                "player_ids" to team.playerIds,
-                "score" to team.score
-            )
-            batch.set(docRef, teamData)
+            val teamId = team.id.takeIf { it.isNotBlank() }
+            if (teamId != null && existingById.containsKey(teamId)) {
+                retainedIds.add(teamId)
+                val docRef = existingById.getValue(teamId).reference
+                val updateData = mapOf(
+                    "name" to team.name,
+                    "color" to team.color,
+                    "player_ids" to team.playerIds,
+                    "updated_at" to FieldValue.serverTimestamp
+                )
+                operations.add { batch -> batch.update(docRef, updateData) }
+            } else {
+                val docRef = if (teamId != null) teamsCollection.document(teamId) else teamsCollection.document
+                retainedIds.add(docRef.id)
+                // Regras de `teams` exigem score == 0 ou ausente na criação pelo cliente.
+                val createData = mapOf(
+                    "id" to docRef.id,
+                    "game_id" to gameId,
+                    "name" to team.name,
+                    "color" to team.color,
+                    "player_ids" to team.playerIds,
+                    "score" to 0,
+                    "created_at" to FieldValue.serverTimestamp,
+                    "updated_at" to FieldValue.serverTimestamp
+                )
+                operations.add { batch -> batch.set(docRef, createData) }
+            }
         }
 
-        batch.commit()
+        existingDocs.forEach { doc ->
+            if (doc.id !in retainedIds) {
+                operations.add { batch -> batch.delete(doc.reference) }
+            }
+        }
+
+        operations.chunked(450).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { op -> op(batch) }
+            batch.commit()
+        }
     }
 
     suspend fun clearGameTeams(gameId: String): Result<Unit> = suspendRunCatching {
@@ -896,10 +953,10 @@ internal class FirebaseGamesDataSource(
             // 2. Sync com GameConfirmation
             val confSnapshot = get(confDocRef)
             if (confSnapshot.exists) {
-                val currentGoals = confSnapshot.tryGet<Long>("goals") ?: 0
-                val currentYellow = confSnapshot.tryGet<Long>("yellow_cards") ?: 0
-                val currentRed = confSnapshot.tryGet<Long>("red_cards") ?: 0
-                val currentSaves = confSnapshot.tryGet<Long>("saves") ?: 0
+                val currentGoals = confSnapshot.safeLong("goals") ?: 0L
+                val currentYellow = confSnapshot.safeLong("yellow_cards") ?: 0L
+                val currentRed = confSnapshot.safeLong("red_cards") ?: 0L
+                val currentSaves = confSnapshot.safeLong("saves") ?: 0L
 
                 when (eventType) {
                     GameEventType.GOAL -> update(confDocRef, mapOf("goals" to currentGoals + 1))
@@ -934,7 +991,7 @@ internal class FirebaseGamesDataSource(
                 // Update Confirmation
                 val assistConfSnapshot = get(assistConfDocRef)
                 if (assistConfSnapshot.exists) {
-                    val currentAssistCount = assistConfSnapshot.tryGet<Long>("assists") ?: 0
+                    val currentAssistCount = assistConfSnapshot.safeLong("assists") ?: 0L
                     update(assistConfDocRef, mapOf("assists" to currentAssistCount + 1))
                 }
             }

@@ -15,6 +15,7 @@ import { db } from '../services/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { createLogger } from '../utils/logger';
+import { resolveFirestoreErrorMessage } from '../utils/firebaseErrors';
 import { snakeToCamel, toDate } from '../utils/firestoreHelpers';
 import type { FavoriteSquad, FavoriteSquadInput } from '../types/favoriteSquad';
 import {
@@ -77,7 +78,7 @@ export function useFavoriteSquads() {
       },
       (err) => {
         logger.error('Error loading favorite squads:', err);
-        setError(err.message);
+        setError(resolveFirestoreErrorMessage(err));
         setLoading(false);
         showErrorRef.current(tRef.current('profile.favoriteSquads.loadError'));
       },

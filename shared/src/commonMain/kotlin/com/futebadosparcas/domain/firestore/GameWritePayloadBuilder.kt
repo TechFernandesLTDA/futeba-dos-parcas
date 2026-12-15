@@ -10,12 +10,20 @@ import com.futebadosparcas.domain.model.GameVisibility
  */
 object GameWritePayloadBuilder {
     val SERVER_MANAGED_KEYS: Set<String> = setOf(
-        "xp_processed", "xp_processing", "xp_processed_at",
+        "xp_processed", "xp_processing", "xp_processing_at", "xp_processed_at",
+        "xp_lock_token", "xp_lock_expires_at", "xp_processing_error",
         "xp_reward_status", "xp_reward_held_at", "xp_reward_hold_reasons",
         "xp_reward_review_decision", "xp_reward_reviewed_at", "xp_reward_reviewed_by",
         "xp_reward_review_reason", "xp_reward_review_previous_status", "xp_reward_review_new_status",
         "validation_status", "validation_score", "validation_version",
-        "validation_updated_at", "validation_mode", "validation_reasons",
+        "validation_updated_at", "validation_mode", "validation_reasons", "validation_signals_summary",
+        "worst_player_id", "best_gk_id",
+        "voting_status", "voting_concluded_at", "voting_concluded_by",
+        "voting_submitted_count", "voting_xp_pending",
+        "total_votes", "mvp_votes", "worst_player_votes", "best_gk_votes",
+        "winner_team", "scores", "finalization_id", "finalization_started_at", "season_id",
+        "auto_closed_at", "auto_closed_reason", "auto_close_review_required",
+        "live_events_count", "live_started_at", "live_duration_seconds",
         "started_at", "started_by", "start_validation_score",
         "finished_at", "finished_by", "finish_validation_score",
         "reviewed_at", "reviewed_by", "review_reason"
@@ -23,7 +31,8 @@ object GameWritePayloadBuilder {
 
     val IMMUTABLE_UPDATE_KEYS: Set<String> = setOf(
         "owner_id", "created_at", "date_time", "dateTime",
-        "date", "duration_minutes", "group_id", "mvp_id"
+        "date", "duration_minutes", "group_id", "mvp_id",
+        "team1_score", "team2_score", "voting_concluded", "auto_closed"
     )
 
     /**
@@ -67,8 +76,6 @@ object GameWritePayloadBuilder {
         game.recurrenceCount?.let { map["recurrence_count"] = it }
         game.recurrenceEndDate?.let { map["recurrence_end_date"] = it }
         map["visibility"] = game.visibility
-        map["team1_score"] = if (includeCreateOnlyFields) 0 else game.team1Score
-        map["team2_score"] = if (includeCreateOnlyFields) 0 else game.team2Score
         map["team1_name"] = game.team1Name
         map["team2_name"] = game.team2Name
         game.groupName?.takeIf { it.isNotBlank() }?.let { map["group_name"] = it }
@@ -79,11 +86,15 @@ object GameWritePayloadBuilder {
         map["rules"] = game.rules
         map["is_soft_deleted"] = if (includeCreateOnlyFields) false else game.isSoftDeleted
         map["is_public"] = game.visibility != GameVisibility.GROUP_ONLY.name
-        map["voting_concluded"] = if (includeCreateOnlyFields) false else game.votingConcluded
-        map["post_game_report_generated"] = false
-        map["auto_closed"] = false
 
         if (includeCreateOnlyFields) {
+            // Na criação são permitidos apenas valores neutros; no update `gameValidationFieldsUnchanged`
+            // rejeita qualquer alteração/adição desses campos server-managed.
+            map["team1_score"] = 0
+            map["team2_score"] = 0
+            map["voting_concluded"] = false
+            map["post_game_report_generated"] = false
+            map["auto_closed"] = false
             map["date"] = game.date
             dateTimeValue?.let { map["dateTime"] = it }
             map["owner_id"] = game.ownerId

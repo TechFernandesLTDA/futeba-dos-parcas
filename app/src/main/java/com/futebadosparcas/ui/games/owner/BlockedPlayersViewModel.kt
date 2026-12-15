@@ -7,6 +7,7 @@ import com.futebadosparcas.domain.model.GameConfirmation
 import com.futebadosparcas.data.repository.AuthRepository
 import com.futebadosparcas.data.repository.GameRepository
 import com.futebadosparcas.data.repository.GroupRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,7 +52,7 @@ class BlockedPlayersViewModel(
             val gameResult = gameRepository.getGameDetails(gameId)
             val game = gameResult.getOrElse { error ->
                 _uiState.value = BlockedPlayersUiState.Error(
-                    error.message ?: "Erro ao carregar detalhes do jogo"
+                    FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar detalhes do jogo")
                 )
                 return@launch
             }
@@ -65,7 +66,7 @@ class BlockedPlayersViewModel(
             val blockedResult = groupRepository.getBlockedPlayers(groupId)
             val blockedPlayers = blockedResult.getOrElse { error ->
                 _uiState.value = BlockedPlayersUiState.Error(
-                    error.message ?: "Erro ao carregar jogadores bloqueados"
+                    FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar jogadores bloqueados")
                 )
                 return@launch
             }
@@ -91,6 +92,7 @@ class BlockedPlayersViewModel(
 
     fun blockPlayer(userId: String, userName: String, reason: String) {
         val currentState = _uiState.value as? BlockedPlayersUiState.Success ?: return
+        if (currentState.isActionLoading) return
         val currentUserId = authRepository.getCurrentUserId() ?: ""
 
         _uiState.value = currentState.copy(isActionLoading = true, userMessage = null)
@@ -100,16 +102,20 @@ class BlockedPlayersViewModel(
                 groupId = currentState.groupId,
                 userId = userId,
                 userName = userName,
-                reason = reason,
+                reason = reason.trim(),
                 blockedBy = currentUserId
             )
 
             if (result.isSuccess) {
                 load(currentState.gameId)
             } else {
-                _uiState.value = currentState.copy(
+                val latestState = _uiState.value as? BlockedPlayersUiState.Success ?: currentState
+                _uiState.value = latestState.copy(
                     isActionLoading = false,
-                    userMessage = result.exceptionOrNull()?.message ?: "Erro ao bloquear jogador"
+                    userMessage = FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao bloquear jogador"
+                    )
                 )
             }
         }
@@ -117,6 +123,7 @@ class BlockedPlayersViewModel(
 
     fun unblockPlayer(userId: String) {
         val currentState = _uiState.value as? BlockedPlayersUiState.Success ?: return
+        if (currentState.isActionLoading) return
 
         _uiState.value = currentState.copy(isActionLoading = true, userMessage = null)
 
@@ -129,9 +136,13 @@ class BlockedPlayersViewModel(
             if (result.isSuccess) {
                 load(currentState.gameId)
             } else {
-                _uiState.value = currentState.copy(
+                val latestState = _uiState.value as? BlockedPlayersUiState.Success ?: currentState
+                _uiState.value = latestState.copy(
                     isActionLoading = false,
-                    userMessage = result.exceptionOrNull()?.message ?: "Erro ao desbloquear jogador"
+                    userMessage = FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao desbloquear jogador"
+                    )
                 )
             }
         }

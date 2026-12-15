@@ -400,4 +400,38 @@ class LiveGameViewModelTest {
             })
         }
     }
+
+    @Test
+    fun `addSave rejeita jogador fora do time selecionado e minuto negativo`() = runTest(dispatcher) {
+        val addGameEventUseCase = mockk<AddGameEventUseCase>(relaxed = true)
+        viewModel = LiveGameViewModel(
+            liveGameRepository = liveGameRepository,
+            gameRepository = gameRepository,
+            authRepository = authRepository,
+            addGameEventUseCase = addGameEventUseCase,
+            finishLiveGameUseCase = mockk<FinishLiveGameUseCase>(relaxed = true)
+        )
+
+        viewModel.loadGame("game-1")
+        advanceUntilIdle()
+
+        // p1 pertence ao team-a, nao ao team-b
+        viewModel.addSave("p1", "Um", "team-b", minute = 5)
+        // Minuto negativo deve ser bloqueado mesmo no time correto
+        viewModel.addSave("p1", "Um", "team-a", minute = -1)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { addGameEventUseCase(any()) }
+    }
+
+    @Test
+    fun `loadGame mapeia PERMISSION_DENIED sem expor erro tecnico cru`() = runTest(dispatcher) {
+        gameFlow.value = Result.failure(RuntimeException("PERMISSION_DENIED: Missing or insufficient permissions"))
+
+        viewModel.loadGame("game-1")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value as LiveGameUiState.Error
+        org.junit.jupiter.api.Assertions.assertFalse(state.message.contains("PERMISSION_DENIED"))
+    }
 }

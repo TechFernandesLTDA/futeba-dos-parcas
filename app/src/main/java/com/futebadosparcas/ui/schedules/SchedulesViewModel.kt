@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.Schedule
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.ScheduleRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,7 +32,8 @@ class SchedulesViewModel(
     private val _uiState = MutableStateFlow<SchedulesUiState>(SchedulesUiState.Loading)
     val uiState: StateFlow<SchedulesUiState> = _uiState.asStateFlow()
 
-    private var loadJob: kotlinx.coroutines.Job? = null
+    private var loadJob: Job? = null
+    private var actionJob: Job? = null
 
     /** Retorna o ID do usuario atual */
     fun getCurrentUserId(): String? = authRepository.getCurrentUserId()
@@ -66,7 +69,9 @@ class SchedulesViewModel(
                 .catch { e ->
                     // Tratamento de erro de fluxo: converter para estado de erro
                     AppLogger.e(TAG, "loadSchedules: Erro no flow - ${e.message}", e)
-                    _uiState.value = SchedulesUiState.Error(e.message ?: "Erro ao carregar recorrencias")
+                    _uiState.value = SchedulesUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar recorrências")
+                    )
                 }
                 .collect { result ->
                     result.fold(
@@ -80,7 +85,9 @@ class SchedulesViewModel(
                         },
                         onFailure = { error ->
                             AppLogger.e(TAG, "loadSchedules: Falha - ${error.message}", error)
-                            _uiState.value = SchedulesUiState.Error(error.message ?: "Erro ao carregar recorrencias")
+                            _uiState.value = SchedulesUiState.Error(
+                                FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar recorrências")
+                            )
                         }
                     )
                 }
@@ -102,8 +109,9 @@ class SchedulesViewModel(
      * CMD-09: Adicionado para suportar criacao via FAB.
      */
     fun createSchedule(schedule: Schedule) {
+        if (actionJob?.isActive == true) return
         AppLogger.d(TAG) { "createSchedule: Criando schedule ${schedule.name}" }
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             scheduleRepository.createSchedule(schedule)
                 .onSuccess { scheduleId ->
                     AppLogger.d(TAG) { "createSchedule: Sucesso - ID=$scheduleId" }
@@ -111,27 +119,35 @@ class SchedulesViewModel(
                 }
                 .onFailure { error ->
                     AppLogger.e(TAG, "createSchedule: Erro - ${error.message}", error)
-                    _uiState.value = SchedulesUiState.Error(error.message ?: "Erro ao criar horario")
+                    _uiState.value = SchedulesUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao criar horário")
+                    )
                 }
         }
     }
 
     fun deleteSchedule(scheduleId: String) {
+        if (actionJob?.isActive == true) return
         AppLogger.d(TAG) { "deleteSchedule: Excluindo schedule $scheduleId" }
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             scheduleRepository.deleteSchedule(scheduleId).onFailure { error ->
                 AppLogger.e(TAG, "deleteSchedule: Erro - ${error.message}", error)
-                _uiState.value = SchedulesUiState.Error(error.message ?: "Erro ao excluir")
+                _uiState.value = SchedulesUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(error.message, "Erro ao excluir horário")
+                )
             }
         }
     }
 
     fun updateSchedule(schedule: Schedule) {
+        if (actionJob?.isActive == true) return
         AppLogger.d(TAG) { "updateSchedule: Atualizando schedule ${schedule.id}" }
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             scheduleRepository.updateSchedule(schedule).onFailure { error ->
                 AppLogger.e(TAG, "updateSchedule: Erro - ${error.message}", error)
-                _uiState.value = SchedulesUiState.Error(error.message ?: "Erro ao atualizar")
+                _uiState.value = SchedulesUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(error.message, "Erro ao atualizar horário")
+                )
             }
         }
     }
@@ -139,6 +155,7 @@ class SchedulesViewModel(
     override fun onCleared() {
         super.onCleared()
         loadJob?.cancel()
+        actionJob?.cancel()
     }
 }
 

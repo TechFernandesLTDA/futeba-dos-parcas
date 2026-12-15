@@ -28,7 +28,7 @@ import { snakeToCamel, toDate } from '../utils/firestoreHelpers';
 import { camelToSnake } from '../utils/camelToSnake';
 import { gameDateTimeFromLocal } from '../utils/gameDateTime';
 import { createLogger } from '../utils/logger';
-import { getFirestoreErrorMessage } from '../utils/firebaseErrors';
+import { getFirestoreErrorMessage, resolveFirestoreErrorMessage } from '../utils/firebaseErrors';
 import { mapFirestoreErrorMessage } from '../utils/firestoreErrorMapper';
 import { useTranslation } from 'react-i18next';
 import { getIsPublicFromVisibility } from '../utils/gameLifecycle';
@@ -281,7 +281,8 @@ function startGamesSubscription(subscription: GamesSubscription) {
       } else {
         realtimeTelemetry.record('games', 'error');
       }
-      const normalized = error instanceof Error ? error : new Error(getFirestoreErrorMessage(error));
+      const resolvedMessage = resolveFirestoreErrorMessage(error);
+      const normalized = error instanceof Error && resolvedMessage === error.message ? error : new Error(resolvedMessage);
       subscription.subscribers.forEach((subscriber) => subscriber.onError(normalized));
     },
   ));
@@ -413,7 +414,7 @@ export function useGames(filters?: GamesFilters, options?: { enabled?: boolean }
       },
       onError: (error) => {
         setListenerLoading(false);
-        setListenerError(error.message);
+        setListenerError(resolveFirestoreErrorMessage(error));
       },
     };
     const control = acquireGamesSubscription(

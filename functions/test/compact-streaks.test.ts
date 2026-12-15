@@ -80,4 +80,56 @@ describe("maintainStreaksData pagination", () => {
     expect(mockQuery.orderBy).toHaveBeenNthCalledWith(1, "current_streak");
     expect(mockQuery.orderBy).toHaveBeenNthCalledWith(2, "__name__");
   });
+
+  it("faz flush de WriteBatch antes de 500 ops para docs invalidos e bloqueia IDs com /", async () => {
+    const batchDelete = jest.fn();
+    const batchUpdate = jest.fn();
+    const batchCommit = jest.fn().mockResolvedValue(undefined);
+    const userDocFn = jest.fn((id: string) => ({
+      id,
+      get: jest.fn().mockResolvedValue({exists: false, id}),
+    }));
+
+    mockDb.mockImplementation(() => ({
+      collection: jest.fn((name: string) => {
+        if (name === "maintenance_logs") {
+          return {
+            doc: jest.fn(() => ({
+              set: jest.fn().mockResolvedValue(undefined),
+            })),
+          };
+        }
+        if (name === "users") {
+          return {
+            doc: userDocFn,
+          };
+        }
+        return mockQuery;
+      }),
+      batch: jest.fn(() => ({
+        commit: batchCommit,
+        delete: batchDelete,
+        update: batchUpdate,
+      })),
+    }));
+
+    const docs = Array.from({length: 460}, (_, idx) => ({
+      id: `streak_${idx}`,
+      ref: {id: `streak_${idx}`},
+      data: () => ({
+        user_id: idx === 0 ? "bad/uid" : idx === 1 ? "orphan_u1" : `u_${idx}`,
+        current_streak: idx >= 2 ? Number.NaN : 3,
+      }),
+    }));
+
+    mockQuery.get
+      .mockResolvedValueOnce({empty: false, docs, size: docs.length})
+      .mockResolvedValue({empty: true, docs: [], size: 0});
+
+    await maintainStreaksData({} as any);
+
+    expect(userDocFn).not.toHaveBeenCalledWith("bad/uid");
+    expect(batchDelete).toHaveBeenCalledTimes(460);
+    expect(batchCommit).toHaveBeenCalledTimes(2);
+  });
 });

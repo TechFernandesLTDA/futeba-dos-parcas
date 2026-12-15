@@ -1,5 +1,6 @@
 package com.futebadosparcas.data
 
+import com.futebadosparcas.domain.firestore.GameDateTimeParser
 import com.futebadosparcas.domain.model.Game
 import com.futebadosparcas.domain.model.Statistics
 import com.futebadosparcas.domain.model.XpLog
@@ -62,13 +63,14 @@ class StatisticsRepositoryImpl(
         gameResult: GameResult
     ): Result<Statistics> {
         return try {
-            // Buscar estatisticas atuais
+            // Buscar estatisticas atuais (propaga erro para nunca sobrescrever histórico com zeros)
             val currentStatsResult = dataSource.getUserStatistics(userId)
-            val currentStats = if (currentStatsResult.isSuccess) {
-                currentStatsResult.getOrNull() ?: Statistics(userId = userId)
-            } else {
-                Statistics(userId = userId)
+            if (currentStatsResult.isFailure) {
+                return Result.failure(
+                    currentStatsResult.exceptionOrNull() ?: Exception("Falha ao buscar estatisticas atuais")
+                )
             }
+            val currentStats = currentStatsResult.getOrNull() ?: Statistics(userId = userId)
 
             // Calcular novas estatisticas
             val updatedStats = currentStats.copy(
@@ -88,6 +90,7 @@ class StatisticsRepositoryImpl(
 
             // Atualizar no Firestore
             val updates: Map<String, Any> = mapOf(
+                "user_id" to userId,
                 "total_games" to (updatedStats.totalGames ?: 0),
                 "total_goals" to (updatedStats.totalGoals ?: 0),
                 "total_assists" to (updatedStats.totalAssists ?: 0),
@@ -98,6 +101,7 @@ class StatisticsRepositoryImpl(
                 "total_losses" to (updatedStats.totalLosses ?: 0),
                 "total_draws" to (updatedStats.totalDraws ?: 0),
                 "mvp_count" to (updatedStats.mvpCount ?: 0),
+                "best_gk_count" to (updatedStats.bestGkCount ?: 0),
                 "worst_player_count" to (updatedStats.worstPlayerCount ?: 0),
                 "updated_at" to (updatedStats.updatedAt ?: 0L)
             )
@@ -134,15 +138,17 @@ class StatisticsRepositoryImpl(
             // Buscar jogos confirmados do usuario
             val confirmedGamesResult = dataSource.getConfirmedGamesForUser(userId)
             if (confirmedGamesResult.isFailure) {
-                return Result.success(emptyMap())
+                return Result.failure(
+                    confirmedGamesResult.exceptionOrNull() ?: Exception("Falha ao buscar historico de gols")
+                )
             }
 
             val games = confirmedGamesResult.getOrNull() ?: emptyList()
 
             val goalsHistory = buildLast6MonthsMap()
             val relevantGames = games.mapNotNull { game ->
-                val gameDate = game.createdAt ?: return@mapNotNull null
-                val monthKey = monthKeyFromEpochMs(gameDate)
+                if (!game.isFinished() || game.isSoftDeleted) return@mapNotNull null
+                val monthKey = resolveGameMonthKey(game) ?: return@mapNotNull null
                 if (goalsHistory.containsKey(monthKey)) game.id to monthKey else null
             }
 
@@ -193,6 +199,17 @@ class StatisticsRepositoryImpl(
         val zone = TimeZone.currentSystemDefault()
         val ldt = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(zone)
         return "${ldt.monthNumber}/${ldt.year}"
+    }
+
+    private fun resolveGameMonthKey(game: Game): String? {
+        val normalizedDate = GameDateTimeParser.normalizeDate(game.date)
+        if (normalizedDate != null) {
+            val parts = normalizedDate.split("-")
+            val year = parts[0].toIntOrNull()
+            val month = parts[1].toIntOrNull()
+            if (year != null && month != null) return "$month/$year"
+        }
+        return game.createdAt?.let { monthKeyFromEpochMs(it) }
     }
 
     override suspend fun getXpHistory(userId: String, limit: Int): Result<List<XpLog>> {

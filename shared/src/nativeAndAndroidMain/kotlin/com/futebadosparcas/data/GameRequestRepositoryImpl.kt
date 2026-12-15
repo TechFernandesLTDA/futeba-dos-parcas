@@ -5,12 +5,15 @@ import com.futebadosparcas.domain.model.RequestStatus
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.GameRequestRepository
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
+import com.futebadosparcas.platform.firebase.safeInt
+import com.futebadosparcas.platform.firebase.safeLong
+import com.futebadosparcas.platform.firebase.tryGet
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.FieldValue
-import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.firestore.firestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -75,6 +78,8 @@ class GameRequestRepositoryImpl(
 
             docRef.set(requestData)
             Result.success(requestWithId)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -89,6 +94,8 @@ class GameRequestRepositoryImpl(
                 .limit(100)
                 .get()
             Result.success(snapshot.documents.mapNotNull { docToGameJoinRequest(it.id, it) })
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -115,6 +122,8 @@ class GameRequestRepositoryImpl(
                 .limit(100)
                 .get()
             Result.success(snapshot.documents.mapNotNull { docToGameJoinRequest(it.id, it) })
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -132,6 +141,8 @@ class GameRequestRepositoryImpl(
                 )
             )
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -151,6 +162,8 @@ class GameRequestRepositoryImpl(
             }
             collection.document(requestId).update(updateData)
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -166,6 +179,8 @@ class GameRequestRepositoryImpl(
                 .limit(50)
                 .get()
             Result.success(snapshot.documents.mapNotNull { docToGameJoinRequest(it.id, it) })
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -197,6 +212,8 @@ class GameRequestRepositoryImpl(
                 .limit(1)
                 .get()
             Result.success(snapshot.documents.isNotEmpty())
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -206,6 +223,8 @@ class GameRequestRepositoryImpl(
         return try {
             collection.document(requestId).delete()
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -213,22 +232,20 @@ class GameRequestRepositoryImpl(
 
     private fun docToGameJoinRequest(id: String, doc: DocumentSnapshot): GameJoinRequest? {
         return try {
-            val requestedAtTs = doc.get<Timestamp?>("requested_at")
-            val reviewedAtTs = doc.get<Timestamp?>("reviewed_at")
             GameJoinRequest(
                 id = id,
-                gameId = doc.get<String?>("game_id") ?: "",
-                userId = doc.get<String?>("user_id") ?: "",
-                userName = doc.get<String?>("user_name") ?: "",
-                userPhoto = doc.get<String?>("user_photo"),
-                userLevel = doc.get<Long?>("user_level")?.toInt() ?: 1,
-                userPosition = doc.get<String?>("user_position"),
-                message = doc.get<String?>("message") ?: "",
-                status = doc.get<String?>("status") ?: RequestStatus.PENDING.name,
-                requestedAt = requestedAtTs?.let { it.seconds * 1000L + it.nanoseconds / 1_000_000L },
-                reviewedAt = reviewedAtTs?.let { it.seconds * 1000L + it.nanoseconds / 1_000_000L },
-                reviewedBy = doc.get<String?>("reviewed_by"),
-                rejectionReason = doc.get<String?>("rejection_reason"),
+                gameId = doc.tryGet<String>("game_id") ?: doc.tryGet<String>("gameId") ?: "",
+                userId = doc.tryGet<String>("user_id") ?: doc.tryGet<String>("userId") ?: "",
+                userName = doc.tryGet<String>("user_name") ?: doc.tryGet<String>("userName") ?: "",
+                userPhoto = doc.tryGet<String>("user_photo") ?: doc.tryGet<String>("userPhoto"),
+                userLevel = doc.safeInt("user_level") ?: doc.safeInt("userLevel") ?: 1,
+                userPosition = doc.tryGet<String>("user_position") ?: doc.tryGet<String>("userPosition"),
+                message = doc.tryGet<String>("message") ?: "",
+                status = doc.tryGet<String>("status") ?: RequestStatus.PENDING.name,
+                requestedAt = doc.safeLong("requested_at") ?: doc.safeLong("requestedAt"),
+                reviewedAt = doc.safeLong("reviewed_at") ?: doc.safeLong("reviewedAt"),
+                reviewedBy = doc.tryGet<String>("reviewed_by") ?: doc.tryGet<String>("reviewedBy"),
+                rejectionReason = doc.tryGet<String>("rejection_reason") ?: doc.tryGet<String>("rejectionReason"),
             )
         } catch (_: Exception) {
             null

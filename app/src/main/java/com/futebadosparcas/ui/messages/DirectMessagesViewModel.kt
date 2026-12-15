@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.repository.DirectChat
 import com.futebadosparcas.data.repository.DirectMessagesRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,7 +40,7 @@ class DirectMessagesViewModel(
             repository.observeChats()
                 .catch { error ->
                     _uiState.value = DirectMessagesUiState.Error(
-                        error.message ?: "Erro ao carregar mensagens"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar mensagens")
                     )
                 }
                 .collect { chats ->

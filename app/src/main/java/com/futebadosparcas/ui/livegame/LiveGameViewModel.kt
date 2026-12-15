@@ -14,6 +14,7 @@ import com.futebadosparcas.domain.model.Team
 import com.futebadosparcas.domain.usecase.livegame.AddGameEventUseCase
 import com.futebadosparcas.domain.usecase.livegame.AddGameEventParams
 import com.futebadosparcas.domain.usecase.livegame.FinishLiveGameUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -40,6 +41,7 @@ class LiveGameViewModel(
 
     // Job para controlar o collect do Flow
     private var scoreObserverJob: Job? = null
+    private var finishGameJob: Job? = null
 
     // Flag para evitar navegação múltipla para votação
     private var hasNavigatedToVote: Boolean = false
@@ -72,19 +74,27 @@ class LiveGameViewModel(
             }
             .catch { e ->
                 com.futebadosparcas.util.AppLogger.e("LiveGameViewModel", "Erro no combine de flows", e)
-                _uiState.value = LiveGameUiState.Error(e.message ?: "Erro ao carregar jogo")
+                _uiState.value = LiveGameUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar jogo")
+                )
             }
             .collect { snapshot ->
                 val game = snapshot.gameResult.getOrElse {
-                    _uiState.value = LiveGameUiState.Error(it.message ?: "Erro ao carregar jogo")
+                    _uiState.value = LiveGameUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(it.message, "Erro ao carregar jogo")
+                    )
                     return@collect
                 }
                 val teams = snapshot.teamsResult.getOrElse {
-                    _uiState.value = LiveGameUiState.Error(it.message ?: "Erro ao carregar times")
+                    _uiState.value = LiveGameUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(it.message, "Erro ao carregar times")
+                    )
                     return@collect
                 }
                 val confirmations = snapshot.confirmationsResult.getOrElse {
-                    _uiState.value = LiveGameUiState.Error(it.message ?: "Erro ao carregar confirmações")
+                    _uiState.value = LiveGameUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(it.message, "Erro ao carregar confirmações")
+                    )
                     return@collect
                 }
                 val score = snapshot.score
@@ -157,28 +167,27 @@ class LiveGameViewModel(
     )
 
     fun finishGame() {
-        viewModelScope.launch {
+        if (finishGameJob?.isActive == true) return
+        finishGameJob = viewModelScope.launch {
+            if (currentGameId.isEmpty()) {
+                _userMessage.emit("Erro: ID do jogo não carregado")
+                return@launch
+            }
             val result = finishLiveGameUseCase(currentGameId)
             if (result.isSuccess) {
                 _userMessage.emit("Jogo finalizado com sucesso!")
             } else {
-                _userMessage.emit("Erro ao finalizar jogo: ${result.exceptionOrNull()?.message}")
+                _userMessage.emit(
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao finalizar jogo"
+                    )
+                )
             }
         }
     }
 
     fun addGoal(playerId: String, playerName: String, teamId: String, assistedById: String? = null, assistedByName: String? = null, minute: Int = 0) {
-        // BUG #7 FIX: Validar que jogador pertence ao time
-        // #3942: aceita qualquer time válido do jogo (2-4 times), não só os 2 primeiros.
-        val state = _uiState.value as? LiveGameUiState.Success
-        if (state != null) {
-            val team = state.teamScores.firstOrNull { it.team.id == teamId }?.team
-            if (team == null || !team.playerIds.contains(playerId)) {
-                viewModelScope.launch { _userMessage.emit("Erro: Jogador não pertence ao time selecionado") }
-                return
-            }
-        }
-
         addEvent(
             eventType = GameEventType.GOAL,
             playerId = playerId,
@@ -243,9 +252,23 @@ class LiveGameViewModel(
         successMessage: String,
         errorMessage: String
     ) {
+        // Valida pertencimento do jogador ao time selecionado para todos os eventos
+        val state = _uiState.value as? LiveGameUiState.Success
+        if (state != null) {
+            val team = state.teamScores.firstOrNull { it.team.id == teamId }?.team
+            if (team == null || !team.playerIds.contains(playerId)) {
+                viewModelScope.launch { _userMessage.emit("Erro: Jogador não pertence ao time selecionado") }
+                return
+            }
+        }
+
         viewModelScope.launch {
             if (currentGameId.isEmpty()) {
                 _userMessage.emit("Erro: ID do jogo não carregado")
+                return@launch
+            }
+            if (minute < 0) {
+                _userMessage.emit("Minuto do evento não pode ser negativo")
                 return@launch
             }
 
@@ -266,7 +289,12 @@ class LiveGameViewModel(
                 _userMessage.emit(successMessage)
             } else {
                 com.futebadosparcas.util.AppLogger.e("LiveGameViewModel", errorMessage, result.exceptionOrNull())
-                _userMessage.emit("$errorMessage: ${result.exceptionOrNull()?.message}")
+                _userMessage.emit(
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        errorMessage
+                    )
+                )
             }
         }
     }
@@ -274,6 +302,7 @@ class LiveGameViewModel(
     override fun onCleared() {
         super.onCleared()
         scoreObserverJob?.cancel()
+        finishGameJob?.cancel()
     }
 }
 

@@ -163,6 +163,32 @@ function isBallotComplete(
 // INTERFACES
 // ==========================================
 
+/**
+ * Valida e normaliza IDs de documento usados na votacao MVP.
+ *
+ * @param {unknown} value Valor bruto recebido.
+ * @param {string} emptyMessage Erro para valor ausente ou fora do limite.
+ * @return {string} ID validado e sem espacos nas extremidades.
+ */
+function parseSafeVoteDocId(value: unknown, emptyMessage: string): string {
+  if (typeof value !== "string") {
+    throw new HttpsError("invalid-argument", emptyMessage);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 128) {
+    throw new HttpsError("invalid-argument", emptyMessage);
+  }
+  if (
+    trimmed.includes("/") ||
+    trimmed.includes("\\") ||
+    trimmed === "." ||
+    trimmed.includes("..")
+  ) {
+    throw new HttpsError("invalid-argument", ERROR_MSGS.ID_INVALID_CHARS);
+  }
+  return trimmed;
+}
+
 /** Dados de entrada para submissão de voto */
 interface SubmitVoteRequest {
   gameId: string;
@@ -316,39 +342,25 @@ export const submitMvpVote =
       }
 
       const {
-        gameId,
-        votedPlayerId,
+        gameId: rawGameId,
+        votedPlayerId: rawVotedPlayerId,
         category,
       } = request.data;
 
-      if (
-        !gameId ||
-        typeof gameId !== "string" ||
-        gameId.length > 128
-      ) {
-        throw new HttpsError(
-          "invalid-argument",
-          ERROR_MSGS.GAME_ID_REQUIRED
-        );
-      }
-      if (
-        !votedPlayerId ||
-        typeof votedPlayerId !== "string" ||
-        votedPlayerId.length > 128
-      ) {
-        throw new HttpsError(
-          "invalid-argument",
-           
-          ERROR_MSGS.FIELD_REQUIRED("votedPlayerId")
-        );
-      }
+      const gameId = parseSafeVoteDocId(
+        rawGameId,
+        ERROR_MSGS.GAME_ID_REQUIRED
+      );
+      const votedPlayerId = parseSafeVoteDocId(
+        rawVotedPlayerId,
+        ERROR_MSGS.FIELD_REQUIRED("votedPlayerId")
+      );
       if (
         !category ||
         !VALID_VOTE_CATEGORIES.includes(category)
       ) {
         throw new HttpsError(
           "invalid-argument",
-           
           ERROR_MSGS.ALLOWED_VALUES(
             "Categoria",
             VALID_VOTE_CATEGORIES as readonly string[]
@@ -360,16 +372,6 @@ export const submitMvpVote =
         throw new HttpsError(
           "invalid-argument",
           ERROR_MSGS.CANNOT_VOTE_SELF
-        );
-      }
-
-      if (
-        gameId.includes("/") ||
-        votedPlayerId.includes("/")
-      ) {
-        throw new HttpsError(
-          "invalid-argument",
-          ERROR_MSGS.ID_INVALID_CHARS
         );
       }
 
@@ -434,8 +436,13 @@ export const submitMvpVote =
             ) {
               const gameStartDate =
                 gameDateTime.toDate();
+              const rawDuration = gameData.duration_minutes;
               const durationMin =
-                (gameData.duration_minutes as number) ?? 90;
+                typeof rawDuration === "number" &&
+                Number.isFinite(rawDuration) &&
+                rawDuration > 0 ?
+                  Math.min(rawDuration, 24 * 60) :
+                  90;
               const gameEndMs =
                 gameStartDate.getTime() +
                 durationMin * 60 * 1000;
@@ -699,32 +706,19 @@ export const submitMvpVotes =
       }
 
       const {
-        gameId,
-        votes,
+        gameId: rawGameId,
+        votes: rawVotes,
       } = request.data;
 
-      if (
-        !gameId ||
-        typeof gameId !== "string" ||
-        gameId.length > 128
-      ) {
-        throw new HttpsError(
-          "invalid-argument",
-          ERROR_MSGS.GAME_ID_REQUIRED
-        );
-      }
-
-      if (gameId.includes("/")) {
-        throw new HttpsError(
-          "invalid-argument",
-          ERROR_MSGS.ID_INVALID_CHARS
-        );
-      }
+      const gameId = parseSafeVoteDocId(
+        rawGameId,
+        ERROR_MSGS.GAME_ID_REQUIRED
+      );
 
       if (
-        !Array.isArray(votes) ||
-        votes.length < 1 ||
-        votes.length > VALID_VOTE_CATEGORIES.length
+        !Array.isArray(rawVotes) ||
+        rawVotes.length < 1 ||
+        rawVotes.length > VALID_VOTE_CATEGORIES.length
       ) {
         throw new HttpsError(
           "invalid-argument",
@@ -733,19 +727,19 @@ export const submitMvpVotes =
       }
 
       const seenCategories = new Set<string>();
-      for (const vote of votes) {
-        if (
-          !vote ||
-          !vote.votedPlayerId ||
-          typeof vote.votedPlayerId !== "string" ||
-          vote.votedPlayerId.length > 128
-        ) {
+      const votes: SubmitVoteBatchItem[] = [];
+      for (const vote of rawVotes) {
+        if (!vote || typeof vote !== "object") {
           throw new HttpsError(
             "invalid-argument",
-             
             ERROR_MSGS.FIELD_REQUIRED("votedPlayerId")
           );
         }
+
+        const votedPlayerId = parseSafeVoteDocId(
+          vote.votedPlayerId,
+          ERROR_MSGS.FIELD_REQUIRED("votedPlayerId")
+        );
 
         if (
           !vote.category ||
@@ -753,7 +747,6 @@ export const submitMvpVotes =
         ) {
           throw new HttpsError(
             "invalid-argument",
-             
             ERROR_MSGS.ALLOWED_VALUES(
               "Categoria",
               VALID_VOTE_CATEGORIES as readonly string[]
@@ -769,19 +762,17 @@ export const submitMvpVotes =
         }
         seenCategories.add(vote.category);
 
-        if (voterId === vote.votedPlayerId) {
+        if (voterId === votedPlayerId) {
           throw new HttpsError(
             "invalid-argument",
             ERROR_MSGS.CANNOT_VOTE_SELF
           );
         }
 
-        if (vote.votedPlayerId.includes("/")) {
-          throw new HttpsError(
-            "invalid-argument",
-            ERROR_MSGS.ID_INVALID_CHARS
-          );
-        }
+        votes.push({
+          votedPlayerId,
+          category: vote.category,
+        });
       }
 
       if (hasContradictoryBallot(selectionsFromVotes(votes))) {
@@ -841,8 +832,13 @@ export const submitMvpVotes =
             ) {
               const gameStartDate =
                 gameDateTime.toDate();
+              const rawDuration = gameData.duration_minutes;
               const durationMin =
-                (gameData.duration_minutes as number) ?? 90;
+                typeof rawDuration === "number" &&
+                Number.isFinite(rawDuration) &&
+                rawDuration > 0 ?
+                  Math.min(rawDuration, 24 * 60) :
+                  90;
               const gameEndMs =
                 gameStartDate.getTime() +
                 durationMin * 60 * 1000;
@@ -1137,25 +1133,11 @@ export const concludeMvpVoting =
         throw new HttpsError("invalid-argument", "Payload inválido.");
       }
 
-      const {gameId} = request.data;
-
-      if (
-        !gameId ||
-        typeof gameId !== "string" ||
-        gameId.length > 128
-      ) {
-        throw new HttpsError(
-          "invalid-argument",
-          ERROR_MSGS.GAME_ID_REQUIRED
-        );
-      }
-
-      if (gameId.includes("/")) {
-        throw new HttpsError(
-          "invalid-argument",
-          ERROR_MSGS.ID_INVALID_CHARS
-        );
-      }
+      const {gameId: rawGameId} = request.data;
+      const gameId = parseSafeVoteDocId(
+        rawGameId,
+        ERROR_MSGS.GAME_ID_REQUIRED
+      );
 
       const db = getFirestore();
 
@@ -1325,10 +1307,12 @@ export const concludeMvpVoting =
               const mvpTotalVotes = countTalliedVotes(mvpCounts);
               const bestGkTotalVotes = countTalliedVotes(bestGkCounts);
               const worstTotalVotes = countTalliedVotes(worstCounts);
+              const rawTeam1Score = Number(gameData.team1_score ?? 0);
+              const rawTeam2Score = Number(gameData.team2_score ?? 0);
               const team1Score =
-                Number(gameData.team1_score ?? 0);
+                Number.isFinite(rawTeam1Score) ? rawTeam1Score : 0;
               const team2Score =
-                Number(gameData.team2_score ?? 0);
+                Number.isFinite(rawTeam2Score) ? rawTeam2Score : 0;
 
               // #3588/#3596: o resultado da votação só existe aqui, não no
               // trigger que move o jogo para FINISHED. Leia o streak do MVP
@@ -1341,12 +1325,18 @@ export const concludeMvpVoting =
                   db.collection("statistics").doc(mvpId)
                 );
                 const mvpStats = mvpStatsSnap.data() || {};
-                newMvpStreak =
-                  ((mvpStats.currentMvpStreak as number) || 0) + 1;
-                bestMvpStreak = Math.max(
-                  (mvpStats.bestMvpStreak as number) || 0,
-                  newMvpStreak
-                );
+                const prevStreak =
+                  typeof mvpStats.currentMvpStreak === "number" &&
+                  Number.isFinite(mvpStats.currentMvpStreak) ?
+                    mvpStats.currentMvpStreak :
+                    0;
+                const prevBest =
+                  typeof mvpStats.bestMvpStreak === "number" &&
+                  Number.isFinite(mvpStats.bestMvpStreak) ?
+                    mvpStats.bestMvpStreak :
+                    0;
+                newMvpStreak = prevStreak + 1;
+                bestMvpStreak = Math.max(prevBest, newMvpStreak);
               }
 
               // 2.10: Atualizar confirmações
@@ -1934,8 +1924,10 @@ export async function applyVotingXpDelta(
         );
         let totalExistingXp = 0;
         existingXpLogsSnap.forEach((doc) => {
-          totalExistingXp +=
-            (doc.data().xp_earned as number) || 0;
+          const earned = doc.data().xp_earned;
+          if (typeof earned === "number" && Number.isFinite(earned)) {
+            totalExistingXp += earned;
+          }
         });
         if (
           totalExistingXp + xpDelta >
@@ -1973,14 +1965,21 @@ export async function applyVotingXpDelta(
         return;
       }
 
+      const rawXp = userDoc.data()?.experience_points;
       const currentXp =
-        (userDoc.data()
-          ?.experience_points as number) || 0;
+        typeof rawXp === "number" && Number.isFinite(rawXp) ?
+          rawXp :
+          0;
+      const rawLevel = userDoc.data()?.level;
       const currentLevel =
-        (userDoc.data()?.level as number) || 0;
-      const clampedXpDelta = (currentXp + xpDelta < MIN_XP_PER_GAME) ?
-        MIN_XP_PER_GAME - currentXp :
-        xpDelta;
+        typeof rawLevel === "number" && Number.isFinite(rawLevel) ?
+          rawLevel :
+          0;
+      const safeXpDelta = Number.isFinite(xpDelta) ? xpDelta : 0;
+      const clampedXpDelta =
+        (currentXp + safeXpDelta < MIN_XP_PER_GAME) ?
+          MIN_XP_PER_GAME - currentXp :
+          safeXpDelta;
       const isMvp = reason === "MVP";
       const now = FieldValue.serverTimestamp();
       let milestoneXp = 0;

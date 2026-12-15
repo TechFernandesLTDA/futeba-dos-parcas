@@ -168,3 +168,79 @@ export function getFunctionErrorMessage(
  * @see getFunctionErrorMessage
  */
 export const getFunctionsErrorMessage = getFunctionErrorMessage;
+
+const RAW_FIREBASE_MESSAGE_REGEX =
+  /^(?:(?:functions\/)?(?:cancelled|unknown|invalid-argument|deadline-exceeded|not-found|already-exists|permission-denied|resource-exhausted|failed-precondition|aborted|out-of-range|unimplemented|internal|unavailable|data-loss|unauthenticated)|(?:INVALID_ARGUMENT|DEADLINE_EXCEEDED|NOT_FOUND|ALREADY_EXISTS|PERMISSION_DENIED|RESOURCE_EXHAUSTED|FAILED_PRECONDITION|OUT_OF_RANGE|DATA_LOSS)|An unexpected error occurred\.?|Internal error\.?|Missing or insufficient permissions\.?|Response is not valid JSON\.?|Failed to fetch|Network request failed|NetworkError.*|Firebase(?:Error)?:.*|FunctionsError:.*|(?:TypeError|ReferenceError|SyntaxError):.*)$/i;
+
+/**
+ * Verifica se o erro possui código estruturado do Firebase SDK (`FirestoreError`, `AuthError`, `FunctionsError`).
+ */
+export function hasFirebaseErrorCode(error: unknown): error is { code: string; message?: string } {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof (error as { code?: unknown }).code === 'string' &&
+    (error as { code: string }).code.trim().length > 0
+  );
+}
+
+function extractRawErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message.trim();
+  }
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof (error as { message?: unknown }).message === 'string'
+  ) {
+    return (error as { message: string }).message.trim();
+  }
+  return '';
+}
+
+/**
+ * Resolve mensagem amigável para erros do Firestore: mapeia erros com `.code` do SDK
+ * e preserva mensagens de validação locais (sem `.code`).
+ */
+export function resolveFirestoreErrorMessage(error: unknown, fallback?: string): string {
+  if (hasFirebaseErrorCode(error)) {
+    return getFirestoreErrorMessage(error, fallback);
+  }
+  const rawMessage = extractRawErrorMessage(error);
+  if (rawMessage && !RAW_FIREBASE_MESSAGE_REGEX.test(rawMessage)) {
+    return rawMessage;
+  }
+  if (error instanceof Error && rawMessage) {
+    return rawMessage;
+  }
+  return getFirestoreErrorMessage(error, fallback);
+}
+
+/**
+ * Resolve mensagem amigável para erros de Cloud Functions: preserva mensagens específicas
+ * de negócio em PT-BR vindas de `HttpsError`, mas mapeia códigos/erros técnicos do SDK.
+ */
+export function resolveFunctionsErrorMessage(
+  error: unknown,
+  functionName: string,
+  fallback?: string,
+): string {
+  const rawMessage = extractRawErrorMessage(error);
+  const rawCode = hasFirebaseErrorCode(error) ? error.code.trim() : '';
+  const unprefixedCode = rawCode.replace(/^functions\//, '');
+
+  const isRawTechnical =
+    !rawMessage ||
+    (rawCode !== '' &&
+      (rawMessage.toLowerCase() === rawCode.toLowerCase() ||
+        rawMessage.toLowerCase() === unprefixedCode.toLowerCase())) ||
+    RAW_FIREBASE_MESSAGE_REGEX.test(rawMessage);
+
+  if (!isRawTechnical) {
+    return rawMessage;
+  }
+
+  return getFunctionErrorMessage(error, functionName, fallback);
+}

@@ -226,12 +226,17 @@ export function buildLocationGpsReliabilityAggregate(
 ): Record<string, unknown> {
   let gpsCount = 0;
   let qrOrManualCount = 0;
+  const safeCount = (raw: unknown): number => {
+    const parsed = typeof raw === "number" ? raw : Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  };
   for (const game of games) {
     const summary = game.validation_signals_summary;
     if (summary && typeof summary === "object") {
-      gpsCount += Number(summary.gps_checkin_count || 0);
-      qrOrManualCount += Number(summary.qr_checkin_count || 0) +
-        Number(summary.manual_presence_count || 0);
+      gpsCount += safeCount(summary.gps_checkin_count);
+      qrOrManualCount +=
+        safeCount(summary.qr_checkin_count) +
+        safeCount(summary.manual_presence_count);
     }
   }
   const total = gpsCount + qrOrManualCount;
@@ -358,9 +363,20 @@ async function recomputeChangedLocationIds(
   afterLocationId: unknown
 ): Promise<void> {
   const ids = Array.from(new Set([beforeLocationId, afterLocationId]
-    .filter((id): id is string =>
-      typeof id === "string" && id.trim().length > 0)));
-  await Promise.all(ids.map((locationId) => recomputeLocationAggregates(locationId)));
+    .filter((id): id is string => typeof id === "string")
+    .map((id) => id.trim())
+    .filter((id) =>
+      id.length > 0 &&
+      id.length <= 128 &&
+      !id.includes("/") &&
+      !id.includes("\\") &&
+      id !== "." &&
+      id !== ".." &&
+      !id.includes("..")
+    )));
+  await Promise.all(
+    ids.map((locationId) => recomputeLocationAggregates(locationId))
+  );
 }
 
 /**

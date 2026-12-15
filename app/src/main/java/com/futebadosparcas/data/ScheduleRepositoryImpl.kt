@@ -2,12 +2,15 @@ package com.futebadosparcas.data
 
 import com.futebadosparcas.domain.model.Schedule
 import com.futebadosparcas.domain.repository.ScheduleRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.data.model.Schedule as FirebaseSchedule
 import com.futebadosparcas.util.toAndroidSchedule
 import com.futebadosparcas.util.toKmpSchedule
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -34,11 +37,10 @@ class ScheduleRepositoryImpl constructor(
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     AppLogger.e("ScheduleRepo", "Error loading schedules for owner: $ownerId", error)
-                    val errorMessage = if (error.message?.contains("index") == true ||
-                        error.message?.contains("Index") == true) {
-                        "Indice Firestore nao configurado. Contate o suporte."
+                    val errorMessage = if (error.message?.contains("index", ignoreCase = true) == true) {
+                        "Índice Firestore não configurado. Contate o suporte."
                     } else {
-                        error.message ?: "Erro ao carregar horarios"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar horários")
                     }
                     trySend(Result.failure(Exception(errorMessage, error)))
                     return@addSnapshotListener
@@ -64,6 +66,8 @@ class ScheduleRepositoryImpl constructor(
             // exigido pelas rules e pelas queries (owner_id, group_id, etc.).
             val docRef = schedulesCollection.add(schedule.toAndroidSchedule()).await()
             Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e("ScheduleRepo", "Error creating schedule", e)
             Result.failure(e)
@@ -71,10 +75,41 @@ class ScheduleRepositoryImpl constructor(
     }
 
     override suspend fun updateSchedule(schedule: Schedule): Result<Unit> {
+        if (schedule.id.isBlank()) {
+            return Result.failure(IllegalArgumentException("ID do agendamento inválido"))
+        }
         return try {
+            // firestore.rules exige owner_id, group_id e created_at imutaveis no update.
+            // Atualiza apenas campos mutaveis em snake_case para nao violar as rules nem sobrescrever campos extras.
+            val androidSchedule = schedule.toAndroidSchedule()
+            val updates = mutableMapOf<String, Any?>(
+                "owner_name" to androidSchedule.ownerName,
+                "name" to androidSchedule.name,
+                "location_id" to androidSchedule.locationId,
+                "location_name" to androidSchedule.locationName,
+                "location_address" to androidSchedule.locationAddress,
+                "location_lat" to androidSchedule.locationLat,
+                "location_lng" to androidSchedule.locationLng,
+                "field_id" to androidSchedule.fieldId,
+                "field_name" to androidSchedule.fieldName,
+                "field_type" to androidSchedule.fieldType,
+                "recurrence_type" to androidSchedule.recurrenceType.name,
+                "day_of_week" to androidSchedule.dayOfWeek,
+                "time" to androidSchedule.time,
+                "duration" to androidSchedule.duration,
+                "is_public" to androidSchedule.isPublic,
+                "max_players" to androidSchedule.maxPlayers,
+                "daily_price" to androidSchedule.dailyPrice,
+                "monthly_price" to androidSchedule.monthlyPrice,
+                "group_name" to androidSchedule.groupName,
+                "member_ids" to androidSchedule.memberIds,
+                "updated_at" to FieldValue.serverTimestamp()
+            )
             schedulesCollection.document(schedule.id)
-                .set(schedule.toAndroidSchedule().copy(id = schedule.id)).await()
+                .update(updates).await()
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e("ScheduleRepo", "Error updating schedule", e)
             Result.failure(e)
@@ -82,9 +117,14 @@ class ScheduleRepositoryImpl constructor(
     }
 
     override suspend fun deleteSchedule(scheduleId: String): Result<Unit> {
+        if (scheduleId.isBlank()) {
+            return Result.failure(IllegalArgumentException("ID do agendamento inválido"))
+        }
         return try {
             schedulesCollection.document(scheduleId).delete().await()
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e("ScheduleRepo", "Error deleting schedule", e)
             Result.failure(e)
@@ -92,6 +132,9 @@ class ScheduleRepositoryImpl constructor(
     }
 
     override suspend fun getScheduleById(scheduleId: String): Result<Schedule> {
+        if (scheduleId.isBlank()) {
+            return Result.failure(IllegalArgumentException("ID do agendamento inválido"))
+        }
         return try {
             val snapshot = schedulesCollection.document(scheduleId).get().await()
             val schedule = snapshot.toObjectTolerant(FirebaseSchedule::class.java)
@@ -100,8 +143,10 @@ class ScheduleRepositoryImpl constructor(
             if (schedule != null) {
                 Result.success(schedule)
             } else {
-                Result.failure(Exception("Schedule not found"))
+                Result.failure(Exception("Agendamento não encontrado"))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e("ScheduleRepo", "Error getting schedule by id", e)
             Result.failure(e)

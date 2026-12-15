@@ -1,7 +1,25 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-14T03:26:33.862Z",
+  "generatedAt": "2026-12-15T04:34:20.054Z",
   "notes": [
+    {
+      "version": "1.53.4",
+      "buildNumber": 111,
+      "releaseDate": "2026-12-15",
+      "type": "patch",
+      "showPopup": true,
+      "published": true,
+      "headline": "Correções de confiabilidade em criação de jogos, confirmação de presença, times, grupos, caixa e placar ao vivo no Android.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [
+        "**Presença, confirmação e ETA validados**: seleção de posição e horário de chegada agora respeitam exatamente as regras do grupo e do servidor.",
+        "**Criação de jogos, grupos e caixa mais estáveis**: validação consistente de horário de término após o início, lotes seguros em atualizações de grupo e filtros sem sobreposição no histórico do caixa.",
+        "**Erros traduzidos e sem travamentos**: propagações corretas de cancelamento em segundo plano e mensagens em português em todas as principais telas do app."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.53.3",
       "buildNumber": 110,

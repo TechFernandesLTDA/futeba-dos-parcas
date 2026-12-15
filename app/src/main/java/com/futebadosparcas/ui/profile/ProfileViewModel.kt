@@ -16,12 +16,15 @@ import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.StatisticsRepository
 import com.futebadosparcas.domain.repository.UserRepository
 import com.futebadosparcas.domain.usecase.notification.ObserveUnreadCountUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.util.toDataBadges
 import com.futebadosparcas.util.toDataLocations
 import com.futebadosparcas.util.toDataModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -71,9 +74,12 @@ class ProfileViewModel(
     private val _unreadCount = MutableStateFlow(0)
     val unreadCount: StateFlow<Int> = _unreadCount
 
-    private var statisticsListenerJob: kotlinx.coroutines.Job? = null
-    private var unreadCountJob: kotlinx.coroutines.Job? = null
-    private var loadProfileJob: kotlinx.coroutines.Job? = null
+    private var statisticsListenerJob: Job? = null
+    private var unreadCountJob: Job? = null
+    private var loadProfileJob: Job? = null
+    private var myLocationsJob: Job? = null
+    private var updateProfileJob: Job? = null
+    private var observedStatsUserId: String? = null
 
     init {
         observeUnreadCount()
@@ -100,6 +106,7 @@ class ProfileViewModel(
         // Cancelar listener de estatísticas anterior — garante cleanup mesmo se loadProfile lança antes do setup
         statisticsListenerJob?.cancel()
         statisticsListenerJob = null
+        observedStatsUserId = null
 
         loadProfileJob = viewModelScope.launch {
             if (_uiState.value !is ProfileUiState.Success) {
@@ -109,7 +116,9 @@ class ProfileViewModel(
             userRepository.observeCurrentUser()
                 .catch { e ->
                     AppLogger.e(TAG, "Erro ao observar usuário: ${e.message}", e)
-                    _uiState.value = ProfileUiState.Error(e.message ?: "Erro ao carregar perfil")
+                    _uiState.value = ProfileUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar perfil")
+                    )
                 }
                 .collect { user ->
                 if (user != null) {
@@ -123,22 +132,19 @@ class ProfileViewModel(
 
                     _uiState.value = ProfileUiState.Success(user, badges, stats, isDevModeEnabled())
 
-                    // Se esta é a primeira carga ou atualização, envie o evento
-                    // Note: Em um fluxo contínuo, talvez não queiramos enviar LoadComplete a cada pequena mudança,
-                    // mas para garantir que a UI pare de carregar na primeira vez, é útil.
                     if (_uiEvents.trySend(ProfileUiEvent.LoadComplete).isSuccess) {
                          // Event sent
                     }
 
-                    // Iniciar listener de tempo real para estatísticas (se ainda não estiver ativo ou se o user mudar)
-                    // Nota: O setupStatisticsRealTimeListener cuida de remover o anterior.
-                    setupStatisticsRealTimeListener(user.id)
-                    maybeUpdateAutoRatings(user, stats)
-
-                    // Carregar locais se o usuário for dono de quadra
-                    if (user.isFieldOwner()) {
-                        loadMyLocations(user.id)
+                    // Iniciar listener de tempo real apenas se ainda não estiver ativo para este usuário
+                    if (observedStatsUserId != user.id || statisticsListenerJob?.isActive != true) {
+                        observedStatsUserId = user.id
+                        setupStatisticsRealTimeListener(user.id)
+                        if (user.isFieldOwner()) {
+                            loadMyLocations(user.id)
+                        }
                     }
+                    maybeUpdateAutoRatings(user, stats)
                 } else {
                     // Se user for null (não logado ou erro), tratar conforme necessário.
                     // Se o estado anterior era Success/Loading, podemos cair aqui num logout.
@@ -149,11 +155,14 @@ class ProfileViewModel(
     }
 
     private fun loadMyLocations(userId: String) {
-        viewModelScope.launch {
+        myLocationsJob?.cancel()
+        myLocationsJob = viewModelScope.launch {
             try {
                 locationRepository.getLocationsByOwner(userId).onSuccess { locations ->
                     _myLocations.value = locations
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao carregar locais do usuário: ${e.message}", e)
             }
@@ -209,10 +218,11 @@ class ProfileViewModel(
         formData: ProfileFormData,
         photoUri: Uri?
     ) {
-        viewModelScope.launch {
-            val currentState = _uiState.value
-            if (currentState !is ProfileUiState.Success) return@launch
+        if (updateProfileJob?.isActive == true) return
+        val currentState = _uiState.value
+        if (currentState !is ProfileUiState.Success) return
 
+        updateProfileJob = viewModelScope.launch {
             _uiState.value = ProfileUiState.Loading
 
             try {
@@ -221,7 +231,7 @@ class ProfileViewModel(
                 val currentUser = currentUserResult.getOrNull()
 
                 if (currentUser == null) {
-                    _uiState.value = ProfileUiState.Error("Usuário não encontrado")
+                    restoreProfileAfterUploadFailure(currentState, "Usuário não encontrado")
                     return@launch
                 }
 
@@ -329,16 +339,20 @@ class ProfileViewModel(
                     },
                     onFailure = { error ->
                         AppLogger.e(TAG, "Erro ao atualizar perfil: ${error.message}", error)
-                        _uiState.value = ProfileUiState.Error(error.message ?: "Erro ao atualizar perfil")
-                        // Tentar recarregar para voltar ao estado anterior
-                        loadProfile()
+                        restoreProfileAfterUploadFailure(
+                            currentState,
+                            FirestoreErrorMapper.toUserMessage(error.message, "Erro ao atualizar perfil")
+                        )
                     }
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Exceção ao atualizar perfil: ${e.message}", e)
-                _uiState.value = ProfileUiState.Error(e.message ?: "Erro ao atualizar perfil")
-                // Recarregar em caso de exceção também
-                loadProfile()
+                restoreProfileAfterUploadFailure(
+                    currentState,
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao atualizar perfil")
+                )
             }
         }
     }
@@ -352,6 +366,12 @@ class ProfileViewModel(
     }
 
     fun logout() {
+        loadProfileJob?.cancel()
+        statisticsListenerJob?.cancel()
+        myLocationsJob?.cancel()
+        unreadCountJob?.cancel()
+        updateProfileJob?.cancel()
+        observedStatsUserId = null
         authRepository.logout()
         _uiState.value = ProfileUiState.LoggedOut
     }
@@ -430,6 +450,8 @@ class ProfileViewModel(
         // Cancelar jobs para evitar memory leaks
         loadProfileJob?.cancel()
         unreadCountJob?.cancel()
+        myLocationsJob?.cancel()
+        updateProfileJob?.cancel()
         // Cancelar job do listener de tempo real — awaitClose remove o Firestore listener
         statisticsListenerJob?.cancel()
         // Fechar Channel para evitar memory leak

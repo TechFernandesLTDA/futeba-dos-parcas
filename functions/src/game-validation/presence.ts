@@ -36,8 +36,17 @@ export function calculatePresenceEvidence(
   const reasons: string[] = [];
   let score = 70;
 
-  const radius = Math.max(1, input.radiusMeters);
-  const distanceRatio = Math.max(0, input.distanceMeters) / radius;
+  const radius =
+    typeof input.radiusMeters === "number" &&
+    Number.isFinite(input.radiusMeters) ?
+      Math.max(1, input.radiusMeters) :
+      1;
+  const distanceMeters =
+    typeof input.distanceMeters === "number" &&
+    Number.isFinite(input.distanceMeters) ?
+      Math.max(0, input.distanceMeters) :
+      0;
+  const distanceRatio = distanceMeters / radius;
 
   if (distanceRatio <= 0.25) {
     score += 10;
@@ -48,7 +57,10 @@ export function calculatePresenceEvidence(
     reasons.push("DISTANCE_NEAR_LIMIT");
   }
 
-  if (typeof input.accuracyMeters === "number") {
+  if (
+    typeof input.accuracyMeters === "number" &&
+    Number.isFinite(input.accuracyMeters)
+  ) {
     if (input.accuracyMeters <= 25) {
       score += 10;
     } else if (input.accuracyMeters <= 50) {

@@ -198,4 +198,14 @@ describe("joinGameWaitlist", () => {
       data: {gameId: "game-1"},
     } as any)).rejects.toMatchObject({code: "unauthenticated"});
   });
+
+  it("rejeita jogo com group_id contendo barra ou ..", async () => {
+    state.game = {
+      exists: true,
+      data: {status: "SCHEDULED", group_id: "groups/evil", owner_id: "owner"},
+    };
+
+    await expect(joinGameWaitlistHandler(request()))
+      .rejects.toMatchObject({code: "failed-precondition"});
+  });
 });

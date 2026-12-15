@@ -11,6 +11,7 @@ const mockGetUsersByIds = vi.fn();
 const mockShowError = vi.fn();
 
 vi.mock('firebase/firestore', () => ({
+  addDoc: vi.fn(),
   collection: vi.fn((_db: unknown, ...parts: string[]) => ({ path: parts.join('/') })),
   query: vi.fn((base: unknown, ...constraints: unknown[]) => ({ base, constraints })),
   where: vi.fn((field: string, op: string, value: unknown) => ({ type: 'where', field, op, value })),
@@ -19,10 +20,11 @@ vi.mock('firebase/firestore', () => ({
   startAfter: vi.fn((docRef: unknown) => ({ type: 'startAfter', docRef })),
   getDocs: (...args: any[]) => mockGetDocs(...args),
   onSnapshot: (...args: any[]) => mockOnSnapshot(...args),
+  serverTimestamp: vi.fn(),
   Timestamp: class TimestampMock {},
 }));
 
-vi.mock('../services/firebase', () => ({ db: {} }));
+vi.mock('../services/firebase', () => ({ db: {}, auth: { currentUser: null } }));
 
 vi.mock('../contexts/ToastContext', () => ({
   useToast: () => ({ showError: mockShowError, showSuccess: vi.fn(), showWarning: vi.fn(), showInfo: vi.fn() }),
@@ -310,5 +312,21 @@ describe('useGroupLeague — standings', () => {
     unmount();
     expect(snapshotCallbacks[0].unsubscribe).toHaveBeenCalledOnce();
     void result;
+  });
+
+  it('mapeia erro com código no listener da liga do grupo para PT-BR', async () => {
+    mockGetDocs.mockResolvedValue({
+      docs: [seasonDoc('s-1', { name: 'Atual', is_active: true, start_date: '2026-01-01' })],
+    });
+    const { result } = renderHook(() => useGroupLeague('g-1', 'u-1'), { wrapper: wrapperFor(makeQueryClient()) });
+    await waitFor(() => expect(mockOnSnapshot).toHaveBeenCalled());
+
+    act(() => {
+      snapshotCallbacks[0].error(
+        Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }),
+      );
+    });
+
+    expect(result.current.error).toBe('Sem permissão para realizar esta ação');
   });
 });

@@ -130,16 +130,21 @@ service cloud.firestore {
     }
 
     function isOwnReactionOnlyChange(before, after) {
-      return isValidReactionMapShape(after) &&
-        reactionListChangeIsOwn(before, after, '🔥') &&
-        reactionListChangeIsOwn(before, after, '😂') &&
-        reactionListChangeIsOwn(before, after, '👏') &&
-        reactionListChangeIsOwn(before, after, '😡') &&
-        reactionListChangeIsOwn(before, after, '💀') &&
-        reactionListChangeIsOwn(before, after, '🤡') &&
-        reactionListChangeIsOwn(before, after, '👑') &&
-        reactionListChangeIsOwn(before, after, '⚽') &&
-        hasUniqueReactionUsers(after);
+      return before == null
+        ? isValidInitialReactionMap(after)
+        : (
+          before is map &&
+          isValidReactionMapShape(after) &&
+          reactionListChangeIsOwn(before, after, '🔥') &&
+          reactionListChangeIsOwn(before, after, '😂') &&
+          reactionListChangeIsOwn(before, after, '👏') &&
+          reactionListChangeIsOwn(before, after, '😡') &&
+          reactionListChangeIsOwn(before, after, '💀') &&
+          reactionListChangeIsOwn(before, after, '🤡') &&
+          reactionListChangeIsOwn(before, after, '👑') &&
+          reactionListChangeIsOwn(before, after, '⚽') &&
+          hasUniqueReactionUsers(after)
+        );
     }
 
     // PERF_001 P0 #1: Verifica se usuario pode editar XP
@@ -153,8 +158,8 @@ service cloud.firestore {
     function isActiveInviteCodeDocFor(code, targetUserId) {
       let inviteDoc = get(/databases/$(database)/documents/invite_codes/$(code));
       return inviteDoc != null &&
-             inviteDoc.data.active == true &&
-             inviteDoc.data.user_id is string &&
+             inviteDoc.data.get('active', false) == true &&
+             inviteDoc.data.get('user_id', null) is string &&
              inviteDoc.data.user_id != targetUserId;
     }
 
@@ -262,8 +267,8 @@ service cloud.firestore {
     function privateProfileIsVerified() {
       let privateProfile = get(/databases/$(database)/documents/users_private/$(userId()));
       return privateProfile != null &&
-        privateProfile.data.phoneVerifiedAt != null &&
-        privateProfile.data.cpfVerifiedAt != null;
+        privateProfile.data.get('phoneVerifiedAt', null) != null &&
+        privateProfile.data.get('cpfVerifiedAt', null) != null;
     }
 
     function hasProfileCompleteFallback() {
@@ -288,7 +293,7 @@ service cloud.firestore {
     // Esta funcao deve ser usada em todas as colecoes que precisam verificar ownership de jogos
     function isGameOwner(gameId) {
       let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
-      return gameDoc != null && gameDoc.data.owner_id == userId();
+      return gameDoc != null && gameDoc.data.get('owner_id', null) == userId();
     }
 
     // #4573: membro ativo ou dono do grupo do jogo lê a lista de confirmados mesmo
@@ -298,7 +303,8 @@ service cloud.firestore {
     function isMemberOfGameGroup(gameId) {
       let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
       return gameDoc != null &&
-        gameDoc.data.get('group_id', null) != null &&
+        gameDoc.data.get('group_id', null) is string &&
+        gameDoc.data.group_id.size() > 0 &&
         isGroupMemberOrOwner(gameDoc.data.group_id);
     }
 
@@ -308,8 +314,8 @@ service cloud.firestore {
     function canOwnerMutateGameRoster(gameId) {
       let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
       return gameDoc != null &&
-        gameDoc.data.owner_id == userId() &&
-        !(gameDoc.data.status in ['LIVE', 'FINISHED', 'CANCELLED']);
+        gameDoc.data.get('owner_id', null) == userId() &&
+        !(gameDoc.data.get('status', null) in ['LIVE', 'FINISHED', 'CANCELLED']);
     }
 
     function isGameLiveOrFinished(gameId) {
@@ -318,13 +324,14 @@ service cloud.firestore {
         gameDoc.data.get('status', null) in ['LIVE', 'FINISHED'];
     }
 
-    // MICRO-066: consolida group_id + status + isGroupAdmin em um unico get(games/...).
+    // MICRO-066: consolida group_id + status + isGroupAdminOrOwner em um unico get(games/...).
     function isActiveGroupGameAndAdmin(gameId) {
       let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
       return gameDoc != null &&
         gameDoc.data.get('status', null) in ['SCHEDULED', 'CONFIRMED'] &&
-        gameDoc.data.get('group_id', null) != null &&
-        isGroupAdmin(gameDoc.data.group_id);
+        gameDoc.data.get('group_id', null) is string &&
+        gameDoc.data.group_id.size() > 0 &&
+        isGroupAdminOrOwner(gameDoc.data.group_id);
     }
 
     // MICRO-066: consolida verificacoes de moderador/participante em um unico get(games/...).
@@ -332,8 +339,9 @@ service cloud.firestore {
       let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
       return gameDoc != null && (
         canManageGame(gameDoc.data) ||
-        (gameDoc.data.get('group_id', null) != null &&
-         isGroupAdmin(gameDoc.data.group_id))
+        (gameDoc.data.get('group_id', null) is string &&
+         gameDoc.data.group_id.size() > 0 &&
+         isGroupAdminOrOwner(gameDoc.data.group_id))
       );
     }
 
@@ -350,8 +358,8 @@ service cloud.firestore {
 
     // Verifica se usuario pode gerenciar jogo (owner ou co-organizer)
     function canManageGame(gameData) {
-      return gameData.owner_id == userId() ||
-             ('co_organizers' in gameData && userId() in gameData.co_organizers);
+      return gameData.get('owner_id', null) == userId() ||
+             (gameData.get('co_organizers', null) is list && userId() in gameData.co_organizers);
     }
 
     // Convites de reforco criam uma confirmacao PENDING deterministica antes de
@@ -366,9 +374,9 @@ service cloud.firestore {
     function hasOwnGameInvitationDoc(gameId) {
       let confirmationDoc = get(/databases/$(database)/documents/confirmations/$(gameId + "_" + userId()));
       return confirmationDoc != null &&
-        confirmationDoc.data.game_id == gameId &&
-        confirmationDoc.data.user_id == userId() &&
-        confirmationDoc.data.status in ['PENDING', 'CONFIRMED'];
+        confirmationDoc.data.get('game_id', null) == gameId &&
+        confirmationDoc.data.get('user_id', null) == userId() &&
+        confirmationDoc.data.get('status', null) in ['PENDING', 'CONFIRMED'];
     }
 
     // Resolve o jogo pelo ID antes de aplicar o contrato owner/coorganizador.
@@ -380,12 +388,14 @@ service cloud.firestore {
 
     // Leitura do group_id do jogo pai a partir do ID do jogo
     function gameGroupIdOf(gameId) {
-      return get(/databases/$(database)/documents/games/$(gameId)).data.get('group_id', null);
+      let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
+      return gameDoc != null ? gameDoc.data.get('group_id', null) : null;
     }
 
     // Leitura do status do jogo pai a partir do ID do jogo
     function gameStatusOf(gameId) {
-      return get(/databases/$(database)/documents/games/$(gameId)).data.get('status', null);
+      let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
+      return gameDoc != null ? gameDoc.data.get('status', null) : null;
     }
 
     // Leitura do estado ao vivo: participantes/gestores do jogo e qualquer
@@ -401,8 +411,7 @@ service cloud.firestore {
       let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
       return gameDoc != null && (
         canManageGame(gameDoc.data) ||
-        gameDoc.data.visibility == 'PUBLIC_OPEN' ||
-        gameDoc.data.visibility == 'PUBLIC_CLOSED' ||
+        gameDoc.data.get('visibility', null) in ['PUBLIC_OPEN', 'PUBLIC_CLOSED'] ||
         isConfirmedPlayer(gameId)
       );
     }
@@ -440,7 +449,7 @@ service cloud.firestore {
             canManageGame(gameDoc.data) ||
             (gameDoc.data.get('group_id', null) is string &&
              gameDoc.data.get('group_id', '') != '' &&
-             isGroupMember(gameDoc.data.group_id)) ||
+             isGroupMemberOrOwner(gameDoc.data.group_id)) ||
             isOwnGameParticipant(gameId)
           )
         )
@@ -450,7 +459,7 @@ service cloud.firestore {
     // Verifica se um usuario especifico esta confirmado no jogo
     function isConfirmedUserForGame(gameId, targetUserId) {
       let confirmationDoc = get(/databases/$(database)/documents/confirmations/$(gameId + "_" + targetUserId));
-      return confirmationDoc != null && confirmationDoc.data.status == 'CONFIRMED';
+      return confirmationDoc != null && confirmationDoc.data.get('status', null) == 'CONFIRMED';
     }
 
     // IDs de votos são gerados no servidor como gameId_uid_categoria. Autoriza
@@ -517,14 +526,14 @@ service cloud.firestore {
     // Helper para verificar se o grupo esta ativo
     function isGroupActive(groupId) {
       let groupDoc = get(/databases/$(database)/documents/groups/$(groupId));
-      return groupDoc != null && (groupDoc.data.status == 'ACTIVE' || !('status' in groupDoc.data));
+      return groupDoc != null && groupDoc.data.get('status', 'ACTIVE') == 'ACTIVE';
     }
 
     function isLegacyWallMediaCompatEnabled() {
       let config = get(/databases/$(database)/documents/system_config/group_wall_media_compat);
       return config != null &&
-             config.data.enabled == true &&
-             config.data.disable_after is timestamp &&
+             config.data.get('enabled', false) == true &&
+             config.data.get('disable_after', null) is timestamp &&
              request.time < config.data.disable_after;
     }
 
@@ -536,7 +545,7 @@ service cloud.firestore {
       return groupDoc != null &&
              groupDoc.data.get('status', 'ACTIVE') == 'ACTIVE' &&
              (!('deleted_at' in groupDoc.data) || groupDoc.data.deleted_at == null) &&
-             (groupDoc.data.owner_id == userId() || isGroupAdmin(groupId));
+             (groupDoc.data.get('owner_id', null) == userId() || isGroupAdmin(groupId));
     }
 
     function canCreateGameForQualifiedOwnedGroup(data) {
@@ -549,8 +558,8 @@ service cloud.firestore {
     function isLocationOwnerOrManager(locId) {
       let loc = get(/databases/$(database)/documents/locations/$(locId));
       return loc != null && (
-        loc.data.owner_id == userId() ||
-        ('managers' in loc.data && userId() in loc.data.managers)
+        loc.data.get('owner_id', null) == userId() ||
+        (loc.data.get('managers', null) is list && userId() in loc.data.managers)
       );
     }
 
@@ -703,14 +712,14 @@ service cloud.firestore {
     function isNestedLocationFieldAvailable(locationId, fieldId) {
       let fieldDoc = get(/databases/$(database)/documents/locations/$(locationId)/fields/$(fieldId));
       return fieldDoc != null &&
-        fieldDoc.data.location_id == locationId &&
+        fieldDoc.data.get('location_id', null) == locationId &&
         fieldDoc.data.get('is_active', true) == true;
     }
 
     function isRootLocationFieldAvailable(locationId, fieldId) {
       let fieldDoc = get(/databases/$(database)/documents/fields/$(fieldId));
       return fieldDoc != null &&
-        fieldDoc.data.location_id == locationId &&
+        fieldDoc.data.get('location_id', null) == locationId &&
         fieldDoc.data.get('is_active', true) == true;
     }
 
@@ -974,7 +983,7 @@ service cloud.firestore {
       // próprio doc pesquisável não expõe campos sensíveis.
       allow get: if isOwner(userId) || isAdmin() || (
         isAuthenticated() &&
-        (resource.data.is_searchable == true || resource.data.isSearchable == true) &&
+        (resource.data.get('is_searchable', false) == true || resource.data.get('isSearchable', false) == true) &&
         (!('deleted_at' in resource.data) || resource.data.deleted_at == null) &&
         (!('account_status' in resource.data) || resource.data.account_status != 'merged') &&
         (!('email' in resource.data) || resource.data.email == null || resource.data.email == '') &&
@@ -1000,8 +1009,8 @@ service cloud.firestore {
       // #1979: whitelist de campos — bloqueia self-injection de campos sensíveis
       // (experience_points, level, milestones_achieved, verified, verifiedAt, cpfVerifiedAt)
       allow create: if isOwner(userId) &&
-                       request.resource.data.role == 'PLAYER' &&
-                       isValidAppInviteCodeForUser(request.resource.data.invited_by_code, userId) &&
+                       request.resource.data.get('role', null) == 'PLAYER' &&
+                       isValidAppInviteCodeForUser(request.resource.data.get('invited_by_code', null), userId) &&
                        // #1979: previne self-injection de campos gamificados/sensiveis no create
                        !('experience_points' in request.resource.data) &&
                        !('experiencePoints' in request.resource.data) &&
@@ -1076,18 +1085,18 @@ service cloud.firestore {
                        !('reputation_reviews_count' in request.resource.data) &&
                        !('reputation_updated_at' in request.resource.data) &&
                        // Validacao de nome (2-100 chars) e campos opcionais
-                       isValidName(request.resource.data.name) &&
-                       isValidEmail(request.resource.data.email) &&
+                       isValidName(request.resource.data.get('name', null)) &&
+                       isValidEmail(request.resource.data.get('email', null)) &&
                        (!('nickname' in request.resource.data) || request.resource.data.nickname == null || isValidStringLength(request.resource.data.nickname, 0, 50)) &&
                        (!('bio' in request.resource.data) || request.resource.data.bio == null || isValidStringLength(request.resource.data.bio, 0, 500)) &&
                        (!('favorite_team' in request.resource.data) || request.resource.data.favorite_team == null || isValidStringLength(request.resource.data.favorite_team, 0, 60)) &&
                        (!('photo_url' in request.resource.data) || request.resource.data.photo_url == null || isValidStringLength(request.resource.data.photo_url, 0, 2048)) &&
                        (!('preferred_field_types' in request.resource.data) || request.resource.data.preferred_field_types == null || (request.resource.data.preferred_field_types is list && request.resource.data.preferred_field_types.size() <= 10)) &&
                        // Validacao de ratings (0.0-5.0)
-                       isValidRating(request.resource.data.striker_rating) &&
-                       isValidRating(request.resource.data.mid_rating) &&
-                       isValidRating(request.resource.data.defender_rating) &&
-                       isValidRating(request.resource.data.gk_rating);
+                       isValidRating(request.resource.data.get('striker_rating', null)) &&
+                       isValidRating(request.resource.data.get('mid_rating', null)) &&
+                       isValidRating(request.resource.data.get('defender_rating', null)) &&
+                       isValidRating(request.resource.data.get('gk_rating', null));
 
       // Usuario pode atualizar seu perfil (campos basicos apenas)
       // XP/Level/Milestones SAO atualizados via Cloud Functions (Admin SDK) - NAO client-side
@@ -1151,7 +1160,7 @@ service cloud.firestore {
            resource.data.get('account_status', 'active') != 'merged' &&
            hasNoProtectedUserFieldsChanged() &&
            // Validacao de dados no update
-           isValidName(request.resource.data.name) &&
+           isValidName(request.resource.data.get('name', null)) &&
             isValidEmail(request.resource.data.get('email', null)) &&
             (!('nickname' in request.resource.data) || request.resource.data.nickname == null || isValidStringLength(request.resource.data.nickname, 0, 50)) &&
             (!('bio' in request.resource.data) || request.resource.data.bio == null || isValidStringLength(request.resource.data.bio, 0, 500)) &&
@@ -1271,8 +1280,8 @@ service cloud.firestore {
     match /post_game_reputation/{reviewId} {
       allow read: if isAuthenticated() && (
         isAdmin() ||
-        resource.data.reviewer_id == userId() ||
-        resource.data.target_user_id == userId()
+        resource.data.get('reviewer_id', null) == userId() ||
+        resource.data.get('target_user_id', null) == userId()
       );
 
       allow create, update, delete: if false;
@@ -1322,15 +1331,16 @@ service cloud.firestore {
       //   ou convite próprio (get apenas, jamais amplia LIST).
       // - Admin: sempre passável.
       allow get: if isVerifiedOrGrace() && (
-                    (resource.data.visibility == 'PUBLIC_OPEN' ||
-                     resource.data.visibility == 'PUBLIC_CLOSED') ||
+                    isAdmin() ||
+                    resource.data.get('visibility', null) in ['PUBLIC_OPEN', 'PUBLIC_CLOSED'] ||
                     (
                       (!('deleted_at' in resource.data) || resource.data.deleted_at == null) &&
-                      (resource.data.owner_id == userId() ||
-                       (resource.data.group_id != null && isGroupMember(resource.data.group_id)) ||
+                      (resource.data.get('owner_id', null) == userId() ||
+                       (resource.data.get('group_id', null) is string &&
+                        resource.data.group_id.size() > 0 &&
+                        isGroupMemberOrOwner(resource.data.group_id)) ||
                        hasOwnGameInvitation(gameId))
-                    ) ||
-                    isAdmin());
+                    ));
 
       // #4571: isAdmin() vem PRIMEIRO. As filas do admin (xp_reward_status,
       // auto_close_review_required) não filtram visibility/owner_id/group_id;
@@ -1341,7 +1351,7 @@ service cloud.firestore {
                      (resource.data.visibility == 'PUBLIC_OPEN' ||
                       resource.data.visibility == 'PUBLIC_CLOSED') ||
                      (resource.data.owner_id != null && resource.data.owner_id == userId()) ||
-                     (resource.data.group_id != null && isGroupMember(resource.data.group_id)));
+                     (resource.data.group_id != null && resource.data.group_id != '' && isGroupMemberOrOwner(resource.data.group_id)));
 
       // Profile Complete Gate: criar jogo exige CPF + telefone completos.
       // SECFIX #422: rejeita criacao de jogo com data no passado
@@ -1396,7 +1406,7 @@ service cloud.firestore {
         let changed = request.resource.data.diff(resource.data).affectedKeys();
         return gameValidationFieldsUnchanged(changed) && (
           (isAdmin() &&
-           (!changed.hasAny(['mvp_id']) || resource.data.status == 'FINISHED')) ||
+           (!changed.hasAny(['mvp_id']) || resource.data.get('status', null) == 'FINISHED')) ||
           // SECFIX #423: Dono/co-organizador pode atualizar com transicao status valida
           // SECFIX #2607: campos imutaveis e server-only agrupados para economizar expressoes.
           (canManageGame(resource.data) &&
@@ -1410,18 +1420,19 @@ service cloud.firestore {
              'group_id',
              'mvp_id'
            ]) &&
-           isClientManagedGameStatusTransition(resource.data.status, request.resource.data.status) &&
+           'status' in request.resource.data &&
+           isClientManagedGameStatusTransition(resource.data.get('status', 'SCHEDULED'), request.resource.data.status) &&
            // Após FINISHED, escalações, co-organizadores e max_players sao imutaveis no cliente
            // (team1_score, team2_score e scores sao sempre server-only via gameValidationFieldsUnchanged)
-           (resource.data.status != 'FINISHED' ||
+           (resource.data.get('status', null) != 'FINISHED' ||
             !changed.hasAny([
               'team1_players',
               'team2_players',
               'co_organizers',
               'max_players'
             ])) &&
-           isNonNegativeInt(request.resource.data.players_count) &&
-           isNonNegativeInt(request.resource.data.goalkeepers_count) &&
+           isNonNegativeInt(request.resource.data.get('players_count', 0)) &&
+           isNonNegativeInt(request.resource.data.get('goalkeepers_count', 0)) &&
            isValidMaxPlayers(request.resource.data.get('max_players', 14)) &&
            // #3986: validacao de precos (BRL 0-10000) - previne negative/absurd via client bypass
            isValidGamePrice(request.resource.data.get('daily_price', null)) &&
@@ -1438,38 +1449,41 @@ service cloud.firestore {
       // Outros usuarios so podem atualizar contadores via transacao em jogos ativos
       // SECFIX #2631: delta de ±1, inteiro, dentro dos limites e apenas em SCHEDULED/CONFIRMED
       allow update: if isAuthenticated() &&
-        resource.data.status in ['SCHEDULED', 'CONFIRMED'] &&
+        resource.data.get('status', null) in ['SCHEDULED', 'CONFIRMED'] &&
         ((onlyAllowedFields(['players_count']) &&
           isNonNegativeInt(request.resource.data.players_count) &&
           request.resource.data.players_count <= resource.data.get('max_players', 50) &&
-          (request.resource.data.players_count == resource.data.players_count + 1 ||
-           request.resource.data.players_count == resource.data.players_count - 1)) ||
+          (request.resource.data.players_count == resource.data.get('players_count', 0) + 1 ||
+           request.resource.data.players_count == resource.data.get('players_count', 0) - 1)) ||
          (onlyAllowedFields(['goalkeepers_count']) &&
           isNonNegativeInt(request.resource.data.goalkeepers_count) &&
           request.resource.data.goalkeepers_count <= (resource.data.get('max_goalkeepers', null) == null ? 10 : resource.data.max_goalkeepers) &&
-          (request.resource.data.goalkeepers_count == resource.data.goalkeepers_count + 1 ||
-           request.resource.data.goalkeepers_count == resource.data.goalkeepers_count - 1))) &&
+          (request.resource.data.goalkeepers_count == resource.data.get('goalkeepers_count', 0) + 1 ||
+           request.resource.data.goalkeepers_count == resource.data.get('goalkeepers_count', 0) - 1))) &&
         (isConfirmedPlayer(gameId) ||
-         (resource.data.get('group_id', null) != null && isGroupMember(resource.data.group_id)));
+         (resource.data.get('group_id', null) is string &&
+          resource.data.group_id.size() > 0 &&
+          isGroupMemberOrOwner(resource.data.group_id)));
 
       // #3239: reações sociais no resultado da votação. O cliente só pode
       // tocar no mapa dedicado; votos/contagens continuam server-only.
       // MICRO-060: canManageGame(resource.data) evita get(games/...) autorreferencial.
       allow update: if isAuthenticated() &&
         onlyAllowedFields(['vote_result_reactions']) &&
-        resource.data.voting_status == 'CONCLUDED' &&
-        resource.data.voting_concluded_at != null &&
+        resource.data.get('voting_status', null) == 'CONCLUDED' &&
+        resource.data.get('voting_concluded_at', null) != null &&
         timestamp.value(resource.data.voting_concluded_at.toMillis()) >
           timestamp.value(request.time.toMillis() - 72 * 60 * 60 * 1000) &&
         isOwnReactionOnlyChange(
-          resource.data.vote_result_reactions,
+          resource.data.get('vote_result_reactions', {}),
           request.resource.data.vote_result_reactions
         ) &&
         (
           isAdmin() ||
           canManageGame(resource.data) ||
-          (resource.data.get('group_id', null) != null &&
-           isGroupAdmin(resource.data.group_id)) ||
+          (resource.data.get('group_id', null) is string &&
+           resource.data.group_id.size() > 0 &&
+           isGroupAdminOrOwner(resource.data.group_id)) ||
           isConfirmedPlayer(gameId)
         );
 
@@ -1477,10 +1491,10 @@ service cloud.firestore {
       // SECFIX #2649: Bloqueia delete de jogo FINISHED — o XP/stats ja foram
       // processados e o historico deve ser preservado.
       allow delete: if isAuthenticated() &&
-                       resource.data.status != 'FINISHED' && (
+                       resource.data.get('status', null) != 'FINISHED' && (
                          isAdmin() ||
-                         resource.data.owner_id == userId() ||
-                         (canManageGame(resource.data) && resource.data.status != 'LIVE')
+                         resource.data.get('owner_id', null) == userId() ||
+                         (canManageGame(resource.data) && resource.data.get('status', null) != 'LIVE')
                        );
 
       // ============================================
@@ -1504,7 +1518,7 @@ service cloud.firestore {
         // grupo, organizadores, admin; qualquer um em jogo publico).
         // gameId vem do path, entao LIST da subcolecao nao depende de filtro.
         allow read: if isAuthenticated() && (
-          resource.data.user_id == userId() ||
+          resource.data.get('user_id', null) == userId() ||
           canViewGameById(gameId)
         );
 
@@ -1517,7 +1531,7 @@ service cloud.firestore {
 
         // Sair: somente a propria entrada, game owner, ou admin para moderacao.
         allow delete: if isAuthenticated() &&
-          (resource.data.user_id == userId() || isGameOwner(gameId) || isAdmin());
+          (resource.data.get('user_id', null) == userId() || isGameOwner(gameId) || isAdmin());
 
         // Promoção/expiração continuam server-only e TODA atualização de
         // cliente é negada — reabertura/entrada na fila passa exclusivamente
@@ -1546,7 +1560,9 @@ service cloud.firestore {
              'position', 'is_casual_player', 'payment_status', 'partial_payment',
              'expected_payment', 'expected_payment_cents', 'created_at', 'updated_at'
            ]) &&
-           request.resource.data.game_id == gameId &&
+           request.resource.data.get('game_id', null) == gameId &&
+           request.resource.data.get('user_id', null) is string &&
+           request.resource.data.user_id.size() > 0 &&
            request.resource.data.user_id != userId() &&
            isValidConfirmationId(confirmationId, gameId, request.resource.data.user_id) &&
            request.resource.data.get('status', 'PENDING') == 'PENDING' &&
@@ -1583,7 +1599,7 @@ service cloud.firestore {
            (!('team' in request.resource.data) || request.resource.data.team == null || isValidStringLength(request.resource.data.team, 0, 64)) &&
            isGameOwner(gameId) &&
            (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['goals', 'assists', 'saves', 'was_present']) ||
-            get(/databases/$(database)/documents/games/$(gameId)).data.status in ['CONFIRMED', 'LIVE', 'FINISHED']))
+            gameStatusOf(gameId) in ['CONFIRMED', 'LIVE', 'FINISHED']))
         );
         allow delete: if isAuthenticated() && (
           isAdmin() ||
@@ -1603,7 +1619,7 @@ service cloud.firestore {
         // updateAttendanceRate quebrava silenciosamente para nao-owners.
         allow read: if isAuthenticated() && (
           isAdmin() ||
-          resource.data.user_id == userId() ||
+          resource.data.get('user_id', null) == userId() ||
           isGameOwner(gameId)
         );
         allow create: if isAuthenticated() &&
@@ -1675,8 +1691,8 @@ service cloud.firestore {
           request.resource.data.deleted_at == request.time &&
           (
             isAdmin() ||
-            (request.resource.data.deleted_by == userId() &&
-             (resource.data.sender_id == userId() ||
+            (request.resource.data.get('deleted_by', null) == userId() &&
+             (resource.data.get('sender_id', null) == userId() ||
               canModerateGameByDoc(gameId)))
           );
 
@@ -1694,8 +1710,8 @@ service cloud.firestore {
         function isVoteResultCommentWindowOpen() {
           let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
           return gameDoc != null &&
-            gameDoc.data.voting_status == 'CONCLUDED' &&
-            gameDoc.data.voting_concluded_at != null &&
+            gameDoc.data.get('voting_status', null) == 'CONCLUDED' &&
+            gameDoc.data.get('voting_concluded_at', null) != null &&
             timestamp.value(gameDoc.data.voting_concluded_at.toMillis()) >
               timestamp.value(request.time.toMillis() - 72 * 60 * 60 * 1000);
         }
@@ -1718,13 +1734,13 @@ service cloud.firestore {
             'reactions',
             'context'
           ]) &&
-          request.resource.data.author_name is string &&
+          request.resource.data.get('author_name', null) is string &&
           request.resource.data.author_name.size() > 0 &&
           request.resource.data.author_name.size() <= 120 &&
-          (request.resource.data.author_photo_url == null ||
+          (request.resource.data.get('author_photo_url', null) == null ||
            (request.resource.data.author_photo_url is string &&
             request.resource.data.author_photo_url.size() <= 2048)) &&
-          request.resource.data.text is string &&
+          request.resource.data.get('text', null) is string &&
           request.resource.data.text.size() >= 1 &&
           (
             (
@@ -1740,19 +1756,19 @@ service cloud.firestore {
           ) &&
           (!('context' in request.resource.data) ||
            request.resource.data.context in ['game', 'vote_result']) &&
-          (request.resource.data.parent_id == null ||
+          (request.resource.data.get('parent_id', null) == null ||
            (request.resource.data.parent_id is string &&
             request.resource.data.parent_id.size() > 0 &&
             request.resource.data.parent_id.size() <= 120)) &&
-          request.resource.data.created_at == request.time &&
-          request.resource.data.edited_at == null &&
-          request.resource.data.deleted_at == null &&
-          request.resource.data.deleted_by == null &&
-          isValidInitialReactionMap(request.resource.data.reactions) &&
+          request.resource.data.get('created_at', null) == request.time &&
+          request.resource.data.get('edited_at', null) == null &&
+          request.resource.data.get('deleted_at', null) == null &&
+          request.resource.data.get('deleted_by', null) == null &&
+          isValidInitialReactionMap(request.resource.data.get('reactions', {})) &&
           (
             isAdmin() ||
             (
-              request.resource.data.author_id == userId() &&
+              request.resource.data.get('author_id', null) == userId() &&
               canParticipateOrModerateGameById(gameId)
             )
           );
@@ -1763,7 +1779,7 @@ service cloud.firestore {
           (
             onlyAllowedFields(['reactions']) &&
             isOwnReactionOnlyChange(
-              resource.data.reactions,
+              resource.data.get('reactions', {}),
               request.resource.data.reactions
             ) &&
             (
@@ -1772,23 +1788,23 @@ service cloud.firestore {
             )
           ) ||
           (
-            resource.data.author_id == userId() &&
-            resource.data.deleted_at == null &&
+            resource.data.get('author_id', null) == userId() &&
+            resource.data.get('deleted_at', null) == null &&
             onlyAllowedFields(['text', 'edited_at']) &&
-            request.resource.data.text is string &&
+            request.resource.data.get('text', null) is string &&
             request.resource.data.text.size() >= 1 &&
             request.resource.data.text.size() <= 500 &&
-            request.resource.data.edited_at == request.time
+            request.resource.data.get('edited_at', null) == request.time
           ) ||
           // Soft-delete por autor, dono do jogo, admin do grupo ou admin global.
           (
-            resource.data.deleted_at == null &&
+            resource.data.get('deleted_at', null) == null &&
             onlyAllowedFields(['deleted_by', 'deleted_at']) &&
-            request.resource.data.deleted_at == request.time &&
+            request.resource.data.get('deleted_at', null) == request.time &&
             (
               isAdmin() ||
-              (request.resource.data.deleted_by == userId() &&
-               (resource.data.author_id == userId() ||
+              (request.resource.data.get('deleted_by', null) == userId() &&
+               (resource.data.get('author_id', null) == userId() ||
                 canModerateGameByDoc(gameId)))
             )
           )
@@ -1869,9 +1885,10 @@ service cloud.firestore {
       // Admins podem ler todas
       // Membros ou dono legado de um grupo podem ler schedules do grupo (se group_id definido)
       allow read: if isAuthenticated() &&
-        (resource.data.owner_id == request.auth.uid ||
+        (resource.data.get('owner_id', null) == request.auth.uid ||
          isAdmin() ||
-         (resource.data.get('group_id', null) != null &&
+         (resource.data.get('group_id', null) is string &&
+          resource.data.group_id.size() > 0 &&
           isGroupMemberOrOwner(resource.data.group_id)));
 
       // Usuario pode criar recorrencias para si mesmo
@@ -1879,18 +1896,20 @@ service cloud.firestore {
       // Em grupo, somente owner/admin pode gerir a agenda financeira/recorrente.
       allow create: if isAuthenticated() &&
         (isAdmin() ||
-         (request.resource.data.owner_id == userId() &&
+         (request.resource.data.get('owner_id', null) == userId() &&
           (request.resource.data.get('group_id', null) == null ||
-           isGroupAdminOrOwner(request.resource.data.group_id))));
+           (request.resource.data.group_id is string &&
+            request.resource.data.group_id.size() > 0 &&
+            isGroupAdminOrOwner(request.resource.data.group_id)))));
 
       // Usuario pode atualizar suas proprias recorrencias
       // Admins podem atualizar qualquer uma
       // SECFIX #863: whitelist de campos editáveis — owner não pode alterar owner_id/group_id
       allow update: if isAuthenticated() && (
         isAdmin() ||
-        ((resource.data.get('group_id', null) == null ?
-           resource.data.owner_id == userId() :
-           isGroupAdminOrOwner(resource.data.group_id)) &&
+        (((resource.data.get('group_id', null) == null || resource.data.get('group_id', null) == '') ?
+           resource.data.get('owner_id', null) == userId() :
+           (resource.data.group_id is string && isGroupAdminOrOwner(resource.data.group_id))) &&
          fieldUnchanged('owner_id') &&
          fieldUnchanged('group_id') &&
          fieldUnchanged('created_at'))
@@ -1900,9 +1919,9 @@ service cloud.firestore {
       // Admins podem deletar qualquer uma
       allow delete: if isAuthenticated() &&
         (isAdmin() ||
-         (resource.data.get('group_id', null) == null ?
-           resource.data.owner_id == userId() :
-           isGroupAdminOrOwner(resource.data.group_id)));
+         ((resource.data.get('group_id', null) == null || resource.data.get('group_id', null) == '') ?
+           resource.data.get('owner_id', null) == userId() :
+           (resource.data.group_id is string && isGroupAdminOrOwner(resource.data.group_id))));
     }
 
     // ============================================
@@ -1913,7 +1932,7 @@ service cloud.firestore {
         let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
         let st = gameDoc != null ? gameDoc.data.get('status', null) : null;
         return gameDoc != null &&
-          gameDoc.data.owner_id == userId() &&
+          gameDoc.data.get('owner_id', null) == userId() &&
           st in ['SCHEDULED', 'CONFIRMED', 'LIVE', 'FINISHED'] &&
           (!changed.hasAny(['status']) || st in ['CONFIRMED', 'LIVE', 'FINISHED']) &&
           (!changed.hasAny(['was_present']) ||
@@ -1957,6 +1976,10 @@ service cloud.firestore {
                        request.resource.data.get('status', 'PENDING') == 'PENDING' &&
                        (isAdmin() || (
                          // Summon by game owner
+                         request.resource.data.get('game_id', null) is string &&
+                         request.resource.data.game_id.size() > 0 &&
+                         request.resource.data.get('user_id', null) is string &&
+                         request.resource.data.user_id.size() > 0 &&
                          request.resource.data.user_id != userId() &&
                          isValidConfirmationId(confirmationId, request.resource.data.game_id, request.resource.data.user_id) &&
                          isGameOwner(request.resource.data.game_id)
@@ -1972,7 +1995,7 @@ service cloud.firestore {
         (
         // Self-update: campos de ETA ou cancelamento explicito. CANCELLED
         // preserva o documento para onGameVacancy promover/notificar waitlist.
-        (resource.data.user_id == userId() &&
+        (resource.data.get('user_id', null) == userId() &&
          ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_on_the_way', 'eta_minutes', 'on_the_way_at', 'updated_at']) &&
            (!('is_on_the_way' in request.resource.data) || request.resource.data.is_on_the_way is bool) &&
            (!('eta_minutes' in request.resource.data) ||
@@ -1980,8 +2003,8 @@ service cloud.firestore {
             (request.resource.data.eta_minutes is int &&
              request.resource.data.eta_minutes >= 0 &&
              request.resource.data.eta_minutes <= 240))) ||
-          (resource.data.status == 'CONFIRMED' &&
-           request.resource.data.status == 'CANCELLED' &&
+          (resource.data.get('status', null) == 'CONFIRMED' &&
+           request.resource.data.get('status', null) == 'CANCELLED' &&
            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at']) &&
            gameStatusOf(resource.data.game_id) in ['SCHEDULED', 'CONFIRMED']))) ||
         // SECFIX #434/#3826: dono do jogo restrito a campos operacionais (status, pagamento,
@@ -1992,8 +2015,8 @@ service cloud.firestore {
            'status', 'goalkeeper', 'was_present', 'team', 'team_id',
            'position', 'payment_status', 'partial_payment', 'updated_at'
          ]) &&
-         (request.resource.data.get('status', resource.data.status) != 'CONFIRMED' ||
-          resource.data.status == 'CONFIRMED') &&
+         (request.resource.data.get('status', resource.data.get('status', null)) != 'CONFIRMED' ||
+          resource.data.get('status', null) == 'CONFIRMED') &&
          request.resource.data.get('status', 'CONFIRMED') in ['PENDING', 'CONFIRMED', 'CANCELLED', 'WAITLIST', 'ON_THE_WAY', 'CHECKED_IN'] &&
          (!('goalkeeper' in request.resource.data) || request.resource.data.goalkeeper == null || request.resource.data.goalkeeper is bool) &&
          (!('was_present' in request.resource.data) || request.resource.data.was_present == null || request.resource.data.was_present is bool) &&
@@ -2005,12 +2028,12 @@ service cloud.firestore {
          canGameOwnerUpdateConfirmation(
            resource.data.game_id,
            request.resource.data.diff(resource.data).affectedKeys(),
-           resource.data.user_id
+           resource.data.get('user_id', null)
          )) ||
         // FIX #4144: remocao de membro pelo admin do grupo marca CANCELLED
         // (em vez de delete) para disparar onGameVacancy e promover a waitlist.
-        (resource.data.status == 'CONFIRMED' &&
-         request.resource.data.status == 'CANCELLED' &&
+        (resource.data.get('status', null) == 'CONFIRMED' &&
+         request.resource.data.get('status', null) == 'CANCELLED' &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at']) &&
          isActiveGroupGameAndAdmin(resource.data.game_id))
       );
@@ -2019,7 +2042,7 @@ service cloud.firestore {
       // bloqueado quando jogo esta LIVE/FINISHED (admin permitido).
       allow delete: if isAuthenticated() && (
         isAdmin() ||
-        ((resource.data.user_id == userId() || isGameOwner(resource.data.game_id)) &&
+        ((resource.data.get('user_id', null) == userId() || isGameOwner(resource.data.game_id)) &&
          !isGameLiveOrFinished(resource.data.game_id))
       );
     }
@@ -2191,14 +2214,14 @@ service cloud.firestore {
       // HELPER: Verifica se usuario e manager do local
       // ------------------------------------------
       function isLocationManager() {
-        return 'managers' in resource.data && userId() in resource.data.managers;
+        return 'managers' in resource.data && resource.data.managers is list && userId() in resource.data.managers;
       }
 
       // ------------------------------------------
       // HELPER: Verifica se usuario e owner do local
       // ------------------------------------------
       function isLocationOwner() {
-        return resource.data.owner_id == userId();
+        return resource.data.get('owner_id', null) == userId();
       }
 
       // ------------------------------------------
@@ -2209,9 +2232,9 @@ service cloud.firestore {
         let timeZone = data.get('time_zone', 'America/Sao_Paulo');
         return
           // Nome obrigatorio: 2-100 caracteres
-          isValidName(data.name) &&
+          isValidName(data.get('name', null)) &&
           // owner_id obrigatorio e string
-          data.owner_id is string &&
+          data.get('owner_id', null) is string &&
           data.owner_id.size() > 0 &&
           // Rating opcional: 0.0-5.0
           isValidRating(data.get('rating', null)) &&
@@ -2393,7 +2416,7 @@ service cloud.firestore {
       // 6. Rate limiting: previne spam de criacao (max 1 por segundo)
       allow create: if isAuthenticated() &&
         // Owner deve ser o usuario autenticado
-        request.resource.data.owner_id == userId() &&
+        request.resource.data.get('owner_id', null) == userId() &&
         // #1026: Apenas FIELD_OWNER ou ADMIN podem criar locais
         ("role" in request.auth.token &&
          (request.auth.token.role == 'FIELD_OWNER' || request.auth.token.role == 'ADMIN')) &&
@@ -2470,9 +2493,9 @@ service cloud.firestore {
         function hasValidFieldData() {
           let data = request.resource.data;
           return
-            isValidName(data.name) &&
+            isValidName(data.get('name', null)) &&
             // location_id deve corresponder ao pai
-            data.location_id == locationId &&
+            data.get('location_id', null) == locationId &&
             (!('pricing_rules' in data) ||
              data.pricing_rules == null ||
              (data.pricing_rules is list && data.pricing_rules.size() <= 20));
@@ -2528,9 +2551,10 @@ service cloud.firestore {
       match /manager_invites/{inviteId} {
         allow read: if isAuthenticated() && (
           canManageLocationById(locationId) ||
-          resource.data.manager_uid == userId() ||
+          resource.data.get('manager_uid', null) == userId() ||
           (
-            resource.data.manager_email is string &&
+            resource.data.get('manager_email', null) is string &&
+            'email' in request.auth.token &&
             request.auth.token.email is string &&
             resource.data.manager_email == request.auth.token.email.lower()
           )
@@ -2593,7 +2617,8 @@ service cloud.firestore {
         // - comment max 500 chars
         allow create: if isAuthenticated() &&
           reviewId == userId() &&
-          request.resource.data.user_id == userId() &&
+          request.resource.data.get('user_id', null) == userId() &&
+          request.resource.data.get('rating', null) is number &&
           request.resource.data.rating >= 1 &&
           request.resource.data.rating <= 5 &&
           isValidDescription(request.resource.data.get('comment', null));
@@ -2603,17 +2628,18 @@ service cloud.firestore {
         // Primeira edição (sem updated_at) é liberada; subsequentes exigem intervalo mínimo.
         // updated_at deve ser server time (== request.time) para garantir throttle futuro.
         allow update: if isAuthenticated() &&
-          resource.data.user_id == userId() &&
+          resource.data.get('user_id', null) == userId() &&
           fieldUnchanged('user_id') &&
           fieldUnchanged('created_at') &&
+          request.resource.data.get('rating', null) is number &&
           request.resource.data.rating >= 1 &&
           request.resource.data.rating <= 5 &&
-          request.resource.data.updated_at == request.time &&
+          request.resource.data.get('updated_at', null) == request.time &&
           (!('updated_at' in resource.data) || request.time > resource.data.updated_at + duration.value(60, 's'));
 
         // Delete: autor ou admin
         allow delete: if isAuthenticated() &&
-          (resource.data.user_id == userId() || isAdmin());
+          (resource.data.get('user_id', null) == userId() || isAdmin());
       }
 
       // ==========================================
@@ -2684,8 +2710,8 @@ service cloud.firestore {
       match /correction_reports/{reportId} {
         allow read: if isAuthenticated() && (
           isAdmin() ||
-          resource.data.status == 'PENDING' ||
-          resource.data.reporter_user_id == userId() ||
+          resource.data.get('status', null) == 'PENDING' ||
+          resource.data.get('reporter_user_id', null) == userId() ||
           isLocationOwnerOrManager(locationId)
         );
 
@@ -2717,8 +2743,9 @@ service cloud.firestore {
       function hasValidRootFieldData() {
         let data = request.resource.data;
         return
-          data.location_id is string &&
-          isValidName(data.name) &&
+          data.get('location_id', null) is string &&
+          data.location_id.size() > 0 &&
+          isValidName(data.get('name', null)) &&
           (!('pricing_rules' in data) ||
            data.pricing_rules == null ||
            (data.pricing_rules is list && data.pricing_rules.size() <= 20));
@@ -2739,6 +2766,8 @@ service cloud.firestore {
         fieldUnchanged('location_id') &&
         hasValidRootFieldData() &&
         (isAdmin() || fieldUnchanged('is_active')) &&
+        resource.data.get('location_id', null) is string &&
+        resource.data.location_id.size() > 0 &&
         canManageLocationField(resource.data.location_id);
 
       // Apenas admin pode excluir quadras
@@ -2779,18 +2808,18 @@ service cloud.firestore {
       // Profile Complete Gate: criar grupo exige CPF + telefone completos.
       // MICRO-057: checagens 0-read antes de isProfileComplete().
       allow create: if isAuthenticated() &&
-                       (isAdmin() || request.resource.data.owner_id == userId()) &&
+                       (isAdmin() || request.resource.data.get('owner_id', null) == userId()) &&
                        // Contador é server-authoritative. Clientes legados podem
                        // omitir o campo, mas nunca iniciar um grupo já qualificado.
                        request.resource.data.get('member_count', 0) == 0 &&
                        !('deleted_at' in request.resource.data) &&
                        !('deletedAt' in request.resource.data) &&
                        // Nome do grupo: 3-50 caracteres
-                       isValidStringLength(request.resource.data.name, 3, 50) &&
+                       isValidStringLength(request.resource.data.get('name', null), 3, 50) &&
                        // H2 FIX: status inicial deve ser ACTIVE (consistente com games que forcam SCHEDULED)
-                       request.resource.data.status == 'ACTIVE' &&
+                       request.resource.data.get('status', null) == 'ACTIVE' &&
                        // Descricao: max 500 caracteres
-                       isValidDescription(request.resource.data.description) &&
+                       isValidDescription(request.resource.data.get('description', null)) &&
                        // Genero padrao do grupo (Fase 4b): mesmo conjunto valido do
                        // jogo {MALE,FEMALE,MIXED}; null = sem padrao. Enforcement SOFT.
                        isValidGameGender(request.resource.data.get('default_gender', null)) &&
@@ -2817,28 +2846,28 @@ service cloud.firestore {
           fieldUnchanged('member_count') &&
           (
             !('status' in request.resource.data.diff(resource.data).affectedKeys()) ||
-            request.resource.data.status in ['ACTIVE', 'INACTIVE', 'ARCHIVED', 'SUSPENDED', 'DELETED']
+            request.resource.data.get('status', null) in ['ACTIVE', 'INACTIVE', 'ARCHIVED', 'SUSPENDED', 'DELETED']
           ) &&
           // Valida name SO se estiver no diff
           (
             !('name' in request.resource.data.diff(resource.data).affectedKeys()) ||
-            isValidStringLength(request.resource.data.name, 3, 50)
+            isValidStringLength(request.resource.data.get('name', null), 3, 50)
           ) &&
           // Valida description SO se estiver no diff
           (
             !('description' in request.resource.data.diff(resource.data).affectedKeys()) ||
-            isValidDescription(request.resource.data.description)
+            isValidDescription(request.resource.data.get('description', null))
           ) &&
           // Valida default_gender (Fase 4b) SO se estiver no diff
           (
             !('default_gender' in request.resource.data.diff(resource.data).affectedKeys()) ||
             isValidGameGender(request.resource.data.get('default_gender', null))
           ) &&
-          (resource.data.owner_id == userId() || isGroupAdmin(groupId)) &&
+          (resource.data.get('owner_id', null) == userId() || isGroupAdmin(groupId)) &&
           (
             fieldUnchanged('owner_id') ||
             (
-              resource.data.owner_id == userId() &&
+              resource.data.get('owner_id', null) == userId() &&
               isValidGroupOwnershipTransfer(resource.data.owner_id, request.resource.data.owner_id)
             )
           )
@@ -2886,45 +2915,45 @@ service cloud.firestore {
         // #1035: restringido — não-membro não pode listar membros de grupos alheios.
         allow read: if isAuthenticated() && (
           isAdmin() ||
-          resource.data.user_id == userId() ||
           memberId == userId() ||
-          isGroupMember(groupId)
+          resource.data.get('user_id', null) == userId() ||
+          isGroupMemberOrOwner(groupId)
         );
 
         // SECFIX #427: TOCTOU corrigido via getAfter().
         // MICRO-057/066: checagens 0-read antes de gets e consolidacao de gets.
         allow create: if isAuthenticated() &&
-          memberId == request.resource.data.user_id &&
+          memberId == request.resource.data.get('user_id', null) &&
           request.resource.data.get('status', 'ACTIVE') == 'ACTIVE' && (
-           (request.resource.data.role == 'OWNER' &&
+           (request.resource.data.get('role', null) == 'OWNER' &&
             request.resource.data.user_id == userId() &&
             memberId == userId() &&
             getAfter(/databases/$(database)/documents/groups/$(groupId)) != null &&
             getAfter(/databases/$(database)/documents/groups/$(groupId)).data.owner_id == userId()) ||
            // #2153 / #2517: self-create MEMBER pelo CLIENTE só em grupo ATIVO e PÚBLICO.
-           (request.resource.data.role == 'MEMBER' &&
+           (request.resource.data.get('role', null) == 'MEMBER' &&
             request.resource.data.user_id == userId() &&
             memberId == userId() &&
-            request.resource.data.status == 'ACTIVE' &&
+            request.resource.data.get('status', null) == 'ACTIVE' &&
             isActivePublicGroup() &&
             !exists(/databases/$(database)/documents/groups/$(groupId)/blocked_players/$(userId()))) ||
-           // Admin do grupo adiciona membro apenas como MEMBER (nunca OWNER/ADMIN)
-           (request.resource.data.role == 'MEMBER' && isGroupAdmin(groupId))
+           // Admin ou owner do grupo adiciona membro apenas como MEMBER (nunca OWNER/ADMIN)
+           (request.resource.data.get('role', null) == 'MEMBER' && isGroupAdminOrOwner(groupId))
         );
 
         // #1491 / #1496 / #2609 / #3589 / #3601 / #3592
         allow update: if isAuthenticated() &&
-          resource.data.user_id == memberId &&
+          resource.data.get('user_id', null) == memberId &&
           fieldUnchanged('user_id') &&
           fieldUnchanged('id') &&
           fieldUnchanged('joined_at') && (
           // Saída voluntária: MEMBER ou ADMIN marca próprio vínculo como INACTIVE
           (
             memberId == userId() &&
-            resource.data.role in ['MEMBER', 'ADMIN'] &&
+            resource.data.get('role', null) in ['MEMBER', 'ADMIN'] &&
             fieldUnchanged('role') &&
             resource.data.get('status', 'ACTIVE') == 'ACTIVE' &&
-            request.resource.data.status == 'INACTIVE' &&
+            request.resource.data.get('status', null) == 'INACTIVE' &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at']) &&
             (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updated_at']) ||
              request.resource.data.updated_at == request.time) &&
@@ -2932,28 +2961,27 @@ service cloud.firestore {
           ) ||
           (
             fieldUnchanged('role') &&
-            resource.data.role == 'MEMBER' &&
-            request.resource.data.status in ['ACTIVE','INACTIVE','BANNED','REMOVED'] &&
-            isGroupAdmin(groupId)
+            resource.data.get('role', null) == 'MEMBER' &&
+            request.resource.data.get('status', null) in ['ACTIVE','INACTIVE','BANNED','REMOVED'] &&
+            isGroupAdminOrOwner(groupId)
           ) ||
           (
             memberId == userId() &&
             fieldUnchanged('role') &&
-            (resource.data.role != 'OWNER' || fieldUnchanged('status')) &&
+            (resource.data.get('role', null) != 'OWNER' || fieldUnchanged('status')) &&
             isGroupOwnerById(groupId)
           ) ||
           (
-            request.resource.data.role in ['OWNER','ADMIN','MEMBER'] &&
-            (memberId != userId() || resource.data.role != 'OWNER' || fieldUnchanged('status')) &&
-            isGroupAdmin(groupId) &&
+            request.resource.data.get('role', null) in ['OWNER','ADMIN','MEMBER'] &&
+            (memberId != userId() || resource.data.get('role', null) != 'OWNER' || fieldUnchanged('status')) &&
             isGroupOwnerById(groupId) &&
             (
               fieldUnchanged('role') ||
               (
-                resource.data.role in ['MEMBER','ADMIN'] &&
+                resource.data.get('role', null) in ['MEMBER','ADMIN'] &&
                 request.resource.data.role in ['MEMBER','ADMIN']
               ) ||
-              isValidGroupOwnerRoleTransfer(memberId, resource.data.role, request.resource.data.role)
+              isValidGroupOwnerRoleTransfer(memberId, resource.data.get('role', null), request.resource.data.role)
             )
           )
         );
@@ -2964,12 +2992,12 @@ service cloud.firestore {
         allow delete: if isAuthenticated() && (
           (
             memberId == userId() &&
-            resource.data.user_id == userId() &&
+            resource.data.get('user_id', null) == userId() &&
             (!('status' in resource.data) || resource.data.status in ['ACTIVE', 'INACTIVE']) &&
             isNotGroupOwnerDoc(memberId)
           ) ||
           (
-            (resource.data.role == 'MEMBER' ? isGroupAdmin(groupId) : isGroupOwnerById(groupId)) &&
+            (resource.data.get('role', null) == 'MEMBER' ? isGroupAdminOrOwner(groupId) : isGroupOwnerById(groupId)) &&
             isNotGroupOwnerDoc(memberId)
           )
         );
@@ -2983,12 +3011,13 @@ service cloud.firestore {
       match /join_requests/{requesterId} {
         function isPublicGroupForJoinRequest() {
           let groupDoc = get(/databases/$(database)/documents/groups/$(groupId));
-          return groupDoc != null && groupDoc.data.is_public == true;
+          return groupDoc != null && groupDoc.data.get('is_public', false) == true;
         }
 
         function hasNoActiveGroupMembership() {
           let memberDoc = get(/databases/$(database)/documents/groups/$(groupId)/members/$(userId()));
-          return memberDoc == null || memberDoc.data.status == 'INACTIVE';
+          return !isGroupOwnerById(groupId) &&
+            (memberDoc == null || memberDoc.data.get('status', 'ACTIVE') == 'INACTIVE');
         }
 
         // Read: requester ve proprio, owner/admin ve todos do grupo
@@ -3002,19 +3031,19 @@ service cloud.firestore {
         // Create: nao-membro pede pro proprio uid em grupo publico
         allow create: if isAuthenticated() &&
           requesterId == userId() &&
-          request.resource.data.user_id == userId() &&
-          request.resource.data.status == 'PENDING' &&
+          request.resource.data.get('user_id', null) == userId() &&
+          request.resource.data.get('status', null) == 'PENDING' &&
           isPublicGroupForJoinRequest() &&
           !exists(/databases/$(database)/documents/groups/$(groupId)/blocked_players/$(userId())) &&
           hasNoActiveGroupMembership();
 
         // Update: owner/admin transiciona PENDING -> APPROVED|REJECTED
         allow update: if isAuthenticated() &&
-          resource.data.status == 'PENDING' &&
+          resource.data.get('status', null) == 'PENDING' &&
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'responded_at', 'responded_by']) &&
-          (request.resource.data.status == 'APPROVED' || request.resource.data.status == 'REJECTED') &&
-          request.resource.data.responded_by == userId() &&
+          request.resource.data.get('status', null) in ['APPROVED', 'REJECTED'] &&
+          request.resource.data.get('responded_by', null) == userId() &&
           (isGroupOwnerById(groupId) || isGroupAdmin(groupId));
 
         // Delete: requester deleta proprio (cancelar) ou owner/admin limpa
@@ -3086,7 +3115,7 @@ service cloud.firestore {
 
         match /settlements/{settlementId} {
           allow read: if isAuthenticated() && (
-            resource.data.payer_id == userId() ||
+            resource.data.get('payer_id', null) == userId() ||
             isGroupAdminOrOwner(groupId) ||
             isAdmin()
           );
@@ -3116,20 +3145,20 @@ service cloud.firestore {
       // ============================================
       match /blocked_players/{blockedUserId} {
         allow read: if isAuthenticated() &&
-          (isGroupMember(groupId) || blockedUserId == userId());
-        allow create: if isAuthenticated() && isGroupAdmin(groupId) &&
-          request.resource.data.user_id == blockedUserId &&
-          request.resource.data.blocked_by == userId() &&
-          request.resource.data.user_name is string &&
-          request.resource.data.reason is string;
-        allow delete: if isAuthenticated() && isGroupAdmin(groupId);
+          (isGroupMemberOrOwner(groupId) || blockedUserId == userId());
+        allow create: if isAuthenticated() && isGroupAdminOrOwner(groupId) &&
+          request.resource.data.get('user_id', null) == blockedUserId &&
+          request.resource.data.get('blocked_by', null) == userId() &&
+          request.resource.data.get('user_name', null) is string &&
+          request.resource.data.get('reason', null) is string;
+        allow delete: if isAuthenticated() && isGroupAdminOrOwner(groupId);
       }
 
       // ============================================
       // SUB-COLECAO: league_standings
       // ============================================
       match /league_standings/{docId} {
-        allow read: if isAuthenticated() && isGroupMember(groupId);
+        allow read: if isAuthenticated() && isGroupMemberOrOwner(groupId);
         allow write: if false;
       }
 
@@ -3137,7 +3166,7 @@ service cloud.firestore {
       // SUB-COLECAO: league_seasons
       // ============================================
       match /league_seasons/{docId} {
-        allow read: if isAuthenticated() && isGroupMember(groupId);
+        allow read: if isAuthenticated() && isGroupMemberOrOwner(groupId);
         allow write: if false;
       }
 
@@ -3304,7 +3333,7 @@ service cloud.firestore {
           request.resource.data.group_id == groupId &&
           isValidWallClientPostId() &&
           isValidWallPostCreateText() &&
-          isValidWallHighlightRef(request.resource.data.highlight_ref) &&
+          isValidWallHighlightRef(request.resource.data.get('highlight_ref', null)) &&
           request.resource.data.created_at == request.time &&
           request.resource.data.updated_at == request.time &&
           request.resource.data.edited_at == null &&
@@ -3325,50 +3354,50 @@ service cloud.firestore {
         // Update: autor edita texto, owner/admin fixa/desfixa, autor/owner/admin soft-delete
         allow update: if isAuthenticated() && (
           (
-            resource.data.author_id == userId() &&
-            resource.data.deleted_at == null &&
+            resource.data.get('author_id', null) == userId() &&
+            resource.data.get('deleted_at', null) == null &&
             onlyAllowedFields(['text', 'edited_at', 'updated_at']) &&
-            request.resource.data.text is string &&
+            request.resource.data.get('text', null) is string &&
             request.resource.data.text.size() >= 1 &&
             request.resource.data.text.size() <= 500 &&
-            request.resource.data.edited_at == request.time &&
-            request.resource.data.updated_at == request.time
+            request.resource.data.get('edited_at', null) == request.time &&
+            request.resource.data.get('updated_at', null) == request.time
           ) ||
           (
             canModerateGroupWall(groupId) &&
-            resource.data.deleted_at == null &&
+            resource.data.get('deleted_at', null) == null &&
             onlyAllowedFields(['pinned', 'pinned_by', 'pinned_at', 'updated_at']) &&
-            request.resource.data.pinned is bool &&
-            request.resource.data.updated_at == request.time &&
+            request.resource.data.get('pinned', null) is bool &&
+            request.resource.data.get('updated_at', null) == request.time &&
             (
               (
                 request.resource.data.pinned == true &&
-                request.resource.data.pinned_at == request.time &&
-                request.resource.data.pinned_by == userId()
+                request.resource.data.get('pinned_at', null) == request.time &&
+                request.resource.data.get('pinned_by', null) == userId()
               ) ||
               (
                 request.resource.data.pinned == false &&
-                request.resource.data.pinned_at == null &&
-                request.resource.data.pinned_by == null
+                request.resource.data.get('pinned_at', null) == null &&
+                request.resource.data.get('pinned_by', null) == null
               )
             )
           ) ||
           (
             canUseGroupWall(groupId) &&
-            resource.data.deleted_at == null &&
+            resource.data.get('deleted_at', null) == null &&
             onlyAllowedFields(['reactions']) &&
             isOwnReactionOnlyChange(
-              resource.data.reactions,
+              resource.data.get('reactions', {}),
               request.resource.data.reactions
             )
           ) ||
           (
-            (resource.data.author_id == userId() || canModerateGroupWall(groupId)) &&
-            resource.data.deleted_at == null &&
+            (resource.data.get('author_id', null) == userId() || canModerateGroupWall(groupId)) &&
+            resource.data.get('deleted_at', null) == null &&
             onlyAllowedFields(['deleted_at', 'deleted_by', 'updated_at']) &&
-            request.resource.data.deleted_at == request.time &&
-            request.resource.data.deleted_by == userId() &&
-            request.resource.data.updated_at == request.time
+            request.resource.data.get('deleted_at', null) == request.time &&
+            request.resource.data.get('deleted_by', null) == userId() &&
+            request.resource.data.get('updated_at', null) == request.time
           )
         );
 
@@ -3426,16 +3455,17 @@ service cloud.firestore {
       // Status final deve ser used==true (sem toggle pra false).
       // SECFIX #873: convite expirado não pode ser consumido
       allow update: if isAuthenticated() &&
-                       resource.data.used == false &&
+                       resource.data.get('used', null) == false &&
+                       resource.data.get('expires_at', null) is timestamp &&
                        resource.data.expires_at > request.time &&
-                       request.resource.data.used == true &&
-                       request.resource.data.used_by == userId() &&
+                       request.resource.data.get('used', null) == true &&
+                       request.resource.data.get('used_by', null) == userId() &&
                        request.resource.data.diff(resource.data).affectedKeys()
                          .hasOnly(['used', 'used_by', 'used_at']);
 
       // Delete: admin global ou criador do convite
       allow delete: if isAuthenticated() && (
-        isAdmin() || resource.data.inviter_id == userId()
+        isAdmin() || resource.data.get('inviter_id', null) == userId()
       );
     }
 
@@ -3449,20 +3479,22 @@ service cloud.firestore {
       }
 
       function inviteNotExpired() {
-        return ('expires_at' in resource.data) && resource.data.expires_at > request.time;
+        return ('expires_at' in resource.data) && resource.data.expires_at is timestamp && resource.data.expires_at > request.time;
       }
 
       function inviteTargetCanBeInvited(gId, targetId) {
         let memberPath = /databases/$(database)/documents/groups/$(gId)/members/$(targetId);
         return targetId != userId() &&
           (!exists(memberPath) ||
-           get(memberPath).data.status in ['REMOVED', 'INACTIVE']);
+           get(memberPath).data.get('status', 'ACTIVE') in ['REMOVED', 'INACTIVE']);
       }
 
       allow read: if isAuthenticated() && (
-        resource.data.invited_user_id == userId() ||
-        resource.data.invited_by_id == userId() ||
-        canManageInvites(resource.data.group_id)
+        resource.data.get('invited_user_id', null) == userId() ||
+        resource.data.get('invited_by_id', null) == userId() ||
+        (resource.data.get('group_id', null) is string &&
+         resource.data.group_id.size() > 0 &&
+         canManageInvites(resource.data.group_id))
       );
 
       // SECFIX #867: status inicial deve ser PENDING para prevenir criação em estado inválido
@@ -3472,9 +3504,13 @@ service cloud.firestore {
                          'invited_user_id', 'invited_user_name', 'status',
                          'expires_at', 'created_at', 'updated_at'
                        ]) &&
+                       request.resource.data.group_id is string &&
+                       request.resource.data.group_id.size() > 0 &&
                        request.resource.data.invited_by_id == userId() &&
                        request.resource.data.invited_user_id is string &&
+                       request.resource.data.invited_user_id.size() > 0 &&
                        request.resource.data.status == 'PENDING' &&
+                       request.resource.data.expires_at is timestamp &&
                        request.resource.data.expires_at > request.time &&
                        request.resource.data.expires_at < request.time + duration.value(7, "d") &&
                        inviteTargetCanBeInvited(
@@ -3488,23 +3524,25 @@ service cloud.firestore {
       // EXPIRED é setado pela Cloud Function (admin SDK) e não passa por rules.
       allow update: if isAuthenticated() && (
         // Invitee aceita ou rejeita o convite
-        (resource.data.invited_user_id == userId() &&
-         resource.data.status == 'PENDING' &&
+        (resource.data.get('invited_user_id', null) == userId() &&
+         resource.data.get('status', null) == 'PENDING' &&
          inviteNotExpired() &&
          request.resource.data.diff(resource.data).affectedKeys()
            .hasOnly(['status', 'updated_at']) &&
-         request.resource.data.status in ['ACCEPTED', 'DECLINED']) ||
+         request.resource.data.get('status', null) in ['ACCEPTED', 'DECLINED']) ||
         // Inviter cancela o convite
-        (resource.data.invited_by_id == userId() &&
-         resource.data.status == 'PENDING' &&
+        (resource.data.get('invited_by_id', null) == userId() &&
+         resource.data.get('status', null) == 'PENDING' &&
          request.resource.data.diff(resource.data).affectedKeys()
            .hasOnly(['status', 'updated_at']) &&
-         request.resource.data.status == 'CANCELLED')
+         request.resource.data.get('status', null) == 'CANCELLED')
       );
 
       allow delete: if isAuthenticated() && (
-        resource.data.invited_by_id == userId() ||
-        canManageInvites(resource.data.group_id)
+        resource.data.get('invited_by_id', null) == userId() ||
+        (resource.data.get('group_id', null) is string &&
+         resource.data.group_id.size() > 0 &&
+         canManageInvites(resource.data.group_id))
       );
     }
 
@@ -3515,8 +3553,8 @@ service cloud.firestore {
     // Previne que usuarios criem convocacoes falsas em nome de outros
     match /game_summons/{summonId} {
       allow read: if isAuthenticated() && (
-        resource.data.user_id == userId() ||
-        resource.data.summoned_by == userId() ||
+        resource.data.get('user_id', null) == userId() ||
+        resource.data.get('summoned_by', null) == userId() ||
         isAdmin()
       );
 
@@ -3527,7 +3565,8 @@ service cloud.firestore {
       // 4. game_id deve existir
       // 5. Campos obrigatorios devem estar presentes
       allow create: if isAuthenticated() &&
-        request.resource.data.summoned_by == userId() &&
+        request.resource.data.get('summoned_by', null) == userId() &&
+        request.resource.data.get('user_id', null) is string &&
         request.resource.data.user_id != userId() &&
         request.resource.data.keys().hasAll(['user_id', 'game_id', 'summoned_by', 'status', 'position', 'created_at']) &&
         request.resource.data.keys().hasOnly([
@@ -3535,6 +3574,8 @@ service cloud.firestore {
           'summoned_by_name', 'position', 'confirmation_position', 'status',
           'game_location', 'game_date', 'game_time', 'created_at'
         ]) &&
+        request.resource.data.game_id is string &&
+        request.resource.data.game_id.size() > 0 &&
         request.resource.data.status == 'PENDING' &&
         request.resource.data.position in ['GOALKEEPER', 'DEFENDER', 'MIDFIELDER', 'STRIKER', 'ANY_FIELD'] &&
         request.resource.data.get('confirmation_position', 'FIELD') in ['GOALKEEPER', 'FIELD'] &&
@@ -3544,16 +3585,16 @@ service cloud.firestore {
       // SECFIX #864: whitelist de campos + maquina de estados — destinatário só responde PENDING -> ACCEPTED/DECLINED
       allow update: if isAuthenticated() && (
         isAdmin() ||
-        (resource.data.user_id == userId() &&
-         resource.data.status == 'PENDING' &&
+        (resource.data.get('user_id', null) == userId() &&
+         resource.data.get('status', null) == 'PENDING' &&
          request.resource.data.diff(resource.data).affectedKeys()
            .hasOnly(['status', 'updated_at']) &&
-         request.resource.data.status in ['ACCEPTED', 'DECLINED'] &&
-         request.resource.data.updated_at is timestamp)
+         request.resource.data.get('status', null) in ['ACCEPTED', 'DECLINED'] &&
+         request.resource.data.get('updated_at', null) is timestamp)
       );
 
       allow delete: if isAuthenticated() && (
-        resource.data.summoned_by == userId() ||
+        resource.data.get('summoned_by', null) == userId() ||
         isAdmin()
       );
     }
@@ -3686,80 +3727,95 @@ service cloud.firestore {
     // COLECAO: notifications
     // ============================================
     match /notifications/{notificationId} {
-      function hasValidGameSummonReference() {
+      function hasValidGameSummonReferenceFor(gameId) {
         let data = request.resource.data;
-        let gameDoc = get(/databases/$(database)/documents/games/$(data.game_id));
-        let confirmationDoc = getAfter(/databases/$(database)/documents/confirmations/$(data.game_id + '_' + data.user_id));
-        return data.type == 'GAME_SUMMON' &&
-          ('game_id' in data) &&
-          data.game_id is string &&
-          data.game_id.size() > 0 &&
-          gameDoc != null &&
-          gameDoc.data.owner_id == userId() &&
+        let gameDoc = get(/databases/$(database)/documents/games/$(gameId));
+        let confirmationDoc = getAfter(/databases/$(database)/documents/confirmations/$(gameId + '_' + data.user_id));
+        return gameDoc != null &&
+          gameDoc.data.get('owner_id', null) == userId() &&
           (
             (confirmationDoc != null &&
-             confirmationDoc.data.game_id == data.game_id &&
-             confirmationDoc.data.user_id == data.user_id &&
-             confirmationDoc.data.status == 'PENDING') ||
+             confirmationDoc.data.get('game_id', null) == gameId &&
+             confirmationDoc.data.get('user_id', null) == data.user_id &&
+             confirmationDoc.data.get('status', null) == 'PENDING') ||
             (('group_id' in data) &&
              data.group_id is string &&
-             gameDoc.data.group_id == data.group_id &&
+             data.group_id.size() > 0 &&
+             gameDoc.data.get('group_id', null) == data.group_id &&
              isGroupMemberUser(data.group_id, data.user_id))
           );
       }
 
+      function hasValidGameSummonReference() {
+        let data = request.resource.data;
+        return data.type == 'GAME_SUMMON' &&
+          data.get('game_id', null) is string &&
+          data.game_id.size() > 0 &&
+          hasValidGameSummonReferenceFor(data.game_id);
+      }
+
+      function hasValidGameRideReferenceFor(gameId) {
+        let data = request.resource.data;
+        let senderRide = getAfter(/databases/$(database)/documents/game_rides/$(gameId + '_' + userId()));
+        let targetRide = get(/databases/$(database)/documents/game_rides/$(gameId + '_' + data.user_id));
+        return senderRide != null &&
+          targetRide != null &&
+          senderRide.data.get('game_id', null) == gameId &&
+          senderRide.data.get('user_id', null) == userId() &&
+          senderRide.data.get('status', null) == 'ACTIVE' &&
+          targetRide.data.get('game_id', null) == gameId &&
+          targetRide.data.get('user_id', null) == data.user_id &&
+          targetRide.data.get('status', null) == 'ACTIVE' &&
+          senderRide.data.get('type', null) in ['OFFER', 'REQUEST'] &&
+          targetRide.data.get('type', null) in ['OFFER', 'REQUEST'] &&
+          senderRide.data.type != targetRide.data.type;
+      }
+
       function hasValidGameRideReference() {
         let data = request.resource.data;
-        let senderRide = getAfter(/databases/$(database)/documents/game_rides/$(data.game_id + '_' + userId()));
-        let targetRide = get(/databases/$(database)/documents/game_rides/$(data.game_id + '_' + data.user_id));
         return data.type == 'GAME_RIDE' &&
-          ('game_id' in data) &&
-          data.game_id is string &&
+          data.get('game_id', null) is string &&
           data.game_id.size() > 0 &&
-          senderRide != null &&
-          targetRide != null &&
-          senderRide.data.game_id == data.game_id &&
-          senderRide.data.user_id == userId() &&
-          senderRide.data.status == 'ACTIVE' &&
-          targetRide.data.game_id == data.game_id &&
-          targetRide.data.user_id == data.user_id &&
-          targetRide.data.status == 'ACTIVE' &&
-          senderRide.data.type in ['OFFER', 'REQUEST'] &&
-          targetRide.data.type in ['OFFER', 'REQUEST'] &&
-          senderRide.data.type != targetRide.data.type;
+          hasValidGameRideReferenceFor(data.game_id);
+      }
+
+      function hasValidChallengeSystemReferenceFor(refId) {
+        let data = request.resource.data;
+        let challengeDoc = getAfter(/databases/$(database)/documents/group-challenges/$(refId));
+        return challengeDoc != null &&
+          challengeDoc.data.get('status', null) == 'FINISHED' &&
+          challengeDoc.data.get('completed_by', null) == userId() &&
+          (
+            (challengeDoc.data.get('created_by', null) == userId() &&
+             challengeDoc.data.get('responded_by', null) == data.user_id) ||
+            (challengeDoc.data.get('responded_by', null) == userId() &&
+             challengeDoc.data.get('created_by', null) == data.user_id)
+          );
       }
 
       function hasValidChallengeSystemReference() {
         let data = request.resource.data;
-        let challengeDoc = getAfter(/databases/$(database)/documents/group-challenges/$(data.reference_id));
         return data.type == 'SYSTEM' &&
-          data.reference_type == 'group_challenge' &&
-          ('reference_id' in data) &&
-          data.reference_id is string &&
+          data.get('reference_type', null) == 'group_challenge' &&
+          data.get('reference_id', null) is string &&
           data.reference_id.size() > 0 &&
-          challengeDoc != null &&
-          challengeDoc.data.status == 'FINISHED' &&
-          challengeDoc.data.completed_by == userId() &&
-          (
-            (challengeDoc.data.created_by == userId() &&
-             challengeDoc.data.responded_by == data.user_id) ||
-            (challengeDoc.data.responded_by == userId() &&
-             challengeDoc.data.created_by == data.user_id)
-          );
+          hasValidChallengeSystemReferenceFor(data.reference_id);
       }
 
       function hasValidActionableInviteReference() {
         let t = request.resource.data.type;
         return (
           t in ['GROUP_INVITE', 'group_invite'] &&
-          ('group_id' in request.resource.data) &&
-          request.resource.data.sender_id == userId() &&
-          (isGroupAdmin(request.resource.data.group_id) || isAdmin())
+          request.resource.data.get('group_id', null) is string &&
+          request.resource.data.group_id.size() > 0 &&
+          request.resource.data.get('sender_id', null) == userId() &&
+          (isGroupAdminOrOwner(request.resource.data.group_id) || isAdmin())
         ) ||
         (
           t in ['GAME_INVITE', 'game_invite'] &&
-          ('game_id' in request.resource.data) &&
-          request.resource.data.sender_id == userId() &&
+          request.resource.data.get('game_id', null) is string &&
+          request.resource.data.game_id.size() > 0 &&
+          request.resource.data.get('sender_id', null) == userId() &&
           (isGameOwner(request.resource.data.game_id) || isAdmin())
         ) ||
         (t == 'GAME_SUMMON' && hasValidGameSummonReference()) ||
@@ -3786,6 +3842,7 @@ service cloud.firestore {
          request.resource.data.keys().hasAny(['body', 'message']) &&
          request.resource.data.created_by == userId() &&
          request.resource.data.user_id is string &&
+         request.resource.data.user_id.size() > 0 &&
          request.resource.data.user_id != userId() &&
          request.resource.data.type in [
            'game_invite', 'group_invite', 'GAME_INVITE', 'GAME_SUMMON',
@@ -3795,9 +3852,9 @@ service cloud.firestore {
          request.resource.data.title.size() > 0 &&
          request.resource.data.title.size() <= 100 &&
          (
-           (request.resource.data.body is string &&
+           (request.resource.data.get('body', null) is string &&
             request.resource.data.body.size() <= 500) ||
-           (request.resource.data.message is string &&
+           (request.resource.data.get('message', null) is string &&
             request.resource.data.message.size() <= 500)
          ) &&
          (!('created_at' in request.resource.data) || request.resource.data.created_at == request.time) &&
@@ -3832,44 +3889,66 @@ service cloud.firestore {
     }
 
     match /group_polls/{pollId} {
-      allow read: if isAuthenticated() && (isAdmin() || isGroupMember(resource.data.group_id));
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        (resource.data.get('group_id', null) is string &&
+         resource.data.group_id.size() > 0 &&
+         isGroupMemberOrOwner(resource.data.group_id))
+      );
       allow create: if isAuthenticated()
-        && request.resource.data.created_by == userId()
-        && isGroupMember(request.resource.data.group_id)
-        && request.resource.data.status == 'ACTIVE'
-        && request.resource.data.question is string
+        && request.resource.data.get('created_by', null) == userId()
+        && request.resource.data.get('group_id', null) is string
+        && request.resource.data.group_id.size() > 0
+        && isGroupMemberOrOwner(request.resource.data.group_id)
+        && request.resource.data.get('status', null) == 'ACTIVE'
+        && request.resource.data.get('question', null) is string
         && request.resource.data.question.size() >= 3
         && request.resource.data.question.size() <= 120
-        && request.resource.data.options is list
+        && request.resource.data.get('options', null) is list
         && request.resource.data.options.size() >= 2
         && request.resource.data.options.size() <= 5
         && request.resource.data.keys().hasOnly(['group_id', 'question', 'options', 'created_by', 'created_by_name', 'status', 'created_at', 'updated_at']);
       allow update: if isAuthenticated()
-        && resource.data.created_by == userId()
-        && isGroupMember(resource.data.group_id)
+        && resource.data.get('created_by', null) == userId()
+        && resource.data.get('group_id', null) is string
+        && resource.data.group_id.size() > 0
+        && isGroupMemberOrOwner(resource.data.group_id)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updated_at'])
-        && request.resource.data.status in ['ACTIVE', 'CLOSED'];
-      allow delete: if isAuthenticated() && (isAdmin() || (resource.data.created_by == userId() && isGroupAdmin(resource.data.group_id)));
+        && request.resource.data.get('status', null) in ['ACTIVE', 'CLOSED'];
+      allow delete: if isAuthenticated() && (
+        isAdmin() ||
+        (resource.data.get('created_by', null) == userId() &&
+         resource.data.get('group_id', null) is string &&
+         resource.data.group_id.size() > 0 &&
+         isGroupAdminOrOwner(resource.data.group_id))
+      );
     }
 
     match /group_poll_votes/{voteId} {
       function isValidActiveGroupPollForVote(pollId, groupId) {
         let pollDoc = get(/databases/$(database)/documents/group_polls/$(pollId));
         return pollDoc != null &&
-          pollDoc.data.status == 'ACTIVE' &&
-          pollDoc.data.group_id == groupId;
+          pollDoc.data.get('status', null) == 'ACTIVE' &&
+          pollDoc.data.get('group_id', null) == groupId;
       }
 
-      allow read: if isAuthenticated() && (isAdmin() || isGroupMember(resource.data.group_id));
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        (resource.data.get('group_id', null) is string &&
+         resource.data.group_id.size() > 0 &&
+         isGroupMemberOrOwner(resource.data.group_id))
+      );
       allow create, update: if isAuthenticated()
         && request.resource.data.keys().hasOnly(['poll_id', 'group_id', 'option_id', 'user_id', 'updated_at'])
-        && request.resource.data.poll_id is string
-        && request.resource.data.group_id is string
-        && request.resource.data.option_id is string
+        && request.resource.data.get('poll_id', null) is string
+        && request.resource.data.poll_id.size() > 0
+        && request.resource.data.get('group_id', null) is string
+        && request.resource.data.group_id.size() > 0
+        && request.resource.data.get('option_id', null) is string
         && voteId == (request.resource.data.poll_id + '_' + userId())
-        && request.resource.data.user_id == userId()
+        && request.resource.data.get('user_id', null) == userId()
         && isValidActiveGroupPollForVote(request.resource.data.poll_id, request.resource.data.group_id)
-        && isGroupMember(request.resource.data.group_id);
+        && isGroupMemberOrOwner(request.resource.data.group_id);
       allow delete: if false;
     }
 
@@ -4004,7 +4083,7 @@ service cloud.firestore {
         ) ||
         (
           onlyAllowedFields(['role', 'group_name', 'group_photo']) &&
-          isGroupAdmin(groupId) &&
+          isGroupAdminOrOwner(groupId) &&
           (
             !('role' in request.resource.data.diff(resource.data).affectedKeys()) ||
             hasValidUserGroupMirrorState(userId, groupId, request.resource.data.role)
@@ -4014,7 +4093,7 @@ service cloud.firestore {
       );
       allow delete: if isAuthenticated() && (
         request.auth.uid == userId ||
-        isGroupAdmin(groupId)
+        isGroupAdminOrOwner(groupId)
       );
     }
 
@@ -4174,9 +4253,9 @@ service cloud.firestore {
       // SECFIX #2632: list removido para nao-admins — o doc contem voter_id e mvp_id,
       // quebrando a anonimidade declarada. Agregacao de resultados e server-side (Cloud Function).
       allow get: if isAuthenticated() && (
+        isAdmin() ||
         isOwnMvpVoteId(voteId) ||
-        resource.data.voter_id == userId() ||
-        isAdmin()
+        (resource != null && resource.data.get('voter_id', null) == userId())
       );
       allow list: if isAdmin();
 
@@ -4203,7 +4282,7 @@ service cloud.firestore {
     // ============================================
     match /xp_logs/{logId} {
       // #1613: admin pode investigar logs de qualquer usuário (ownership check bloqueava investigação)
-      allow read: if isAuthenticated() && (resource.data.user_id == userId() || isAdmin());
+      allow read: if isAuthenticated() && (resource.data.get('user_id', null) == userId() || isAdmin());
       // #3580: somente Admin SDK/Cloud Functions grava a trilha canônica.
       // Custom Claims de admin não autorizam escrita direta do cliente.
       allow create, update, delete: if false;
@@ -4386,13 +4465,13 @@ service cloud.firestore {
             'team1_name', 'team2_name', 'team1_color', 'team2_color',
             'times_used', 'created_at', 'last_used_at'
           ]) &&
-          data.owner_id is string &&
+          data.get('owner_id', null) is string &&
           data.owner_id.size() > 0 &&
-          data.name is string &&
+          data.get('name', null) is string &&
           data.name.size() > 0 &&
           data.name.size() <= 60 &&
           (!('group_id' in data) || data.group_id == null ||
-           (data.group_id is string && data.group_id.size() > 0 && isGroupMember(data.group_id))) &&
+           (data.group_id is string && data.group_id.size() > 0 && isGroupMemberOrOwner(data.group_id))) &&
           data.get('team1_player_ids', []) is list &&
           data.get('team1_player_ids', []).size() <= 30 &&
           data.get('team2_player_ids', []) is list &&
@@ -4406,8 +4485,8 @@ service cloud.firestore {
 
       allow read: if isAuthenticated() && (
         isAdmin() ||
-        resource.data.owner_id == userId() ||
-        ('group_id' in resource.data && resource.data.group_id is string && isGroupMember(resource.data.group_id))
+        resource.data.get('owner_id', null) == userId() ||
+        (resource.data.get('group_id', null) is string && resource.data.group_id.size() > 0 && isGroupMemberOrOwner(resource.data.group_id))
       );
 
       allow create: if isAuthenticated() &&
@@ -4890,12 +4969,14 @@ service cloud.firestore {
         && request.resource.data.type in ['bug', 'problem', 'improvement', 'suggestion']
         && request.resource.data.severity in ['low', 'medium', 'high', 'critical']
         && request.resource.data.status == 'open'
+        && request.resource.data.get('title', null) is string
         && request.resource.data.title.size() > 0
         && request.resource.data.title.size() <= 80
+        && request.resource.data.get('description', null) is string
         && request.resource.data.description.size() > 0
         && request.resource.data.description.size() <= 2000
         // #1037.6: null-safe — campo context pode estar ausente (clientes legados)
-        && (!('context' in request.resource.data) || request.resource.data.context.platform in ['web', 'android', 'ios', 'mobile', 'desktop'])
+        && (!('context' in request.resource.data) || (request.resource.data.context is map && request.resource.data.context.get('platform', null) in ['web', 'android', 'ios', 'mobile', 'desktop']))
         && !('triaged_at' in request.resource.data)
         && !('github_issue_number' in request.resource.data);
       allow update: if isAdmin();
@@ -4986,7 +5067,7 @@ service cloud.firestore {
       allow update: if isAuthenticated() &&
         onlyAllowedFields(['reactions']) &&
         isOwnReactionOnlyChange(
-          resource.data.reactions,
+          resource.data.get('reactions', {}),
           request.resource.data.reactions
         ) &&
         resource.data.game_id is string &&
@@ -5040,7 +5121,7 @@ service cloud.firestore {
       allow update: if isAuthenticated() &&
         onlyAllowedFields(['reactions']) &&
         isOwnReactionOnlyChange(
-          resource.data.reactions,
+          resource.data.get('reactions', {}),
           request.resource.data.reactions
         ) &&
         resource.data.game_id is string &&
@@ -5088,13 +5169,13 @@ service cloud.firestore {
 
       allow update: if isAuthenticated() &&
         onlyAllowedFields(['reactions', 'updated_at']) &&
-        request.resource.data.game_id == resource.data.game_id &&
-        resource.data.game_id == gameId &&
+        request.resource.data.get('game_id', null) == resource.data.get('game_id', null) &&
+        resource.data.get('game_id', null) == gameId &&
         isOwnReactionOnlyChange(
-          resource.data.reactions,
+          resource.data.get('reactions', {}),
           request.resource.data.reactions
         ) &&
-        request.resource.data.updated_at == request.time &&
+        request.resource.data.get('updated_at', null) == request.time &&
         canInteractWithHighlight(gameId, false);
 
       allow delete: if false;

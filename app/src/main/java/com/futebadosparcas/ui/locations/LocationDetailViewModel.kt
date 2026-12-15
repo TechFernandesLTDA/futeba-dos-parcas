@@ -18,6 +18,7 @@ import com.futebadosparcas.domain.model.User as KmpUser
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.UserRepository
 import com.futebadosparcas.domain.repository.AddressRepository as KmpAddressRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.LocationAnalytics
 import com.futebadosparcas.util.LocationEditTracker
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -346,7 +347,8 @@ class LocationDetailViewModel(
                     )
                 },
                 onFailure = { error ->
-                    val detail = error.message?.takeIf { it.isNotBlank() }
+                    val detail = FirestoreErrorMapper.toUserMessage(error.message, "")
+                        .takeIf { it.isNotBlank() && it != "Não foi possível concluir a operação. Tente novamente." }
                     val message = if (detail != null) {
                         "CEP não encontrado: $detail"
                     } else {
@@ -418,7 +420,9 @@ class LocationDetailViewModel(
                     }
                     is FieldPhotoDataSource.UploadResult.Error -> {
                         AppLogger.e(TAG, "Error uploading field photo: ${result.message}")
-                        _uiState.value = LocationDetailUiState.Error("Erro ao fazer upload da imagem: ${result.message}")
+                        _uiState.value = LocationDetailUiState.Error(
+                            FirestoreErrorMapper.toUserMessage(result.message, "Erro ao fazer upload da imagem")
+                        )
                         return@launch
                     }
                     is FieldPhotoDataSource.UploadResult.Progress -> {
@@ -440,7 +444,7 @@ class LocationDetailViewModel(
             )
             locationRepository.createField(newField).fold(
                 onSuccess = { loadData(location.id, location) },
-                onFailure = { error -> _uiState.value = LocationDetailUiState.Error(error.message ?: "Erro ao criar quadra") }
+                onFailure = { error -> _uiState.value = LocationDetailUiState.Error.fromThrowable(error) }
             )
         }
     }
@@ -532,7 +536,9 @@ class LocationDetailViewModel(
                     }
                     is FieldPhotoDataSource.UploadResult.Error -> {
                         AppLogger.e(TAG, "Error uploading field photo: ${result.message}")
-                        _uiState.value = LocationDetailUiState.Error("Erro ao fazer upload da imagem: ${result.message}")
+                        _uiState.value = LocationDetailUiState.Error(
+                            FirestoreErrorMapper.toUserMessage(result.message, "Erro ao fazer upload da imagem")
+                        )
                         return@launch
                     }
                     is FieldPhotoDataSource.UploadResult.Progress -> {
@@ -558,7 +564,6 @@ class LocationDetailViewModel(
                 },
                 onFailure = { error ->
                     _uiState.value = LocationDetailUiState.Error.fromThrowable(error)
-                    loadData(location.id, location)
                 }
             )
         }
@@ -631,7 +636,7 @@ sealed class LocationDetailUiState {
             fun fromThrowable(throwable: Throwable): Error {
                 val errorType = LocationErrorHandler.categorizeError(throwable)
                 return Error(
-                    message = throwable.message ?: "Erro desconhecido",
+                    message = FirestoreErrorMapper.toUserMessage(throwable.message, "Erro ao carregar local"),
                     errorType = errorType,
                     recoveryAction = LocationErrorHandler.getRecoveryAction(errorType),
                     originalThrowable = throwable

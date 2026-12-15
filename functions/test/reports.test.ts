@@ -112,4 +112,13 @@ describe("submitContentReport (#4332)", () => {
     }));
     expect(mockDoc).toHaveBeenCalledWith("groups/grp/wall_posts/w1");
   });
+
+  it("rejeita IDs com path traversal (.. ou barra invertida)", async () => {
+    await expect(submit(req({
+      targetType: "group_wall_post", groupId: "..", postId: "w1", reason: "spam",
+    }))).rejects.toMatchObject({code: "invalid-argument"});
+    await expect(submit(req({
+      targetType: "group_wall_post", groupId: "grp", postId: "a\\b", reason: "spam",
+    }))).rejects.toMatchObject({code: "invalid-argument"});
+  });
 });

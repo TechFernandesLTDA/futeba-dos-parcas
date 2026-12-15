@@ -28,12 +28,15 @@ internal fun DocumentSnapshot.getStringList(field: String): List<String>? = tryG
 internal fun DocumentSnapshot.getIntList(field: String): List<Int>? =
     tryGet<List<Long>>(field)?.map { it.toInt() } ?: tryGet<List<Int>>(field)
 
-/** Mapa de valores conhecidos (listas de texto, números, textos ou mapas aninhados de números). */
+/** Mapa de valores conhecidos (listas de texto, números, textos, booleanos ou mapas aninhados). */
 internal fun DocumentSnapshot.getLooseMap(field: String): Map<*, *>? =
     tryGet<Map<String, List<String>>>(field)
+        ?: tryGet<Map<String, Map<String, Long>>>(field)
         ?: tryGet<Map<String, Map<String, Double>>>(field)
         ?: tryGet<Map<String, Map<String, String?>>>(field)
+        ?: tryGet<Map<String, Long>>(field)
         ?: tryGet<Map<String, Double>>(field)
+        ?: tryGet<Map<String, Boolean>>(field)
         ?: tryGet<Map<String, String>>(field)
 
 /** `update` com mapa heterogêneo: usa os pares, que o GitLive codifica pelo tipo real do valor. */

@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.GamificationSettings
 import com.futebadosparcas.domain.repository.SettingsRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,11 +48,17 @@ class SettingsViewModel(
                     .onSuccess { _uiState.value = SettingsUiState.Success(it) }
                     .onFailure {
                         AppLogger.e(TAG, "Erro ao carregar configurações", it)
-                        _uiState.value = SettingsUiState.Error(it.message ?: "Erro desconhecido")
+                        _uiState.value = SettingsUiState.Error(
+                            FirestoreErrorMapper.toUserMessage(it.message, "Erro ao carregar configurações")
+                        )
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro inesperado ao carregar configurações", e)
-                _uiState.value = SettingsUiState.Error(e.message ?: "Erro inesperado")
+                _uiState.value = SettingsUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar configurações")
+                )
             }
         }
     }
@@ -64,11 +72,17 @@ class SettingsViewModel(
                     .onSuccess { _uiState.value = SettingsUiState.Saved }
                     .onFailure {
                         AppLogger.e(TAG, "Erro ao salvar configurações", it)
-                        _uiState.value = SettingsUiState.Error(it.message ?: "Erro ao salvar")
+                        _uiState.value = SettingsUiState.Error(
+                            FirestoreErrorMapper.toUserMessage(it.message, "Erro ao salvar configurações")
+                        )
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro inesperado ao salvar configurações", e)
-                _uiState.value = SettingsUiState.Error(e.message ?: "Erro inesperado")
+                _uiState.value = SettingsUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao salvar configurações")
+                )
             }
         }
     }

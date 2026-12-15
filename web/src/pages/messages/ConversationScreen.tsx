@@ -29,7 +29,7 @@ import { LoadingState } from '../../components/common/GameCard';
 import { useToast } from '../../contexts/ToastContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { DIRECT_MESSAGE_MAX_LENGTH, DirectMessage, useDirectChat } from '../../hooks/useDirectMessages';
-import { getFirestoreErrorMessage } from '../../utils/firebaseErrors';
+import { resolveFirestoreErrorMessage, resolveFunctionsErrorMessage } from '../../utils/firebaseErrors';
 
 function formatMessageTime(date?: Date) {
   if (!date) return '';
@@ -45,10 +45,12 @@ function MessageBubble({
   message,
   isOwn,
   onDelete,
+  deleting = false,
 }: {
   message: DirectMessage;
   isOwn: boolean;
   onDelete: (messageId: string) => void;
+  deleting?: boolean;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -93,6 +95,7 @@ function MessageBubble({
             <Tooltip title={t('common.delete')}>
               <IconButton
                 size="small"
+                disabled={deleting}
                 onClick={() => onDelete(message.id)}
                 sx={{ color: alpha(theme.palette.primary.contrastText, 0.86), p: 0.25 }}
                 aria-label={t('common.delete')}
@@ -127,6 +130,9 @@ export const ConversationScreen: React.FC = () => {
   } = useDirectChat(chatId);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const sendInFlightRef = useRef(false);
+  const deletingIdsRef = useRef<Set<string>>(new Set());
+  const [deletingIds, setDeletingIds] = useState<Record<string, boolean>>({});
   const bottomRef = useRef<HTMLDivElement | null>(null);
   useDocumentTitle(peer ? t('directMessages.conversationWith', { name: peer.name }) : t('directMessages.title'));
 
@@ -136,23 +142,35 @@ export const ConversationScreen: React.FC = () => {
 
   const handleSend = async () => {
     const cleanText = text.trim();
-    if (!cleanText) return;
+    if (!cleanText || sending || sendInFlightRef.current) return;
+    sendInFlightRef.current = true;
     setSending(true);
     try {
       await sendMessage(cleanText);
       setText('');
     } catch (err) {
-      showError(err instanceof Error ? err.message : getFirestoreErrorMessage(err));
+      showError(resolveFunctionsErrorMessage(err, 'submitDirectMessage'));
     } finally {
+      sendInFlightRef.current = false;
       setSending(false);
     }
   };
 
   const handleDelete = async (messageId: string) => {
+    if (deletingIdsRef.current.has(messageId)) return;
+    deletingIdsRef.current.add(messageId);
+    setDeletingIds((prev) => ({ ...prev, [messageId]: true }));
     try {
       await deleteMessage(messageId);
     } catch (err) {
-      showError(err instanceof Error ? err.message : getFirestoreErrorMessage(err));
+      showError(resolveFirestoreErrorMessage(err));
+    } finally {
+      deletingIdsRef.current.delete(messageId);
+      setDeletingIds((prev) => {
+        const next = { ...prev };
+        delete next[messageId];
+        return next;
+      });
     }
   };
 
@@ -223,6 +241,7 @@ export const ConversationScreen: React.FC = () => {
                       message={message}
                       isOwn={message.senderId === currentUserId}
                       onDelete={handleDelete}
+                      deleting={Boolean(deletingIds[message.id])}
                     />
                   ))}
                 </Stack>

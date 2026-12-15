@@ -14,6 +14,7 @@ import { getLeaguePlayers } from '../services/cloudFunctions';
 import { LeagueDivision, normalizeLeagueDivision } from '../types/gamification';
 import type { GameGender } from '../types/game';
 import { createLogger } from '../utils/logger';
+import { resolveFirestoreErrorMessage, resolveFunctionsErrorMessage } from '../utils/firebaseErrors';
 import { useToast } from '../contexts/ToastContext';
 
 const logger = createLogger('useLeague');
@@ -225,7 +226,7 @@ export const useLeague = (
         },
         (err) => {
           logger.error('Error in league listener:', err);
-          setListenerError(err.message);
+          setListenerError(resolveFirestoreErrorMessage(err));
           showErrorRef.current('Erro ao carregar ranking em tempo real');
         },
       ));
@@ -233,7 +234,7 @@ export const useLeague = (
 
     const handleBaseSnapshotError = (err: Error) => {
       logger.error('Error in league base listener:', err);
-      setListenerError(err.message);
+      setListenerError(resolveFirestoreErrorMessage(err));
       showErrorRef.current('Erro ao atualizar jogadores da liga em tempo real');
     };
     if (filters?.groupId) {
@@ -264,7 +265,7 @@ export const useLeague = (
     };
   }, [queryClient, currentUserId, filters?.seasonId, filters?.groupId, filters?.gender, enabled]);
 
-  const error = listenerError || (queryError ? (queryError as Error).message : null);
+  const error = listenerError || (queryError ? resolveFunctionsErrorMessage(queryError, 'getLeaguePlayers') : null);
   const totalCount = data?.pages[0]?.totalCount ?? players.length;
 
   return {

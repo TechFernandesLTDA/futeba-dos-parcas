@@ -1,5 +1,6 @@
 package com.futebadosparcas.platform.firebase
 
+import com.futebadosparcas.domain.firestore.FirestoreWritePayloads
 import com.futebadosparcas.domain.model.*
 import com.futebadosparcas.domain.policy.GroupGameCreationPolicy
 import com.futebadosparcas.domain.util.chunkDistinctIds
@@ -15,6 +16,7 @@ import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.FirebaseFirestore
 import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.firestore.firestore
+import dev.gitlive.firebase.functions.functions
 import dev.gitlive.firebase.storage.FirebaseStorage
 import dev.gitlive.firebase.storage.storage
 import kotlinx.coroutines.async
@@ -26,6 +28,12 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.Clock
+import kotlinx.serialization.Serializable
+
+@Serializable
+private data class GenerateInviteCodeResponse(
+    val code: String = ""
+)
 
 internal class FirebaseGroupsDataSource(
     private val firestore: FirebaseFirestore = Firebase.firestore,
@@ -46,22 +54,52 @@ internal class FirebaseGroupsDataSource(
         if (activeMirrors.isEmpty()) return emptyList()
 
         val chunks = chunkDistinctIds(activeMirrors.map { it.groupId.ifBlank { it.id } })
-        val liveDocs = coroutineScope {
+        val fetchedDocs = mutableMapOf<String, DocumentSnapshot>()
+        val missingOrFailedIds = mutableListOf<String>()
+
+        coroutineScope {
             chunks.map { chunk ->
                 async {
-                    suspendRunCatching {
+                    val chunkResult = suspendRunCatching {
                         firestore.collection(COLLECTION_GROUPS)
                             .where { FieldPath.documentId inArray chunk }
                             .get()
                             .documents
-                    }.getOrDefault(emptyList())
+                    }
+                    chunk to chunkResult
                 }
             }.awaitAll()
-        }.flatten().associateBy { it.id }
+        }.forEach { (chunk, result) ->
+            if (result.isSuccess) {
+                val docs = result.getOrThrow()
+                docs.forEach { fetchedDocs[it.id] = it }
+                val returnedIds = docs.map { it.id }.toSet()
+                chunk.filterNot { it in returnedIds }.forEach { missingOrFailedIds.add(it) }
+            } else {
+                missingOrFailedIds.addAll(chunk)
+            }
+        }
+
+        // Fallback individual quando a query em lote falhar ou omitir algum ID.
+        if (missingOrFailedIds.isNotEmpty()) {
+            coroutineScope {
+                missingOrFailedIds.distinct().map { id ->
+                    async {
+                        id to suspendRunCatching {
+                            firestore.collection(COLLECTION_GROUPS).document(id).get()
+                        }
+                    }
+                }.awaitAll()
+            }.forEach { (id, docResult) ->
+                if (docResult.isSuccess) {
+                    fetchedDocs[id] = docResult.getOrThrow()
+                }
+            }
+        }
 
         return activeMirrors.mapNotNull { mirror ->
             val targetId = mirror.groupId.ifBlank { mirror.id }
-            val liveDoc = liveDocs[targetId] ?: return@mapNotNull mirror
+            val liveDoc = fetchedDocs[targetId] ?: return@mapNotNull mirror
             if (!isGroupDocActive(liveDoc)) return@mapNotNull null
 
             val liveGroup = liveDoc.toGroupOrNull() ?: return@mapNotNull mirror
@@ -117,18 +155,48 @@ internal class FirebaseGroupsDataSource(
     // ========== GROUPS MANAGEMENT ==========
 
     suspend fun createGroup(group: Group): Result<Group> = suspendRunCatching {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: group.ownerId.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Usuário não autenticado")
+
+        val userDoc = suspendRunCatching {
+            firestore.collection(COLLECTION_USERS).document(uid).get()
+        }.getOrNull()
+        val ownerName = userDoc?.tryGet<String>("name")?.takeIf { it.isNotBlank() }
+            ?: auth.currentUser?.displayName?.takeIf { it.isNotBlank() }
+            ?: group.ownerName.ifBlank { "Organizador" }
+        val ownerPhoto = userDoc?.tryGet<String>("photo_url")
+            ?: userDoc?.tryGet<String>("photoUrl")
+
         val docRef = firestore.collection(COLLECTION_GROUPS).document
-        val groupData = mapOf(
-            "id" to docRef.id,
-            "name" to group.name,
-            "description" to group.description,
-            "photo_url" to group.photoUrl,
-            "owner_id" to group.ownerId,
-            "is_active" to true,
-            "created_at" to FieldValue.serverTimestamp
+        val payloads = FirestoreWritePayloads.buildGroupCreatePayloads(
+            group = group,
+            groupId = docRef.id,
+            ownerId = uid,
+            ownerName = ownerName,
+            ownerPhoto = ownerPhoto,
+            timestampValue = FieldValue.serverTimestamp
         )
-        docRef.set(groupData)
-        group.copy(id = docRef.id)
+
+        val memberRef = docRef.collection("members").document(uid)
+        val userGroupRef = firestore.collection(COLLECTION_USERS)
+            .document(uid)
+            .collection("groups")
+            .document(docRef.id)
+
+        val batch = firestore.batch()
+        batch.set(docRef, payloads.group)
+        batch.set(memberRef, payloads.ownerMember)
+        batch.set(userGroupRef, payloads.ownerMirror)
+        batch.commit()
+
+        group.copy(
+            id = docRef.id,
+            ownerId = uid,
+            ownerName = ownerName,
+            membersCount = 1,
+            isPublic = payloads.group["is_public"] as? Boolean ?: group.isPublic
+        )
     }
 
     suspend fun updateGroup(groupId: String, updates: Map<String, Any>): Result<Unit> = suspendRunCatching {
@@ -366,7 +434,7 @@ internal class FirebaseGroupsDataSource(
         val isModernInvite = run {
             if (!invDoc.exists) return@run false
             if (invDoc.tryGet<Boolean>("used") == true) return@run false
-            val expiresAt = invDoc.get<Timestamp?>("expires_at")
+            val expiresAt = invDoc.tryGet<Timestamp>("expires_at")
             val nowMs = Clock.System.now().toEpochMilliseconds()
             if (expiresAt != null && expiresAt.seconds * 1000L < nowMs) return@run false
             true
@@ -484,27 +552,24 @@ internal class FirebaseGroupsDataSource(
     }
 
     suspend fun generateGroupInviteCode(groupId: String): Result<String> = suspendRunCatching {
-        val chars = ('A'..'Z') + ('0'..'9')
-        var code: String
-        var attempts = 0
-
-        do {
-            code = (1..8).map { chars.random() }.joinToString("")
-            val existing = firestore.collection(COLLECTION_GROUPS)
-                .where { "invite_code" equalTo code }
-                .limit(1)
-                .get()
-            attempts++
-        } while (!existing.documents.isEmpty() && attempts < 5)
-
-        firestore.collection(COLLECTION_GROUPS)
+        val groupDoc = firestore.collection(COLLECTION_GROUPS)
             .document(groupId)
-            .update(mapOf(
-                "invite_code" to code,
-                "updated_at" to FieldValue.serverTimestamp
-            ))
+            .get()
+        val groupName = groupDoc.tryGet<String>("name")?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "Grupo"
 
-        code
+        val response = Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("generateGroupInviteCode")
+            .invoke(
+                mapOf(
+                    "groupId" to groupId,
+                    "groupName" to groupName
+                )
+            )
+            .data(GenerateInviteCodeResponse.serializer())
+
+        response.code.takeIf { it.isNotBlank() }
+            ?: error("Código de convite não retornado pelo servidor")
     }
 
     // ========== DISCOVERY (Issue #517 Phase 1) ==========
@@ -531,7 +596,7 @@ internal class FirebaseGroupsDataSource(
                     ownerId = doc.tryGet<String>("owner_id") ?: "",
                     ownerName = doc.tryGet<String>("owner_name") ?: "",
                     isPublic = doc.tryGet<Boolean>("is_public") ?: false,
-                    membersCount = doc.tryGet<Long>("members_count")?.toInt() ?: 0,
+                    membersCount = doc.safeInt("member_count") ?: doc.safeInt("members_count") ?: 0,
                 )
             } catch (_: Exception) {
                 null
@@ -709,7 +774,8 @@ internal class FirebaseGroupsDataSource(
             .document(userId)
             .get()
 
-        snapshot.exists && snapshot.tryGet<String>("status") == "ACTIVE"
+        val status = snapshot.tryGet<String>("status")
+        snapshot.exists && (status == null || status == "ACTIVE")
     }
 
     suspend fun getMyAdminGroups(userId: String): Result<List<String>> = suspendRunCatching {

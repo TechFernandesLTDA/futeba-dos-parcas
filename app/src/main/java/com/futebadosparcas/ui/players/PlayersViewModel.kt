@@ -8,7 +8,9 @@ import com.futebadosparcas.domain.model.PlayerRatingRole
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.repository.UserRepository
 import com.futebadosparcas.domain.usecase.notification.ObserveUnreadCountUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -217,14 +219,16 @@ class PlayersViewModel(
                     onFailure = { error ->
                         AppLogger.e(TAG, "Erro ao carregar jogadores", error)
                         _uiState.value = PlayersUiState.Error(
-                            error.message ?: "Erro ao carregar jogadores"
+                            FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar jogadores")
                         )
                     }
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro inesperado ao carregar jogadores", e)
                 _uiState.value = PlayersUiState.Error(
-                    e.message ?: "Erro inesperado"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar jogadores")
                 )
             }
         }
@@ -344,9 +348,15 @@ class PlayersViewModel(
                     },
                     onFailure = { error ->
                         AppLogger.e(TAG, "Erro ao verificar grupos", error)
-                        _inviteEvent.emit(InviteUiEvent.Error("Erro ao verificar grupos: ${error.message}"))
+                        _inviteEvent.emit(
+                            InviteUiEvent.Error(
+                                FirestoreErrorMapper.toUserMessage(error.message, "Erro ao verificar grupos")
+                            )
+                        )
                     }
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao convidar jogador", e)
                 _inviteEvent.emit(InviteUiEvent.Error("Erro ao convidar jogador"))
@@ -366,9 +376,15 @@ class PlayersViewModel(
                     },
                     onFailure = { error ->
                         AppLogger.e(TAG, "Erro ao enviar convite", error)
-                        _inviteEvent.emit(InviteUiEvent.Error("Erro ao enviar convite: ${error.message}"))
+                        _inviteEvent.emit(
+                            InviteUiEvent.Error(
+                                FirestoreErrorMapper.toUserMessage(error.message, "Erro ao enviar convite")
+                            )
+                        )
                     }
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao enviar convite", e)
                 _inviteEvent.emit(InviteUiEvent.Error("Erro ao enviar convite"))

@@ -1,18 +1,26 @@
 package com.futebadosparcas.data
 
+import com.futebadosparcas.domain.firestore.FirestoreWritePayloads
+import com.futebadosparcas.domain.model.AppNotification
 import com.futebadosparcas.domain.model.GameSummon
+import com.futebadosparcas.domain.model.NotificationAction
+import com.futebadosparcas.domain.model.NotificationType
 import com.futebadosparcas.domain.model.PlayerPosition
 import com.futebadosparcas.domain.model.SummonStatus
 import com.futebadosparcas.domain.model.UpcomingGame
 import com.futebadosparcas.domain.model.gameSummonId
 import com.futebadosparcas.domain.repository.GameSummonRepository
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
+import com.futebadosparcas.platform.firebase.safeInt
+import com.futebadosparcas.platform.firebase.safeLong
+import com.futebadosparcas.platform.firebase.tryGet
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.firestore.firestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -47,10 +55,10 @@ class GameSummonRepositoryImpl(
                 ?: return Result.failure(Exception("Usuário não autenticado"))
 
             val currentUserDoc = usersCollection.document(currentUserId).get()
-            val currentUserName = currentUserDoc.get<String?>("name") ?: ""
+            val currentUserName = currentUserDoc.tryGet<String>("name") ?: ""
 
             val groupDoc = groupsCollection.document(groupId).get()
-            val groupName = groupDoc.get<String?>("name") ?: ""
+            val groupName = groupDoc.tryGet<String>("name") ?: ""
 
             val membersSnapshot = groupsCollection.document(groupId)
                 .collection("members")
@@ -58,10 +66,10 @@ class GameSummonRepositoryImpl(
                 .get()
 
             val members = membersSnapshot.documents.mapNotNull { doc ->
-                val uid = doc.get<String?>("user_id")
-                val uname = doc.get<String?>("user_name")
-                val uphoto = doc.get<String?>("user_photo")
-                if (uid != null && uid != currentUserId) {
+                val uid = doc.tryGet<String>("user_id") ?: doc.tryGet<String>("userId") ?: doc.id
+                val uname = doc.tryGet<String>("user_name") ?: doc.tryGet<String>("userName")
+                val uphoto = doc.tryGet<String>("user_photo") ?: doc.tryGet<String>("user_photo_url")
+                if (uid.isNotBlank() && uid != currentUserId) {
                     MemberData(uid, uname ?: "", uphoto)
                 } else null
             }
@@ -69,52 +77,60 @@ class GameSummonRepositoryImpl(
             if (members.isEmpty()) return Result.success(0)
 
             var count = 0
-            firestore.batch().apply {
-                members.forEach { member ->
+            // 2 operações por membro (game_summons + notifications): máx 225 membros por batch (<= 450 ops).
+            members.chunked(225).forEach { chunk ->
+                val batch = firestore.batch()
+                chunk.forEach { member ->
                     val summonId = gameSummonId(gameId, member.userId)
                     val summonRef = summonsCollection.document(summonId)
-                    set(
+                    batch.set(
                         documentRef = summonRef,
-                        data = mapOf(
-                            "id" to summonId,
-                            "game_id" to gameId,
-                            "group_id" to groupId,
-                            "user_id" to member.userId,
-                            "user_name" to member.userName,
-                            "user_photo" to member.userPhoto,
-                            "status" to SummonStatus.PENDING.name,
-                            "summoned_by" to currentUserId,
-                            "summoned_by_name" to currentUserName,
-                            "summoned_at" to FieldValue.serverTimestamp,
+                        data = FirestoreWritePayloads.buildGameSummonCreatePayload(
+                            gameId = gameId,
+                            groupId = groupId,
+                            targetUserId = member.userId,
+                            targetUserName = member.userName,
+                            summonedByUid = currentUserId,
+                            summonedByName = currentUserName,
+                            position = "ANY_FIELD",
+                            gameLocation = locationName,
+                            gameDate = gameDate,
+                            gameTime = null,
+                            createdAtValue = FieldValue.serverTimestamp
                         )
                     )
 
                     val notificationRef = notificationsCollection.document
-                    set(
+                    val notif = AppNotification(
+                        id = notificationRef.id,
+                        userId = member.userId,
+                        type = NotificationType.GAME_SUMMON,
+                        title = "Convocação para jogo",
+                        message = "$currentUserName convocou você para um jogo em $gameDate - Grupo $groupName",
+                        senderId = currentUserId,
+                        senderName = currentUserName,
+                        referenceId = gameId,
+                        referenceType = "game",
+                        actionType = NotificationAction.CONFIRM_POSITION
+                    )
+                    batch.set(
                         documentRef = notificationRef,
-                        data = mapOf(
-                            "id" to notificationRef.id,
-                            "user_id" to member.userId,
-                            "created_by" to currentUserId,
-                            "type" to "GAME_SUMMON",
-                            "title" to "Convocação para jogo",
-                            "message" to "$currentUserName convocou você para um jogo em $gameDate - Grupo $groupName",
-                            "sender_id" to currentUserId,
-                            "sender_name" to currentUserName,
-                            "game_id" to gameId,
-                            "group_id" to groupId,
-                            "reference_id" to gameId,
-                            "reference_type" to "game",
-                            "created_at" to FieldValue.serverTimestamp,
+                        data = FirestoreWritePayloads.buildNotificationCreatePayload(
+                            notification = notif,
+                            notificationId = notificationRef.id,
+                            createdByUid = currentUserId,
+                            createdAtValue = FieldValue.serverTimestamp,
+                            groupId = groupId
                         )
                     )
                     count++
                 }
-            }.commit()
-
-            gamesCollection.document(gameId).update("summon_count" to count)
+                batch.commit()
+            }
 
             Result.success(count)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -196,8 +212,8 @@ class GameSummonRepositoryImpl(
             }
 
             val userDoc = usersCollection.document(userId).get()
-            val userName = userDoc.get<String?>("name") ?: ""
-            val userPhoto = userDoc.get<String?>("photo_url")
+            val userName = userDoc.tryGet<String>("name") ?: ""
+            val userPhoto = userDoc.tryGet<String>("photo_url") ?: userDoc.tryGet<String>("photoUrl")
 
             firebaseDataSource.confirmPresence(
                 gameId = gameId,
@@ -214,9 +230,8 @@ class GameSummonRepositoryImpl(
                 update(
                     summonRef,
                     mapOf(
-                        "status" to SummonStatus.CONFIRMED.name,
-                        "position" to position.name,
-                        "responded_at" to FieldValue.serverTimestamp,
+                        "status" to "ACCEPTED",
+                        "updated_at" to FieldValue.serverTimestamp,
                     )
                 )
 
@@ -224,26 +239,30 @@ class GameSummonRepositoryImpl(
                     .collection("upcoming_games")
                     .document(gameId)
 
+                val gameDateTime = confirmedGameDoc.tryGet<Timestamp>("dateTime")
+                    ?: confirmedGameDoc.tryGet<Timestamp>("date_time")
                 set(
                     upcomingGameRef,
-                    mapOf(
-                        "id" to gameId,
-                        "game_id" to gameId,
-                        "group_id" to (confirmedGameDoc.get<String?>("group_id") ?: ""),
-                        "group_name" to (confirmedGameDoc.get<String?>("group_name") ?: ""),
-                        "date_time" to confirmedGameDoc.get<Timestamp?>("dateTime"),
-                        "location_name" to (confirmedGameDoc.get<String?>("location_name") ?: ""),
-                        "location_address" to (confirmedGameDoc.get<String?>("location_address") ?: ""),
-                        "field_name" to (confirmedGameDoc.get<String?>("field_name") ?: ""),
-                        "status" to (confirmedGameDoc.get<String?>("status") ?: "SCHEDULED"),
-                        "my_position" to position.name,
-                        "confirmed_count" to (confirmedGameDoc.get<Long?>("players_count")?.toInt() ?: 0),
-                        "max_players" to (confirmedGameDoc.get<Long?>("max_players")?.toInt() ?: 14),
-                    )
+                    buildMap<String, Any?> {
+                        put("id", gameId)
+                        put("game_id", gameId)
+                        put("group_id", confirmedGameDoc.tryGet<String>("group_id") ?: "")
+                        put("group_name", confirmedGameDoc.tryGet<String>("group_name") ?: "")
+                        gameDateTime?.let { put("date_time", it) }
+                        put("location_name", confirmedGameDoc.tryGet<String>("location_name") ?: "")
+                        put("location_address", confirmedGameDoc.tryGet<String>("location_address") ?: "")
+                        put("field_name", confirmedGameDoc.tryGet<String>("field_name") ?: "")
+                        put("status", confirmedGameDoc.tryGet<String>("status") ?: "SCHEDULED")
+                        put("my_position", position.name)
+                        put("confirmed_count", confirmedGameDoc.safeInt("players_count") ?: 0)
+                        put("max_players", confirmedGameDoc.safeInt("max_players") ?: 14)
+                    }
                 )
             }
 
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -269,11 +288,13 @@ class GameSummonRepositoryImpl(
             summonsCollection.document(summonId).update(
                 mapOf(
                     "status" to SummonStatus.DECLINED.name,
-                    "responded_at" to FieldValue.serverTimestamp,
+                    "updated_at" to FieldValue.serverTimestamp,
                 )
             )
 
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -326,32 +347,17 @@ class GameSummonRepositoryImpl(
             val userId = firebaseDataSource.getCurrentAuthUserId()
                 ?: return Result.failure(Exception("Usuário não autenticado"))
 
-            val summonId = gameSummonId(gameId, userId)
-            val summonDoc = summonsCollection.document(summonId).get()
-
             firebaseDataSource.cancelConfirmation(gameId, userId)
                 .getOrElse { return Result.failure(it) }
 
-            firestore.runTransaction<Unit> {
-                val summonRef = summonsCollection.document(summonId)
-                if (summonDoc.exists) {
-                    update(
-                        summonRef,
-                        mapOf(
-                            "status" to SummonStatus.PENDING.name,
-                            "position" to null,
-                            "responded_at" to null,
-                        )
-                    )
-                }
-
-                val upcomingGameRef = usersCollection.document(userId)
-                    .collection("upcoming_games")
-                    .document(gameId)
-                delete(upcomingGameRef)
-            }
+            usersCollection.document(userId)
+                .collection("upcoming_games")
+                .document(gameId)
+                .delete()
 
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -387,21 +393,19 @@ class GameSummonRepositoryImpl(
 
     private fun docToGameSummon(id: String, doc: DocumentSnapshot): GameSummon? {
         return try {
-            val summonedAtTs = doc.get<Timestamp?>("summoned_at")
-            val respondedAtTs = doc.get<Timestamp?>("responded_at")
             GameSummon(
                 id = id,
-                gameId = doc.get<String?>("game_id") ?: "",
-                groupId = doc.get<String?>("group_id") ?: "",
-                userId = doc.get<String?>("user_id") ?: "",
-                userName = doc.get<String?>("user_name") ?: "",
-                userPhoto = doc.get<String?>("user_photo"),
-                status = doc.get<String?>("status") ?: SummonStatus.PENDING.name,
-                position = doc.get<String?>("position"),
-                summonedBy = doc.get<String?>("summoned_by") ?: "",
-                summonedByName = doc.get<String?>("summoned_by_name") ?: "",
-                summonedAt = summonedAtTs?.let { it.seconds * 1000L + it.nanoseconds / 1_000_000L },
-                respondedAt = respondedAtTs?.let { it.seconds * 1000L + it.nanoseconds / 1_000_000L },
+                gameId = doc.tryGet<String>("game_id") ?: doc.tryGet<String>("gameId") ?: "",
+                groupId = doc.tryGet<String>("group_id") ?: doc.tryGet<String>("groupId") ?: "",
+                userId = doc.tryGet<String>("user_id") ?: doc.tryGet<String>("userId") ?: "",
+                userName = doc.tryGet<String>("user_name") ?: doc.tryGet<String>("userName") ?: "",
+                userPhoto = doc.tryGet<String>("user_photo") ?: doc.tryGet<String>("userPhoto"),
+                status = doc.tryGet<String>("status") ?: SummonStatus.PENDING.name,
+                position = doc.tryGet<String>("position"),
+                summonedBy = doc.tryGet<String>("summoned_by") ?: doc.tryGet<String>("summonedBy") ?: "",
+                summonedByName = doc.tryGet<String>("summoned_by_name") ?: doc.tryGet<String>("summonedByName") ?: "",
+                summonedAt = doc.safeLong("summoned_at") ?: doc.safeLong("created_at"),
+                respondedAt = doc.safeLong("responded_at") ?: doc.safeLong("updated_at"),
             )
         } catch (_: Exception) {
             null
@@ -410,21 +414,20 @@ class GameSummonRepositoryImpl(
 
     private fun docToUpcomingGame(id: String, doc: DocumentSnapshot): UpcomingGame? {
         return try {
-            val dateTimeTs = doc.get<Timestamp?>("date_time")
-            val dateTimeMs = dateTimeTs?.let { it.seconds * 1000L + it.nanoseconds / 1_000_000L } ?: 0L
+            val dateTimeMs = doc.safeLong("date_time") ?: doc.safeLong("dateTime") ?: 0L
             UpcomingGame(
                 id = id,
-                gameId = doc.get<String?>("game_id") ?: "",
-                groupId = doc.get<String?>("group_id"),
-                groupName = doc.get<String?>("group_name"),
+                gameId = doc.tryGet<String>("game_id") ?: doc.tryGet<String>("gameId") ?: "",
+                groupId = doc.tryGet<String>("group_id") ?: doc.tryGet<String>("groupId"),
+                groupName = doc.tryGet<String>("group_name") ?: doc.tryGet<String>("groupName"),
                 dateTime = dateTimeMs,
-                locationName = doc.get<String?>("location_name") ?: "",
-                locationAddress = doc.get<String?>("location_address") ?: "",
-                fieldName = doc.get<String?>("field_name") ?: "",
-                status = doc.get<String?>("status") ?: "SCHEDULED",
-                myPosition = doc.get<String?>("my_position"),
-                confirmedCount = doc.get<Long?>("confirmed_count")?.toInt() ?: 0,
-                maxPlayers = doc.get<Long?>("max_players")?.toInt() ?: 0,
+                locationName = doc.tryGet<String>("location_name") ?: doc.tryGet<String>("locationName") ?: "",
+                locationAddress = doc.tryGet<String>("location_address") ?: doc.tryGet<String>("locationAddress") ?: "",
+                fieldName = doc.tryGet<String>("field_name") ?: doc.tryGet<String>("fieldName") ?: "",
+                status = doc.tryGet<String>("status") ?: "SCHEDULED",
+                myPosition = doc.tryGet<String>("my_position") ?: doc.tryGet<String>("myPosition"),
+                confirmedCount = doc.safeInt("confirmed_count") ?: doc.safeInt("confirmedCount") ?: 0,
+                maxPlayers = doc.safeInt("max_players") ?: doc.safeInt("maxPlayers") ?: 0,
             )
         } catch (_: Exception) {
             null

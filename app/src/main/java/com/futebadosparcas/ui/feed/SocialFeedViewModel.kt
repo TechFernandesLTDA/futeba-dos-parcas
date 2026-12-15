@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.repository.SocialFeedCursor
 import com.futebadosparcas.data.repository.SocialFeedPost
 import com.futebadosparcas.data.repository.SocialFeedRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.RealtimeTelemetry
 import com.futebadosparcas.util.RealtimeTelemetryFlow
 import kotlinx.coroutines.Job
@@ -66,7 +67,7 @@ class SocialFeedViewModel(
                 .catch { error ->
                     realtimeTracker.recordError()
                     _uiState.value = SocialFeedUiState.Error(
-                        error.message ?: "Erro ao carregar feed"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar feed")
                     )
                 }
                 .collect { result ->
@@ -85,7 +86,7 @@ class SocialFeedViewModel(
                 }.onFailure { error ->
                     realtimeTracker.recordError()
                     _uiState.value = SocialFeedUiState.Error(
-                        error.message ?: "Erro ao carregar feed"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar feed")
                     )
                 }
             }
@@ -112,7 +113,9 @@ class SocialFeedViewModel(
                     realtimeTracker.recordError()
                     val current = mergedPosts()
                     _uiState.value = if (current.isEmpty()) {
-                        SocialFeedUiState.Error(error.message ?: "Erro ao carregar feed")
+                        SocialFeedUiState.Error(
+                            FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar feed")
+                        )
                     } else {
                         SocialFeedUiState.Success(current, hasMore = hasMore)
                     }

@@ -24,6 +24,7 @@ import com.futebadosparcas.domain.model.Team
 import com.futebadosparcas.domain.model.TimeConflict
 import com.futebadosparcas.domain.repository.GameQueryRepository as KmpGameQueryRepository
 import com.futebadosparcas.domain.repository.GameConfirmationRepository
+import com.futebadosparcas.domain.util.chunkDistinctIds
 import com.futebadosparcas.domain.util.deduplicateSortAndLimit
 import com.futebadosparcas.domain.util.mergeAndDeduplicate
 import com.futebadosparcas.util.AppLogger
@@ -35,6 +36,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.functions.FirebaseFunctions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.awaitClose
@@ -195,12 +197,11 @@ class GameQueryRepositoryImpl constructor(
                 return getUpcomingGamesForAdmin()
             }
 
-            val userGroupIds = if (uid != null) {
-                groupRepository.getMyGroups()
+            val userGroupChunks = if (uid != null) {
+                val ids = groupRepository.getMyGroups()
                     .getOrElse { emptyList() }
                     .map { it.id.ifEmpty { it.groupId } }
-                    .filter { it.isNotEmpty() }
-                    .take(10)
+                chunkDistinctIds(ids)
             } else {
                 emptyList()
             }
@@ -220,26 +221,26 @@ class GameQueryRepositoryImpl constructor(
                 .limit(20)
                 .get()
 
-            // Private Queries
-            val privateScheduledTask = if (userGroupIds.isNotEmpty()) {
+            // Private Queries (em lotes de 10 por limite do Firestore whereIn)
+            val privateScheduledTasks = userGroupChunks.map { groupChunk ->
                 gamesCollection
                     .whereEqualTo("status", GameStatus.SCHEDULED.name)
                     .whereEqualTo("visibility", com.futebadosparcas.data.model.GameVisibility.GROUP_ONLY.name)
-                    .whereIn("group_id", userGroupIds)
+                    .whereIn("group_id", groupChunk)
                     .orderBy("dateTime", Query.Direction.ASCENDING)
                     .limit(20)
                     .get()
-            } else null
+            }
 
-            val privateConfirmedTask = if (userGroupIds.isNotEmpty()) {
+            val privateConfirmedTasks = userGroupChunks.map { groupChunk ->
                 gamesCollection
                     .whereEqualTo("status", GameStatus.CONFIRMED.name)
                     .whereEqualTo("visibility", com.futebadosparcas.data.model.GameVisibility.GROUP_ONLY.name)
-                    .whereIn("group_id", userGroupIds)
+                    .whereIn("group_id", groupChunk)
                     .orderBy("dateTime", Query.Direction.ASCENDING)
                     .limit(20)
                     .get()
-            } else null
+            }
 
             // FIX: Query para jogos do owner (garante que o dono sempre veja seus jogos)
             val ownerScheduledTask = if (uid != null) {
@@ -260,16 +261,16 @@ class GameQueryRepositoryImpl constructor(
                     .get()
             } else null
 
-            // Executar queries em paralelo (FIX: inclui ownerTasks)
+            // Executar queries em paralelo (FIX: inclui ownerTasks e todos os chunks de grupo)
             val allSnapshots = coroutineScope {
-                val tasks = listOfNotNull(
-                    async { scheduledTask.await() },
-                    async { confirmedTask.await() },
-                    if (privateScheduledTask != null) async { privateScheduledTask.await() } else null,
-                    if (privateConfirmedTask != null) async { privateConfirmedTask.await() } else null,
-                    if (ownerScheduledTask != null) async { ownerScheduledTask.await() } else null,
-                    if (ownerConfirmedTask != null) async { ownerConfirmedTask.await() } else null
-                )
+                val tasks = buildList {
+                    add(async { scheduledTask.await() })
+                    add(async { confirmedTask.await() })
+                    privateScheduledTasks.forEach { task -> add(async { task.await() }) }
+                    privateConfirmedTasks.forEach { task -> add(async { task.await() }) }
+                    if (ownerScheduledTask != null) add(async { ownerScheduledTask.await() })
+                    if (ownerConfirmedTask != null) add(async { ownerConfirmedTask.await() })
+                }
                 tasks.awaitAll()
             }
 
@@ -289,6 +290,8 @@ class GameQueryRepositoryImpl constructor(
             // Converter para KMP
             val kmpGames = allAndroidGames.map { it.toKmpGame() }
             Result.success(kmpGames)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Erro ao buscar jogos remotos, tentando local", e)
             val localGames = gameDao.getUpcomingGamesSnapshot().map { it.toDomain() }
@@ -782,7 +785,7 @@ class GameQueryRepositoryImpl constructor(
             userGroupsFlow.collect { userGroups ->
                 val userGroupIds = userGroups.map { it.id.ifEmpty { it.groupId } }
                     .filter { it.isNotEmpty() }
-                    .take(10)
+                    .distinct()
 
                 val now = java.util.Calendar.getInstance().apply {
                     add(java.util.Calendar.HOUR_OF_DAY, -4) // Incluir jogos live recentes
@@ -850,13 +853,22 @@ class GameQueryRepositoryImpl constructor(
         now: java.util.Date
     ): Flow<List<AndroidGame>> {
         if (isAdmin || userGroupIds.isEmpty()) return flowOf(emptyList())
-        val query = gamesCollection
-            .whereEqualTo("visibility", com.futebadosparcas.data.model.GameVisibility.GROUP_ONLY.name)
-            .whereIn("group_id", userGroupIds)
-            .whereGreaterThan("dateTime", now)
-            .orderBy("dateTime", Query.Direction.ASCENDING)
-            .limit(30)
-        return createSnapshotFlow(query, "Grupo")
+        val chunks = chunkDistinctIds(userGroupIds)
+        if (chunks.isEmpty()) return flowOf(emptyList())
+        val chunkFlows = chunks.mapIndexed { index, groupChunk ->
+            val query = gamesCollection
+                .whereEqualTo("visibility", com.futebadosparcas.data.model.GameVisibility.GROUP_ONLY.name)
+                .whereIn("group_id", groupChunk)
+                .whereGreaterThan("dateTime", now)
+                .orderBy("dateTime", Query.Direction.ASCENDING)
+                .limit(30)
+            createSnapshotFlow(query, "Grupo-$index")
+        }
+        return if (chunkFlows.size == 1) {
+            chunkFlows.first()
+        } else {
+            combine(chunkFlows) { lists -> lists.flatMap { it }.distinctBy { it.id } }
+        }
     }
 
     /**
@@ -970,9 +982,9 @@ class GameQueryRepositoryImpl constructor(
             val userGroupsFlow = if (uid.isNotEmpty()) groupRepository.getMyGroupsFlow() else flowOf(emptyList())
 
             userGroupsFlow.collect { userGroups ->
-                val userGroupIds = userGroups.map { it.id.ifEmpty { it.groupId } }
-                    .filter { it.isNotEmpty() }
-                    .take(10)
+                val userGroupChunks = chunkDistinctIds(
+                    userGroups.map { it.id.ifEmpty { it.groupId } }
+                )
 
                 // Query A: Public History
                 val publicQuery = gamesCollection
@@ -984,14 +996,14 @@ class GameQueryRepositoryImpl constructor(
                     .orderBy("dateTime", Query.Direction.DESCENDING)
                     .limit(limit.toLong())
 
-                // Query B: Group History
-                val groupQuery = if (userGroupIds.isNotEmpty()) {
+                // Query B: Group History (em lotes de 10 por limite do Firestore whereIn)
+                val groupQueries = userGroupChunks.map { groupChunk ->
                     gamesCollection
                         .whereEqualTo("visibility", com.futebadosparcas.data.model.GameVisibility.GROUP_ONLY.name)
-                        .whereIn("group_id", userGroupIds)
+                        .whereIn("group_id", groupChunk)
                         .orderBy("dateTime", Query.Direction.DESCENDING)
                         .limit(limit.toLong())
-                } else null
+                }
 
                 // Query C: Owner History (FIX: garante que o dono sempre veja seu histórico)
                 val ownerQuery = if (uid.isNotEmpty()) {
@@ -1012,14 +1024,21 @@ class GameQueryRepositoryImpl constructor(
                     awaitClose { sub.remove() }
                 }
 
-                val groupGamesFlow = if (groupQuery != null) {
-                    callbackFlow {
-                        val sub = groupQuery.addSnapshotListener { snap, e ->
-                            if (e != null) { trySend(emptyList()); return@addSnapshotListener }
-                            val androidGames = snap?.toAndroidGames() ?: emptyList()
-                            trySend(androidGames)
+                val groupGamesFlow = if (groupQueries.isNotEmpty()) {
+                    val chunkFlows = groupQueries.map { gq ->
+                        callbackFlow {
+                            val sub = gq.addSnapshotListener { snap, e ->
+                                if (e != null) { trySend(emptyList()); return@addSnapshotListener }
+                                val androidGames = snap?.toAndroidGames() ?: emptyList()
+                                trySend(androidGames)
+                            }
+                            awaitClose { sub.remove() }
                         }
-                        awaitClose { sub.remove() }
+                    }
+                    if (chunkFlows.size == 1) {
+                        chunkFlows.first()
+                    } else {
+                        combine(chunkFlows) { lists -> lists.flatMap { it }.distinctBy { it.id } }
                     }
                 } else {
                     flowOf(emptyList())
@@ -1093,13 +1112,12 @@ class GameQueryRepositoryImpl constructor(
                 return getHistoryGamesPaginatedForAdmin(pageSize, lastGameId)
             }
 
-            // Buscar grupos do usuario
-            val userGroupIds = if (uid.isNotEmpty()) {
-                groupRepository.getMyGroups()
+            // Buscar grupos do usuario em lotes de 10 (limite whereIn)
+            val userGroupChunks = if (uid.isNotEmpty()) {
+                val ids = groupRepository.getMyGroups()
                     .getOrElse { emptyList() }
                     .map { it.id.ifEmpty { it.groupId } }
-                    .filter { it.isNotEmpty() }
-                    .take(10)
+                chunkDistinctIds(ids)
             } else {
                 emptyList()
             }
@@ -1132,21 +1150,27 @@ class GameQueryRepositoryImpl constructor(
             val publicSnapshot = publicQuery.limit((pageSize + 1).toLong()).get().await()
 
             // Query para jogos de grupo (se houver)
-            val groupGames = if (userGroupIds.isNotEmpty()) {
-                var groupQuery = gamesCollection
-                    .whereEqualTo("visibility", com.futebadosparcas.data.model.GameVisibility.GROUP_ONLY.name)
-                    .whereIn("group_id", userGroupIds)
-                    .whereIn("status", listOf(GameStatus.FINISHED.name, GameStatus.CANCELLED.name))
-                    .orderBy("dateTime", Query.Direction.DESCENDING)
+            val groupGames = if (userGroupChunks.isNotEmpty()) {
+                coroutineScope {
+                    userGroupChunks.map { groupChunk ->
+                        async {
+                            var groupQuery = gamesCollection
+                                .whereEqualTo("visibility", com.futebadosparcas.data.model.GameVisibility.GROUP_ONLY.name)
+                                .whereIn("group_id", groupChunk)
+                                .whereIn("status", listOf(GameStatus.FINISHED.name, GameStatus.CANCELLED.name))
+                                .orderBy("dateTime", Query.Direction.DESCENDING)
 
-                if (startAfterDoc != null && startAfterDoc.exists()) {
-                    groupQuery = groupQuery.startAfter(startAfterDoc)
+                            if (startAfterDoc != null && startAfterDoc.exists()) {
+                                groupQuery = groupQuery.startAfter(startAfterDoc)
+                            }
+
+                            groupQuery.limit((pageSize + 1).toLong()).get().await()
+                                .documents.mapNotNull { doc ->
+                                    doc.toObjectTolerant(AndroidGame::class.java)?.apply { id = doc.id }
+                                }
+                        }
+                    }.awaitAll().flatten()
                 }
-
-                groupQuery.limit((pageSize + 1).toLong()).get().await()
-                    .documents.mapNotNull { doc ->
-                        doc.toObjectTolerant(AndroidGame::class.java)?.apply { id = doc.id }
-                    }
             } else {
                 emptyList()
             }
@@ -1219,6 +1243,8 @@ class GameQueryRepositoryImpl constructor(
                 lastGameId = newLastGameId,
                 hasMore = hasMore
             ))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Erro ao buscar historico paginado", e)
             Result.failure(e)

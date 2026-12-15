@@ -8,6 +8,7 @@ import com.futebadosparcas.domain.model.NotificationType
 import com.futebadosparcas.domain.repository.InviteRepository
 import com.futebadosparcas.domain.repository.NotificationRepository
 import com.futebadosparcas.domain.usecase.notification.ObserveUnreadCountUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.util.toKmpSchedule
 import com.futebadosparcas.util.toKmpLocation
@@ -43,6 +44,7 @@ class NotificationsViewModel(
     private var notificationsJob: Job? = null
     private var unreadCountJob: Job? = null
     private var loadJob: Job? = null
+    private var actionJob: Job? = null
 
     init {
         observeNotifications()
@@ -62,7 +64,7 @@ class NotificationsViewModel(
             }
             .catch { e ->
                 _uiState.value = NotificationsUiState.Error(
-                    e.message ?: "Erro ao carregar notificacoes"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar notificações")
                 )
             }
             .launchIn(viewModelScope)
@@ -86,6 +88,7 @@ class NotificationsViewModel(
         notificationsJob?.cancel()
         unreadCountJob?.cancel()
         loadJob?.cancel()
+        actionJob?.cancel()
     }
 
     fun loadNotifications() {
@@ -106,7 +109,7 @@ class NotificationsViewModel(
                 },
                 onFailure = { error ->
                     _uiState.value = NotificationsUiState.Error(
-                        error.message ?: "Erro ao carregar notificacoes"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar notificações")
                     )
                 }
             )
@@ -129,7 +132,8 @@ class NotificationsViewModel(
     }
 
     fun markAllAsRead() {
-        viewModelScope.launch {
+        if (actionJob?.isActive == true) return
+        actionJob = viewModelScope.launch {
             val result = notificationRepository.markAllAsRead()
 
             result.fold(
@@ -140,7 +144,7 @@ class NotificationsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = NotificationActionState.Error(
-                        error.message ?: "Erro ao marcar notificacoes"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao marcar notificações")
                     )
                 }
             )
@@ -157,7 +161,7 @@ class NotificationsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = NotificationActionState.Error(
-                        error.message ?: "Erro ao remover notificacao"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao remover notificação")
                     )
                 }
             )
@@ -180,7 +184,7 @@ class NotificationsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = NotificationActionState.Error(
-                        error.message ?: "Erro ao restaurar notificação"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao restaurar notificação")
                     )
                 }
             )
@@ -270,7 +274,8 @@ class NotificationsViewModel(
             return
         }
 
-        viewModelScope.launch {
+        if (actionJob?.isActive == true) return
+        actionJob = viewModelScope.launch {
             _actionState.value = NotificationActionState.Loading
 
             val result = if (accept) {
@@ -290,7 +295,7 @@ class NotificationsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = NotificationActionState.Error(
-                        error.message ?: "Erro ao processar convite"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao processar convite")
                     )
                 }
             )
@@ -303,8 +308,9 @@ class NotificationsViewModel(
             _actionState.value = NotificationActionState.Error("Jogo invalido na notificacao")
             return
         }
+        if (actionJob?.isActive == true) return
 
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             _actionState.value = NotificationActionState.Loading
             val result = gameSummonRepository.declineSummon(gameId)
 
@@ -315,7 +321,7 @@ class NotificationsViewModel(
                 },
                 onFailure = { error ->
                     _actionState.value = NotificationActionState.Error(
-                        error.message ?: "Erro ao recusar convocacao"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao recusar convocação")
                     )
                 }
             )
@@ -340,7 +346,7 @@ class NotificationsViewModel(
                 },
                 onFailure = { error ->
                     _uiState.value = NotificationsUiState.Error(
-                        error.message ?: "Erro ao filtrar notificacoes"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao filtrar notificações")
                     )
                 }
             )

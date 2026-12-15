@@ -614,7 +614,7 @@ export const UserManagementScreen: React.FC = () => {
       setRetryCount((count) => count + 1);
     } catch (error) {
       logger.error('Erro ao salvar conta comercial:', error);
-      showError(error instanceof Error ? error.message : getFunctionsErrorMessage(error, 'upsertVenueAccount', t('admin.userManagement.errors.saveAccount')));
+      showError(getFunctionsErrorMessage(error, 'upsertVenueAccount', t('admin.userManagement.errors.saveAccount')));
     } finally {
       setVenueAccountLoading(false);
     }

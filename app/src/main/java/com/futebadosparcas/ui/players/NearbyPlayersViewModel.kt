@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.repository.NearbyPlayer
 import com.futebadosparcas.data.repository.NearbyPlayersRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -102,7 +103,7 @@ class NearbyPlayersViewModel(
                 }
                 .onFailure { error ->
                     _uiState.value = NearbyPlayersUiState.Error(
-                        error.message ?: "Erro ao buscar jogadores próximos"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao buscar jogadores próximos")
                     )
                 }
         }

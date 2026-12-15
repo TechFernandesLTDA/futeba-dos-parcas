@@ -46,7 +46,10 @@ function parseToggleFollowRequest(data: unknown): ToggleFollowRequest {
     !isRecord(data) ||
     !isNonEmptyString(data.targetUserId) ||
     data.targetUserId.trim().length > 128 ||
-    data.targetUserId.includes("/")
+    data.targetUserId.includes("/") ||
+    data.targetUserId.includes("\\") ||
+    data.targetUserId.trim() === "." ||
+    data.targetUserId.includes("..")
   ) {
     throw new HttpsError("invalid-argument", "targetUserId obrigatório.");
   }

@@ -44,7 +44,7 @@ class GameConfirmationRepositoryImpl constructor(
         isCasual: Boolean
     ): Result<GameConfirmation> {
         // ========== VALIDACAO 0: Validar parametro position ==========
-        val validPositions = PlayerPosition.entries.map { it.name }
+        val validPositions = setOf("FIELD", "LINE", "GOALKEEPER")
         if (position !in validPositions) {
             AppLogger.w(TAG) { "Posicao invalida recebida: $position" }
             return Result.failure(
@@ -100,7 +100,7 @@ class GameConfirmationRepositoryImpl constructor(
         val confirmedPlayers = existingConfirmations.filter {
             it.status in listOf("CONFIRMED", "PENDING")
         }
-        val confirmedFieldPlayers = confirmedPlayers.count { it.position == "FIELD" }
+        val confirmedFieldPlayers = confirmedPlayers.count { it.position != "GOALKEEPER" }
         val confirmedGoalkeepers = confirmedPlayers.count { it.position == "GOALKEEPER" }
 
         // Verificar limite por posicao

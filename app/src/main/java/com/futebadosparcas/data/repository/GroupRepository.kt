@@ -27,6 +27,7 @@ import android.net.Uri
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.domain.policy.GroupGameCreationPolicy
 import com.futebadosparcas.domain.util.chunkDistinctIds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -330,6 +331,8 @@ class GroupRepository constructor(
                             .await()
                             .documents
                             .associate { it.id to it.data.orEmpty() }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         AppLogger.w(TAG) { "Falha ao hidratar lote de grupos (${chunk.size}): ${e.message}" }
                         emptyMap()
@@ -363,6 +366,8 @@ class GroupRepository constructor(
 
             val mirrors = activeUserGroupsFrom(snapshot.documents, TAG)
             Result.success(hydrateUserGroups(userId, mirrors))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -666,6 +671,7 @@ class GroupRepository constructor(
                     val chunk = docs.subList(i, minOf(i + batchSize, docs.size))
 
                     chunk.forEach { memberDoc ->
+                        if (memberDoc.getString("status") != GroupMemberStatus.ACTIVE.name) return@forEach
                         val memberId = memberDoc.getString("user_id") ?: return@forEach
                         val userGroupRef = usersCollection.document(memberId)
                             .collection("groups").document(groupId)
@@ -686,6 +692,8 @@ class GroupRepository constructor(
             }
 
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: FirebaseFirestoreException) {
             if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                 Result.failure(Exception("Você não tem permissão para esta ação"))
@@ -893,43 +901,19 @@ class GroupRepository constructor(
             )
             groupsCollection.document(groupId).update(updates).await()
 
-            // Propagar ARCHIVED para UserGroups de todos os membros (denormalizacao)
-            val membersCollection = groupsCollection.document(groupId).collection("members")
-            val pageSize = 500L
-            var lastDoc: com.google.firebase.firestore.DocumentSnapshot? = null
-
-            while (true) {
-                var query: Query = membersCollection
-                    .orderBy(FieldPath.documentId())
-                    .limit(pageSize)
-                if (lastDoc != null) {
-                    query = query.startAfter(lastDoc)
-                }
-
-                val snap = query.get().await()
-                if (snap.isEmpty) break
-
-                val batchSize = 400
-                val docs = snap.documents
-
-                for (i in docs.indices step batchSize) {
-                    val batch = firestore.batch()
-                    val chunk = docs.subList(i, minOf(i + batchSize, docs.size))
-
-                    chunk.forEach { memberDoc ->
-                        val memberId = memberDoc.getString("user_id") ?: return@forEach
-                        val userGroupRef = usersCollection.document(memberId)
-                            .collection("groups").document(groupId)
-                        batch.update(userGroupRef, "group_status", GroupStatus.ARCHIVED.name)
-                    }
-                    batch.commit().await()
-                }
-
-                lastDoc = snap.documents.last()
-                if (snap.size() < pageSize) break
+            // Atualizar apenas o espelho do próprio usuário: firestore.rules proibe alterar group_status
+            // no espelho de outros membros (allowed keys: ['role', 'group_name', 'group_photo']).
+            // Os demais membros já veem o arquivamento via hydrateUserGroups em groups/{groupId}.
+            val ownMirrorRef = usersCollection.document(userId)
+                .collection("groups").document(groupId)
+            val ownMirrorSnap = ownMirrorRef.get().await()
+            if (ownMirrorSnap.exists()) {
+                ownMirrorRef.update("group_status", GroupStatus.ARCHIVED.name).await()
             }
 
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: FirebaseFirestoreException) {
             if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                 Result.failure(Exception("Você não tem permissão para esta ação"))
@@ -994,6 +978,8 @@ class GroupRepository constructor(
 
             AppLogger.i(TAG) { "Grupo $groupId soft-deletado por $userId" }
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: FirebaseFunctionsException) {
             if (e.code == FirebaseFunctionsException.Code.PERMISSION_DENIED) {
                 Result.failure(Exception("Você não tem permissão para esta ação"))

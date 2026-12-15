@@ -352,5 +352,22 @@ class GroupDetailViewModelTest {
             assertTrue(eligible.any { it.getRoleEnum() == GroupMemberRole.ADMIN })
             assertTrue(eligible.any { it.getRoleEnum() == GroupMemberRole.MEMBER })
         }
+
+        @Test
+        @DisplayName("loadGroup com PERMISSION_DENIED exibe mensagem mapeada em vez de Grupo nao encontrado")
+        fun `loadGroup with permission error maps message instead of masking`() = runTest(testDispatcher) {
+            every { groupRepository.getGroupFlow("group-1") } returns MutableStateFlow(
+                Result.failure(RuntimeException("PERMISSION_DENIED: Missing or insufficient permissions"))
+            )
+            every { groupRepository.getOrderedGroupMembersFlow("group-1") } returns MutableStateFlow(emptyList())
+
+            viewModel = createViewModel()
+            viewModel.loadGroup("group-1")
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value as GroupDetailUiState.Error
+            assertFalse(state.message.contains("PERMISSION_DENIED"))
+            assertFalse(state.message.contains("Grupo não encontrado"))
+        }
     }
 }

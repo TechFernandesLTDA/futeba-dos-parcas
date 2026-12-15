@@ -15,9 +15,11 @@ import com.futebadosparcas.domain.repository.RankingRepository
 import com.futebadosparcas.domain.repository.UserRepository
 import com.futebadosparcas.domain.ranking.LeagueService
 import com.futebadosparcas.domain.ranking.MilestoneChecker
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.data.cache.MemoryCache
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -111,7 +113,10 @@ class RankingViewModel(
                     _rankingState.update {
                         it.copy(
                             isLoading = false,
-                            error = rankingResult.exceptionOrNull()?.message
+                            error = FirestoreErrorMapper.toUserMessage(
+                                rankingResult.exceptionOrNull()?.message,
+                                "Erro ao carregar ranking"
+                            )
                         )
                     }
                     return@launch
@@ -140,10 +145,15 @@ class RankingViewModel(
                     AppLogger.d(TAG) { "Ranking vazio para categoria=${category.name}, periodo=${period.name}" }
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao carregar ranking: ${e.message}", e)
                 _rankingState.update {
-                    it.copy(isLoading = false, error = e.message)
+                    it.copy(
+                        isLoading = false,
+                        error = FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar ranking")
+                    )
                 }
             }
         }
@@ -277,9 +287,13 @@ class RankingViewModel(
                     )
                 )
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao carregar evolução: ${e.message}", e)
-                _evolutionState.value = EvolutionUiState.Error(e.message ?: "Erro desconhecido")
+                _evolutionState.value = EvolutionUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar evolução")
+                )
             }
         }
     }

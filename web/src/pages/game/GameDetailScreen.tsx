@@ -63,7 +63,7 @@ import { useWaitlist } from '../../hooks/useWaitlist';
 import { softDeleteGame, checkInToGame, generateCheckinToken, startGameLifecycle } from '../../services/cloudFunctions';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
-import { getFirestoreErrorMessage } from '../../utils/firebaseErrors';
+import { getFirestoreErrorMessage, resolveFunctionsErrorMessage } from '../../utils/firebaseErrors';
 import { ShimmerLoading } from '../../components/common/GameCard';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorScreen } from '../../components/common/ErrorScreen';
@@ -536,9 +536,9 @@ export const GameDetailScreen: React.FC = () => {
     };
 
     if (type === 'google') {
-      window.open(generateGoogleCalendarUrl(event), '_blank');
+      window.open(generateGoogleCalendarUrl(event), '_blank', 'noopener,noreferrer');
     } else if (type === 'outlook') {
-      window.open(generateOutlookCalendarUrl(event), '_blank');
+      window.open(generateOutlookCalendarUrl(event), '_blank', 'noopener,noreferrer');
     } else {
       downloadIcsFile(event);
     }
@@ -553,7 +553,7 @@ export const GameDetailScreen: React.FC = () => {
   };
 
   const handleDeleteGame = async () => {
-    if (!gameId) return;
+    if (!gameId || deleteLoading) return;
     setDeleteLoading(true);
     try {
       await softDeleteGame({ gameId });
@@ -563,7 +563,7 @@ export const GameDetailScreen: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['public-games'], exact: false });
       navigate('/?tab=1', { replace: true });
     } catch (err) {
-      showError((err as Error)?.message || t('games.detail.deleteError'));
+      showError(resolveFunctionsErrorMessage(err, 'softDeleteGame', t('games.detail.deleteError')));
     } finally {
       setDeleteLoading(false);
     }
@@ -666,7 +666,7 @@ export const GameDetailScreen: React.FC = () => {
             : t('games.detail.checkInSuccess'));
           queryClient.invalidateQueries({ queryKey: ['game', gameId] });
         } catch (err) {
-          showError((err as Error)?.message || t('games.detail.checkInError'));
+          showError(resolveFunctionsErrorMessage(err, 'checkInToGame', t('games.detail.checkInError')));
         } finally {
           setCheckInLoading(false);
         }
@@ -680,14 +680,14 @@ export const GameDetailScreen: React.FC = () => {
   };
 
   const handleGenerateQr = async () => {
-    if (!gameId) return;
+    if (!gameId || qrLoading) return;
     setQrLoading(true);
     try {
       const result = await generateCheckinToken({ gameId });
       setQrToken(result.data.token);
       setQrDialogOpen(true);
     } catch (err) {
-      showError((err as Error)?.message || t('games.detail.qrGenerateError'));
+      showError(resolveFunctionsErrorMessage(err, 'generateCheckinToken', t('games.detail.qrGenerateError')));
     } finally {
       setQrLoading(false);
     }
@@ -1181,7 +1181,7 @@ export const GameDetailScreen: React.FC = () => {
         />
       )}
 
-      <Dialog open={cancelDialogOpen} onClose={() => setCancelDialogOpen(false)} fullScreen={isMobile} fullWidth maxWidth="sm" aria-labelledby="cancel-dialog-title">
+      <Dialog open={cancelDialogOpen} onClose={() => { if (!confirmLoading) setCancelDialogOpen(false); }} fullScreen={isMobile} fullWidth maxWidth="sm" aria-labelledby="cancel-dialog-title">
         <DialogTitle id="cancel-dialog-title">{t('games.cancelPresence')}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -1189,7 +1189,7 @@ export const GameDetailScreen: React.FC = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCancelDialogOpen(false)}>{t('games.detail.no')}</Button>
+          <Button onClick={() => setCancelDialogOpen(false)} disabled={confirmLoading}>{t('games.detail.no')}</Button>
           <Button
             onClick={handleCancelPresence}
             color="error"
@@ -1204,7 +1204,7 @@ export const GameDetailScreen: React.FC = () => {
 
       <Dialog
         open={editDialogOpen}
-        onClose={() => setEditDialogOpen(false)}
+        onClose={() => { if (!editLoading) setEditDialogOpen(false); }}
         fullScreen={isMobile}
         fullWidth
         maxWidth="sm"
@@ -1270,7 +1270,7 @@ export const GameDetailScreen: React.FC = () => {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)} fullScreen={isMobile} fullWidth maxWidth="sm" aria-labelledby="delete-game-dialog-title">
+      <Dialog open={deleteDialogOpen} onClose={() => { if (!deleteLoading) setDeleteDialogOpen(false); }} fullScreen={isMobile} fullWidth maxWidth="sm" aria-labelledby="delete-game-dialog-title">
         <DialogTitle id="delete-game-dialog-title">{t('games.detail.deleteGame')}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">

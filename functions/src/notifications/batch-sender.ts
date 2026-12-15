@@ -38,6 +38,7 @@ import {
   FCM_TTL_SECONDS,
   FIRESTORE_BATCH_SAFE_LIMIT,
   FIRESTORE_WHERE_IN_LIMIT,
+  ANDROID_NOTIFICATION_CHANNEL_ID,
   FIRESTORE_PAGINATION_LIMIT,
   FUNCTION_REGION,
   QUEUE_SAFE_BUDGET_MS,
@@ -1034,7 +1035,7 @@ async function sendMulticastInChunks(
             priority: "high",
             ttl: FCM_TTL_SECONDS,
             notification: {
-              channelId: notification.type,
+              channelId: ANDROID_NOTIFICATION_CHANNEL_ID,
               sound: "default",
             },
           },

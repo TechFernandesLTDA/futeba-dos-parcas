@@ -559,6 +559,15 @@ describe("batch-sender retry por token", () => {
     );
 
     expect(mockMessagingSendEach).toHaveBeenCalledTimes(2);
+    expect(mockMessagingSendEach).toHaveBeenCalledWith(
+      expect.objectContaining({
+        android: expect.objectContaining({
+          notification: expect.objectContaining({
+            channelId: "futeba_notifications",
+          }),
+        }),
+      }),
+    );
     expect(result.sent).toBe(1);
     expect(result.failed).toBe(0);
     expect(result.transientFailed).toBe(500);

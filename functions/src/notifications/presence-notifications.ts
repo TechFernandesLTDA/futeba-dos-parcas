@@ -335,14 +335,37 @@ export const onGameConfirmed = onDocumentCreated(
       return;
     }
 
+    const rawGameId =
+      confirmation.game_id || confirmation.gameId;
+    const rawUserId =
+      confirmation.user_id || confirmation.userId;
+
+    const isSafeDocId = (value: unknown): value is string =>
+      typeof value === "string" &&
+      value.trim().length > 0 &&
+      value.trim().length <= 128 &&
+      !value.includes("/") &&
+      !value.includes("\\") &&
+      value.trim() !== "." &&
+      !value.includes("..");
+
+    if (!isSafeDocId(rawGameId) || !isSafeDocId(rawUserId)) {
+      logger.warn(
+        "[NOTIFICATIONS] onGameConfirmed sem IDs validos",
+        {
+          hasGameId: Boolean(rawGameId),
+          hasUserId: Boolean(rawUserId),
+        }
+      );
+      return;
+    }
+
     // Guard de idempotência: pula reentregas at-least-once
     const claim = await claimOnce(event.id);
     if (!claim) return;
 
-    const gameId =
-      confirmation.game_id || confirmation.gameId;
-    const userId =
-      confirmation.user_id || confirmation.userId;
+    const gameId = rawGameId.trim();
+    const userId = rawUserId.trim();
 
     try {
       const gameDoc = await getDb()
@@ -1009,7 +1032,14 @@ export const onCashboxTransaction =
       const txType =
         transaction.type ||
         transaction.transactionType;
-      const amount = transaction.amount || 0;
+      const rawAmount = transaction.amount;
+      const parsedAmount =
+        typeof rawAmount === "number" ?
+          rawAmount :
+          typeof rawAmount === "string" && rawAmount.trim() !== "" ?
+            Number(rawAmount) :
+            0;
+      const amount = Number.isFinite(parsedAmount) ? parsedAmount : 0;
       const description =
         transaction.description || "";
       const createdById =

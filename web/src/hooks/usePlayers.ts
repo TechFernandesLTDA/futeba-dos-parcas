@@ -3,6 +3,7 @@ import { collection, doc, documentId, getDoc, getDocs, limit, query, where } fro
 import { db } from '../services/firebase';
 import { snakeToCamel } from '../utils/firestoreHelpers';
 import { createLogger } from '../utils/logger';
+import { resolveFirestoreErrorMessage } from '../utils/firebaseErrors';
 import { normalizePlayerStats } from '../utils/playerStats';
 import { getEffectiveLevel, getExperiencePoints } from '../utils/xpAccounting';
 import { getUsersByIds } from '../utils/userBatch';
@@ -197,7 +198,7 @@ export const usePlayers = (groupId?: string) => {
         }
       } catch (err: unknown) {
         if (!cancelled) {
-          setError((err as Error).message);
+          setError(resolveFirestoreErrorMessage(err));
           setLoading(false);
         }
       }
@@ -313,7 +314,7 @@ export const usePlayerDetail = (userId?: string) => {
         }
       } catch (err: unknown) {
         if (!cancelled) {
-          setError((err as Error).message);
+          setError(resolveFirestoreErrorMessage(err));
           setLoading(false);
         }
       }

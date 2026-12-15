@@ -6,13 +6,18 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.model.MVPVoteResult
 import com.futebadosparcas.domain.model.VoteCategory
 import com.futebadosparcas.data.repository.GameRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.ui.components.reactions.SocialReactionEmojis
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -33,8 +38,12 @@ class VoteResultViewModel(
     private val _uiState = MutableStateFlow<VoteResultUiState>(VoteResultUiState.Loading)
     val uiState: StateFlow<VoteResultUiState> = _uiState
 
+    private val _userMessage = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val userMessage: SharedFlow<String> = _userMessage.asSharedFlow()
+
     private var currentGameId: String? = null
     private var loadJob: Job? = null
+    private var reactionJob: Job? = null
 
     /**
      * Carrega os resultados da votação para um jogo.
@@ -61,7 +70,7 @@ class VoteResultViewModel(
             }
                 .catch { error ->
                     _uiState.value = VoteResultUiState.Error(
-                        error.message ?: "Erro ao carregar resultados"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar resultados")
                     )
                 }
                 .collectLatest { (game, rawConfirmations) ->
@@ -157,11 +166,12 @@ class VoteResultViewModel(
     }
 
     fun toggleVoteResultReaction(gameId: String, emoji: String) {
+        if (reactionJob?.isActive == true) return
         val state = _uiState.value as? VoteResultUiState.Success ?: return
         val uid = auth.currentUser?.uid ?: return
         if (emoji !in SocialReactionEmojis) return
 
-        viewModelScope.launch {
+        reactionJob = viewModelScope.launch {
             val currentEmoji = SocialReactionEmojis.firstOrNull { reaction ->
                 state.voteResultReactions[reaction].orEmpty().contains(uid)
             }
@@ -174,11 +184,14 @@ class VoteResultViewModel(
             if (currentEmoji != emoji) {
                 updates["vote_result_reactions.$emoji"] = FieldValue.arrayUnion(uid)
             }
-            runCatching {
+            try {
                 firestore.collection("games").document(gameId).update(updates).await()
-            }.onFailure { error ->
-                _uiState.value = VoteResultUiState.Error(
-                    error.message ?: "Erro ao atualizar reação"
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Preserva o pódio carregado e informa o erro via snackbar em vez de destruir a tela
+                _userMessage.emit(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao atualizar reação")
                 )
             }
         }
@@ -186,6 +199,7 @@ class VoteResultViewModel(
 
     override fun onCleared() {
         loadJob?.cancel()
+        reactionJob?.cancel()
         super.onCleared()
     }
 }

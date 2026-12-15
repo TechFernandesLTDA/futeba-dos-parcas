@@ -303,7 +303,7 @@ export const GroupChallengesScreen: React.FC = () => {
         </Stack>
       )}
 
-      <Dialog open={canManageChallenges && challengeDialogOpen} onClose={resetDialog} maxWidth="sm" fullWidth fullScreen={isMobile} aria-labelledby="challenge-dialog-title">
+      <Dialog open={canManageChallenges && challengeDialogOpen} onClose={() => { if (!challengeGroup.isPending) resetDialog(); }} maxWidth="sm" fullWidth fullScreen={isMobile} aria-labelledby="challenge-dialog-title">
         <DialogTitle id="challenge-dialog-title">{t("challenges.challengeGroup")}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} mt={1}>
@@ -370,7 +370,7 @@ export const GroupChallengesScreen: React.FC = () => {
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={resetDialog}>{t("common.cancel")}</Button>
+          <Button onClick={resetDialog} disabled={challengeGroup.isPending}>{t("common.cancel")}</Button>
           <Button
             variant="contained"
             onClick={handleSendChallenge}

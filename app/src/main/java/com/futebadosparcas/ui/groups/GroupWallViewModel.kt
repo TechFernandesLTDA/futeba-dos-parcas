@@ -93,7 +93,7 @@ class GroupWallViewModel(
             .catch { e ->
                 if (activeGroupId == groupId) {
                     _uiState.value = GroupWallUiState.Error(
-                        e.message ?: "Erro ao carregar mural"
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar mural")
                     )
                 }
             }
@@ -252,23 +252,35 @@ class GroupWallViewModel(
     }
 
     fun editPost(groupId: String, postId: String, text: String) {
+        if (_actionState.value != GroupWallActionState.Idle) return
+        val normalized = text.trim()
+        if (normalized.isEmpty()) return
         viewModelScope.launch {
             _actionState.value = GroupWallActionState.Editing
-            val result = repository.editPost(groupId, postId, text)
+            val result = repository.editPost(groupId, postId, normalized)
             _actionState.value = result.fold(
                 onSuccess = { GroupWallActionState.Success("Post atualizado") },
-                onFailure = { GroupWallActionState.Error(it.message ?: "Erro ao editar") }
+                onFailure = {
+                    GroupWallActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(it.message, "Erro ao editar post")
+                    )
+                }
             )
         }
     }
 
     fun togglePin(groupId: String, postId: String, pinned: Boolean) {
+        if (_actionState.value != GroupWallActionState.Idle) return
         viewModelScope.launch {
             _actionState.value = GroupWallActionState.Pinning
             val result = repository.togglePin(groupId, postId, pinned)
             _actionState.value = result.fold(
                 onSuccess = { GroupWallActionState.Success(if (pinned) "Post fixado" else "Post desfixado") },
-                onFailure = { GroupWallActionState.Error(it.message ?: "Erro ao alterar fixação") }
+                onFailure = {
+                    GroupWallActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(it.message, "Erro ao alterar fixação")
+                    )
+                }
             )
         }
     }
@@ -278,23 +290,33 @@ class GroupWallViewModel(
         post: GroupWallPost,
         emoji: String
     ) {
+        if (_actionState.value != GroupWallActionState.Idle) return
         viewModelScope.launch {
             _actionState.value = GroupWallActionState.Reacting
             val result = repository.toggleReaction(groupId, post.id, post.reactions, emoji)
             _actionState.value = result.fold(
                 onSuccess = { GroupWallActionState.Idle },
-                onFailure = { GroupWallActionState.Error(it.message ?: "Erro ao reagir") }
+                onFailure = {
+                    GroupWallActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(it.message, "Erro ao reagir")
+                    )
+                }
             )
         }
     }
 
     fun deletePost(groupId: String, post: GroupWallPost) {
+        if (_actionState.value != GroupWallActionState.Idle) return
         viewModelScope.launch {
             _actionState.value = GroupWallActionState.Deleting
             val result = repository.deletePost(groupId, post)
             _actionState.value = result.fold(
                 onSuccess = { GroupWallActionState.Success("Post removido") },
-                onFailure = { GroupWallActionState.Error(it.message ?: "Erro ao remover") }
+                onFailure = {
+                    GroupWallActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(it.message, "Erro ao remover post")
+                    )
+                }
             )
         }
     }

@@ -17,6 +17,18 @@ const BRT_WEEKDAY_FORMATTER = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
 });
 
+/**
+ * Normaliza valor numerico lido do Firestore evitando NaN, Infinity e strings.
+ *
+ * @param {unknown} value Valor bruto do campo numerico.
+ * @return {number} Numero finito nao-negativo (ou 0).
+ */
+function finiteNonNegative(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ?
+    value :
+    0;
+}
+
 interface BadgeTrigger {
   badgeId: string;
   name: string;
@@ -94,8 +106,7 @@ async function awardBadgeWithXp(
     }
 
     const userData = userSnap.data() || {};
-    const currentXp =
-      (userData.experience_points as number) || 0;
+    const currentXp = finiteNonNegative(userData.experience_points);
     const nextXp = currentXp + trigger.xpReward;
     const currentLevel =
       getLevelForXp(currentXp);
@@ -204,10 +215,10 @@ async function checkBadgeStreak7(
     streakData = streakSnap.docs[0]?.data();
   }
   const streak = streakData ?
-    ((streakData.current_streak as number) ??
-      (streakData.currentStreak as number) ??
-      0) :
-    ((userDoc?.data()?.current_streak as number) || 0);
+    finiteNonNegative(
+      streakData.current_streak ?? streakData.currentStreak
+    ) :
+    finiteNonNegative(userDoc?.data()?.current_streak);
   return streak >= 7;
 }
 
@@ -236,7 +247,7 @@ async function checkBadgeStreak10Vitorias(
   const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
   const data = statsDoc.data();
-  const wins = (data?.gamesWon as number) || (data?.total_wins as number) || 0;
+  const wins = finiteNonNegative(data?.gamesWon ?? data?.total_wins);
   return wins >= 10;
 }
 
@@ -256,7 +267,7 @@ async function checkBadge100Jogos(
 ): Promise<boolean> {
   const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
-  const totalGames = (statsDoc.data()?.totalGames as number) || 0;
+  const totalGames = finiteNonNegative(statsDoc.data()?.totalGames);
   return totalGames >= 100;
 }
 
@@ -276,7 +287,7 @@ async function checkBadgeMVP1(
 ): Promise<boolean> {
   const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
-  const mvpCount = (statsDoc.data()?.bestPlayerCount as number) || 0;
+  const mvpCount = finiteNonNegative(statsDoc.data()?.bestPlayerCount);
   return mvpCount >= 1;
 }
 
@@ -296,7 +307,7 @@ async function checkBadgeMVP10(
 ): Promise<boolean> {
   const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
-  const mvpCount = (statsDoc.data()?.bestPlayerCount as number) || 0;
+  const mvpCount = finiteNonNegative(statsDoc.data()?.bestPlayerCount);
   return mvpCount >= 10;
 }
 
@@ -316,7 +327,7 @@ async function checkBadgeGols10(
 ): Promise<boolean> {
   const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
-  const goals = (statsDoc.data()?.totalGoals as number) || 0;
+  const goals = finiteNonNegative(statsDoc.data()?.totalGoals);
   return goals >= 10;
 }
 
@@ -336,7 +347,7 @@ async function checkBadgeAssistencias50(
 ): Promise<boolean> {
   const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
-  const assists = (statsDoc.data()?.totalAssists as number) || 0;
+  const assists = finiteNonNegative(statsDoc.data()?.totalAssists);
   return assists >= 50;
 }
 
@@ -357,7 +368,7 @@ async function checkBadgeVitorias50(
   const statsDoc = await getCachedStatsDoc(userId, context);
   if (!statsDoc.exists) return false;
   const data = statsDoc.data();
-  const wins = (data?.gamesWon as number) || (data?.total_wins as number) || 0;
+  const wins = finiteNonNegative(data?.gamesWon ?? data?.total_wins);
   return wins >= 50;
 }
 

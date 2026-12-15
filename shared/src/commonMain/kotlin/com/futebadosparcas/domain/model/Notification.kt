@@ -1,6 +1,7 @@
 package com.futebadosparcas.domain.model
 
 import kotlinx.datetime.Clock
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -26,20 +27,20 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AppNotification(
     val id: String = "",
-    val userId: String = "",
+    @SerialName("user_id") val userId: String = "",
     val type: NotificationType = NotificationType.GENERAL,
     val title: String = "",
     val message: String = "",
-    val senderId: String? = null,
-    val senderName: String? = null,
-    val senderPhoto: String? = null,
-    val referenceId: String? = null,
-    val referenceType: String? = null,
-    val actionType: NotificationAction = NotificationAction.VIEW_DETAILS,
+    @SerialName("sender_id") val senderId: String? = null,
+    @SerialName("sender_name") val senderName: String? = null,
+    @SerialName("sender_photo") val senderPhoto: String? = null,
+    @SerialName("reference_id") val referenceId: String? = null,
+    @SerialName("reference_type") val referenceType: String? = null,
+    @SerialName("action_type") val actionType: NotificationAction = NotificationAction.VIEW_DETAILS,
     val read: Boolean = false,
-    val readAt: Long? = null,
-    val createdAt: Long? = null,
-    val expiresAt: Long? = null
+    @SerialName("read_at") val readAt: Long? = null,
+    @SerialName("created_at") val createdAt: Long? = null,
+    @SerialName("expires_at") val expiresAt: Long? = null
 ) {
     /**
      * Verifica se a notificação requer resposta do usuário.

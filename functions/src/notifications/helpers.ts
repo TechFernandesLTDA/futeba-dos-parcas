@@ -770,7 +770,7 @@ export async function sendNotificationToUsers(
             priority: "high",
             ttl: FCM_TTL_SECONDS,
             notification: {
-              channelId: notification.type,
+              channelId: ANDROID_NOTIFICATION_CHANNEL_ID,
               sound: "default",
             },
           },
@@ -906,7 +906,7 @@ export async function sendNotificationToUsers(
         android: {
           priority: "high",
           notification: {
-            channelId: notification.type,
+            channelId: ANDROID_NOTIFICATION_CHANNEL_ID,
             sound: "default",
           },
         },

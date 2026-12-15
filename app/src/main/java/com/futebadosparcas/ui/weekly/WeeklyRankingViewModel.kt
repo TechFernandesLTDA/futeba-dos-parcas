@@ -2,14 +2,15 @@ package com.futebadosparcas.ui.weekly
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import java.text.SimpleDateFormat
 import java.util.*
 
 data class WeeklyPlayer(
@@ -66,12 +67,12 @@ class WeeklyRankingViewModel(
                         userId = map["userId"] as? String ?: "",
                         userName = map["userName"] as? String ?: "Jogador",
                         userPhoto = map["userPhoto"] as? String,
-                        points = (map["points"] as? Long)?.toInt() ?: 0,
-                        goals = (map["goals"] as? Long)?.toInt() ?: 0,
-                        assists = (map["assists"] as? Long)?.toInt() ?: 0,
-                        mvp = (map["mvp"] as? Long)?.toInt() ?: 0,
-                        wins = (map["wins"] as? Long)?.toInt() ?: 0,
-                        bolaMurcha = (map["bolaMurcha"] as? Long)?.toInt() ?: 0
+                        points = (map["points"] as? Number)?.toInt() ?: 0,
+                        goals = (map["goals"] as? Number)?.toInt() ?: 0,
+                        assists = (map["assists"] as? Number)?.toInt() ?: 0,
+                        mvp = (map["mvp"] as? Number)?.toInt() ?: 0,
+                        wins = (map["wins"] as? Number)?.toInt() ?: 0,
+                        bolaMurcha = (map["bolaMurcha"] as? Number)?.toInt() ?: 0
                     )
                 }
 
@@ -80,19 +81,31 @@ class WeeklyRankingViewModel(
                 } else {
                     _uiState.value = WeeklyRankingUiState.Success(weekKey, players)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = WeeklyRankingUiState.Error(
-                    e.message ?: "Erro ao carregar ranking"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar ranking")
                 )
             }
         }
     }
 
+    /**
+     * Espelha exatamente functions/src/growth/weekly-ranking.ts#getWeekKey em BRT (America/Sao_Paulo).
+     */
     private fun getWeekKey(): String {
-        val now = Calendar.getInstance()
+        val brtTz = TimeZone.getTimeZone("America/Sao_Paulo")
+        val now = Calendar.getInstance(brtTz, Locale.US)
         val year = now.get(Calendar.YEAR)
-        val week = now.get(Calendar.WEEK_OF_YEAR)
-        return "$year-${String.format("%02d", week)}"
+        val dayOfYearZeroBased = now.get(Calendar.DAY_OF_YEAR) - 1
+        val jan1 = Calendar.getInstance(brtTz, Locale.US).apply {
+            clear()
+            set(year, Calendar.JANUARY, 1)
+        }
+        val jan1Dow0 = jan1.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY // 0=Dom .. 6=Sab
+        val weekNum = ((dayOfYearZeroBased + jan1Dow0) / 7) + 1
+        return "$year-${String.format(Locale.US, "%02d", weekNum)}"
     }
 
     override fun onCleared() {

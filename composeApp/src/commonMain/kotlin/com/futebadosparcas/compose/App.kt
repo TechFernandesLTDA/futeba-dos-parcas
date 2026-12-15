@@ -245,6 +245,7 @@ import com.futebadosparcas.domain.model.WaitlistStatus
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.ThemeRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
 import com.futebadosparcas.platform.PlatformShareFactory
@@ -960,22 +961,32 @@ fun AppNavigation(
                         moderationFeedback = if (serverResult?.isSuccess == true) {
                             "Jogador bloqueado e sincronizado com o servidor."
                         } else {
-                            "Jogador bloqueado localmente."
+                            "Bloqueio salvo localmente (${FirestoreErrorMapper.toUserMessage(serverResult?.exceptionOrNull()?.message, "sincronizar o bloqueio")})."
                         }
                     }
                 },
                 onUnblockPlayer = { userId ->
+                    val previous = blockedPlayers
                     val updated = blockedPlayers.filterNot { it.userId == userId }
                     blockedPlayers = updated
                     persistBlockedPlayers(preferencesService, updated)
                     shareScope.launch {
                         val currentUid = authRepository?.getCurrentUserId()
                             ?: dataSource?.getCurrentUserId().orEmpty()
-                        dataSource?.unblockUserOnServer(
+                        val unblockResult = dataSource?.unblockUserOnServer(
                             userId = currentUid,
                             targetUserId = userId
                         )
-                        moderationFeedback = "Bloqueio removido."
+                        if (unblockResult == null || unblockResult.isSuccess) {
+                            moderationFeedback = "Bloqueio removido."
+                        } else {
+                            blockedPlayers = previous
+                            persistBlockedPlayers(preferencesService, previous)
+                            moderationFeedback = FirestoreErrorMapper.toUserMessage(
+                                unblockResult.exceptionOrNull()?.message,
+                                "remover o bloqueio"
+                            )
+                        }
                     }
                 },
                 onReportPlayer = { targetUserId, targetUserName, reason ->
@@ -1001,7 +1012,7 @@ fun AppNavigation(
                         moderationFeedback = if (reportResult?.isSuccess == true) {
                             "Denúncia registrada no servidor e jogador bloqueado."
                         } else {
-                            "Denúncia registrada localmente e jogador bloqueado."
+                            "Denúncia salva localmente (${FirestoreErrorMapper.toUserMessage(reportResult?.exceptionOrNull()?.message, "enviar a denúncia")})."
                         }
                     }
                 },
@@ -1582,9 +1593,9 @@ private fun ProfileSetupRoute(
     onComplete: () -> Unit,
     onSkip: () -> Unit
 ) {
-    var initialData by remember { mutableStateOf<ProfileSetupData?>(null) }
-    var isSaving by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var initialData by remember(currentUserId) { mutableStateOf<ProfileSetupData?>(null) }
+    var isSaving by remember(currentUserId) { mutableStateOf(false) }
+    var errorMessage by remember(currentUserId) { mutableStateOf<String?>(null) }
     val saveScope = rememberCoroutineScope()
 
     LaunchedEffect(dataSource, currentUserId) {
@@ -1620,13 +1631,18 @@ private fun ProfileSetupRoute(
             isSaving = true
             errorMessage = null
             saveScope.launch {
-                val result = dataSource.updateUser(uid, updates)
-                isSaving = false
-                if (result.isSuccess) {
-                    onComplete()
-                } else {
-                    errorMessage = result.exceptionOrNull()?.message
-                        ?: "Não foi possível salvar seu perfil. Tente novamente."
+                try {
+                    val result = dataSource.updateUser(uid, updates)
+                    if (result.isSuccess) {
+                        onComplete()
+                    } else {
+                        errorMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "salvar seu perfil"
+                        )
+                    }
+                } finally {
+                    isSaving = false
                 }
             }
         },
@@ -1793,8 +1809,10 @@ private fun JoinByInviteRoute(
             onSuccess = { groupId -> onJoinedGroup(groupId) },
             onFailure = { err ->
                 state = JoinInviteState.Error(
-                    err.message?.takeIf { it.isNotBlank() }
-                        ?: "Não foi possível entrar no grupo com este convite."
+                    FirestoreErrorMapper.toUserMessage(
+                        err.message,
+                        "entrar no grupo com este convite"
+                    )
                 )
             }
         )

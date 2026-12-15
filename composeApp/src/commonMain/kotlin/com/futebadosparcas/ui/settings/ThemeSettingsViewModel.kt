@@ -6,6 +6,7 @@ import com.futebadosparcas.domain.model.AppThemeConfig
 import com.futebadosparcas.domain.model.ContrastLevel
 import com.futebadosparcas.domain.model.ThemeMode
 import com.futebadosparcas.domain.repository.ThemeRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,7 +59,11 @@ class ThemeSettingsViewModel(
             _uiState.value = ThemeSettingsUiState.Loading
             themeRepository.themeConfig
                 .catch { error ->
-                    _uiState.value = ThemeSettingsUiState.Error(error.message)
+                    _uiState.value = ThemeSettingsUiState.Error(
+                        error.message?.takeIf { it.isNotBlank() }?.let {
+                            FirestoreErrorMapper.toUserMessage(it, "carregar as configurações de tema")
+                        }
+                    )
                 }
                 .collect { config ->
                     _uiState.value = ThemeSettingsUiState.Success(config)

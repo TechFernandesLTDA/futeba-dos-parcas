@@ -82,6 +82,7 @@ import com.futebadosparcas.domain.model.Group
 import com.futebadosparcas.domain.model.GroupMember
 import com.futebadosparcas.domain.model.GroupMemberRole
 import com.futebadosparcas.domain.model.UserGroup
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
@@ -138,7 +139,7 @@ fun GroupsHubScreen(
                 publicLoading = false
             },
             onFailure = { err ->
-                publicError = err.message ?: "Não foi possível buscar grupos públicos."
+                publicError = FirestoreErrorMapper.toUserMessage(err.message, "buscar grupos públicos")
                 publicLoading = false
             }
         )
@@ -428,6 +429,7 @@ fun GroupsHubScreen(
                 }
             },
             onCreate = { name, description, defaultGender, isPublic ->
+                if (isCreating) return@CreateGroupDialogCmp
                 if (dataSource == null || currentUserId.isNullOrBlank()) {
                     createError = "Faça login para criar um grupo."
                     return@CreateGroupDialogCmp
@@ -435,29 +437,31 @@ fun GroupsHubScreen(
                 isCreating = true
                 createError = null
                 scope.launch {
-                    val user = dataSource.getCurrentUser().getOrNull()
-                    val newGroup = Group(
-                        name = name,
-                        description = description,
-                        ownerId = currentUserId,
-                        ownerName = user?.name?.ifBlank { "Organizador" } ?: "Organizador",
-                        isPublic = isPublic,
-                        defaultGender = defaultGender
-                    )
-                    dataSource.createGroup(newGroup).fold(
-                        onSuccess = { created ->
-                            isCreating = false
-                            showCreateDialog = false
-                            onRefresh()
-                            if (created.id.isNotBlank()) {
-                                onGroupClick(created.id)
+                    try {
+                        val user = dataSource.getCurrentUser().getOrNull()
+                        val newGroup = Group(
+                            name = name,
+                            description = description,
+                            ownerId = currentUserId,
+                            ownerName = user?.name?.ifBlank { "Organizador" } ?: "Organizador",
+                            isPublic = isPublic,
+                            defaultGender = defaultGender
+                        )
+                        dataSource.createGroup(newGroup).fold(
+                            onSuccess = { created ->
+                                showCreateDialog = false
+                                onRefresh()
+                                if (created.id.isNotBlank()) {
+                                    onGroupClick(created.id)
+                                }
+                            },
+                            onFailure = { err ->
+                                createError = FirestoreErrorMapper.toUserMessage(err.message, "criar o grupo")
                             }
-                        },
-                        onFailure = { err ->
-                            isCreating = false
-                            createError = err.message ?: "Não foi possível criar o grupo."
-                        }
-                    )
+                        )
+                    } finally {
+                        isCreating = false
+                    }
                 }
             }
         )
@@ -760,8 +764,9 @@ fun GroupDetailRouteScreen(
     var group by remember(groupId, retryKey) { mutableStateOf<Group?>(null) }
     var members by remember(groupId, retryKey) { mutableStateOf<List<GroupMember>>(emptyList()) }
     var groupGames by remember(groupId, retryKey) { mutableStateOf<List<Game>>(emptyList()) }
-    var joinFeedback by remember { mutableStateOf<String?>(null) }
-    var joinSubmitting by remember { mutableStateOf(false) }
+    var joinFeedback by remember(groupId, retryKey) { mutableStateOf<String?>(null) }
+    var joinFeedbackIsError by remember(groupId, retryKey) { mutableStateOf(false) }
+    var joinSubmitting by remember(groupId, retryKey) { mutableStateOf(false) }
 
     LaunchedEffect(groupId, dataSource, retryKey) {
         if (groupId.isNullOrBlank()) {
@@ -788,7 +793,7 @@ fun GroupDetailRouteScreen(
                 isRefreshing = false
             },
             onFailure = { err ->
-                errorMessage = err.message ?: "Não foi possível carregar o grupo."
+                errorMessage = FirestoreErrorMapper.toUserMessage(err.message, "carregar o grupo")
                 isLoading = false
                 isRefreshing = false
             }
@@ -951,26 +956,34 @@ fun GroupDetailRouteScreen(
                                         )
                                         Button(
                                             onClick = {
-                                                if (dataSource == null) return@Button
+                                                if (joinSubmitting || dataSource == null) return@Button
                                                 joinSubmitting = true
                                                 joinFeedback = null
+                                                joinFeedbackIsError = false
                                                 scope.launch {
-                                                    val user = dataSource.getCurrentUser().getOrNull()
-                                                    dataSource.createGroupJoinRequest(
-                                                        groupId = effectiveId,
-                                                        userId = currentUserId,
-                                                        userName = user?.name?.ifBlank { "Jogador" } ?: "Jogador",
-                                                        userPhoto = user?.photoUrl
-                                                    ).fold(
-                                                        onSuccess = {
-                                                            joinSubmitting = false
-                                                            joinFeedback = "Pedido enviado! Aguarde a aprovação do dono do grupo."
-                                                        },
-                                                        onFailure = { err ->
-                                                            joinSubmitting = false
-                                                            joinFeedback = err.message ?: "Não foi possível enviar o pedido."
-                                                        }
-                                                    )
+                                                    try {
+                                                        val user = dataSource.getCurrentUser().getOrNull()
+                                                        dataSource.createGroupJoinRequest(
+                                                            groupId = effectiveId,
+                                                            userId = currentUserId,
+                                                            userName = user?.name?.ifBlank { "Jogador" } ?: "Jogador",
+                                                            userPhoto = user?.photoUrl
+                                                        ).fold(
+                                                            onSuccess = {
+                                                                joinFeedbackIsError = false
+                                                                joinFeedback = "Pedido enviado! Aguarde a aprovação do dono do grupo."
+                                                            },
+                                                            onFailure = { err ->
+                                                                joinFeedbackIsError = true
+                                                                joinFeedback = FirestoreErrorMapper.toUserMessage(
+                                                                    err.message,
+                                                                    "enviar o pedido"
+                                                                )
+                                                            }
+                                                        )
+                                                    } finally {
+                                                        joinSubmitting = false
+                                                    }
                                                 }
                                             },
                                             enabled = !joinSubmitting,
@@ -984,7 +997,7 @@ fun GroupDetailRouteScreen(
                                             Text(
                                                 text = joinFeedback.orEmpty(),
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.primary,
+                                                color = if (joinFeedbackIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                                             )
                                         }

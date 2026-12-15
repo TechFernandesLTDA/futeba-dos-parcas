@@ -15,6 +15,7 @@ import {
 import { db } from '../services/firebase';
 import { snakeToCamel } from '../utils/firestoreHelpers';
 import { createLogger } from '../utils/logger';
+import { resolveFirestoreErrorMessage } from '../utils/firebaseErrors';
 import { useToast } from '../contexts/ToastContext';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { compareGroupLeagueStandings } from '../utils/groupLeagueStandings';
@@ -241,7 +242,7 @@ export function useGroupLeague(groupId?: string, currentUserId?: string, selecte
       },
       (err) => {
         logger.error('Error in group league listener:', err);
-        setListenerError(err.message);
+        setListenerError(resolveFirestoreErrorMessage(err));
         showErrorRef.current('Erro ao carregar classificação em tempo real');
       }
     );
@@ -249,7 +250,7 @@ export function useGroupLeague(groupId?: string, currentUserId?: string, selecte
     return () => unsubscribe();
   }, [groupId, selectedSeasonKey, queryClient]);
 
-  const error = listenerError || (standingsError ? (standingsError as Error).message : null);
+  const error = listenerError || (standingsError ? resolveFirestoreErrorMessage(standingsError) : null);
   const loading = seasonsLoading || standingsLoading;
 
   return { standings, seasons, activeSeason, selectedSeason, loading, error, refetch };

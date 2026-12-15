@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.ReleaseNote
 import com.futebadosparcas.domain.repository.ReleaseNotesRepository
 import com.futebadosparcas.domain.usecase.GetUnseenReleaseNotesUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,7 +83,9 @@ class WhatsNewViewModel(
                 }
                 .onFailure { error ->
                     _uiState.value = WhatsNewUiState.Error(
-                        error.message ?: DEFAULT_ERROR_MESSAGE,
+                        error.message?.takeIf { it.isNotBlank() }?.let {
+                            FirestoreErrorMapper.toUserMessage(it, "carregar novidades")
+                        } ?: DEFAULT_ERROR_MESSAGE,
                     )
                 }
         }

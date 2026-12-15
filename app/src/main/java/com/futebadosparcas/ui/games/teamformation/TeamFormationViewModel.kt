@@ -18,7 +18,9 @@ import com.futebadosparcas.domain.ai.BalancedDrawAlgorithm
 import com.futebadosparcas.domain.ai.DrawStrategy
 import com.futebadosparcas.domain.ai.toPlayerForBalancing
 import com.futebadosparcas.domain.model.PlayerPosition
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,7 +78,9 @@ class TeamFormationViewModel(
                 // Buscar confirmacoes do jogo
                 val confirmationsResult = gameRepository.getGameConfirmations(id)
                 val confirmations = confirmationsResult.getOrElse {
-                    _uiState.value = TeamFormationUiState.Error(it.message ?: "Erro ao carregar confirmacoes")
+                    _uiState.value = TeamFormationUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(it.message, "Erro ao carregar confirmações")
+                    )
                     return@launch
                 }
 
@@ -94,6 +98,8 @@ class TeamFormationViewModel(
                     val user = try {
                         firestore.collection("users").document(conf.userId).get().await()
                             .toObjectTolerant(User::class.java)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         null
                     }
@@ -140,9 +146,13 @@ class TeamFormationViewModel(
                     headToHead = null,
                     rotationSuggestions = emptyList()
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao carregar jogo para formacao", e)
-                _uiState.value = TeamFormationUiState.Error(e.message ?: "Erro desconhecido")
+                _uiState.value = TeamFormationUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar jogo")
+                )
             }
         }
     }
@@ -563,6 +573,12 @@ class TeamFormationViewModel(
      */
     fun saveFormation(name: String) {
         val state = _uiState.value as? TeamFormationUiState.Ready ?: return
+        val trimmedName = name.trim()
+
+        if (trimmedName.isEmpty()) {
+            _uiState.value = state.copy(userMessage = "Informe um nome para a formação")
+            return
+        }
 
         if (state.teamAPlayers.isEmpty() || state.teamBPlayers.isEmpty()) {
             _uiState.value = state.copy(userMessage = "Defina os times antes de salvar")
@@ -575,7 +591,7 @@ class TeamFormationViewModel(
 
             val formation = SavedTeamFormation(
                 ownerId = currentUserId,
-                name = name,
+                name = trimmedName,
                 team1PlayerIds = state.teamAPlayers.map { it.id },
                 team2PlayerIds = state.teamBPlayers.map { it.id },
                 team1Color = state.teamAColor.name,
@@ -583,16 +599,23 @@ class TeamFormationViewModel(
             )
 
             val result = savedFormationRepository.saveFormation(formation)
+            val latestState = _uiState.value as? TeamFormationUiState.Ready ?: state
             if (result.isSuccess) {
                 val updatedFormations = savedFormationRepository.getSavedFormations(currentUserId)
-                    .getOrNull() ?: state.savedFormations
+                    .getOrNull() ?: latestState.savedFormations
 
-                _uiState.value = state.copy(
+                val refreshedState = _uiState.value as? TeamFormationUiState.Ready ?: latestState
+                _uiState.value = refreshedState.copy(
                     savedFormations = updatedFormations,
-                    userMessage = "Formacao salva com sucesso"
+                    userMessage = "Formação salva com sucesso"
                 )
             } else {
-                _uiState.value = state.copy(userMessage = "Erro ao salvar formacao")
+                _uiState.value = latestState.copy(
+                    userMessage = FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao salvar formação"
+                    )
+                )
             }
         }
     }
@@ -648,9 +671,17 @@ class TeamFormationViewModel(
 
         viewModelScope.launch {
             val result = savedFormationRepository.deleteFormation(formationId)
+            val latestState = _uiState.value as? TeamFormationUiState.Ready ?: state
             if (result.isSuccess) {
-                val updatedFormations = state.savedFormations.filter { it.id != formationId }
-                _uiState.value = state.copy(savedFormations = updatedFormations)
+                val updatedFormations = latestState.savedFormations.filter { it.id != formationId }
+                _uiState.value = latestState.copy(savedFormations = updatedFormations)
+            } else {
+                _uiState.value = latestState.copy(
+                    userMessage = FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao excluir formação"
+                    )
+                )
             }
         }
     }
@@ -659,6 +690,7 @@ class TeamFormationViewModel(
      * Confirma e salva os times no jogo.
      */
     fun confirmTeams() {
+        if (confirmTeamsJob?.isActive == true) return
         val state = _uiState.value as? TeamFormationUiState.Ready ?: return
 
         if (state.teamAPlayers.isEmpty() || state.teamBPlayers.isEmpty()) {
@@ -666,9 +698,8 @@ class TeamFormationViewModel(
             return
         }
 
-        confirmTeamsJob?.cancel()
         confirmTeamsJob = viewModelScope.launch {
-            val team1 = Team(
+            val team1Base = Team(
                 gameId = gameId,
                 name = "Time 1",
                 color = state.teamAColor.hexValue.toString(16),
@@ -676,7 +707,7 @@ class TeamFormationViewModel(
                 score = 0
             )
 
-            val team2 = Team(
+            val team2Base = Team(
                 gameId = gameId,
                 name = "Time 2",
                 color = state.teamBColor.hexValue.toString(16),
@@ -684,16 +715,51 @@ class TeamFormationViewModel(
                 score = 0
             )
 
-            // Limpar times existentes e criar novos
-            gameRepository.clearGameTeams(gameId)
-            val result = gameRepository.generateTeams(gameId, 2, false)
+            // Limpar times existentes e gerar slots no Firestore com IDs válidos
+            val clearResult = gameRepository.clearGameTeams(gameId)
+            if (clearResult.isFailure) {
+                val latestState = _uiState.value as? TeamFormationUiState.Ready ?: state
+                _uiState.value = latestState.copy(
+                    userMessage = FirestoreErrorMapper.toUserMessage(
+                        clearResult.exceptionOrNull()?.message,
+                        "Erro ao confirmar times"
+                    )
+                )
+                return@launch
+            }
 
-            if (result.isSuccess) {
-                // Atualizar com nossos times customizados
-                gameRepository.updateTeams(listOf(team1, team2))
-                _uiState.value = state.copy(userMessage = "Times confirmados com sucesso")
+            val result = gameRepository.generateTeams(gameId, 2, false)
+            val generatedTeams = result.getOrNull().orEmpty()
+
+            if (result.isSuccess && generatedTeams.size >= 2 &&
+                generatedTeams[0].id.isNotBlank() && generatedTeams[1].id.isNotBlank()
+            ) {
+                // Atualizar com os IDs gerados para evitar teamsCollection.document("")
+                val updateResult = gameRepository.updateTeams(
+                    listOf(
+                        team1Base.copy(id = generatedTeams[0].id),
+                        team2Base.copy(id = generatedTeams[1].id)
+                    )
+                )
+                val latestState = _uiState.value as? TeamFormationUiState.Ready ?: state
+                if (updateResult.isSuccess) {
+                    _uiState.value = latestState.copy(userMessage = "Times confirmados com sucesso")
+                } else {
+                    _uiState.value = latestState.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            updateResult.exceptionOrNull()?.message,
+                            "Erro ao confirmar times"
+                        )
+                    )
+                }
             } else {
-                _uiState.value = state.copy(userMessage = "Erro ao confirmar times")
+                val latestState = _uiState.value as? TeamFormationUiState.Ready ?: state
+                _uiState.value = latestState.copy(
+                    userMessage = FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao confirmar times"
+                    )
+                )
             }
         }
     }

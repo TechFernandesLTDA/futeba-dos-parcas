@@ -245,6 +245,7 @@ import com.futebadosparcas.domain.model.WaitlistStatus
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.ThemeRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
 import com.futebadosparcas.platform.PlatformShareFactory
@@ -327,10 +328,11 @@ internal fun MvpVotingRoute(
     var gameState by remember(gameId, dataSource, retryKey) {
         mutableStateOf<RealtimeRouteState<Pair<Game, List<GameConfirmation>>>>(RealtimeRouteState.Loading)
     }
-    var selectedMvpPlayerId by remember { mutableStateOf<String?>(null) }
-    var selectedWorstPlayerId by remember { mutableStateOf<String?>(null) }
-    var isSubmitting by remember { mutableStateOf(false) }
-    var feedbackMessage by remember { mutableStateOf<String?>(null) }
+    var selectedMvpPlayerId by remember(gameId, retryKey) { mutableStateOf<String?>(null) }
+    var selectedWorstPlayerId by remember(gameId, retryKey) { mutableStateOf<String?>(null) }
+    var isSubmitting by remember(gameId, retryKey) { mutableStateOf(false) }
+    var feedbackMessage by remember(gameId, retryKey) { mutableStateOf<String?>(null) }
+    var feedbackIsError by remember(gameId, retryKey) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(gameId, dataSource, retryKey) {
@@ -342,11 +344,27 @@ internal fun MvpVotingRoute(
             gameState = RealtimeRouteState.Error(getString(Res.string.route_game_unavailable_env))
             return@LaunchedEffect
         }
-        val game = dataSource.getGameById(gameId).getOrNull() ?: run {
-            gameState = RealtimeRouteState.Error(getString(Res.string.route_game_load_error))
+        val gameResult = dataSource.getGameById(gameId)
+        val game = gameResult.getOrNull() ?: run {
+            gameState = RealtimeRouteState.Error(
+                FirestoreErrorMapper.toUserMessage(
+                    gameResult.exceptionOrNull()?.message,
+                    "carregar os dados do jogo"
+                )
+            )
             return@LaunchedEffect
         }
-        val confirmations = dataSource.getGameConfirmations(gameId).getOrDefault(emptyList())
+        val confirmationsResult = dataSource.getGameConfirmations(gameId)
+        if (confirmationsResult.isFailure) {
+            gameState = RealtimeRouteState.Error(
+                FirestoreErrorMapper.toUserMessage(
+                    confirmationsResult.exceptionOrNull()?.message,
+                    "carregar os jogadores da partida"
+                )
+            )
+            return@LaunchedEffect
+        }
+        val confirmations = confirmationsResult.getOrDefault(emptyList())
         gameState = RealtimeRouteState.Success(game to confirmations)
     }
 
@@ -491,53 +509,68 @@ internal fun MvpVotingRoute(
                             Text(
                                 text = feedbackMessage.orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                color = if (feedbackIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                             )
                         }
 
                         Button(
                             onClick = {
+                                if (isSubmitting) return@Button
                                 val voterId = currentUserId ?: dataSource?.getCurrentUserId().orEmpty()
                                 if (voterId.isBlank() || dataSource == null) {
+                                    feedbackIsError = true
                                     feedbackMessage = "Faça login para registrar seu voto."
+                                    return@Button
+                                }
+                                if (game.votingConcluded) {
+                                    feedbackIsError = true
+                                    feedbackMessage = "A votação desta partida já foi encerrada."
                                     return@Button
                                 }
                                 isSubmitting = true
                                 feedbackMessage = null
+                                feedbackIsError = false
                                 scope.launch {
-                                    val results = mutableListOf<Result<Unit>>()
-                                    selectedMvpPlayerId?.let { mvpId ->
-                                        results += dataSource.submitMvpVoteViaCallable(
-                                            MVPVote(
-                                                id = MVPVote.generateId(game.id, voterId, VoteCategory.MVP),
-                                                gameId = game.id,
-                                                voterId = voterId,
-                                                votedPlayerId = mvpId,
-                                                category = VoteCategory.MVP
+                                    try {
+                                        val results = mutableListOf<Result<Unit>>()
+                                        selectedMvpPlayerId?.let { mvpId ->
+                                            results += dataSource.submitMvpVoteViaCallable(
+                                                MVPVote(
+                                                    id = MVPVote.generateId(game.id, voterId, VoteCategory.MVP),
+                                                    gameId = game.id,
+                                                    voterId = voterId,
+                                                    votedPlayerId = mvpId,
+                                                    category = VoteCategory.MVP
+                                                )
                                             )
-                                        )
-                                    }
-                                    selectedWorstPlayerId?.let { worstId ->
-                                        results += dataSource.submitMvpVoteViaCallable(
-                                            MVPVote(
-                                                id = MVPVote.generateId(game.id, voterId, VoteCategory.WORST),
-                                                gameId = game.id,
-                                                voterId = voterId,
-                                                votedPlayerId = worstId,
-                                                category = VoteCategory.WORST
+                                        }
+                                        selectedWorstPlayerId?.let { worstId ->
+                                            results += dataSource.submitMvpVoteViaCallable(
+                                                MVPVote(
+                                                    id = MVPVote.generateId(game.id, voterId, VoteCategory.WORST),
+                                                    gameId = game.id,
+                                                    voterId = voterId,
+                                                    votedPlayerId = worstId,
+                                                    category = VoteCategory.WORST
+                                                )
                                             )
-                                        )
-                                    }
-                                    isSubmitting = false
-                                    feedbackMessage = if (results.isNotEmpty() && results.all { it.isSuccess }) {
-                                        "Votos registrados com sucesso!"
-                                    } else {
-                                        results.firstOrNull { it.isFailure }?.exceptionOrNull()?.message
-                                            ?: "Não foi possível registrar os votos."
+                                        }
+                                        val failure = results.firstOrNull { it.isFailure }?.exceptionOrNull()
+                                        feedbackIsError = results.isEmpty() || failure != null
+                                        feedbackMessage = if (results.isNotEmpty() && failure == null) {
+                                            "Votos registrados com sucesso!"
+                                        } else {
+                                            FirestoreErrorMapper.toUserMessage(
+                                                failure?.message,
+                                                "registrar os votos"
+                                            )
+                                        }
+                                    } finally {
+                                        isSubmitting = false
                                     }
                                 }
                             },
-                            enabled = !isSubmitting && isFinished &&
+                            enabled = !isSubmitting && isFinished && !game.votingConcluded &&
                                 (selectedMvpPlayerId != null || selectedWorstPlayerId != null),
                             modifier = Modifier.fillMaxWidth()
                         ) {

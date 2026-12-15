@@ -15,7 +15,9 @@ import com.futebadosparcas.domain.usecase.group.LeaveGroupUseCase
 import com.futebadosparcas.domain.usecase.group.ManageMembersUseCase
 import com.futebadosparcas.domain.usecase.group.TransferOwnershipUseCase
 import com.futebadosparcas.domain.usecase.group.UpdateGroupUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,17 +65,21 @@ class GroupDetailViewModel(
     private var currentGroupId: String? = null
 
     // Job tracking para cancelamento em onCleared (fix memory leak)
-    private var groupDetailJob: kotlinx.coroutines.Job? = null
+    private var groupDetailJob: Job? = null
+    private var actionJob: Job? = null
 
-    // Cache de membros com TTL de 5 minutos (CMD-30 #1)
+    // Cache de membros com TTL de 5 minutos por grupo (CMD-30 #1)
+    private var cachedGroupId: String? = null
+    private var cachedEnrichedMembers: Map<String, GroupMember> = emptyMap()
     private var membersCacheTimestamp = 0L
     private val CACHE_TTL_MS = 5 * 60 * 1000L
 
     /**
-     * Verifica se o cache é válido (CMD-30 #1)
+     * Verifica se o cache é válido para o grupo informado (CMD-30 #1)
      */
-    private fun isCacheValid(): Boolean {
-        return System.currentTimeMillis() - membersCacheTimestamp < CACHE_TTL_MS
+    private fun isCacheValid(groupId: String): Boolean {
+        return cachedGroupId == groupId &&
+            System.currentTimeMillis() - membersCacheTimestamp < CACHE_TTL_MS
     }
 
     /**
@@ -83,27 +89,39 @@ class GroupDetailViewModel(
      * Cache inteligente para reduzir chamadas de rede
      */
     fun loadGroup(groupId: String, forceRefresh: Boolean = false) {
+        if (cachedGroupId != groupId) {
+            cachedGroupId = groupId
+            cachedEnrichedMembers = emptyMap()
+            membersCacheTimestamp = 0L
+        }
         currentGroupId = groupId
 
         // Se não for force refresh e cache válido, mantém estado atual (CMD-30 #1)
-        if (!forceRefresh && isCacheValid() && _uiState.value is GroupDetailUiState.Success) {
+        if (!forceRefresh && isCacheValid(groupId) && _uiState.value is GroupDetailUiState.Success) {
             AppLogger.d("GroupDetailVM") { "Using cached group data" }
             return
         }
 
         _uiState.value = GroupDetailUiState.Loading
+        var shouldBypassCache = forceRefresh
 
-        // Combina o flow do grupo com o flow de membros
+        // Combina o flow do grupo com o flow de membros preservando erros do repositório
         combine(
-            groupRepository.getGroupFlow(groupId).map { result ->
-                result.getOrNull()
-            },
+            groupRepository.getGroupFlow(groupId),
             groupRepository.getOrderedGroupMembersFlow(groupId).map { members ->
                 // Cache check antes de buscar dados dos usuários (CMD-30 #1)
-                if (!forceRefresh && isCacheValid()) {
+                if (!shouldBypassCache && isCacheValid(groupId)) {
                     AppLogger.d("GroupDetailVM") { "Using cached user data" }
-                    return@map members
+                    return@map members.map { member ->
+                        cachedEnrichedMembers[member.userId]?.let { cached ->
+                            member.copy(
+                                userName = cached.userName,
+                                userPhoto = cached.userPhoto
+                            )
+                        } ?: member
+                    }
                 }
+                shouldBypassCache = false
 
                 // "Smarter" loading: Buscar dados atualizados dos usuários (fotos/nomes)
                 val userIds = members.map { it.userId }
@@ -113,9 +131,7 @@ class GroupDetailViewModel(
 
                     AppLogger.d("GroupDetailVM") { "Enriching members. Found ${freshUsers.size} users. User IDs: $userIds" }
 
-                    membersCacheTimestamp = System.currentTimeMillis() // Atualiza timestamp do cache
-
-                    members.map { member ->
+                    val enrichedMembers = members.map { member ->
                         val user = freshUsers.find { it.id == member.userId }
                         if (user != null) {
                             AppLogger.d("GroupDetailVM") { "Enriched member ${member.userId}: photo=${user.photoUrl}" }
@@ -127,26 +143,40 @@ class GroupDetailViewModel(
                             member
                         }
                     }
+                    if (freshUsersResult.isSuccess) {
+                        cachedEnrichedMembers = enrichedMembers.associateBy { it.userId }
+                        membersCacheTimestamp = System.currentTimeMillis()
+                    }
+                    enrichedMembers
                 } else {
+                    cachedEnrichedMembers = emptyMap()
+                    membersCacheTimestamp = System.currentTimeMillis()
                     members
                 }
             }
-        ) { group: Group?, members: List<GroupMember> ->
-            if (group != null) {
-                val currentUserId = auth.currentUser?.uid
-                val currentUserMember = members.find { it.userId == currentUserId }
-                GroupDetailUiState.Success(
-                    group = group,
-                    members = members,
-                    myRole = currentUserMember?.getRoleEnum()
-                )
-            } else {
-                GroupDetailUiState.Error("Grupo não encontrado")
-            }
+        ) { groupResult: Result<Group>, members: List<GroupMember> ->
+            groupResult.fold(
+                onSuccess = { group ->
+                    val currentUserId = auth.currentUser?.uid
+                    val currentUserMember = members.find { it.userId == currentUserId }
+                    GroupDetailUiState.Success(
+                        group = group,
+                        members = members,
+                        myRole = currentUserMember?.getRoleEnum()
+                    )
+                },
+                onFailure = { err ->
+                    GroupDetailUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(err.message, "Erro ao carregar grupo")
+                    )
+                }
+            )
         }
         .catch { e ->
             AppLogger.e("GroupDetailVM", "Error loading group", e)
-            _uiState.value = GroupDetailUiState.Error(e.message ?: "Erro ao carregar grupo")
+            _uiState.value = GroupDetailUiState.Error(
+                FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar grupo")
+            )
         }
         .onEach { state ->
             _uiState.value = state
@@ -206,7 +236,8 @@ class GroupDetailViewModel(
             return
         }
 
-        viewModelScope.launch {
+        if (actionJob?.isActive == true) return
+        actionJob = viewModelScope.launch {
             val groupId = currentGroupId ?: return@launch
             _actionState.value = GroupActionState.Loading
 
@@ -223,7 +254,9 @@ class GroupDetailViewModel(
                 },
                 onFailure = { e ->
                     AppLogger.e("GroupDetailVM", "Failed to update group", e)
-                    _actionState.value = GroupActionState.Error(e.message ?: "Erro ao atualizar grupo")
+                    _actionState.value = GroupActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao atualizar grupo")
+                    )
                 }
             )
         }
@@ -238,8 +271,9 @@ class GroupDetailViewModel(
             _actionState.value = GroupActionState.Error("Apenas o dono pode arquivar o grupo")
             return
         }
+        if (actionJob?.isActive == true) return
 
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             val groupId = currentGroupId ?: return@launch
             _actionState.value = GroupActionState.Loading
 
@@ -253,7 +287,9 @@ class GroupDetailViewModel(
                 },
                 onFailure = { e ->
                     AppLogger.e("GroupDetailVM", "Failed to archive group", e)
-                    _actionState.value = GroupActionState.Error(e.message ?: "Erro ao arquivar grupo")
+                    _actionState.value = GroupActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao arquivar grupo")
+                    )
                 }
             )
         }
@@ -268,8 +304,9 @@ class GroupDetailViewModel(
             _actionState.value = GroupActionState.Error("Apenas o dono pode excluir o grupo")
             return
         }
+        if (actionJob?.isActive == true) return
 
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             val groupId = currentGroupId ?: return@launch
             _actionState.value = GroupActionState.Loading
 
@@ -283,7 +320,9 @@ class GroupDetailViewModel(
                 },
                 onFailure = { e ->
                     AppLogger.e("GroupDetailVM", "Failed to delete group", e)
-                    _actionState.value = GroupActionState.Error(e.message ?: "Erro ao excluir grupo")
+                    _actionState.value = GroupActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao excluir grupo")
+                    )
                 }
             )
         }
@@ -329,7 +368,8 @@ class GroupDetailViewModel(
             return
         }
 
-        viewModelScope.launch {
+        if (actionJob?.isActive == true) return
+        actionJob = viewModelScope.launch {
             val groupId = currentGroupId ?: return@launch
             _actionState.value = GroupActionState.Loading
 
@@ -344,7 +384,9 @@ class GroupDetailViewModel(
                 },
                 onFailure = { e ->
                     AppLogger.e("GroupDetailVM", "Failed to promote member", e)
-                    _actionState.value = GroupActionState.Error(e.message ?: "Erro ao promover membro")
+                    _actionState.value = GroupActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao promover membro")
+                    )
                 }
             )
         }
@@ -365,8 +407,9 @@ class GroupDetailViewModel(
             _actionState.value = GroupActionState.Error("Apenas admins podem ser rebaixados")
             return
         }
+        if (actionJob?.isActive == true) return
 
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             val groupId = currentGroupId ?: return@launch
             _actionState.value = GroupActionState.Loading
 
@@ -381,7 +424,9 @@ class GroupDetailViewModel(
                 },
                 onFailure = { e ->
                     AppLogger.e("GroupDetailVM", "Failed to demote member", e)
-                    _actionState.value = GroupActionState.Error(e.message ?: "Erro ao rebaixar membro")
+                    _actionState.value = GroupActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao rebaixar membro")
+                    )
                 }
             )
         }
@@ -402,8 +447,9 @@ class GroupDetailViewModel(
             _actionState.value = GroupActionState.Error("Não é possível remover o dono do grupo")
             return
         }
+        if (actionJob?.isActive == true) return
 
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             val groupId = currentGroupId ?: return@launch
             _actionState.value = GroupActionState.Loading
 
@@ -418,7 +464,9 @@ class GroupDetailViewModel(
                 },
                 onFailure = { e ->
                     AppLogger.e("GroupDetailVM", "Failed to remove member", e)
-                    _actionState.value = GroupActionState.Error(e.message ?: "Erro ao remover membro")
+                    _actionState.value = GroupActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao remover membro")
+                    )
                 }
             )
         }
@@ -428,7 +476,8 @@ class GroupDetailViewModel(
      * Sai do grupo (usuário atual)
      */
     fun leaveGroup() {
-        viewModelScope.launch {
+        if (actionJob?.isActive == true) return
+        actionJob = viewModelScope.launch {
             val groupId = currentGroupId ?: return@launch
             _actionState.value = GroupActionState.Loading
 
@@ -442,7 +491,9 @@ class GroupDetailViewModel(
                 },
                 onFailure = { e ->
                     AppLogger.e("GroupDetailVM", "Failed to leave group", e)
-                    _actionState.value = GroupActionState.Error(e.message ?: "Erro ao sair do grupo")
+                    _actionState.value = GroupActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao sair do grupo")
+                    )
                 }
             )
         }
@@ -464,8 +515,9 @@ class GroupDetailViewModel(
             _actionState.value = GroupActionState.Error("Membro não elegível para receber propriedade")
             return
         }
+        if (actionJob?.isActive == true) return
 
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             val groupId = currentGroupId ?: return@launch
             _actionState.value = GroupActionState.Loading
 
@@ -482,7 +534,9 @@ class GroupDetailViewModel(
                 },
                 onFailure = { e ->
                     AppLogger.e("GroupDetailVM", "Failed to transfer ownership", e)
-                    _actionState.value = GroupActionState.Error(e.message ?: "Erro ao transferir propriedade")
+                    _actionState.value = GroupActionState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao transferir propriedade")
+                    )
                 }
             )
         }
@@ -511,5 +565,7 @@ class GroupDetailViewModel(
         // Cancelar job de observação do grupo para evitar memory leaks
         groupDetailJob?.cancel()
         groupDetailJob = null
+        actionJob?.cancel()
+        actionJob = null
     }
 }

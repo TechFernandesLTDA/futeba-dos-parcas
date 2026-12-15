@@ -395,36 +395,49 @@ export function normalizeGamificationSettings(
   // Firestore) não podem produzir XP negativo/extremo nem thresholds
   // inválidos. Defaults (shared/xp-constants.json) ficam dentro dos limites.
   const d = DEFAULT_SETTINGS;
-  normalized.xp_presence =
-    clampSetting(normalized.xp_presence, d.xp_presence, 0, 50);
-  normalized.xp_per_goal =
-    clampSetting(normalized.xp_per_goal, d.xp_per_goal, 0, 100);
-  normalized.xp_per_assist =
-    clampSetting(normalized.xp_per_assist, d.xp_per_assist, 0, 100);
-  normalized.xp_per_save =
-    clampSetting(normalized.xp_per_save, d.xp_per_save, 0, 50);
-  normalized.xp_win =
-    clampSetting(normalized.xp_win, d.xp_win, 0, 100);
-  normalized.xp_draw =
-    clampSetting(normalized.xp_draw, d.xp_draw, 0, 50);
-  normalized.xp_mvp =
-    clampSetting(normalized.xp_mvp, d.xp_mvp, 0, 150);
-  normalized.comeback_14d_threshold_days = clampSetting(
-    normalized.comeback_14d_threshold_days,
-    d.comeback_14d_threshold_days, 1, Number.MAX_SAFE_INTEGER,
-  );
-  normalized.comeback_30d_threshold_days = clampSetting(
-    normalized.comeback_30d_threshold_days,
-    d.comeback_30d_threshold_days, 1, Number.MAX_SAFE_INTEGER,
-  );
-  normalized.xp_event_recorder_min_events = clampSetting(
-    normalized.xp_event_recorder_min_events,
-    d.xp_event_recorder_min_events, 1, Number.MAX_SAFE_INTEGER,
-  );
-  normalized.xp_event_recorder_max_xp = clampSetting(
-    normalized.xp_event_recorder_max_xp,
-    d.xp_event_recorder_max_xp, 0, 100,
-  );
+  const maxDays = Number.MAX_SAFE_INTEGER;
+  type NumericSettingKey = Exclude<
+    keyof GamificationSettings,
+    "xpActions" | "performanceBonuses" | "behaviorBonuses" | "retentionBonuses"
+  >;
+  const clampedSpecs: Array<[NumericSettingKey, number, number]> = [
+    ["xp_presence", 0, 50],
+    ["xp_per_goal", 0, 100],
+    ["xp_per_assist", 0, 100],
+    ["xp_per_save", 0, 50],
+    ["xp_win", 0, 100],
+    ["xp_draw", 0, 50],
+    ["xp_mvp", 0, 150],
+    ["xp_clean_sheet", 0, 100],
+    ["xp_streak_3", 0, 200],
+    ["xp_streak_5", 0, 250],
+    ["xp_streak_7", 0, 300],
+    ["xp_streak_10", 0, 500],
+    ["xp_top_scorer", 0, 150],
+    ["xp_hat_trick", 0, 200],
+    ["xp_first_goal", 0, 100],
+    ["xp_goalkeeper_goal", 0, 150],
+    ["xp_fair_play", 0, 100],
+    ["xp_event_recorder_per_event", 0, 50],
+    ["xp_event_recorder_min_events", 1, maxDays],
+    ["xp_event_recorder_max_xp", 0, 100],
+    ["xp_early_confirmation", 0, 100],
+    ["xp_on_time_checkin", 0, 100],
+    ["xp_last_minute_saver", 0, 150],
+    ["xp_waitlist_promoted", 0, 150],
+    ["xp_comeback_14d", 0, 200],
+    ["xp_comeback_30d", 0, 200],
+    ["comeback_14d_threshold_days", 1, maxDays],
+    ["comeback_30d_threshold_days", 1, maxDays],
+    ["comeback_max_per_month", 0, 31],
+    ["xp_first_game_of_month", 0, 150],
+    ["xp_monthly_streak_3", 0, 300],
+    ["xp_monthly_streak_6", 0, 400],
+    ["xp_monthly_streak_12", 0, 500],
+  ];
+  for (const [key, min, max] of clampedSpecs) {
+    normalized[key] = clampSetting(normalized[key], d[key], min, max);
+  }
   return normalized;
 }
 

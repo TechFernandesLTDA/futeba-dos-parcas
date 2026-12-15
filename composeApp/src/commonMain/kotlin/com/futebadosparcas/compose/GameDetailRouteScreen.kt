@@ -245,6 +245,7 @@ import com.futebadosparcas.domain.model.WaitlistStatus
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.ThemeRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
 import com.futebadosparcas.platform.PlatformShareFactory
@@ -336,9 +337,9 @@ internal fun GameDetailRoute(
     var waitlistEntries by remember(gameId, dataSource, retryKey) {
         mutableStateOf<List<GameWaitlist>>(emptyList())
     }
-    var actionInProgress by remember { mutableStateOf(false) }
-    var actionFeedback by remember { mutableStateOf<String?>(null) }
-    var actionFeedbackIsError by remember { mutableStateOf(false) }
+    var actionInProgress by remember(gameId, retryKey) { mutableStateOf(false) }
+    var actionFeedback by remember(gameId, retryKey) { mutableStateOf<String?>(null) }
+    var actionFeedbackIsError by remember(gameId, retryKey) { mutableStateOf(false) }
     val actionScope = rememberCoroutineScope()
     // Muda a cada presença confirmada ou cancelada. Em pelada pública, quem não é do
     // grupo não lê a lista antes de confirmar: o listener recebe PERMISSION_DENIED e
@@ -421,7 +422,8 @@ internal fun GameDetailRoute(
             actionInProgress = actionInProgress,
             actionFeedback = actionFeedback,
             actionFeedbackIsError = actionFeedbackIsError,
-            onConfirmPresence = { position ->
+            onConfirmPresence = onConfirm@{ position ->
+                if (actionInProgress) return@onConfirm
                 val uid = currentUserId ?: dataSource?.getCurrentUserId()
                 if (uid.isNullOrBlank() || dataSource == null) {
                     actionFeedbackIsError = true
@@ -431,30 +433,37 @@ internal fun GameDetailRoute(
                     actionFeedback = null
                     actionFeedbackIsError = false
                     actionScope.launch {
-                        val user = dataSource.getCurrentUser().getOrNull()
-                        val result = dataSource.confirmPresence(
-                            gameId = current.data.id,
-                            userId = uid,
-                            userName = user?.name?.ifBlank { "Jogador" } ?: "Jogador",
-                            userPhoto = user?.photoUrl,
-                            position = position,
-                            isCasualPlayer = false
-                        )
-                        actionInProgress = false
-                        if (result.isSuccess) {
-                            MonetizationHolder.onFirstWin()
-                            presenceKey += 1
-                        }
-                        actionFeedbackIsError = result.isFailure
-                        actionFeedback = if (result.isSuccess) {
-                            "Presença confirmada com sucesso!"
-                        } else {
-                            result.exceptionOrNull()?.message ?: "Não foi possível confirmar presença."
+                        try {
+                            val user = dataSource.getCurrentUser().getOrNull()
+                            val result = dataSource.confirmPresence(
+                                gameId = current.data.id,
+                                userId = uid,
+                                userName = user?.name?.ifBlank { "Jogador" } ?: "Jogador",
+                                userPhoto = user?.photoUrl,
+                                position = position,
+                                isCasualPlayer = false
+                            )
+                            if (result.isSuccess) {
+                                MonetizationHolder.onFirstWin()
+                                presenceKey += 1
+                            }
+                            actionFeedbackIsError = result.isFailure
+                            actionFeedback = if (result.isSuccess) {
+                                "Presença confirmada com sucesso!"
+                            } else {
+                                FirestoreErrorMapper.toUserMessage(
+                                    result.exceptionOrNull()?.message,
+                                    "confirmar presença"
+                                )
+                            }
+                        } finally {
+                            actionInProgress = false
                         }
                     }
                 }
             },
-            onCancelPresence = {
+            onCancelPresence = onCancel@{
+                if (actionInProgress) return@onCancel
                 val uid = currentUserId ?: dataSource?.getCurrentUserId()
                 if (uid.isNullOrBlank() || dataSource == null) {
                     actionFeedbackIsError = true
@@ -464,19 +473,26 @@ internal fun GameDetailRoute(
                     actionFeedback = null
                     actionFeedbackIsError = false
                     actionScope.launch {
-                        val result = dataSource.cancelConfirmation(current.data.id, uid)
-                        actionInProgress = false
-                        if (result.isSuccess) presenceKey += 1
-                        actionFeedbackIsError = result.isFailure
-                        actionFeedback = if (result.isSuccess) {
-                            "Presença cancelada."
-                        } else {
-                            result.exceptionOrNull()?.message ?: "Não foi possível cancelar presença."
+                        try {
+                            val result = dataSource.cancelConfirmation(current.data.id, uid)
+                            if (result.isSuccess) presenceKey += 1
+                            actionFeedbackIsError = result.isFailure
+                            actionFeedback = if (result.isSuccess) {
+                                "Presença cancelada."
+                            } else {
+                                FirestoreErrorMapper.toUserMessage(
+                                    result.exceptionOrNull()?.message,
+                                    "cancelar presença"
+                                )
+                            }
+                        } finally {
+                            actionInProgress = false
                         }
                     }
                 }
             },
-            onJoinWaitlist = { position ->
+            onJoinWaitlist = onJoin@{ position ->
+                if (actionInProgress) return@onJoin
                 if (dataSource == null) {
                     actionFeedbackIsError = true
                     actionFeedback = "Serviço indisponível."
@@ -485,19 +501,26 @@ internal fun GameDetailRoute(
                     actionFeedback = null
                     actionFeedbackIsError = false
                     actionScope.launch {
-                        val result = dataSource.joinWaitlist(current.data.id, position)
-                        actionInProgress = false
-                        actionFeedbackIsError = result.isFailure
-                        actionFeedback = if (result.isSuccess) {
-                            val pos = result.getOrNull()?.queuePosition ?: 1
-                            "Você entrou na lista de espera (posição #$pos)."
-                        } else {
-                            result.exceptionOrNull()?.message ?: "Não foi possível entrar na lista de espera."
+                        try {
+                            val result = dataSource.joinWaitlist(current.data.id, position)
+                            actionFeedbackIsError = result.isFailure
+                            actionFeedback = if (result.isSuccess) {
+                                val pos = result.getOrNull()?.queuePosition ?: 1
+                                "Você entrou na lista de espera (posição #$pos)."
+                            } else {
+                                FirestoreErrorMapper.toUserMessage(
+                                    result.exceptionOrNull()?.message,
+                                    "entrar na lista de espera"
+                                )
+                            }
+                        } finally {
+                            actionInProgress = false
                         }
                     }
                 }
             },
-            onLeaveWaitlist = {
+            onLeaveWaitlist = onLeave@{
+                if (actionInProgress) return@onLeave
                 val uid = currentUserId ?: dataSource?.getCurrentUserId()
                 if (uid.isNullOrBlank() || dataSource == null) {
                     actionFeedbackIsError = true
@@ -507,18 +530,25 @@ internal fun GameDetailRoute(
                     actionFeedback = null
                     actionFeedbackIsError = false
                     actionScope.launch {
-                        val result = dataSource.leaveWaitlist(current.data.id, uid)
-                        actionInProgress = false
-                        actionFeedbackIsError = result.isFailure
-                        actionFeedback = if (result.isSuccess) {
-                            "Você saiu da lista de espera."
-                        } else {
-                            result.exceptionOrNull()?.message ?: "Não foi possível sair da lista de espera."
+                        try {
+                            val result = dataSource.leaveWaitlist(current.data.id, uid)
+                            actionFeedbackIsError = result.isFailure
+                            actionFeedback = if (result.isSuccess) {
+                                "Você saiu da lista de espera."
+                            } else {
+                                FirestoreErrorMapper.toUserMessage(
+                                    result.exceptionOrNull()?.message,
+                                    "sair da lista de espera"
+                                )
+                            }
+                        } finally {
+                            actionInProgress = false
                         }
                     }
                 }
             },
-            onToggleListStatus = {
+            onToggleListStatus = onToggle@{
+                if (actionInProgress) return@onToggle
                 if (dataSource != null) {
                     val nextStatus = if (current.data.status == GameStatus.SCHEDULED.name) {
                         GameStatus.CONFIRMED.name
@@ -528,25 +558,32 @@ internal fun GameDetailRoute(
                     actionInProgress = true
                     actionFeedback = null
                     actionScope.launch {
-                        val result = dataSource.updateGame(current.data.id, mapOf("status" to nextStatus))
-                        actionInProgress = false
-                        actionFeedbackIsError = result.isFailure
-                        actionFeedback = if (result.isSuccess) {
-                            if (nextStatus == GameStatus.CONFIRMED.name) "Lista fechada para novas confirmações."
-                            else "Lista reaberta para confirmações."
-                        } else {
-                            result.exceptionOrNull()?.message ?: "Não foi possível atualizar status da lista."
+                        try {
+                            val result = dataSource.updateGame(current.data.id, mapOf("status" to nextStatus))
+                            actionFeedbackIsError = result.isFailure
+                            actionFeedback = if (result.isSuccess) {
+                                if (nextStatus == GameStatus.CONFIRMED.name) "Lista fechada para novas confirmações."
+                                else "Lista reaberta para confirmações."
+                            } else {
+                                FirestoreErrorMapper.toUserMessage(
+                                    result.exceptionOrNull()?.message,
+                                    "atualizar status da lista"
+                                )
+                            }
+                        } finally {
+                            actionInProgress = false
                         }
                     }
                 }
             },
             onShareWhatsApp = {
                 val game = current.data
+                val confirmedOnly = confirmations.count { it.status == ConfirmationStatus.CONFIRMED.name }
                 val msg = buildString {
                     append("⚽ *${game.locationName.ifBlank { "Pelada" }}*\n")
                     append("📅 ${game.date} às ${game.time.ifBlank { "horário a definir" }}\n")
                     if (game.locationAddress.isNotBlank()) append("📍 ${game.locationAddress}\n")
-                    append("👥 Confirmados: ${maxOf(game.playersCount, confirmations.size)}/${game.maxPlayers}\n")
+                    append("👥 Confirmados: ${maxOf(game.playersCount, confirmedOnly)}/${game.maxPlayers}\n")
                     append("🔗 https://futebadosparcas.com.br/game/${game.id}")
                 }
                 onShareGameWhatsApp(msg)
@@ -635,8 +672,8 @@ private fun GameDetailHub(
     onOpenInvitePlayers: (() -> Unit)?,
     onOpenBlockedPlayers: () -> Unit
 ) {
-    var selectedPosition by remember { mutableStateOf("FIELD") }
-    var showCancelConfirmDialog by remember { mutableStateOf(false) }
+    var selectedPosition by remember(game.id) { mutableStateOf("FIELD") }
+    var showCancelConfirmDialog by remember(game.id) { mutableStateOf(false) }
     val confirmedPlayers = remember(confirmations) {
         confirmations.filter { it.status == ConfirmationStatus.CONFIRMED.name }
     }

@@ -19,6 +19,9 @@ import com.futebadosparcas.util.ConnectivityMonitor
 import com.futebadosparcas.domain.cache.SharedCacheService
 import com.futebadosparcas.domain.prefetch.PrefetchService
 import com.futebadosparcas.domain.usecase.notification.ObserveUnreadCountUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -156,10 +159,13 @@ class HomeViewModel(
                     retryCount = 0
                 }
             } catch (e: Exception) {
+                if (e is CancellationException && e !is TimeoutCancellationException) {
+                    throw e
+                }
                 if (isPullToRefresh && contentBeforeRefresh != null) {
                     AppLogger.e(TAG, "Erro ao atualizar dados da home", e)
                     _loadingState.value = LoadingState.Error(
-                        e.message ?: "Erro ao atualizar dados",
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao atualizar dados"),
                         retryable = true
                     )
                     setState { contentBeforeRefresh }
@@ -405,8 +411,8 @@ class HomeViewModel(
             loadHomeData()
         } else {
             val errorMessage = when (e) {
-                is kotlinx.coroutines.TimeoutCancellationException -> "Tempo limite excedido. Verifique sua conexão."
-                else -> e.message ?: "Erro ao carregar dados"
+                is TimeoutCancellationException -> "Tempo limite excedido. Verifique sua conexão."
+                else -> FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar dados")
             }
 
             _loadingState.value = LoadingState.Error(errorMessage, retryable = true)

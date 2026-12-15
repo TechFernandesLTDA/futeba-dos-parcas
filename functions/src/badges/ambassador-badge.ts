@@ -81,8 +81,16 @@ export const onUserInviteCountChanged = onDocumentWritten(
     const beforeData = event.data?.before?.data();
     const afterData = event.data?.after?.data();
 
-    const beforeCount = (beforeData?.invite_count as number) || 0;
-    const afterCount = (afterData?.invite_count as number) || 0;
+    const beforeCount =
+      typeof beforeData?.invite_count === "number" &&
+      Number.isFinite(beforeData.invite_count) ?
+        beforeData.invite_count :
+        0;
+    const afterCount =
+      typeof afterData?.invite_count === "number" &&
+      Number.isFinite(afterData.invite_count) ?
+        afterData.invite_count :
+        0;
 
     if (afterCount <= beforeCount) return;
 

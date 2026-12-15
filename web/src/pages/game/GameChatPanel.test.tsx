@@ -155,4 +155,21 @@ describe('GameChatPanel', () => {
       screen.queryByPlaceholderText('Manda a tua...'),
     ).not.toBeInTheDocument();
   });
+
+  it('evita envio duplicado enquanto uma mensagem ainda está em trânsito', async () => {
+    let resolveSend!: () => void;
+    mocks.send.mockImplementation(() => new Promise<void>((resolve) => {
+      resolveSend = resolve;
+    }));
+    const user = userEvent.setup();
+    renderWithProviders(<GameChatPanel {...baseProps} />);
+
+    const input = screen.getByPlaceholderText('Manda a tua...');
+    await user.type(input, 'Golaco');
+    await user.keyboard('{Enter}{Enter}');
+
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+    resolveSend();
+    await waitFor(() => expect(input).toHaveValue(''));
+  });
 });

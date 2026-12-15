@@ -16,6 +16,7 @@ const authState = vi.hoisted(() => ({
 }));
 
 let mockReviewDocs: Array<{ id: string; data: () => Record<string, unknown> }> = [];
+let mockLocationWebsite: string | undefined;
 
 const firestoreMocks = vi.hoisted(() => {
   const serverTimestampValue = { __type: 'server-timestamp' };
@@ -59,6 +60,7 @@ const firestoreMocks = vi.hoisted(() => {
           description: 'Local público para peladas.',
           amenities: [],
           photos: [],
+          ...(mockLocationWebsite !== undefined ? { website: mockLocationWebsite } : {}),
         }),
       });
     } else if (path === 'locations/loc-1/reviews') {
@@ -180,6 +182,7 @@ describe('LocationDetailScreen — acesso público', () => {
     vi.clearAllMocks();
     authState.user = null;
     mockReviewDocs = [];
+    mockLocationWebsite = undefined;
   });
 
   it('mantém o documento público sem iniciar listeners privados para visitante anônimo', async () => {
@@ -227,6 +230,7 @@ describe('LocationDetailScreen — avaliações', () => {
     vi.clearAllMocks();
     authState.user = authenticatedUser;
     mockReviewDocs = [];
+    mockLocationWebsite = undefined;
   });
 
   it('cria a primeira avaliação com created_at do servidor', async () => {
@@ -285,5 +289,23 @@ describe('LocationDetailScreen — avaliações', () => {
     });
     expect(payload).not.toHaveProperty('created_at');
     expect(payload).not.toHaveProperty('user_id');
+  });
+
+  it('não renderiza link clicável para website com protocolo inseguro', async () => {
+    mockLocationWebsite = 'javascript:alert(1)';
+    renderScreen();
+
+    const unsafeText = await screen.findByText('javascript:alert(1)');
+    expect(unsafeText.tagName).not.toBe('A');
+    expect(unsafeText.closest('a')).toBeNull();
+  });
+
+  it('renderiza link com noopener noreferrer quando website é URL http/https válida', async () => {
+    mockLocationWebsite = 'https://arenaparcas.com.br';
+    renderScreen();
+
+    const link = await screen.findByRole('link', { name: 'https://arenaparcas.com.br' });
+    expect(link).toHaveAttribute('href', 'https://arenaparcas.com.br');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });

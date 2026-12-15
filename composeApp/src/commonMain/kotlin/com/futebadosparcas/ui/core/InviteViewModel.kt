@@ -8,6 +8,7 @@ import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.repository.GroupRepository
 import com.futebadosparcas.domain.repository.InviteRepository
 import com.futebadosparcas.domain.repository.UserRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +67,8 @@ class InviteViewModel(
     val invitingUserIds: StateFlow<Set<String>> = _invitingUserIds.asStateFlow()
 
     private var searchJob: Job? = null
+    private var invitesJob: Job? = null
+    private var membersJob: Job? = null
 
     fun searchUsers(query: String, immediate: Boolean = false) {
         searchJob?.cancel()
@@ -85,7 +88,7 @@ class InviteViewModel(
                 },
                 onFailure = { e ->
                     _searchUsersState.value = SearchUsersState.Error(
-                        e.message ?: "Erro ao buscar usuários"
+                        FirestoreErrorMapper.toUserMessage(e.message, "buscar usuários")
                     )
                 }
             )
@@ -93,7 +96,8 @@ class InviteViewModel(
     }
 
     fun loadGroupPendingInvites(groupId: String) {
-        viewModelScope.launch {
+        invitesJob?.cancel()
+        invitesJob = viewModelScope.launch {
             _groupPendingInvitesState.value = GroupPendingInvitesState.Loading
             val result = inviteRepository.getGroupPendingInvites(groupId)
             result.fold(
@@ -102,7 +106,7 @@ class InviteViewModel(
                 },
                 onFailure = { e ->
                     _groupPendingInvitesState.value = GroupPendingInvitesState.Error(
-                        e.message ?: "Erro ao carregar convites pendentes"
+                        FirestoreErrorMapper.toUserMessage(e.message, "carregar convites pendentes")
                     )
                 }
             )
@@ -110,7 +114,8 @@ class InviteViewModel(
     }
 
     fun loadGroupMembers(groupId: String) {
-        viewModelScope.launch {
+        membersJob?.cancel()
+        membersJob = viewModelScope.launch {
             _groupMembersState.value = GroupMembersState.Loading
             val result = groupRepository.getGroupMembers(groupId)
             result.fold(
@@ -119,7 +124,7 @@ class InviteViewModel(
                 },
                 onFailure = { e ->
                     _groupMembersState.value = GroupMembersState.Error(
-                        e.message ?: "Erro ao carregar membros do grupo"
+                        FirestoreErrorMapper.toUserMessage(e.message, "carregar membros do grupo")
                     )
                 }
             )
@@ -130,22 +135,32 @@ class InviteViewModel(
         if (invitedUserId in _invitingUserIds.value) return
         viewModelScope.launch {
             _invitingUserIds.value = _invitingUserIds.value + invitedUserId
-            val result = inviteRepository.createInvite(groupId, invitedUserId)
-            _invitingUserIds.value = _invitingUserIds.value - invitedUserId
-            result.fold(
-                onSuccess = {
-                    _inviteActionState.value = InviteActionState.InviteSent("Convite enviado com sucesso!")
-                },
-                onFailure = { e ->
-                    _inviteActionState.value = InviteActionState.Error(
-                        e.message ?: "Erro ao enviar convite"
-                    )
-                }
-            )
+            try {
+                val result = inviteRepository.createInvite(groupId, invitedUserId)
+                result.fold(
+                    onSuccess = {
+                        _inviteActionState.value = InviteActionState.InviteSent("Convite enviado com sucesso!")
+                    },
+                    onFailure = { e ->
+                        _inviteActionState.value = InviteActionState.Error(
+                            FirestoreErrorMapper.toUserMessage(e.message, "enviar o convite")
+                        )
+                    }
+                )
+            } finally {
+                _invitingUserIds.value = _invitingUserIds.value - invitedUserId
+            }
         }
     }
 
     fun resetActionState() {
         _inviteActionState.value = InviteActionState.Idle
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        searchJob?.cancel()
+        invitesJob?.cancel()
+        membersJob?.cancel()
     }
 }

@@ -24,6 +24,35 @@ describe("xp bonus rules", () => {
     expect(normalized.xp_per_assist).toBe(settings.xp_per_assist);
   });
 
+  it("clamps NaN, Infinity, negative and string overrides on all bonus settings", () => {
+    const normalized = normalizeGamificationSettings({
+      xp_streak_3: Infinity,
+      xp_streak_10: -50,
+      xp_hat_trick: "300",
+      xpActions: { CLEAN_SHEET: Number.NaN },
+      performanceBonuses: { TOP_SCORER: Number.NaN },
+      behaviorBonuses: { EARLY_CONFIRMATION: Number.NaN },
+      retentionBonuses: {
+        COMEBACK_14D: Number.NaN,
+        COMEBACK_MAX_PER_MONTH: Number.NaN,
+        MONTHLY_STREAK_12: Infinity,
+      },
+      xp_comeback_14d: Number.NaN,
+      comeback_max_per_month: -3,
+      xp_monthly_streak_12: Infinity,
+    } as never);
+
+    expect(normalized.xp_clean_sheet).toBe(settings.xp_clean_sheet);
+    expect(normalized.xp_streak_3).toBe(settings.xp_streak_3);
+    expect(normalized.xp_streak_10).toBe(0);
+    expect(normalized.xp_hat_trick).toBe(settings.xp_hat_trick);
+    expect(normalized.xp_top_scorer).toBe(settings.xp_top_scorer);
+    expect(normalized.xp_early_confirmation).toBe(settings.xp_early_confirmation);
+    expect(normalized.xp_comeback_14d).toBe(settings.xp_comeback_14d);
+    expect(normalized.comeback_max_per_month).toBe(0);
+    expect(normalized.xp_monthly_streak_12).toBe(settings.xp_monthly_streak_12);
+  });
+
   it("derives scorer bonuses from valid confirmations and only counts valid events", () => {
     const eventStats = buildDerivedEventStats([
       {

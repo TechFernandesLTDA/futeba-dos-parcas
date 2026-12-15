@@ -14,16 +14,19 @@ const mockGetLeaguePlayers = vi.fn();
 const mockUnsubscribe = vi.fn();
 
 vi.mock('firebase/firestore', () => ({
+  addDoc: vi.fn(),
   collection: (...args: any[]) => mockCollection(...args),
   query: (...args: any[]) => mockQuery(...args),
   where: (...args: any[]) => mockWhere(...args),
   orderBy: (...args: any[]) => mockOrderBy(...args),
   limit: (...args: any[]) => mockLimit(...args),
   onSnapshot: (...args: any[]) => mockOnSnapshot(...args),
+  serverTimestamp: vi.fn(),
 }));
 
 vi.mock('../services/firebase', () => ({
   db: {},
+  auth: { currentUser: null },
 }));
 
 vi.mock('../services/cloudFunctions', () => ({
@@ -363,6 +366,34 @@ describe('useLeague', () => {
     await waitFor(() => {
       expect(result.current.error).toBe('League error');
       expect(result.current.loading).toBe(false);
+    });
+  });
+
+  it('mapeia erro técnico de Functions com código para PT-BR', async () => {
+    mockGetLeaguePlayers.mockRejectedValueOnce(
+      Object.assign(new Error('An unexpected error occurred'), { code: 'functions/internal' }),
+    );
+
+    const { result } = renderHook(() => useLeague('u1'), { wrapper: createTestWrapper() });
+
+    await waitFor(() => {
+      expect(result.current.error).toBe('Ocorreu um erro inesperado no servidor.');
+      expect(result.current.loading).toBe(false);
+    });
+  });
+
+  it('mapeia erro com código no listener em tempo real para PT-BR', async () => {
+    mockOnSnapshot.mockImplementation((_q: unknown, _onNext: unknown, onError: (err: unknown) => void) => {
+      onError(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }));
+      return mockUnsubscribe;
+    });
+
+    const { result } = renderHook(() => useLeague('u1', { seasonId: 'season-1' }), {
+      wrapper: createTestWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.error).toBe('Sem permissão para realizar esta ação');
     });
   });
 });

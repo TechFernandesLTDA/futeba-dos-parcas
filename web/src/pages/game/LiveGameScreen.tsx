@@ -56,7 +56,7 @@ import {
 } from '../../services/cloudFunctions';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
-import { getFirestoreErrorMessage } from '../../utils/firebaseErrors';
+import { getFirestoreErrorMessage, resolveFunctionsErrorMessage } from '../../utils/firebaseErrors';
 import { Game, GameEvent, GameEventType, Team } from '../../types/game';
 import { snakeToCamel } from '../../utils/firestoreHelpers';
 // #3942: placar ao vivo para 2-4 times (mapa canônico scores + fallback legado).
@@ -317,6 +317,7 @@ export const LiveGameScreen: React.FC = () => {
 
   const [actionLoading, setActionLoading] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const finishingRef = useRef(false);
   const [confirmFinishOpen, setConfirmFinishOpen] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<GameEvent | null>(null);
   const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
@@ -672,7 +673,8 @@ export const LiveGameScreen: React.FC = () => {
 
   // #1537: finaliza o jogo com loading state via try/finally
   const handleFinishGame = async () => {
-    if (!gameId || !game) return;
+    if (!gameId || !game || finishingRef.current) return;
+    finishingRef.current = true;
     setConfirmFinishOpen(false);
     setFinishing(true);
     try {
@@ -680,8 +682,9 @@ export const LiveGameScreen: React.FC = () => {
       navigate(`/game/${gameId}/vote`);
     } catch (err) {
       logger.error('Error finishing game:', err);
-      showError(getFirestoreErrorMessage(err, t('games.live.errorFinish')));
+      showError(resolveFunctionsErrorMessage(err, 'finishGameLifecycle', t('games.live.errorFinish')));
     } finally {
+      finishingRef.current = false;
       setFinishing(false);
     }
   };
@@ -972,7 +975,7 @@ export const LiveGameScreen: React.FC = () => {
       )}
 
       {/* #1539: Diálogo de confirmação para finalizar jogo */}
-      <Dialog open={confirmFinishOpen} onClose={() => setConfirmFinishOpen(false)} maxWidth="xs" fullWidth aria-labelledby="confirm-finish-dialog-title">
+      <Dialog open={confirmFinishOpen} onClose={() => { if (!finishing) setConfirmFinishOpen(false); }} maxWidth="xs" fullWidth aria-labelledby="confirm-finish-dialog-title">
         <DialogTitle id="confirm-finish-dialog-title">{t('games.live.finishGame')}</DialogTitle>
         <DialogContent>
           <Typography>
@@ -987,8 +990,14 @@ export const LiveGameScreen: React.FC = () => {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirmFinishOpen(false)}>{t('common.cancel')}</Button>
-          <Button variant="contained" color="error" onClick={handleFinishGame}>
+          <Button onClick={() => setConfirmFinishOpen(false)} disabled={finishing}>{t('common.cancel')}</Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={handleFinishGame}
+            disabled={finishing}
+            startIcon={finishing ? <CircularProgress size={16} color="inherit" /> : undefined}
+          >
             {t('games.live.finish')}
           </Button>
         </DialogActions>

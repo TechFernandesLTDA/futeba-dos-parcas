@@ -222,6 +222,22 @@ describe("Presence Notifications", () => {
 
       expect(mockSendNotificationToUser).not.toHaveBeenCalled();
     });
+
+    it("ignora confirmacao sem game_id/user_id ou com path invalido", async () => {
+      await onGameConfirmed({
+        id: "evt-conf-empty",
+        data: { data: () => ({ status: "CONFIRMED" }) },
+        params: { confirmationId: "conf-empty" },
+      });
+      await onGameConfirmed({
+        id: "evt-conf-slash",
+        data: { data: () => ({ game_id: "games/bad", user_id: "u1", status: "CONFIRMED" }) },
+        params: { confirmationId: "conf-slash" },
+      });
+
+      expect(mockDocGet).not.toHaveBeenCalled();
+      expect(mockSendAndSaveNotification).not.toHaveBeenCalled();
+    });
   });
 
   describe("onGroupInviteCreated", () => {
@@ -730,6 +746,37 @@ describe("Presence Notifications", () => {
         ["admin1"],
         expect.any(Object),
       );
+    });
+
+    it("nao falha quando transaction.amount e string ou NaN", async () => {
+      mockDocGet.mockResolvedValue({ exists: true, data: () => ({ name: "Grupo" }) });
+      mockCollectionGet.mockResolvedValue({
+        docs: [
+          {
+            id: "admin1",
+            data: () => ({ role: "ADMIN", status: "ACTIVE", user_id: "admin1" }),
+          },
+        ],
+        size: 1,
+      });
+
+      await onCashboxTransaction({
+        id: "evt-tx-str",
+        data: {
+          data: () => ({ type: "ENTRY", amount: "42.5", created_by_id: "creator1" }),
+        },
+        params: { groupId: "group1", transactionId: "tx-str" },
+      });
+
+      await onCashboxTransaction({
+        id: "evt-tx-nan",
+        data: {
+          data: () => ({ type: "EXIT", amount: Number.NaN, created_by_id: "creator1" }),
+        },
+        params: { groupId: "group1", transactionId: "tx-nan" },
+      });
+
+      expect(mockSendNotificationToUsers).toHaveBeenCalledTimes(2);
     });
   });
 

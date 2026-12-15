@@ -12,6 +12,7 @@ import dev.gitlive.firebase.firestore.Query
 import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.firestore.firestore
 import dev.gitlive.firebase.functions.functions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -85,11 +86,11 @@ internal class FirebaseFinanceDataSource(
                     playerName = doc.tryGet<String>("player_name") ?: "",
                     teamId = doc.tryGet<String>("team_id") ?: "",
                     position = doc.tryGet<String>("position") ?: "LINE",
-                    goals = doc.tryGet<Long>("goals")?.toInt() ?: 0,
-                    assists = doc.tryGet<Long>("assists")?.toInt() ?: 0,
-                    saves = doc.tryGet<Long>("saves")?.toInt() ?: 0,
-                    yellowCards = doc.tryGet<Long>("yellow_cards")?.toInt() ?: 0,
-                    redCards = doc.tryGet<Long>("red_cards")?.toInt() ?: 0,
+                        goals = doc.safeInt("goals") ?: 0,
+                        assists = doc.safeInt("assists") ?: 0,
+                        saves = doc.safeInt("saves") ?: 0,
+                        yellowCards = doc.safeInt("yellow_cards") ?: 0,
+                        redCards = doc.safeInt("red_cards") ?: 0,
                     isPlaying = doc.tryGet<Boolean>("is_playing") ?: true
                 )
             }
@@ -113,11 +114,11 @@ internal class FirebaseFinanceDataSource(
                         playerName = doc.tryGet<String>("player_name") ?: "",
                         teamId = doc.tryGet<String>("team_id") ?: "",
                         position = doc.tryGet<String>("position") ?: "LINE",
-                        goals = doc.tryGet<Long>("goals")?.toInt() ?: 0,
-                        assists = doc.tryGet<Long>("assists")?.toInt() ?: 0,
-                        saves = doc.tryGet<Long>("saves")?.toInt() ?: 0,
-                        yellowCards = doc.tryGet<Long>("yellow_cards")?.toInt() ?: 0,
-                        redCards = doc.tryGet<Long>("red_cards")?.toInt() ?: 0,
+                        goals = doc.safeInt("goals") ?: 0,
+                        assists = doc.safeInt("assists") ?: 0,
+                        saves = doc.safeInt("saves") ?: 0,
+                        yellowCards = doc.safeInt("yellow_cards") ?: 0,
+                        redCards = doc.safeInt("red_cards") ?: 0,
                         isPlaying = doc.tryGet<Boolean>("is_playing") ?: true
                     )
                 }
@@ -300,10 +301,20 @@ internal class FirebaseFinanceDataSource(
             filter.type?.let { query = query.where { "type" equalTo it.name } }
             filter.category?.let { query = query.where { "category" equalTo it.name } }
             filter.playerId?.let { query = query.where { "player_id" equalTo it } }
-            filter.startDate?.let { query = query.where { "reference_date" greaterThanOrEqualTo it.toString() } }
-            filter.endDate?.let { query = query.where { "reference_date" lessThanOrEqualTo it.toString() } }
+            filter.startDate?.let { startMs ->
+                query = query.where {
+                    "reference_date" greaterThanOrEqualTo Timestamp(startMs / 1000, ((startMs % 1000) * 1_000_000).toInt())
+                }
+            }
+            filter.endDate?.let { endMs ->
+                query = query.where {
+                    "reference_date" lessThanOrEqualTo Timestamp(endMs / 1000, ((endMs % 1000) * 1_000_000).toInt())
+                }
+            }
             val orderField = if (filter.startDate != null || filter.endDate != null) "reference_date" else "created_at"
             Result.success(query.orderBy(orderField, Direction.DESCENDING).limit(limit).get().documents.mapNotNull { it.toCashboxEntryOrNull() })
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             PlatformLogger.e(TAG, "Erro ao buscar histórico filtrado do caixa", e)
             Result.failure(e)

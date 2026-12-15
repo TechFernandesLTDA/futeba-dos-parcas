@@ -873,7 +873,7 @@ export function useDeleteWallPost(groupId?: string) {
         {
           label: t('common.confirm'),
           onClick: () => {
-            void executeRemove(post);
+            void executeRemove(post).catch(() => undefined);
           },
         },
         'warning',

@@ -72,7 +72,7 @@ class InviteViewModel(
             }
             .catch { e ->
                 _pendingInvitesState.value = PendingInvitesState.Error(
-                    e.message ?: "Erro ao carregar convites"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar convites")
                 )
             }
             .launchIn(viewModelScope)

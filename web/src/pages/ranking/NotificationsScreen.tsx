@@ -515,7 +515,7 @@ export const NotificationsScreen: React.FC = () => {
 
       <Dialog
         open={deleteDialogOpen}
-        onClose={() => setDeleteDialogOpen(false)}
+        onClose={() => { if (!deleting) setDeleteDialogOpen(false); }}
         role="alertdialog"
         aria-labelledby="clear-notif-title"
         aria-describedby="clear-notif-desc"
@@ -527,7 +527,7 @@ export const NotificationsScreen: React.FC = () => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteDialogOpen(false)}>{t('common.cancel')}</Button>
+          <Button onClick={() => setDeleteDialogOpen(false)} disabled={deleting}>{t('common.cancel')}</Button>
           <Button
             onClick={handleClearAll}
             color="error"

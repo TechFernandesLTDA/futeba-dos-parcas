@@ -64,17 +64,18 @@ class GetGameDetailsUseCase constructor(
             emptyList()
         }
 
-        // Calcular estatísticas
+        // Calcular estatísticas considerando apenas confirmações confirmadas
+        val confirmedList = confirmations.filter { it.status == "CONFIRMED" }
         val statistics = GameStatistics(
-            totalConfirmed = confirmations.size,
-            totalGoalkeepers = confirmations.count { it.position == "GOALKEEPER" },
-            totalFieldPlayers = confirmations.count { it.position == "FIELD" },
-            totalCasualPlayers = confirmations.count { it.isCasualPlayer },
-            totalPaid = confirmations.count { it.paymentStatus == "PAID" },
-            totalPending = confirmations.count { it.paymentStatus == "PENDING" },
-            spotsAvailable = (game.maxPlayers - confirmations.size).coerceAtLeast(0),
+            totalConfirmed = confirmedList.size,
+            totalGoalkeepers = confirmedList.count { it.position == "GOALKEEPER" },
+            totalFieldPlayers = confirmedList.count { it.position != "GOALKEEPER" },
+            totalCasualPlayers = confirmedList.count { it.isCasualPlayer },
+            totalPaid = confirmedList.count { it.paymentStatus == "PAID" },
+            totalPending = confirmedList.count { it.paymentStatus == "PENDING" },
+            spotsAvailable = (game.maxPlayers - confirmedList.size).coerceAtLeast(0),
             goalkeeperSpotsAvailable = (game.maxGoalkeepers -
-                confirmations.count { it.position == "GOALKEEPER" }).coerceAtLeast(0)
+                confirmedList.count { it.position == "GOALKEEPER" }).coerceAtLeast(0)
         )
 
         return GameDetails(

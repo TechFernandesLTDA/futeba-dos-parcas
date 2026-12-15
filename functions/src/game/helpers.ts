@@ -34,6 +34,51 @@ import {brtDateKey} from "../xp/streaks";
 // ==========================================
 
 /**
+ * Normaliza campo numerico para finito, retornando 0 para NaN/Infinity.
+ * @param {unknown} value Valor bruto do Firestore.
+ * @return {number} Numero finito ou 0.
+ */
+function toFiniteStat(value: unknown): number {
+  const num = Number(value ?? 0);
+  return Number.isFinite(num) ? num : 0;
+}
+
+/**
+ * Filtra e deduplica IDs antes de montar queries whereIn.
+ * @param {string[]} ids Lista de IDs candidatos.
+ * @param {boolean} requireSafePath Se deve bloquear /, \\, . e ...
+ * @return {string[]} IDs unicos validos.
+ */
+function filterQueryIds(
+  ids: readonly unknown[],
+  requireSafePath: boolean
+): string[] {
+  const seen = new Set<string>();
+  const valid: string[] = [];
+  for (const rawId of ids) {
+    if (typeof rawId !== "string") continue;
+    const id = rawId.trim();
+    if (id.length === 0 || id.length > 128) continue;
+    if (
+      requireSafePath &&
+      (
+        id.includes("/") ||
+        id.includes("\\") ||
+        id === "." ||
+        id.includes("..")
+      )
+    ) {
+      continue;
+    }
+    if (!seen.has(id)) {
+      seen.add(id);
+      valid.push(id);
+    }
+  }
+  return valid;
+}
+
+/**
  * Converte documento Firestore em
  * GameConfirmation.
  * @param {admin.firestore.DocumentData} raw
@@ -59,14 +104,14 @@ export function toGameConfirmation(
     userId: raw.user_id ?? raw.userId ?? "",
     status: raw.status ?? "CONFIRMED",
     position: raw.position ?? "",
-    goals: Number(raw.goals ?? 0),
-    assists: Number(raw.assists ?? 0),
-    saves: Number(raw.saves ?? 0),
-    yellowCards: Number(
-      raw.yellow_cards ?? raw.yellowCards ?? 0
+    goals: toFiniteStat(raw.goals),
+    assists: toFiniteStat(raw.assists),
+    saves: toFiniteStat(raw.saves),
+    yellowCards: toFiniteStat(
+      raw.yellow_cards ?? raw.yellowCards
     ),
-    redCards: Number(
-      raw.red_cards ?? raw.redCards ?? 0
+    redCards: toFiniteStat(
+      raw.red_cards ?? raw.redCards
     ),
     hasExplicitYellowCards,
     hasExplicitRedCards,
@@ -173,6 +218,7 @@ const MAX_SCORE = 100;
  * @return {number} Placar normalizado.
  */
 function clampScore(score: number): number {
+  if (!Number.isFinite(score)) return 0;
   return Math.max(
     0, Math.min(MAX_SCORE, Math.round(score))
   );
@@ -190,11 +236,16 @@ export function toTeam(
   raw: admin.firestore.DocumentData
 ): Team {
   const rawScore = Number(raw.score ?? 0);
+  const rawPlayers = raw.player_ids ?? raw.playerIds;
+  const playerIds = Array.isArray(rawPlayers) ?
+    rawPlayers.filter(
+      (playerId): playerId is string =>
+        typeof playerId === "string" && playerId.length > 0
+    ) :
+    [];
   return {
-    id: raw.id ?? id,
-    playerIds: (
-      raw.player_ids ?? raw.playerIds ?? []
-    ) as string[],
+    id: typeof raw.id === "string" && raw.id.length > 0 ? raw.id : id,
+    playerIds,
     score: clampScore(rawScore),
   };
 }
@@ -484,13 +535,14 @@ export async function fetchAllUsers(
     string,
     admin.firestore.DocumentData
   >();
+  const safeIds = filterQueryIds(ids, true);
   const chunks: string[][] = [];
   for (
     let i = 0;
-    i < ids.length;
+    i < safeIds.length;
     i += FIRESTORE_WHERE_IN_LIMIT
   ) {
-    chunks.push(ids.slice(
+    chunks.push(safeIds.slice(
       i, i + FIRESTORE_WHERE_IN_LIMIT
     ));
   }
@@ -542,13 +594,14 @@ export async function fetchAllStats(
   };
   const result =
     new Map<string, UserStatistics>();
+  const safeIds = filterQueryIds(ids, true);
   const chunks: string[][] = [];
   for (
     let i = 0;
-    i < ids.length;
+    i < safeIds.length;
     i += FIRESTORE_WHERE_IN_LIMIT
   ) {
-    chunks.push(ids.slice(
+    chunks.push(safeIds.slice(
       i, i + FIRESTORE_WHERE_IN_LIMIT
     ));
   }
@@ -597,13 +650,14 @@ export async function fetchAllStreaks(
 ): Promise<Map<string, number>> {
   const result =
     new Map<string, number>();
+  const safeIds = filterQueryIds(ids, false);
   const chunks: string[][] = [];
   for (
     let i = 0;
-    i < ids.length;
+    i < safeIds.length;
     i += FIRESTORE_WHERE_IN_LIMIT
   ) {
-    chunks.push(ids.slice(
+    chunks.push(safeIds.slice(
       i, i + FIRESTORE_WHERE_IN_LIMIT
     ));
   }

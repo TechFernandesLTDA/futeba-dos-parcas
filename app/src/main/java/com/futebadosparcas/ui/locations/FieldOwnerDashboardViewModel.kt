@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.Location
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.UserRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.util.toAndroidLocation
 import com.futebadosparcas.util.toAndroidField
@@ -44,7 +45,9 @@ class FieldOwnerDashboardViewModel(
                     _uiState.value = FieldOwnerDashboardUiState.Success(kmpLocations)
                 },
                 onFailure = { error ->
-                    _uiState.value = FieldOwnerDashboardUiState.Error(error.message ?: "Erro ao carregar locais")
+                    _uiState.value = FieldOwnerDashboardUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar locais")
+                    )
                 }
             )
         }

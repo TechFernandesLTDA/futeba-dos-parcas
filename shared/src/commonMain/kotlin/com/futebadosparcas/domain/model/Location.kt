@@ -28,13 +28,13 @@ data class Location(
     val region: String = "", // Região da cidade (ex: "Sul", "Centro")
     val latitude: Double? = null,
     val longitude: Double? = null,
-    val placeId: String? = null,
+    @SerialName("place_id") val placeId: String? = null,
 
     // Proprietário e Gerentes
-    val ownerId: String = "",
+    @SerialName("owner_id") val ownerId: String = "",
     val managers: List<String> = emptyList(), // Lista de IDs de usuários gerentes do local
-    val isVerified: Boolean = false,
-    val isActive: Boolean = true,
+    @SerialName("is_verified") val isVerified: Boolean = false,
+    @SerialName("is_active") val isActive: Boolean = true,
 
     // Status comercial/publicacao (controlado por admin/backend)
     @SerialName("publication_status") val publicationStatus: String = "DRAFT",
@@ -65,11 +65,11 @@ data class Location(
 
     // Avaliação
     val rating: Double = 0.0,
-    val ratingCount: Int = 0,
+    @SerialName("rating_count") val ratingCount: Int = 0,
 
     // Descrição e mídia
     val description: String = "",
-    val photoUrl: String? = null,
+    @SerialName("photo_url") val photoUrl: String? = null,
 
     // Infraestrutura (amenidades)
     val amenities: List<String> = emptyList(), // ["estacionamento", "vestiario", "churrasqueira", "bar", "restaurante"]
@@ -81,22 +81,22 @@ data class Location(
     val instagram: String? = null,
 
     // Horário de funcionamento
-    val openingTime: String = "08:00",
-    val closingTime: String = "23:00",
-    val operatingDays: List<Int> = listOf(1, 2, 3, 4, 5, 6, 7),
-    val minGameDurationMinutes: Int = 60,
+    @SerialName("opening_time") val openingTime: String = "08:00",
+    @SerialName("closing_time") val closingTime: String = "23:00",
+    @SerialName("operating_days") val operatingDays: List<Int> = listOf(1, 2, 3, 4, 5, 6, 7),
+    @SerialName("min_game_duration_minutes") val minGameDurationMinutes: Int = 60,
 
     // Fuso IANA do local (ex.: "America/Sao_Paulo"). Documentos legados sem o
     // campo ficam nulos e recebem DEFAULT_LOCATION_TIME_ZONE no ponto de consumo.
     @SerialName("time_zone") val timeZone: String? = null,
 
     // Dados Denormalizados de Fields (para reduzir queries)
-    val fieldCount: Int = 0,
+    @SerialName("field_count") val fieldCount: Int = 0,
     @SerialName("active_field_count") val activeFieldCount: Int = 0,
     @SerialName("active_field_types") val activeFieldTypes: List<String> = emptyList(),
     @SerialName("active_field_amenities") val activeFieldAmenities: List<String> = emptyList(),
-    val primaryFieldType: String? = null, // Tipo de campo mais comum
-    val hasActiveFields: Boolean = false,
+    @SerialName("primary_field_type") val primaryFieldType: String? = null, // Tipo de campo mais comum
+    @SerialName("has_active_fields") val hasActiveFields: Boolean = false,
     @SerialName("min_hourly_price_cents") val minHourlyPriceCents: Long? = null,
     @SerialName("average_hourly_price_cents") val averageHourlyPriceCents: Long? = null,
     @SerialName("games_count") val gamesCount: Int = 0,
@@ -136,8 +136,8 @@ data class Location(
     @SerialName("pending_corrections_count") val pendingCorrectionsCount: Int = 0,
 
     // Auditoria
-    val createdAt: Long? = null,
-    val updatedAt: Long? = null
+    @SerialName("created_at") val createdAt: Long? = null,
+    @SerialName("updated_at") val updatedAt: Long? = null
 ) {
     /**
      * Retorna endereco formatado completo
@@ -191,13 +191,13 @@ data class Location(
 @Serializable
 data class Field(
     val id: String = "",
-    val locationId: String = "",
+    @SerialName("location_id") val locationId: String = "",
     val name: String = "", // Ex: "Quadra 1", "Campo 2"
     val type: String = "SOCIETY", // SOCIETY, FUTSAL, CAMPO
     val description: String? = null,
-    val photoUrl: String? = null,
-    val isActive: Boolean = true,
-    val hourlyPrice: Double = 0.0,
+    @SerialName("photo_url") val photoUrl: String? = null,
+    @SerialName("is_active") val isActive: Boolean = true,
+    @SerialName("hourly_price") val hourlyPrice: Double = 0.0,
     val photos: List<String> = emptyList(),
 
     // Permissões
@@ -205,7 +205,7 @@ data class Field(
 
     // Detalhes da quadra
     val surface: String? = null, // Grama Sintética, Natural, Taco...
-    val isCovered: Boolean = false,
+    @SerialName("is_covered") val isCovered: Boolean = false,
     val dimensions: String? = null, // "30x15m"
     @SerialName("pricing_rules") val pricingRules: List<FieldPricingRule> = emptyList()
 ) {

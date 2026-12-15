@@ -384,6 +384,7 @@ class LiveGameRepository constructor(
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     AppLogger.e(TAG, "Erro ao observar estatisticas", error)
+                    close(error)
                     return@addSnapshotListener
                 }
 

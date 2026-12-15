@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.model.GameComment
 import com.futebadosparcas.data.repository.GameCommentsRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Job
@@ -49,7 +50,7 @@ class GameCommentsViewModel(
             .catch { e ->
                 AppLogger.e(TAG, "Erro ao observar comentários", e)
                 _uiState.value = GameCommentsUiState.Error(
-                    e.message ?: "Erro ao carregar comentários"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar comentários")
                 )
             }
             .launchIn(viewModelScope)
@@ -57,7 +58,7 @@ class GameCommentsViewModel(
 
     fun addComment(gameId: String, text: String, parentId: String? = null, context: String = "game") {
         val cleanText = text.trim()
-        if (cleanText.isEmpty()) return
+        if (cleanText.isEmpty() || _actionState.value != GameCommentsActionState.Idle) return
 
         viewModelScope.launch {
             _actionState.value = GameCommentsActionState.Saving
@@ -66,7 +67,10 @@ class GameCommentsViewModel(
                 GameCommentsActionState.Idle
             } else {
                 GameCommentsActionState.Error(
-                    result.exceptionOrNull()?.message ?: "Erro ao enviar comentário"
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao enviar comentário"
+                    )
                 )
             }
         }
@@ -74,7 +78,7 @@ class GameCommentsViewModel(
 
     fun editComment(gameId: String, commentId: String, text: String) {
         val cleanText = text.trim()
-        if (cleanText.isEmpty()) return
+        if (cleanText.isEmpty() || _actionState.value != GameCommentsActionState.Idle) return
 
         viewModelScope.launch {
             _actionState.value = GameCommentsActionState.Saving
@@ -83,13 +87,17 @@ class GameCommentsViewModel(
                 GameCommentsActionState.Idle
             } else {
                 GameCommentsActionState.Error(
-                    result.exceptionOrNull()?.message ?: "Erro ao editar comentário"
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao editar comentário"
+                    )
                 )
             }
         }
     }
 
     fun deleteComment(gameId: String, commentId: String) {
+        if (_actionState.value != GameCommentsActionState.Idle) return
         viewModelScope.launch {
             _actionState.value = GameCommentsActionState.Deleting
             val result = gameCommentsRepository.deleteComment(gameId, commentId)
@@ -97,13 +105,17 @@ class GameCommentsViewModel(
                 GameCommentsActionState.Idle
             } else {
                 GameCommentsActionState.Error(
-                    result.exceptionOrNull()?.message ?: "Erro ao apagar comentário"
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao apagar comentário"
+                    )
                 )
             }
         }
     }
 
     fun toggleReaction(gameId: String, comment: GameComment, emoji: String) {
+        if (_actionState.value != GameCommentsActionState.Idle) return
         viewModelScope.launch {
             _actionState.value = GameCommentsActionState.Reacting
             val result = gameCommentsRepository.toggleReaction(gameId, comment, emoji)
@@ -111,7 +123,10 @@ class GameCommentsViewModel(
                 GameCommentsActionState.Idle
             } else {
                 GameCommentsActionState.Error(
-                    result.exceptionOrNull()?.message ?: "Erro ao atualizar reação"
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao atualizar reação"
+                    )
                 )
             }
         }

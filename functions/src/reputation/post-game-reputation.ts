@@ -51,16 +51,28 @@ interface ReputationAggregateState {
  * @return {string} ID validado.
  */
 function assertId(value: unknown, field: string): string {
-  if (typeof value !== "string" || value.length < 1 || value.length > 128) {
+  if (typeof value !== "string") {
     throw new HttpsError(
       "invalid-argument",
       `${field} deve ter entre 1 e 128 caracteres.`
     );
   }
-  if (value.includes("/")) {
+  const trimmed = value.trim();
+  if (trimmed.length < 1 || trimmed.length > 128) {
+    throw new HttpsError(
+      "invalid-argument",
+      `${field} deve ter entre 1 e 128 caracteres.`
+    );
+  }
+  if (
+    trimmed.includes("/") ||
+    trimmed.includes("\\") ||
+    trimmed === "." ||
+    trimmed.includes("..")
+  ) {
     throw new HttpsError("invalid-argument", ERROR_MSGS.ID_INVALID_CHARS);
   }
-  return value;
+  return trimmed;
 }
 
 /**
