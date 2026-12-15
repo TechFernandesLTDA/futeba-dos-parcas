@@ -99,7 +99,10 @@ class DiscoverGroupsViewModelTest {
 
         val state = viewModel.uiState.value
         assertTrue(state is DiscoverGroupsUiState.Error)
-        assertEquals("network down", (state as DiscoverGroupsUiState.Error).message)
+        assertEquals(
+            "Sem conexão estável com o servidor no momento. Verifique sua internet e tente novamente.",
+            (state as DiscoverGroupsUiState.Error).message
+        )
     }
 
     @Test

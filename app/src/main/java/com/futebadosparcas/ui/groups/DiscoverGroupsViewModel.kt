@@ -61,14 +61,14 @@ class DiscoverGroupsViewModel(
                     },
                     onFailure = { e ->
                         _uiState.value = DiscoverGroupsUiState.Error(
-                            FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar grupos")
+                            FirestoreErrorMapper.toUserMessage(e.message, "carregar os grupos públicos")
                         )
                     }
                 )
             }
             .catch { e ->
                 _uiState.value = DiscoverGroupsUiState.Error(
-                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar grupos")
+                    FirestoreErrorMapper.toUserMessage(e.message, "carregar os grupos públicos")
                 )
             }
             .launchIn(viewModelScope)
