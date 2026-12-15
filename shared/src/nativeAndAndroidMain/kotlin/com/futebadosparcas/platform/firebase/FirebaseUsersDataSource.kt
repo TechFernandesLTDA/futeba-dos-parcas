@@ -1,6 +1,7 @@
 package com.futebadosparcas.platform.firebase
 
 import com.futebadosparcas.domain.auth.UserProfileNotReadyException
+import com.futebadosparcas.domain.firestore.FirestoreWritePayloads
 import com.futebadosparcas.domain.model.*
 import com.futebadosparcas.domain.util.suspendRunCatching
 import com.futebadosparcas.platform.UuidGenerator
@@ -385,11 +386,11 @@ internal class FirebaseUsersDataSource(
                     email = privateDoc.tryGet<String>("email") ?: publicUser.email,
                     fcmToken = privateDoc.tryGet<String>("fcm_token")
                         ?: publicUser.fcmToken,
-                    birthDate = (privateDoc.tryGet<Long>("birth_date"))
+                    birthDate = privateDoc.safeLong("birth_date")
                         ?: publicUser.birthDate,
-                    heightCm = (privateDoc.tryGet<Long>("height_cm"))?.toInt()
+                    heightCm = privateDoc.safeInt("height_cm")
                         ?: publicUser.heightCm,
-                    weightKg = (privateDoc.tryGet<Long>("weight_kg"))?.toInt()
+                    weightKg = privateDoc.safeInt("weight_kg")
                         ?: publicUser.weightKg,
                     gender = privateDoc.tryGet<String>("gender")
                         ?: publicUser.gender,
@@ -646,14 +647,9 @@ internal class FirebaseUsersDataSource(
 
     // ========== FCM TOKEN ==========
 
-    suspend fun updateFcmToken(token: String): Result<Unit> = suspendRunCatching {
-        val uid = auth.currentUser?.uid
-            ?: throw Exception("Usuario nao autenticado")
-
-        firestore.collection(COLLECTION_USERS)
-            .document(uid)
-            .update(mapOf("fcm_token" to token))
-    }.onFailure { e ->
+    suspend fun updateFcmToken(token: String): Result<Unit> = updateUserPiiViaCallable(
+        mapOf("fcm_token" to token)
+    ).onFailure { e ->
         PlatformLogger.e(TAG, "updateFcmToken falhou", e)
     }
 
@@ -886,21 +882,37 @@ internal class FirebaseUsersDataSource(
     }
 
     suspend fun createNotification(notification: AppNotification): Result<String> = suspendRunCatching {
+        val uid = auth.currentUser?.uid ?: throw Exception("Usuário não autenticado")
         val docRef = if (notification.id.isNotEmpty()) firestore.collection("notifications").document(notification.id)
         else firestore.collection("notifications").document
-        docRef.set(notification.copy(id = docRef.id))
+        val payload = FirestoreWritePayloads.buildNotificationCreatePayload(
+            notification = notification,
+            notificationId = docRef.id,
+            createdByUid = uid,
+            createdAtValue = FieldValue.serverTimestamp
+        )
+        docRef.set(payload)
         docRef.id
     }
 
     suspend fun batchCreateNotifications(notifications: List<AppNotification>): Result<Unit> = suspendRunCatching {
         if (notifications.isEmpty()) return@suspendRunCatching
-        val batch = firestore.batch()
-        notifications.forEach { notification ->
-            val docRef = if (notification.id.isNotEmpty()) firestore.collection("notifications").document(notification.id)
-            else firestore.collection("notifications").document
-            batch.set(docRef, notification.copy(id = docRef.id))
+        val uid = auth.currentUser?.uid ?: throw Exception("Usuário não autenticado")
+        notifications.chunked(450).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { notification ->
+                val docRef = if (notification.id.isNotEmpty()) firestore.collection("notifications").document(notification.id)
+                else firestore.collection("notifications").document
+                val payload = FirestoreWritePayloads.buildNotificationCreatePayload(
+                    notification = notification,
+                    notificationId = docRef.id,
+                    createdByUid = uid,
+                    createdAtValue = FieldValue.serverTimestamp
+                )
+                batch.set(docRef, payload)
+            }
+            batch.commit()
         }
-        batch.commit()
     }
 
     suspend fun deleteNotification(notificationId: String): Result<Unit> = suspendRunCatching {

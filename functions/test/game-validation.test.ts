@@ -332,4 +332,17 @@ describe("presence evidence", () => {
     expect(result.presence_status).toBe("VALIDATED");
     expect(result.presence_reasons).toEqual([]);
   });
+
+  test("trata NaN e Infinity em distanceMeters, radiusMeters e accuracyMeters", () => {
+    const result = calculatePresenceEvidence({
+      distanceMeters: Number.NaN,
+      radiusMeters: Infinity,
+      accuracyMeters: Number.NaN,
+      method: "gps",
+    });
+
+    expect(Number.isFinite(result.presence_confidence)).toBe(true);
+    expect(result.presence_reasons).toContain("GPS_ACCURACY_MISSING");
+    expect(result.presence_reasons).not.toContain("LOW_GPS_ACCURACY");
+  });
 });

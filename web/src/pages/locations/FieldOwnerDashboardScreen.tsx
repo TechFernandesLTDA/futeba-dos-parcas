@@ -673,6 +673,7 @@ export const FieldOwnerDashboardScreen: React.FC = () => {
         setFieldsByLocation(nextByLocation);
       } catch (loadError) {
         logger.error('Error loading owner fields:', loadError);
+        if (cancelled) return;
         showErrorRef.current(t('fieldOwner.loadFieldsError'));
         setError(getFirestoreErrorMessage(loadError));
       }

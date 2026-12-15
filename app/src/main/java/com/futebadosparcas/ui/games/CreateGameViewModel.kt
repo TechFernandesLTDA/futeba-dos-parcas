@@ -226,6 +226,7 @@ class CreateGameViewModel(
     private var loadGameJob: Job? = null
     private var loadTemplatesJob: Job? = null
     private var conflictCheckJob: Job? = null
+    private var saveGameJob: Job? = null
 
     init {
         loadOwnerName()
@@ -987,12 +988,13 @@ class CreateGameViewModel(
         }
 
         // Validacao de inputs de texto
-        if (ownerName.trim().isEmpty()) {
+        val trimmedOwnerName = ownerName.trim()
+        if (trimmedOwnerName.isEmpty()) {
             _uiState.value = CreateGameUiState.Error("Nome do responsavel e obrigatorio")
             return
         }
 
-        if (ownerName.length < MIN_NAME_LENGTH || ownerName.length > MAX_NAME_LENGTH) {
+        if (trimmedOwnerName.length < MIN_NAME_LENGTH || trimmedOwnerName.length > MAX_NAME_LENGTH) {
             _uiState.value = CreateGameUiState.Error("Nome do responsavel deve ter entre $MIN_NAME_LENGTH e $MAX_NAME_LENGTH caracteres")
             return
         }
@@ -1036,7 +1038,7 @@ class CreateGameViewModel(
             return
         }
 
-        if (selectedEndTime.isBefore(selectedStartTime)) {
+        if (!selectedEndTime.isAfter(selectedStartTime)) {
             _uiState.value = CreateGameUiState.Error("O horario de termino deve ser apos o inicio")
             return
         }
@@ -1060,7 +1062,8 @@ class CreateGameViewModel(
             return
         }
 
-        viewModelScope.launch {
+        if (saveGameJob?.isActive == true) return
+        saveGameJob = viewModelScope.launch {
             _uiState.value = CreateGameUiState.Loading
 
             // Limpar rascunho ao salvar
@@ -1289,7 +1292,9 @@ class CreateGameViewModel(
                      loadTemplates() // Reload list
                 }
                 .onFailure { e ->
-                    _uiState.value = CreateGameUiState.Error("Erro ao salvar template: ${e.message}")
+                    _uiState.value = CreateGameUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao salvar template")
+                    )
                 }
         }
     }
@@ -1318,7 +1323,9 @@ class CreateGameViewModel(
                     loadTemplates()
                 }
                 .onFailure { e ->
-                    _uiState.value = CreateGameUiState.Error("Erro ao deletar template: ${e.message}")
+                    _uiState.value = CreateGameUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao deletar template")
+                    )
                 }
         }
     }
@@ -1362,6 +1369,8 @@ class CreateGameViewModel(
         autoSaveJob?.cancel()
         loadGameJob?.cancel()
         loadTemplatesJob?.cancel()
+        conflictCheckJob?.cancel()
+        saveGameJob?.cancel()
     }
 }
 

@@ -56,7 +56,7 @@ class GameSummonViewModel(
             }
             .catch { e ->
                 _pendingSummonsState.value = PendingSummonsState.Error(
-                    e.message ?: "Erro ao carregar convocações"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar convocações")
                 )
             }
             .launchIn(viewModelScope)
@@ -73,7 +73,7 @@ class GameSummonViewModel(
             }
             .catch { e ->
                 _upcomingGamesState.value = UpcomingGamesState.Error(
-                    e.message ?: "Erro ao carregar agenda"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar agenda")
                 )
             }
             .launchIn(viewModelScope)

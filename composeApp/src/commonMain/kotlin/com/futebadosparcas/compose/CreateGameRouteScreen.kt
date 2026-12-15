@@ -247,6 +247,7 @@ import com.futebadosparcas.domain.policy.VenueBookingPolicy
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.ThemeRepository
+import com.futebadosparcas.domain.firestore.GameDateTimeParser
 import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
@@ -756,9 +757,10 @@ internal fun CreateGameRoute(
 
             Button(
                 onClick = {
+                    if (isSaving) return@Button
                     val trimmedLocation = locationName.trim()
-                    val trimmedDate = date.trim()
-                    val trimmedTime = time.trim()
+                    val normalizedDate = GameDateTimeParser.normalizeDate(date)
+                    val normalizedTime = GameDateTimeParser.normalizeTime(time)
                     val maxPlayers = maxPlayersText.trim().toIntOrNull() ?: 0
                     val dailyPrice = dailyPriceText.trim().replace(',', '.').toDoubleOrNull() ?: -1.0
 
@@ -769,8 +771,14 @@ internal fun CreateGameRoute(
                         trimmedLocation.isEmpty() -> {
                             errorMessage = "Informe o nome do local."
                         }
-                        trimmedDate.isEmpty() || trimmedTime.isEmpty() -> {
+                        date.isBlank() || time.isBlank() -> {
                             errorMessage = "Informe a data e o horário do jogo."
+                        }
+                        normalizedDate == null -> {
+                            errorMessage = "Informe a data no formato AAAA-MM-DD (ex.: 2026-12-20)."
+                        }
+                        normalizedTime == null -> {
+                            errorMessage = "Informe o horário no formato HH:MM (ex.: 20:00)."
                         }
                         maxPlayers < Game.MIN_PLAYERS || maxPlayers > Game.MAX_PLAYERS -> {
                             errorMessage = "O limite de jogadores deve estar entre ${Game.MIN_PLAYERS} e ${Game.MAX_PLAYERS}."
@@ -785,42 +793,45 @@ internal fun CreateGameRoute(
                             isSaving = true
                             errorMessage = null
                             scope.launch {
-                                val user = dataSource.getCurrentUser().getOrNull()
-                                val ownerId = currentUserId ?: user?.id.orEmpty()
-                                val resolvedGroup = availableGroups.firstOrNull { it.groupId == chosenGroupId }
-                                val hasResolvedVenue = locationId.isNotBlank() && fieldId.isNotBlank()
-                                val newGame = Game(
-                                    date = trimmedDate,
-                                    time = trimmedTime,
-                                    endTime = endTime.trim(),
-                                    status = GameStatus.SCHEDULED.name,
-                                    maxPlayers = maxPlayers,
-                                    dailyPrice = dailyPrice,
-                                    locationId = if (hasResolvedVenue) locationId else "",
-                                    fieldId = if (hasResolvedVenue) fieldId else "",
-                                    fieldName = if (hasResolvedVenue) fieldName else "",
-                                    locationName = trimmedLocation,
-                                    locationAddress = locationAddress.trim(),
-                                    gameType = gameType,
-                                    gender = selectedGender,
-                                    visibility = selectedVisibility,
-                                    isPublic = selectedVisibility != GameVisibility.GROUP_ONLY.name,
-                                    ownerId = ownerId,
-                                    ownerName = user?.name.orEmpty(),
-                                    groupId = chosenGroupId.ifBlank { null },
-                                    groupName = resolvedGroup?.groupName
-                                )
-                                val result = dataSource.createGame(newGame)
-                                isSaving = false
-                                result.fold(
-                                    onSuccess = { created ->
-                                        MonetizationHolder.onFirstWin()
-                                        onGameCreated(created)
-                                    },
-                                    onFailure = { err ->
-                                        errorMessage = FirestoreErrorMapper.toUserMessage(err.message, "criar o jogo")
-                                    }
-                                )
+                                try {
+                                    val user = dataSource.getCurrentUser().getOrNull()
+                                    val ownerId = currentUserId ?: user?.id.orEmpty()
+                                    val resolvedGroup = availableGroups.firstOrNull { it.groupId == chosenGroupId }
+                                    val hasResolvedVenue = locationId.isNotBlank() && fieldId.isNotBlank()
+                                    val newGame = Game(
+                                        date = normalizedDate,
+                                        time = normalizedTime,
+                                        endTime = GameDateTimeParser.normalizeTime(endTime) ?: endTime.trim(),
+                                        status = GameStatus.SCHEDULED.name,
+                                        maxPlayers = maxPlayers,
+                                        dailyPrice = dailyPrice,
+                                        locationId = if (hasResolvedVenue) locationId else "",
+                                        fieldId = if (hasResolvedVenue) fieldId else "",
+                                        fieldName = if (hasResolvedVenue) fieldName else "",
+                                        locationName = trimmedLocation,
+                                        locationAddress = locationAddress.trim(),
+                                        gameType = gameType,
+                                        gender = selectedGender,
+                                        visibility = selectedVisibility,
+                                        isPublic = selectedVisibility != GameVisibility.GROUP_ONLY.name,
+                                        ownerId = ownerId,
+                                        ownerName = user?.name.orEmpty(),
+                                        groupId = chosenGroupId.ifBlank { null },
+                                        groupName = resolvedGroup?.groupName
+                                    )
+                                    val result = dataSource.createGame(newGame)
+                                    result.fold(
+                                        onSuccess = { created ->
+                                            MonetizationHolder.onFirstWin()
+                                            onGameCreated(created)
+                                        },
+                                        onFailure = { err ->
+                                            errorMessage = FirestoreErrorMapper.toUserMessage(err.message, "criar o jogo")
+                                        }
+                                    )
+                                } finally {
+                                    isSaving = false
+                                }
                             }
                         }
                     }

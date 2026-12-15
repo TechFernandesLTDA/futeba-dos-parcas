@@ -490,4 +490,42 @@ describe("badges/game-badges", () => {
     expect(store.get("user_badges/user1_carrasco")).toBeUndefined();
     expect(notificationCalls).toHaveLength(0);
   });
+
+  it("sanitiza experience_points string/NaN e evita coercao de string em stats", async () => {
+    store.set("users/user1", {
+      name: "Jogador 1",
+      experience_points: "100",
+      level: 0,
+    });
+    store.set("statistics/user1", {
+      bestPlayerCount: "1",
+      totalGoals: "10",
+    });
+    store.set("confirmations/conf1", {
+      game_id: "game-badges-sanitized",
+      user_id: "user1",
+      was_present: true,
+    });
+
+    await runGameFinishedEvent("game-badges-sanitized");
+
+    expect(store.get("users/user1/badges/mvp_1")).toBeUndefined();
+    expect(store.get("users/user1/badges/goals_10")).toBeUndefined();
+    expect(store.get("xp_logs/badge_mvp_1_user_user1")).toBeUndefined();
+
+    store.set("statistics/user1", {
+      bestPlayerCount: 1,
+    });
+    store.set("confirmations/conf2", {
+      game_id: "game-badges-sanitized-2",
+      user_id: "user1",
+      was_present: true,
+    });
+    await runGameFinishedEvent("game-badges-sanitized-2");
+
+    expect(store.get("xp_logs/badge_mvp_1_user_user1")).toMatchObject({
+      xp_before: 0,
+      xp_after: 100,
+    });
+  });
 });

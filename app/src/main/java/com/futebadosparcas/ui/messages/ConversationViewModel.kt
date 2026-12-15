@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.repository.DirectChat
 import com.futebadosparcas.data.repository.DirectMessage
 import com.futebadosparcas.data.repository.DirectMessagesRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,7 +54,7 @@ class ConversationViewModel(
                     .catch { error ->
                         _uiState.value = _uiState.value.copy(
                             loading = false,
-                            error = error.message ?: "Erro ao carregar conversa"
+                            error = FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar conversa")
                         )
                     }
                     .collect { chat ->
@@ -73,7 +74,7 @@ class ConversationViewModel(
                     .catch { error ->
                         _uiState.value = _uiState.value.copy(
                             loading = false,
-                            error = error.message ?: "Erro ao carregar mensagens"
+                            error = FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar mensagens")
                         )
                     }
                     .collect { messages ->
@@ -88,13 +89,15 @@ class ConversationViewModel(
     }
 
     fun send(text: String) {
+        val cleanText = text.trim()
+        if (cleanText.isEmpty() || _uiState.value.sending) return
         val chat = _uiState.value.chat ?: return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(sending = true)
-            repository.sendMessage(chat, text)
+            repository.sendMessage(chat, cleanText)
                 .onFailure { error ->
                     _uiState.value = _uiState.value.copy(
-                        error = error.message ?: "Erro ao enviar mensagem"
+                        error = FirestoreErrorMapper.toUserMessage(error.message, "Erro ao enviar mensagem")
                     )
                 }
             _uiState.value = _uiState.value.copy(sending = false)
@@ -107,7 +110,7 @@ class ConversationViewModel(
             repository.deleteMessage(chatId, messageId)
                 .onFailure { error ->
                     _uiState.value = _uiState.value.copy(
-                        error = error.message ?: "Erro ao excluir mensagem"
+                        error = FirestoreErrorMapper.toUserMessage(error.message, "Erro ao excluir mensagem")
                     )
                 }
         }

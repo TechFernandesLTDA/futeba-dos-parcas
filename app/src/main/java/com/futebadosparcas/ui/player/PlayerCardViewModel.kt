@@ -7,6 +7,8 @@ import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.model.Statistics
 import com.futebadosparcas.domain.repository.StatisticsRepository
 import com.futebadosparcas.domain.repository.UserRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,8 +61,12 @@ class PlayerCardViewModel(
                 )
                 observeFollowState(userId)
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.value = PlayerCardUiState.Error(e.message ?: "Erro ao carregar dados")
+                _uiState.value = PlayerCardUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar dados")
+                )
             }
         }
     }
@@ -101,7 +107,10 @@ class PlayerCardViewModel(
                             followState = it.followState.copy(
                                 isFollowing = followState.isFollowing,
                                 isUpdating = false,
-                                errorMessage = error.message ?: "Erro ao atualizar follow"
+                                errorMessage = FirestoreErrorMapper.toUserMessage(
+                                    error.message,
+                                    "Erro ao atualizar follow"
+                                )
                             )
                         )
                     }
@@ -110,12 +119,20 @@ class PlayerCardViewModel(
     }
 
     private fun observeFollowState(userId: String) {
+        followObservationJob?.cancel()
         if (!followRepository.canFollow(userId)) return
 
         followObservationJob = viewModelScope.launch {
             followRepository.observeFollowing(userId)
                 .catch { error ->
-                    updateFollowState { it.copy(errorMessage = error.message) }
+                    updateFollowState {
+                        it.copy(
+                            errorMessage = FirestoreErrorMapper.toUserMessage(
+                                error.message,
+                                "Erro ao observar follow"
+                            )
+                        )
+                    }
                 }
                 .collect { isFollowing ->
                     updateFollowState {

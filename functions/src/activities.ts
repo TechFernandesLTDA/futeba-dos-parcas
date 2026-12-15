@@ -71,9 +71,21 @@ export async function generateGameFinishedActivityDirect(
 
       let description = "Jogo finalizado! Confira os resultados e estatisticas.";
       const userData = userDoc.data();
-      const userName = userData ? userData.name : "Alguem";
-      const userPhoto = userData ?
-        (userData.photo_url ?? userData.photoUrl ?? null) : null;
+      const candidateNames = userData ?
+        [userData.name, userData.display_name, userData.nickname] :
+        [];
+      const userName =
+        candidateNames.find(
+          (candidate): candidate is string =>
+            typeof candidate === "string" && candidate.trim().length > 0
+        )?.trim() ?? "Alguem";
+      const rawPhoto = userData ?
+        (userData.photo_url ?? userData.photoUrl ?? null) :
+        null;
+      const userPhoto =
+        typeof rawPhoto === "string" && rawPhoto.length > 0 ?
+          rawPhoto :
+          null;
 
       if (liveScoreDoc.exists) {
         const score = liveScoreDoc.data();

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.*
 import com.futebadosparcas.data.repository.AuthRepository
 import com.futebadosparcas.data.repository.GameRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.util.toKmpAppNotifications
 import kotlinx.coroutines.CancellationException
@@ -52,12 +53,20 @@ class GameDetailViewModel(
 
     private var gameId: String? = null
     private var gameDetailsJob: Job? = null
+    private var actionJob: Job? = null
+    private var scheduleNextGameJob: Job? = null
     private val mutationCoordinator = GameDetailMutationCoordinator(
         scope = viewModelScope,
         gameRepository = gameRepository,
         uiState = _uiState,
         onPresenceChanged = { refreshAfterPresenceChange() }
     )
+
+    private inline fun updateSuccessState(transform: (GameDetailUiState.Success) -> GameDetailUiState.Success) {
+        (_uiState.value as? GameDetailUiState.Success)?.let { latest ->
+            _uiState.value = transform(latest)
+        }
+    }
 
     fun loadGameDetails(id: String) {
         if (id.isEmpty()) {
@@ -118,7 +127,10 @@ class GameDetailViewModel(
                 }
                 .catch { e ->
                     AppLogger.e(TAG, "Erro no combine de Flows", e)
-                    _uiState.value = GameDetailUiState.Error(e.message ?: "Erro ao carregar jogo", R.string.game_detail_error_load)
+                    _uiState.value = GameDetailUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar jogo"),
+                        R.string.game_detail_error_load
+                    )
                 }
                 .collect { data ->
                     val gameResult = data.gameResult
@@ -129,7 +141,10 @@ class GameDetailViewModel(
                     val waitlistResult = data.waitlistResult
 
                     val game = gameResult.getOrElse {
-                        _uiState.value = GameDetailUiState.Error(it.message ?: "Erro ao carregar jogo", R.string.game_detail_error_load)
+                        _uiState.value = GameDetailUiState.Error(
+                            FirestoreErrorMapper.toUserMessage(it.message, "Erro ao carregar jogo"),
+                            R.string.game_detail_error_load
+                        )
                         return@collect
                     }
 
@@ -217,7 +232,10 @@ class GameDetailViewModel(
                 throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao observar detalhes do jogo", e)
-                _uiState.value = GameDetailUiState.Error(e.message ?: "Erro ao carregar jogo", R.string.game_detail_error_load)
+                _uiState.value = GameDetailUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar jogo"),
+                    R.string.game_detail_error_load
+                )
             }
         }
     }
@@ -262,11 +280,22 @@ class GameDetailViewModel(
 
     fun toggleGameStatus(gameId: String, isChecked: Boolean) {
         viewModelScope.launch {
-            gameRepository.updateGameConfirmationStatus(gameId, isChecked)
+            val result = gameRepository.updateGameConfirmationStatus(gameId, isChecked)
+            if (result.isFailure) {
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao atualizar status da lista"
+                        )
+                    )
+                }
+            }
         }
     }
 
     fun startGame(gameId: String, currentLat: Double?, currentLng: Double?) {
+        if (actionJob?.isActive == true) return
         val state = _uiState.value
         if (state is GameDetailUiState.Success) {
             val game = state.game
@@ -311,8 +340,18 @@ class GameDetailViewModel(
                 }
             }
         }
-        viewModelScope.launch {
-            gameRepository.updateGameStatus(gameId, GameStatus.LIVE.name)
+        actionJob = viewModelScope.launch {
+            val result = gameRepository.updateGameStatus(gameId, GameStatus.LIVE.name)
+            if (result.isFailure) {
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao iniciar jogo"
+                        )
+                    )
+                }
+            }
         }
     }
 
@@ -328,35 +367,54 @@ class GameDetailViewModel(
     }
 
     fun finishGame(gameId: String, scoreA: Int, scoreB: Int, mvpId: String?) {
-        val currentState = _uiState.value
-        viewModelScope.launch {
-            currentState.let { state ->
-                if (state is GameDetailUiState.Success) {
-                    // Update Teams Score
-                    val teams = state.teams
-                    if (teams.size >= 2) {
-                        val teamA = teams[0].copy(score = scoreA)
-                        val teamB = teams[1].copy(score = scoreB)
-                        val updateTeamsResult = gameRepository.updateTeams(listOf(teamA, teamB))
-                        if (updateTeamsResult.isFailure) {
-                            AppLogger.e(TAG, "Falha ao salvar placar", updateTeamsResult.exceptionOrNull())
-                             _uiState.value = state.copy(userMessage = "Erro ao salvar placar: ${updateTeamsResult.exceptionOrNull()?.message}")
-                             return@launch
-                        }
+        if (scoreA < 0 || scoreB < 0) {
+            updateSuccessState { it.copy(userMessage = "O placar não pode ser negativo") }
+            return
+        }
+        if (actionJob?.isActive == true) return
+        val currentState = _uiState.value as? GameDetailUiState.Success ?: return
+        actionJob = viewModelScope.launch {
+            val teams = currentState.teams
+            if (teams.size >= 2) {
+                val teamA = teams[0].copy(score = scoreA)
+                val teamB = teams[1].copy(score = scoreB)
+                val updateTeamsResult = gameRepository.updateTeams(listOf(teamA, teamB))
+                if (updateTeamsResult.isFailure) {
+                    AppLogger.e(TAG, "Falha ao salvar placar", updateTeamsResult.exceptionOrNull())
+                    updateSuccessState {
+                        it.copy(
+                            userMessage = FirestoreErrorMapper.toUserMessage(
+                                updateTeamsResult.exceptionOrNull()?.message,
+                                "Erro ao salvar placar"
+                            )
+                        )
                     }
+                    return@launch
+                }
+            }
 
-                    // Atualizar MVP se selecionado
-                    mvpId?.let { id ->
-                         val updatedGame = state.game.copy(mvpId = id)
-                         gameRepository.updateGame(updatedGame)
-                    }
+            // Atualizar MVP se selecionado
+            mvpId?.let { id ->
+                val latestGame = (_uiState.value as? GameDetailUiState.Success)?.game ?: currentState.game
+                val mvpResult = gameRepository.updateGame(latestGame.copy(mvpId = id))
+                if (mvpResult.isFailure) {
+                    AppLogger.e(TAG, "Falha ao salvar MVP", mvpResult.exceptionOrNull())
+                }
+            }
 
-                    // Trigger automated scheduling (fire and forget within scope)
-                    // Must be inside success check
-                    scheduleNextGame(state.game)
-
-                    // Só marca FINISHED se o write de scores teve sucesso
-                    gameRepository.updateGameStatus(gameId, GameStatus.FINISHED.name)
+            // Só agenda o próximo jogo se finalizar no backend tiver sucesso
+            val statusResult = gameRepository.updateGameStatus(gameId, GameStatus.FINISHED.name)
+            if (statusResult.isSuccess) {
+                val latestGame = (_uiState.value as? GameDetailUiState.Success)?.game ?: currentState.game
+                scheduleNextGame(latestGame)
+            } else {
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            statusResult.exceptionOrNull()?.message,
+                            "Erro ao finalizar jogo"
+                        )
+                    )
                 }
             }
         }
@@ -374,7 +432,8 @@ class GameDetailViewModel(
             return
         }
 
-        viewModelScope.launch {
+        scheduleNextGameJob?.cancel()
+        scheduleNextGameJob = viewModelScope.launch {
             try {
                 // 0. Resolver ou criar template de recorrência
                 val templateResult = resolveScheduleTemplate(sourceGame, recurrenceRaw)
@@ -396,11 +455,16 @@ class GameDetailViewModel(
                 // 4. Construir e salvar próximo jogo
                 val nextGame = buildNextGame(sourceGame, currentScheduleId, nextDateStr, nextDateTime, scheduleTemplate)
                 saveAndNotifyNextGame(nextGame, nextDateStr, sourceGame.time)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro na engine de agendamento", e)
-                val state = _uiState.value
-                if (state is GameDetailUiState.Success) {
-                    _uiState.value = state.copy(schedulingEvent = SchedulingEvent.Error(e.message ?: "Falha interna"))
+                updateSuccessState {
+                    it.copy(
+                        schedulingEvent = SchedulingEvent.Error(
+                            FirestoreErrorMapper.toUserMessage(e.message, "Erro ao agendar próximo jogo")
+                        )
+                    )
                 }
             }
         }
@@ -642,10 +706,11 @@ class GameDetailViewModel(
                 _uiState.value = currentState.copy(schedulingEvent = SchedulingEvent.Success(nextDateStr))
             }
         } else {
-            val errorMsg = result.exceptionOrNull()?.message ?: "Erro desconhecido"
-            AppLogger.e(TAG, "Falha ao criar agendamento recorrente: $errorMsg")
-            (_uiState.value as? GameDetailUiState.Success)?.let { currentState ->
-                _uiState.value = currentState.copy(schedulingEvent = SchedulingEvent.Error(errorMsg))
+            val rawError = result.exceptionOrNull()?.message
+            val errorMsg = FirestoreErrorMapper.toUserMessage(rawError, "Erro ao criar agendamento recorrente")
+            AppLogger.e(TAG, "Falha ao criar agendamento recorrente: $rawError")
+            updateSuccessState {
+                it.copy(schedulingEvent = SchedulingEvent.Error(errorMsg))
             }
         }
     }
@@ -699,14 +764,13 @@ class GameDetailViewModel(
      * Permite restauracao posterior por admins.
      */
     fun deleteGame(gameId: String) {
-        viewModelScope.launch {
+        if (actionJob?.isActive == true) return
+        actionJob = viewModelScope.launch {
             val result = gameRepository.softDeleteGame(gameId)
             if (result.isSuccess) {
                 _uiState.value = GameDetailUiState.GameDeleted
             } else {
-                (_uiState.value as? GameDetailUiState.Success)?.let { currentState ->
-                    _uiState.value = currentState.copy(userMessage = "Erro ao cancelar jogo")
-                }
+                updateSuccessState { it.copy(userMessage = "Erro ao cancelar jogo") }
             }
         }
     }
@@ -716,28 +780,35 @@ class GameDetailViewModel(
      * Disponivel apenas para admins/owners.
      */
     fun restoreGame(gameId: String) {
-        viewModelScope.launch {
-            val currentState = _uiState.value as? GameDetailUiState.Success ?: return@launch
+        if (actionJob?.isActive == true) return
+        val currentState = _uiState.value as? GameDetailUiState.Success ?: return
 
-            if (!currentState.canManageGame && !currentState.isAdmin) {
-                _uiState.value = currentState.copy(userMessageResId = R.string.game_detail_error_restore_permission)
-                return@launch
-            }
+        if (!currentState.canManageGame && !currentState.isAdmin) {
+            _uiState.value = currentState.copy(userMessageResId = R.string.game_detail_error_restore_permission)
+            return
+        }
 
+        actionJob = viewModelScope.launch {
             val result = gameRepository.restoreGame(gameId)
             if (result.isSuccess) {
-                _uiState.value = currentState.copy(userMessage = "Jogo restaurado com sucesso")
+                updateSuccessState { it.copy(userMessage = "Jogo restaurado com sucesso") }
                 // Recarregar detalhes do jogo
                 loadGameDetails(gameId)
             } else {
-                _uiState.value = currentState.copy(
-                    userMessage = "Erro ao restaurar jogo: ${result.exceptionOrNull()?.message}"
-                )
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao restaurar jogo"
+                        )
+                    )
+                }
             }
         }
     }
 
     fun generateTeams(gameId: String, numberOfTeams: Int, balanced: Boolean) {
+        if (actionJob?.isActive == true) return
         val state = _uiState.value
         if (state is GameDetailUiState.Success) {
             val confirmedCount = state.confirmations.count { it.status == ConfirmationStatus.CONFIRMED.name }
@@ -746,14 +817,35 @@ class GameDetailViewModel(
                 return
             }
         }
-        viewModelScope.launch {
-            gameRepository.generateTeams(gameId, numberOfTeams, balanced)
+        actionJob = viewModelScope.launch {
+            val result = gameRepository.generateTeams(gameId, numberOfTeams, balanced)
+            if (result.isFailure) {
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao sortear times"
+                        )
+                    )
+                }
+            }
         }
     }
 
     fun clearTeams(gameId: String) {
-        viewModelScope.launch {
-            gameRepository.clearGameTeams(gameId)
+        if (actionJob?.isActive == true) return
+        actionJob = viewModelScope.launch {
+            val result = gameRepository.clearGameTeams(gameId)
+            if (result.isFailure) {
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao limpar times"
+                        )
+                    )
+                }
+            }
         }
     }
 
@@ -775,22 +867,27 @@ class GameDetailViewModel(
             // Modify lists
             if (sourcePlayers.remove(playerId)) {
                 targetPlayers.add(playerId)
-                
+
                 // Create updated Team objects with new lists
                 val newSourceTeam = sourceTeam.copy(playerIds = sourcePlayers)
                 val newTargetTeam = targetTeam.copy(playerIds = targetPlayers)
-                
+
                 // Construct new teams list
                 val newTeamsList = currentTeams.toMutableList()
                 newTeamsList[sourceTeamIndex] = newSourceTeam
                 newTeamsList[targetTeamIndex] = newTargetTeam
-                
+
                 viewModelScope.launch {
                     val result = gameRepository.updateTeams(newTeamsList)
                     if (result.isFailure) {
-                         _uiState.value = currentState.copy(
-                             userMessage = "Erro ao mover jogador: ${result.exceptionOrNull()?.message}"
-                         )
+                        updateSuccessState {
+                            it.copy(
+                                userMessage = FirestoreErrorMapper.toUserMessage(
+                                    result.exceptionOrNull()?.message,
+                                    "Erro ao mover jogador"
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -812,9 +909,13 @@ class GameDetailViewModel(
         viewModelScope.launch {
             val result = gameRepository.confirmPlayerAsOwner(gameId, userId)
             if (result.isFailure) {
-                val currentState = _uiState.value as? GameDetailUiState.Success
-                currentState?.let {
-                    _uiState.value = it.copy(userMessage = "Erro ao confirmar jogador: ${result.exceptionOrNull()?.message}")
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao confirmar jogador"
+                        )
+                    )
                 }
             }
         }
@@ -823,14 +924,24 @@ class GameDetailViewModel(
     fun togglePaymentStatus(gameId: String, userId: String, currentStatus: String) {
         viewModelScope.launch {
             val isPaid = currentStatus != PaymentStatus.PAID.name
-            gameRepository.updatePaymentStatus(gameId, userId, isPaid)
+            val result = gameRepository.updatePaymentStatus(gameId, userId, isPaid)
+            if (result.isFailure) {
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao atualizar pagamento"
+                        )
+                    )
+                }
+            }
         }
     }
 
     fun sendGameEvent(
-        eventType: GameEventType, 
-        teamId: String, 
-        playerId: String?, 
+        eventType: GameEventType,
+        teamId: String,
+        playerId: String?,
         playerName: String?,
         assistedById: String? = null,
         assistedByName: String? = null
@@ -847,7 +958,17 @@ class GameDetailViewModel(
                 assistedById = assistedById,
                 assistedByName = assistedByName
             )
-            gameRepository.sendGameEvent(gId, event)
+            val result = gameRepository.sendGameEvent(gId, event)
+            if (result.isFailure) {
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao registrar evento"
+                        )
+                    )
+                }
+            }
         }
     }
 
@@ -884,20 +1005,25 @@ class GameDetailViewModel(
      */
     fun addToWaitlist(gameId: String, position: String) {
         viewModelScope.launch {
-            val currentState = _uiState.value as? GameDetailUiState.Success ?: return@launch
+            if (_uiState.value !is GameDetailUiState.Success) return@launch
             val result = confirmationUseCase.confirmPresence(gameId, position, false)
             result.fold(
                 onSuccess = { confirmResult ->
                     if (confirmResult.addedToWaitlist) {
-                        _uiState.value = currentState.copy(
-                            userMessage = "Adicionado a lista de espera (posicao ${confirmResult.waitlistPosition})"
-                        )
+                        updateSuccessState {
+                            it.copy(userMessage = "Adicionado a lista de espera (posicao ${confirmResult.waitlistPosition})")
+                        }
                     }
                 },
                 onFailure = { e ->
-                    _uiState.value = currentState.copy(
-                        userMessage = "Erro: ${e.message}"
-                    )
+                    updateSuccessState {
+                        it.copy(
+                            userMessage = FirestoreErrorMapper.toUserMessage(
+                                e.message,
+                                "Erro ao entrar na lista de espera"
+                            )
+                        )
+                    }
                 }
             )
         }
@@ -908,18 +1034,27 @@ class GameDetailViewModel(
      */
     fun removeFromWaitlist(gameId: String) {
         viewModelScope.launch {
-            val currentState = _uiState.value as? GameDetailUiState.Success ?: return@launch
-            val result = waitlistRepository.removeFromWaitlist(gameId, currentState.currentUserId ?: "")
+            val initialState = _uiState.value as? GameDetailUiState.Success ?: return@launch
+            val uid = initialState.currentUserId?.takeIf { it.isNotBlank() }
+                ?: authRepository.getCurrentUserId()?.takeIf { it.isNotBlank() }
+            if (uid == null) {
+                updateSuccessState { it.copy(userMessage = "Usuário não autenticado") }
+                return@launch
+            }
+            val result = waitlistRepository.removeFromWaitlist(gameId, uid)
             result.fold(
                 onSuccess = {
-                    _uiState.value = currentState.copy(
-                        userMessage = "Removido da lista de espera"
-                    )
+                    updateSuccessState { it.copy(userMessage = "Removido da lista de espera") }
                 },
                 onFailure = { e ->
-                    _uiState.value = currentState.copy(
-                        userMessage = "Erro: ${e.message}"
-                    )
+                    updateSuccessState {
+                        it.copy(
+                            userMessage = FirestoreErrorMapper.toUserMessage(
+                                e.message,
+                                "Erro ao sair da lista de espera"
+                            )
+                        )
+                    }
                 }
             )
         }
@@ -930,18 +1065,25 @@ class GameDetailViewModel(
      */
     fun markOnTheWay(gameId: String, etaMinutes: Int? = null) {
         viewModelScope.launch {
-            val currentState = _uiState.value as? GameDetailUiState.Success ?: return@launch
+            if (_uiState.value !is GameDetailUiState.Success) return@launch
             val result = confirmationUseCase.markOnTheWay(gameId, etaMinutes)
             result.fold(
                 onSuccess = {
-                    _uiState.value = currentState.copy(
-                        userMessage = "Marcado como 'A caminho'${etaMinutes?.let { " (ETA: $it min)" }.orEmpty()}"
-                    )
+                    updateSuccessState {
+                        it.copy(
+                            userMessage = "Marcado como 'A caminho'${etaMinutes?.let { eta -> " (ETA: $eta min)" }.orEmpty()}"
+                        )
+                    }
                 },
                 onFailure = { e ->
-                    _uiState.value = currentState.copy(
-                        userMessage = "Erro: ${e.message}"
-                    )
+                    updateSuccessState {
+                        it.copy(
+                            userMessage = FirestoreErrorMapper.toUserMessage(
+                                e.message,
+                                "Erro ao marcar como a caminho"
+                            )
+                        )
+                    }
                 }
             )
         }
@@ -952,7 +1094,7 @@ class GameDetailViewModel(
      */
     fun checkIn(gameId: String, latitude: Double, longitude: Double, accuracy: Float = 0f) {
         viewModelScope.launch {
-            val currentState = _uiState.value as? GameDetailUiState.Success ?: return@launch
+            if (_uiState.value !is GameDetailUiState.Success) return@launch
 
             val location = android.location.Location("").apply {
                 this.latitude = latitude
@@ -963,18 +1105,25 @@ class GameDetailViewModel(
             val result = confirmationUseCase.checkIn(gameId, location)
             result.fold(
                 onSuccess = { checkInResult ->
-                    _uiState.value = currentState.copy(
-                        userMessage = if (checkInResult.success) {
-                            "Check-in realizado com sucesso!"
-                        } else {
-                            checkInResult.errorMessage ?: "Erro no check-in"
-                        }
-                    )
+                    updateSuccessState {
+                        it.copy(
+                            userMessage = if (checkInResult.success) {
+                                "Check-in realizado com sucesso!"
+                            } else {
+                                checkInResult.errorMessage ?: "Erro no check-in"
+                            }
+                        )
+                    }
                 },
                 onFailure = { e ->
-                    _uiState.value = currentState.copy(
-                        userMessage = "Erro: ${e.message}"
-                    )
+                    updateSuccessState {
+                        it.copy(
+                            userMessage = FirestoreErrorMapper.toUserMessage(
+                                e.message,
+                                "Erro ao fazer check-in"
+                            )
+                        )
+                    }
                 }
             )
         }
@@ -985,19 +1134,26 @@ class GameDetailViewModel(
      */
     fun cancelWithReason(gameId: String, reason: CancellationReason, reasonText: String? = null) {
         viewModelScope.launch {
-            val currentState = _uiState.value as? GameDetailUiState.Success ?: return@launch
+            if (_uiState.value !is GameDetailUiState.Success) return@launch
             val result = confirmationUseCase.cancelWithReason(gameId, reason, reasonText)
             result.fold(
                 onSuccess = {
-                    _uiState.value = currentState.copy(
-                        userMessage = "Presenca cancelada",
-                        isUserConfirmed = false
-                    )
+                    updateSuccessState {
+                        it.copy(
+                            userMessage = "Presenca cancelada",
+                            isUserConfirmed = false
+                        )
+                    }
                 },
                 onFailure = { e ->
-                    _uiState.value = currentState.copy(
-                        userMessage = "Erro: ${e.message}"
-                    )
+                    updateSuccessState {
+                        it.copy(
+                            userMessage = FirestoreErrorMapper.toUserMessage(
+                                e.message,
+                                "Erro ao cancelar presença"
+                            )
+                        )
+                    }
                 }
             )
         }
@@ -1045,9 +1201,14 @@ class GameDetailViewModel(
             )
             val result = gameRepository.updateGame(updatedGame)
             if (result.isFailure) {
-                _uiState.value = currentState.copy(
-                    userMessage = "Erro ao atualizar Pix: ${result.exceptionOrNull()?.message}"
-                )
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao atualizar Pix"
+                        )
+                    )
+                }
             }
         }
     }
@@ -1056,18 +1217,27 @@ class GameDetailViewModel(
      * Issue #36: Atualiza configuracoes de check-in.
      */
     fun updateCheckinSettings(gameId: String, required: Boolean, radiusMeters: Int) {
+        if (required && radiusMeters !in 10..5000) {
+            updateSuccessState { it.copy(userMessage = "Informe um raio de check-in entre 10 e 5000 metros") }
+            return
+        }
         viewModelScope.launch {
             val currentState = _uiState.value as? GameDetailUiState.Success ?: return@launch
             // FIX #1410: campos JÁ existem no modelo Game (Game.kt L140-141).
             val updatedGame = currentState.game.copy(
                 requireCheckin = required,
-                checkinRadiusMeters = radiusMeters.toDouble()
+                checkinRadiusMeters = radiusMeters.coerceIn(10, 5000).toDouble()
             )
             val result = gameRepository.updateGame(updatedGame)
             if (result.isFailure) {
-                _uiState.value = currentState.copy(
-                    userMessage = "Erro ao atualizar check-in: ${result.exceptionOrNull()?.message}"
-                )
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao atualizar check-in"
+                        )
+                    )
+                }
             }
         }
     }
@@ -1078,12 +1248,19 @@ class GameDetailViewModel(
      * Issue #69: Atualiza pagamento parcial de um jogador.
      */
     fun updatePartialPayment(gameId: String, userId: String, amount: Double) {
+        if (!amount.isFinite() || amount < 0.0) {
+            updateSuccessState { it.copy(userMessage = "Informe um valor de pagamento válido") }
+            return
+        }
         viewModelScope.launch {
             val result = gameRepository.updatePartialPayment(gameId, userId, amount)
             if (result.isFailure) {
-                (_uiState.value as? GameDetailUiState.Success)?.let { currentState ->
-                    _uiState.value = currentState.copy(
-                        userMessage = "Erro ao atualizar pagamento: ${result.exceptionOrNull()?.message}"
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao atualizar pagamento"
+                        )
                     )
                 }
             }
@@ -1099,9 +1276,14 @@ class GameDetailViewModel(
             val updatedGame = currentState.game.copy(coOrganizers = coOrganizers)
             val result = gameRepository.updateGame(updatedGame)
             if (result.isFailure) {
-                _uiState.value = currentState.copy(
-                    userMessage = "Erro ao atualizar co-organizadores: ${result.exceptionOrNull()?.message}"
-                )
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao atualizar co-organizadores"
+                        )
+                    )
+                }
             }
         }
     }
@@ -1110,15 +1292,24 @@ class GameDetailViewModel(
      * Issue #65: Configura fechamento automatico de confirmacoes.
      */
     fun updateAutoCloseHours(gameId: String, hours: Int?) {
+        if (hours != null && hours !in 1..168) {
+            updateSuccessState { it.copy(userMessage = "O auto-fechamento deve ser entre 1 e 168 horas") }
+            return
+        }
         viewModelScope.launch {
             val currentState = _uiState.value as? GameDetailUiState.Success ?: return@launch
             // FIX #1410: campo existe no modelo Game (Game.kt L139) e no Group.
             val updatedGame = currentState.game.copy(autoCloseHours = hours)
             val result = gameRepository.updateGame(updatedGame)
             if (result.isFailure) {
-                _uiState.value = currentState.copy(
-                    userMessage = "Erro ao atualizar auto-fechamento: ${result.exceptionOrNull()?.message}"
-                )
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao atualizar auto-fechamento"
+                        )
+                    )
+                }
             }
         }
     }
@@ -1133,9 +1324,14 @@ class GameDetailViewModel(
             val updatedGame = currentState.game.copy(rules = rules)
             val result = gameRepository.updateGame(updatedGame)
             if (result.isFailure) {
-                _uiState.value = currentState.copy(
-                    userMessage = "Erro ao atualizar regras: ${result.exceptionOrNull()?.message}"
-                )
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao atualizar regras"
+                        )
+                    )
+                }
             }
         }
     }
@@ -1144,8 +1340,9 @@ class GameDetailViewModel(
      * Issue #70: Transfere propriedade do jogo para outro jogador.
      */
     fun transferOwnership(gameId: String, newOwnerId: String) {
-        viewModelScope.launch {
-            val currentState = _uiState.value as? GameDetailUiState.Success ?: return@launch
+        if (newOwnerId.isBlank() || actionJob?.isActive == true) return
+        val currentState = _uiState.value as? GameDetailUiState.Success ?: return
+        actionJob = viewModelScope.launch {
             val newOwner = currentState.confirmations.find { it.userId == newOwnerId }
 
             val updatedGame = currentState.game.copy(
@@ -1155,15 +1352,22 @@ class GameDetailViewModel(
 
             val result = gameRepository.updateGame(updatedGame)
             if (result.isSuccess) {
-                _uiState.value = currentState.copy(
-                    userMessage = "Propriedade transferida com sucesso!",
-                    isOwner = false,
-                    canManageGame = false
-                )
+                updateSuccessState {
+                    it.copy(
+                        userMessage = "Propriedade transferida com sucesso!",
+                        isOwner = false,
+                        canManageGame = false
+                    )
+                }
             } else {
-                _uiState.value = currentState.copy(
-                    userMessage = "Erro ao transferir propriedade: ${result.exceptionOrNull()?.message}"
-                )
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao transferir propriedade"
+                        )
+                    )
+                }
             }
         }
     }
@@ -1176,9 +1380,12 @@ class GameDetailViewModel(
         viewModelScope.launch {
             val result = groupRepository.blockPlayer(groupId, userId, userName, reason, authRepository.getCurrentUserId() ?: "")
             if (result.isFailure) {
-                (_uiState.value as? GameDetailUiState.Success)?.let { currentState ->
-                    _uiState.value = currentState.copy(
-                        userMessage = "Erro ao bloquear jogador: ${result.exceptionOrNull()?.message}"
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao bloquear jogador"
+                        )
                     )
                 }
             }
@@ -1193,9 +1400,12 @@ class GameDetailViewModel(
         viewModelScope.launch {
             val result = groupRepository.unblockPlayer(groupId, userId)
             if (result.isFailure) {
-                (_uiState.value as? GameDetailUiState.Success)?.let { currentState ->
-                    _uiState.value = currentState.copy(
-                        userMessage = "Erro ao desbloquear jogador: ${result.exceptionOrNull()?.message}"
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao desbloquear jogador"
+                        )
                     )
                 }
             }
@@ -1245,6 +1455,8 @@ class GameDetailViewModel(
     override fun onCleared() {
         super.onCleared()
         gameDetailsJob?.cancel()
+        actionJob?.cancel()
+        scheduleNextGameJob?.cancel()
         mutationCoordinator.cancel()
     }
 }

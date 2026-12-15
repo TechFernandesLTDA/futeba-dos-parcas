@@ -69,18 +69,27 @@ interface EventDelta {
 }
 
 function validateId(value: unknown, field: string): string {
+  if (typeof value !== "string") {
+    throw new HttpsError(
+      "invalid-argument",
+      ERROR_MSGS.FIELD_REQUIRED(field),
+    );
+  }
+  const trimmed = value.trim();
   if (
-    typeof value !== "string" ||
-    value.trim().length === 0 ||
-    value.trim().length > 128 ||
-    value.includes("/")
+    trimmed.length === 0 ||
+    trimmed.length > 128 ||
+    trimmed.includes("/") ||
+    trimmed.includes("\\") ||
+    trimmed === "." ||
+    trimmed.includes("..")
   ) {
     throw new HttpsError(
       "invalid-argument",
       ERROR_MSGS.FIELD_REQUIRED(field),
     );
   }
-  return value.trim();
+  return trimmed;
 }
 
 function validatePlayerName(value: unknown): string {
@@ -514,7 +523,7 @@ function buildLiveScoreWrite(
 
   const write: Record<string, unknown> = {
     game_id: gameId,
-    owner_id: ownerId,
+    owner_id: ownerId ?? null,
     scores: Object.fromEntries(scoresMap),
     updated_at: FieldValue.serverTimestamp(),
   };
@@ -1134,17 +1143,19 @@ export const deleteLiveGameEvent = onCall<
             eventData.event_type ?? eventData.type,
           );
         const playerId = validateId(
-          eventData.player_id,
+          eventData.player_id ?? eventData.playerId,
           "playerId",
         );
         const teamId = validateId(
-          eventData.team_id,
+          eventData.team_id ?? eventData.teamId,
           "teamId",
         );
+        const rawAssistedById =
+          eventData.assisted_by_id ?? eventData.assistedById;
         const assistedById =
-          typeof eventData.assisted_by_id === "string" &&
-            eventData.assisted_by_id.trim().length > 0 ?
-            eventData.assisted_by_id.trim() :
+          typeof rawAssistedById === "string" &&
+            rawAssistedById.trim().length > 0 ?
+            rawAssistedById.trim() :
             null;
 
         const liveScoreData = liveScoreSnap.data() ?? {};

@@ -6,6 +6,7 @@ import com.futebadosparcas.domain.model.GroupJoinRequest
 import com.futebadosparcas.domain.model.GroupJoinRequestNotAllowedException
 import com.futebadosparcas.domain.model.GroupJoinRequestStatus
 import com.futebadosparcas.domain.repository.GroupRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,8 +81,9 @@ class JoinRequestViewModel(
                 }
             }
             .catch { e ->
-                _myRequestState.value =
-                    MyJoinRequestState.Error(e.message ?: "Erro ao carregar pedido")
+                _myRequestState.value = MyJoinRequestState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar pedido")
+                )
             }
             .launchIn(viewModelScope)
     }
@@ -104,6 +106,7 @@ class JoinRequestViewModel(
     }
 
     fun requestJoin(groupId: String) {
+        if (_isSubmitting.value) return
         viewModelScope.launch {
             _isSubmitting.value = true
             try {
@@ -113,7 +116,9 @@ class JoinRequestViewModel(
                     _myRequestState.value = if (error is GroupJoinRequestNotAllowedException) {
                         MyJoinRequestState.NotAllowed
                     } else {
-                        MyJoinRequestState.Error(error.message ?: "Erro ao enviar pedido")
+                        MyJoinRequestState.Error(
+                            FirestoreErrorMapper.toUserMessage(error.message, "Erro ao enviar pedido")
+                        )
                     }
                 }
             } finally {
@@ -123,13 +128,17 @@ class JoinRequestViewModel(
     }
 
     fun cancelRequest(groupId: String) {
+        if (_isSubmitting.value) return
         viewModelScope.launch {
             _isSubmitting.value = true
             try {
                 val result = groupRepository.cancelMyJoinRequest(groupId)
                 if (result.isFailure) {
                     _myRequestState.value = MyJoinRequestState.Error(
-                        result.exceptionOrNull()?.message ?: "Erro ao cancelar pedido"
+                        FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao cancelar pedido"
+                        )
                     )
                 }
             } finally {
@@ -139,13 +148,16 @@ class JoinRequestViewModel(
     }
 
     fun approve(groupId: String, requesterId: String) {
+        if (_actioningRequesterId.value != null) return
         viewModelScope.launch {
             _actioningRequesterId.value = requesterId
             try {
                 val result = groupRepository.approveJoinRequest(groupId, requesterId)
                 if (result.isFailure) {
-                    _myRequestState.value = MyJoinRequestState.Error(
-                        result.exceptionOrNull()?.message ?: "Erro ao aprovar pedido"
+                    val error = result.exceptionOrNull()
+                    _pendingRequestsError.value = Exception(
+                        FirestoreErrorMapper.toUserMessage(error?.message, "Erro ao aprovar pedido"),
+                        error
                     )
                 }
             } finally {
@@ -155,13 +167,16 @@ class JoinRequestViewModel(
     }
 
     fun reject(groupId: String, requesterId: String) {
+        if (_actioningRequesterId.value != null) return
         viewModelScope.launch {
             _actioningRequesterId.value = requesterId
             try {
                 val result = groupRepository.rejectJoinRequest(groupId, requesterId)
                 if (result.isFailure) {
-                    _myRequestState.value = MyJoinRequestState.Error(
-                        result.exceptionOrNull()?.message ?: "Erro ao rejeitar pedido"
+                    val error = result.exceptionOrNull()
+                    _pendingRequestsError.value = Exception(
+                        FirestoreErrorMapper.toUserMessage(error?.message, "Erro ao rejeitar pedido"),
+                        error
                     )
                 }
             } finally {

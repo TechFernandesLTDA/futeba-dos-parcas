@@ -209,6 +209,36 @@ describe("checkInToGame", () => {
     await expect(checkInToGame(makeRequest())).rejects.toThrow();
   });
 
+  it("rejeita jogo com coordenadas NaN ou Infinity sem bypass de geofence", async () => {
+    mockDbDocGet.mockResolvedValueOnce(
+      makeGameSnap({ location_lat: Number.NaN, location_lng: -46.6333 }),
+    );
+    await expect(checkInToGame(makeRequest())).rejects.toMatchObject({
+      code: "failed-precondition",
+    });
+
+    mockDbDocGet.mockResolvedValueOnce(
+      makeGameSnap({ location_lat: -23.5505, location_lng: Infinity }),
+    );
+    await expect(checkInToGame(makeRequest())).rejects.toMatchObject({
+      code: "failed-precondition",
+    });
+  });
+
+  it("usa raio padrao quando checkin_radius_meters e NaN", async () => {
+    mockDbDocGet.mockResolvedValueOnce(
+      makeGameSnap({
+        location_lat: -23.0,
+        location_lng: -46.0,
+        checkin_radius_meters: Number.NaN,
+      }),
+    );
+
+    await expect(checkInToGame(makeRequest())).rejects.toMatchObject({
+      code: "permission-denied",
+    });
+  });
+
   it("rejeita quando usuario nao esta confirmado", async () => {
     mockDbDocGet.mockResolvedValueOnce(makeGameSnap());
     mockDbRunTransaction.mockImplementationOnce(async (cb: any) => {

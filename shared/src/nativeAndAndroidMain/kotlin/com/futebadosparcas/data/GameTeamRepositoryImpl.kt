@@ -10,9 +10,14 @@ import com.futebadosparcas.domain.model.Team
 import com.futebadosparcas.domain.repository.GameConfirmationRepository
 import com.futebadosparcas.domain.repository.GameTeamRepository
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
+import com.futebadosparcas.platform.firebase.getStringList
+import com.futebadosparcas.platform.firebase.safeInt
+import com.futebadosparcas.platform.firebase.tryGet
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.firestore.FieldPath
+import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.firestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -130,7 +135,10 @@ class GameTeamRepositoryImpl(
                             "game_id" to newTeam.gameId,
                             "name" to newTeam.name,
                             "color" to newTeam.color,
-                            "player_ids" to newTeam.playerIds
+                            "player_ids" to newTeam.playerIds,
+                            "score" to 0,
+                            "created_at" to FieldValue.serverTimestamp,
+                            "updated_at" to FieldValue.serverTimestamp
                         )
                     )
                     teams.add(newTeam)
@@ -149,6 +157,8 @@ class GameTeamRepositoryImpl(
             }
 
             Result.success(teams)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -166,6 +176,8 @@ class GameTeamRepositoryImpl(
 
             val teams = snapshot.documents.mapNotNull { doc -> docToTeam(doc.id, doc) }
             Result.success(teams)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -203,25 +215,52 @@ class GameTeamRepositoryImpl(
 
     override suspend fun updateTeams(teams: List<Team>): Result<Unit> {
         return try {
+            val gameIds = teams.map { it.gameId }.filter { it.isNotBlank() }.distinct()
+            val existingIds = if (gameIds.size == 1) {
+                teamsCollection
+                    .where { "game_id" equalTo gameIds.first() }
+                    .limit(20)
+                    .get()
+                    .documents
+                    .map { it.id }
+                    .toSet()
+            } else {
+                emptySet()
+            }
+
             firestore.batch().apply {
                 teams.forEach { team ->
-                    val teamRef = teamsCollection.document(team.id)
-                    set(
-                        documentRef = teamRef,
-                        data = mapOf(
-                            "id" to team.id,
-                            "game_id" to team.gameId,
-                            "name" to team.name,
-                            "color" to team.color,
-                            "player_ids" to team.playerIds,
-                            "score" to team.score
+                    val teamRef = if (team.id.isNotBlank()) teamsCollection.document(team.id) else teamsCollection.document
+                    if (team.id.isNotBlank() && team.id in existingIds) {
+                        update(
+                            documentRef = teamRef,
+                            data = mapOf(
+                                "name" to team.name,
+                                "color" to team.color,
+                                "player_ids" to team.playerIds,
+                                "score" to team.score,
+                                "updated_at" to FieldValue.serverTimestamp
+                            )
                         )
-                    )
+                    } else {
+                        set(
+                            documentRef = teamRef,
+                            data = mapOf(
+                                "id" to teamRef.id,
+                                "game_id" to team.gameId,
+                                "name" to team.name,
+                                "color" to team.color,
+                                "player_ids" to team.playerIds,
+                                "score" to 0,
+                                "created_at" to FieldValue.serverTimestamp,
+                                "updated_at" to FieldValue.serverTimestamp
+                            )
+                        )
+                    }
                 }
             }.commit()
 
             // Sync denormalized team names ao Game (quando todos do mesmo jogo)
-            val gameIds = teams.map { it.gameId }.distinct()
             if (gameIds.size == 1 && teams.size >= 2) {
                 val gameId = gameIds.first()
                 val sortedTeams = teams.sortedBy { it.name }
@@ -233,6 +272,8 @@ class GameTeamRepositoryImpl(
                 )
             }
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -245,11 +286,11 @@ class GameTeamRepositoryImpl(
         return try {
             Team(
                 id = id,
-                gameId = doc.get<String?>("game_id") ?: "",
-                name = doc.get<String?>("name") ?: "",
-                color = doc.get<String?>("color") ?: "",
-                playerIds = doc.get<List<String>?>("player_ids") ?: emptyList(),
-                score = doc.get<Long?>("score")?.toInt() ?: 0
+                gameId = doc.tryGet<String>("game_id") ?: doc.tryGet<String>("gameId") ?: "",
+                name = doc.tryGet<String>("name") ?: "",
+                color = doc.tryGet<String>("color") ?: "",
+                playerIds = doc.getStringList("player_ids") ?: doc.getStringList("playerIds") ?: emptyList(),
+                score = doc.safeInt("score") ?: 0
             )
         } catch (_: Exception) {
             null

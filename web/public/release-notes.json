@@ -1,7 +1,25 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-14T03:26:33.872Z",
+  "generatedAt": "2026-12-15T04:34:20.062Z",
   "notes": [
+    {
+      "version": "1.70.4",
+      "buildNumber": null,
+      "releaseDate": "2026-12-15",
+      "type": "patch",
+      "showPopup": true,
+      "published": true,
+      "headline": "Correções gerais de estabilidade, tratamento de erros em português, cancelamento seguro de telas e validação de links na Web.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [
+        "**Mensagens de erro mais claras**: falhas de rede, permissão ou servidor em jogos, grupos, liga, convites, perfil e transmissão ao vivo agora exibem orientação clara em português.",
+        "**Proteção contra cliques duplos e telas fechadas**: ações em jogos ao vivo, formação de times, caixa do grupo, notificações, desafios e edição de perfil bloqueiam envios repetidos e evitam atualizações em componentes desmontados.",
+        "**Links externos seguros**: validação de URLs e abertura segura ao acessar links de quadras e fluxos de compartilhamento."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.70.3",
       "buildNumber": null,

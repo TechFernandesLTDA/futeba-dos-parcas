@@ -568,7 +568,9 @@ export const checkInToGame = onCall(
       const gameLng = game.location_lng as number | undefined;
       if (
         typeof gameLat !== "number" ||
-        typeof gameLng !== "number"
+        typeof gameLng !== "number" ||
+        !Number.isFinite(gameLat) ||
+        !Number.isFinite(gameLng)
       ) {
         throw new HttpsError(
           "failed-precondition",
@@ -577,12 +579,22 @@ export const checkInToGame = onCall(
       }
 
       dist = haversineMeters(lat!, lng!, gameLat, gameLng);
+      if (!Number.isFinite(dist)) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Jogo sem coordenadas",
+        );
+      }
 
       if (qrValid) {
         radius = QR_RADIUS_METERS;
       } else {
-        const radiusRaw = (game.checkin_radius_meters as number) ??
-          DEFAULT_RADIUS_METERS;
+        const rawRadius = game.checkin_radius_meters;
+        const radiusRaw =
+          typeof rawRadius === "number" &&
+          Number.isFinite(rawRadius) ?
+            rawRadius :
+            DEFAULT_RADIUS_METERS;
         radius = Math.min(
           Math.max(radiusRaw, DEFAULT_RADIUS_METERS),
           MAX_RADIUS_METERS,

@@ -8,6 +8,7 @@ import com.futebadosparcas.domain.model.PaymentStatus
 import com.futebadosparcas.domain.model.PaymentType
 import com.futebadosparcas.data.repository.PaymentRepository
 import com.futebadosparcas.domain.repository.UserRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,11 @@ class PaymentViewModel(
     private var paymentJob: Job? = null
 
     fun startPayment(gameId: String, amount: Double) {
-        paymentJob?.cancel()
+        if (gameId.isBlank() || !amount.isFinite() || amount <= 0.0) {
+            _uiState.value = PaymentUiState.Error("Valor ou jogo inválido para pagamento")
+            return
+        }
+        if (paymentJob?.isActive == true) return
         paymentJob = viewModelScope.launch {
             _uiState.value = PaymentUiState.Loading
 
@@ -57,14 +62,16 @@ class PaymentViewModel(
                     _uiState.value = PaymentUiState.PixGenerated(pixCode, createdPayment.id, amount)
                 },
                 onFailure = { error ->
-                    _uiState.value = PaymentUiState.Error(error.message ?: "Erro ao iniciar pagamento")
+                    _uiState.value = PaymentUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao iniciar pagamento")
+                    )
                 }
             )
         }
     }
 
     fun confirmPayment(paymentId: String) {
-        paymentJob?.cancel()
+        if (paymentId.isBlank() || paymentJob?.isActive == true) return
         paymentJob = viewModelScope.launch {
             _uiState.value = PaymentUiState.Loading
             paymentRepository.confirmPayment(paymentId).fold(
@@ -72,7 +79,9 @@ class PaymentViewModel(
                     _uiState.value = PaymentUiState.Success
                 },
                 onFailure = { error ->
-                    _uiState.value = PaymentUiState.Error(error.message ?: "Erro ao confirmar pagamento")
+                    _uiState.value = PaymentUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao confirmar pagamento")
+                    )
                 }
             )
         }

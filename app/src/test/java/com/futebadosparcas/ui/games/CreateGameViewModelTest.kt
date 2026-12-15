@@ -546,5 +546,41 @@ class CreateGameViewModelTest {
             }
             coVerify(exactly = 1) { gameRepository.confirmPresence("game-created-1", "FIELD", false) }
         }
+
+        @Test
+        @DisplayName("saveGame rejeita horario de termino igual ao inicio sem virar 24h")
+        fun `saveGame rejects equal start and end time`() = runTest(testDispatcher) {
+            val grupo = com.futebadosparcas.data.model.UserGroup(
+                id = "grupo-1",
+                groupId = "grupo-1",
+                groupName = "Pelada de Quinta",
+                role = "OWNER",
+                memberCount = 7,
+                groupStatus = "ACTIVE"
+            )
+            coEvery { groupRepository.getValidGroupsForGame() } returns Result.success(listOf(grupo))
+
+            viewModel = CreateGameViewModel(
+                gameRepository, authRepository, gameTemplateRepository,
+                scheduleRepository, groupRepository, notificationRepository,
+                draftRepository, timeSuggestionService, fieldAvailabilityService,
+                addressRepository
+            )
+            advanceUntilIdle()
+
+            viewModel.setLocation(Location(id = "loc-1", name = "Arena"))
+            viewModel.setField(Field(id = "field-1", locationId = "loc-1", name = "Quadra 1", type = "SOCIETY"))
+            val targetDate = LocalDate.now().plusDays(2)
+            viewModel.setDate(targetDate.year, targetDate.monthValue - 1, targetDate.dayOfMonth)
+            viewModel.setTime(19, 0)
+            viewModel.setEndTime(19, 0)
+
+            viewModel.saveGame(gameId = null, ownerName = "Renan", price = 20.0, maxPlayers = 14, recurrence = "none")
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value as? CreateGameUiState.Error
+            assertTrue(state != null && state.message.contains("termino"))
+            coVerify(exactly = 0) { gameRepository.createGame(any()) }
+        }
     }
 }

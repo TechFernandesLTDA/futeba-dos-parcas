@@ -12,6 +12,8 @@ import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.FirebaseFirestore
 import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.firestore.firestore
+import dev.gitlive.firebase.functions.functions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -146,13 +148,36 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun getRankingByCategory(category: String, field: String, limit: Int): Result<List<Triple<String, Long, Int>>> {
         return try {
-            val collection = if (category == "XP") COLLECTION_USERS else COLLECTION_STATISTICS
-            val snapshot = firestore.collection(collection).orderBy(field, Direction.DESCENDING).limit(limit).get()
+            if (category == "XP") {
+                val safeLimit = limit.coerceIn(1, PublicPlayerProjection.MAX_IDS_PER_CALL)
+                val response = Firebase.functions(FUNCTIONS_REGION)
+                    .httpsCallable(PublicPlayerProjection.CALLABLE_NAME)
+                    .invoke(
+                        mapOf(
+                            "limit" to safeLimit,
+                            "sortField" to "experiencePoints",
+                            "sortDirection" to "desc"
+                        )
+                    )
+                    .data(PublicPlayerProjection.LeaguePlayersResponse.serializer())
+                return Result.success(
+                    response.players.mapNotNull { player ->
+                        val uid = player.userId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        Triple(uid, player.experiencePoints ?: 0L, 0)
+                    }
+                )
+            }
+            val snapshot = firestore.collection(COLLECTION_STATISTICS)
+                .orderBy(field, Direction.DESCENDING)
+                .limit(limit)
+                .get()
             Result.success(snapshot.documents.mapNotNull { doc ->
-                val value = if (category == "XP") doc.tryGet<Long>("experience_points") ?: 0L else doc.tryGet<Long>(field) ?: 0L
-                val games = if (category == "XP") 0 else doc.tryGet<Long>("totalGames")?.toInt() ?: doc.tryGet<Long>("total_games")?.toInt() ?: 0
+                val value = doc.safeLong(field) ?: 0L
+                val games = doc.safeInt("totalGames") ?: doc.safeInt("total_games") ?: 0
                 Triple(doc.id, value, games)
             })
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             PlatformLogger.e(TAG, "Erro ao buscar ranking $category", e)
             Result.failure(e)
@@ -167,8 +192,10 @@ internal class FirebaseGamificationDataSource(
                 .orderBy(deltaField, Direction.DESCENDING).limit(fetchLimit).get()
             Result.success(snapshot.documents.mapNotNull { doc ->
                 val userId = doc.tryGet<String>("user_id") ?: return@mapNotNull null
-                Triple(userId, doc.tryGet<Long>(deltaField) ?: 0L, doc.tryGet<Long>("games_added")?.toInt() ?: 0)
+                Triple(userId, doc.safeLong(deltaField) ?: 0L, doc.safeInt("games_added") ?: 0)
             }.filter { (_, _, g) -> g >= minGames }.take(limit))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             PlatformLogger.e(TAG, "Erro ao buscar ranking deltas", e)
             Result.failure(e)
@@ -353,19 +380,24 @@ internal class FirebaseGamificationDataSource(
 
     suspend fun getActiveChallenges(): Result<List<WeeklyChallenge>> {
         return try {
-            val nowMillis = Clock.System.now().toEpochMilliseconds()
-            val nowTs = Timestamp(nowMillis / 1000, 0)
             val snapshot = firestore.collection("challenges")
-                .where { "start_date" lessThanOrEqualTo nowTs }
-                .orderBy("start_date", Direction.DESCENDING).limit(20).get()
+                .where { "is_active" equalTo true }
+                .limit(50)
+                .get()
             val nowDateStr = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).let {
-                "${it.year}-${it.monthNumber.toString().padStart(2,'0')}-${it.dayOfMonth.toString().padStart(2,'0')}"
+                "${it.year}-${it.monthNumber.toString().padStart(2, '0')}-${it.dayOfMonth.toString().padStart(2, '0')}"
             }
-            val challenges = snapshot.documents.mapNotNull { it.toWeeklyChallengeOrNull() }.filter { challenge ->
-                if (challenge.endDate.isEmpty()) true
-                else try { challenge.endDate >= nowDateStr } catch (e: Exception) { true }
-            }
+            val challenges = snapshot.documents
+                .mapNotNull { it.toWeeklyChallengeOrNull() }
+                .filter { challenge ->
+                    challenge.isActive &&
+                        (challenge.startDate.isEmpty() || challenge.startDate <= nowDateStr) &&
+                        (challenge.endDate.isEmpty() || challenge.endDate >= nowDateStr)
+                }
+                .sortedByDescending { it.startDate }
             Result.success(challenges)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { Result.failure(e) }
     }
 

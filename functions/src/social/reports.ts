@@ -54,7 +54,10 @@ function isSafeId(value: unknown): value is string {
   return typeof value === "string" &&
     value.trim().length > 0 &&
     value.trim().length <= 128 &&
-    !value.includes("/");
+    !value.includes("/") &&
+    !value.includes("\\") &&
+    value.trim() !== "." &&
+    !value.includes("..");
 }
 
 /**

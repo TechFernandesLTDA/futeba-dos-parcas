@@ -40,6 +40,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { PageContainer } from '../../components/common/PageContainer';
 import { createLogger } from '../../utils/logger';
 import { useToast } from '../../contexts/ToastContext';
+import { resolveFirestoreErrorMessage } from '../../utils/firebaseErrors';
 import { useTranslation } from 'react-i18next';
 import { balancedDraw, PlayerForDraw } from '../../utils/balancedDraw';
 import { getUsersByIds } from '../../utils/userBatch';
@@ -106,6 +107,7 @@ export const TeamFormationScreen: React.FC = () => {
   const [teamB, setTeamB] = useState<TeamPlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [expectedVersion, setExpectedVersion] = useState<number | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -136,6 +138,7 @@ export const TeamFormationScreen: React.FC = () => {
       try {
         // Verificar se o usuário é dono do jogo antes de mostrar o formulário
         const gameDoc = await getDoc(doc(db, 'games', gameId));
+        if (cancelled) return;
         if (gameDoc.exists()) {
           const gameData = snakeToCamel<RawGameOwner>(gameDoc.data());
           const currentUser = userRef.current;
@@ -373,7 +376,8 @@ export const TeamFormationScreen: React.FC = () => {
   }, [draggedPlayer, dragFromTeam, dropTarget, movePlayer]);
 
   const handleSaveTeams = async () => {
-    if (!gameId || expectedVersion === null) return;
+    if (!gameId || expectedVersion === null || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     try {
       const gameRef = doc(db, 'games', gameId);
@@ -400,8 +404,9 @@ export const TeamFormationScreen: React.FC = () => {
       navigateBack();
     } catch (error) {
       logger.error('Error saving teams:', error);
-      showError(error instanceof Error ? error.message : t('games.teams.saveError'));
+      showError(resolveFirestoreErrorMessage(error, t('games.teams.saveError')));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };

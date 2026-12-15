@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.repository.GameVideo
 import com.futebadosparcas.data.repository.GameVideosRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +41,7 @@ class GameVideosViewModel(
             repository.observeVideos(gameId)
                 .catch { error ->
                     _uiState.value = GameVideosUiState.Error(
-                        error.message ?: "Erro ao carregar vídeos"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar vídeos")
                     )
                 }
                 .collect { videos ->
@@ -61,18 +62,22 @@ class GameVideosViewModel(
         sizeBytes: Long,
         onDone: (Boolean) -> Unit
     ) {
+        if (_uploading.value) return
         viewModelScope.launch {
             _uploading.value = true
-            repository.uploadVideo(
-                gameId = gameId,
-                uri = uri,
-                fileName = fileName,
-                caption = caption,
-                sizeBytes = sizeBytes
-            )
-                .onSuccess { onDone(true) }
-                .onFailure { onDone(false) }
-            _uploading.value = false
+            try {
+                repository.uploadVideo(
+                    gameId = gameId,
+                    uri = uri,
+                    fileName = fileName,
+                    caption = caption,
+                    sizeBytes = sizeBytes
+                )
+                    .onSuccess { onDone(true) }
+                    .onFailure { onDone(false) }
+            } finally {
+                _uploading.value = false
+            }
         }
     }
 

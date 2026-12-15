@@ -1,6 +1,8 @@
 package com.futebadosparcas.platform.firebase
 
+import com.futebadosparcas.domain.firestore.FirestoreWritePayloads
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.domain.util.chunkDistinctIds
 import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
@@ -10,7 +12,9 @@ import dev.gitlive.firebase.firestore.FieldPath
 import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.FirebaseFirestore
 import dev.gitlive.firebase.firestore.firestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.datetime.Clock
 import kotlin.io.encoding.Base64
@@ -61,14 +65,23 @@ internal class FirebaseLocationsDataSource(
 
     suspend fun getLocationsByStates(states: List<String>): Result<List<Location>> {
         return try {
-            val values = states.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(10)
-            if (values.isEmpty()) return Result.success(emptyList())
-            val query = if (values.size == 1) {
-                firestore.collection("locations").where { "state" equalTo values.first() }
-            } else {
-                firestore.collection("locations").where { "state" inArray values }
+            val chunks = chunkDistinctIds(states)
+            if (chunks.isEmpty()) return Result.success(emptyList())
+            val locations = coroutineScope {
+                chunks.map { chunk ->
+                    async {
+                        val query = if (chunk.size == 1) {
+                            firestore.collection("locations").where { "state" equalTo chunk.first() }
+                        } else {
+                            firestore.collection("locations").where { "state" inArray chunk }
+                        }
+                        query.limit(LOCATION_SCOPED_QUERY_LIMIT).get().documents.mapNotNull { it.toLocationOrNull() }
+                    }
+                }.awaitAll().flatten().distinctBy { it.id }
             }
-            Result.success(query.limit(LOCATION_SCOPED_QUERY_LIMIT).get().documents.mapNotNull { it.toLocationOrNull() })
+            Result.success(locations)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logLocationQueryError("getLocationsByStates", e, mapOf("states" to states.joinToString(",")))
             Result.failure(e)
@@ -118,8 +131,9 @@ internal class FirebaseLocationsDataSource(
                 val lastValue = when (sortBy) {
                     LocationSortField.NAME -> lastDoc.tryGet<String>("name")
                     LocationSortField.CITY -> lastDoc.tryGet<String>("city")
-                    LocationSortField.RATING -> lastDoc.tryGet<Double>("rating")?.toString()
-                    LocationSortField.CREATED_AT -> lastDoc.tryGet<Long>("createdAt")?.toString()
+                    LocationSortField.RATING -> lastDoc.safeDouble("rating")?.toString()
+                    LocationSortField.CREATED_AT -> (lastDoc.safeLongLocation("created_at")
+                        ?: lastDoc.safeLongLocation("createdAt"))?.toString()
                 }
                 encodeCursor(lastDoc.reference.path, sortBy, lastValue)
             } else null
@@ -222,9 +236,28 @@ internal class FirebaseLocationsDataSource(
         return try {
             val uid = auth.currentUser?.uid ?: return Result.failure(Exception("Usuário não autenticado"))
             val docRef = firestore.collection("locations").document
-            val locationWithId = location.copy(id = docRef.id, ownerId = uid, createdAt = Clock.System.now().toEpochMilliseconds())
-            docRef.set(locationWithId)
-            Result.success(locationWithId)
+            val payload = FirestoreWritePayloads.buildLocationCreatePayload(
+                location = location,
+                locationId = docRef.id,
+                ownerId = uid,
+                createdAtValue = FieldValue.serverTimestamp,
+                updatedAtValue = FieldValue.serverTimestamp
+            )
+            docRef.set(payload)
+            val nowMs = Clock.System.now().toEpochMilliseconds()
+            Result.success(
+                location.copy(
+                    id = docRef.id,
+                    ownerId = uid,
+                    isVerified = false,
+                    isActive = true,
+                    publicationStatus = "PENDING_REVIEW",
+                    createdAt = nowMs,
+                    updatedAt = nowMs
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { logLocationUpdateError(location.name, "create", e); Result.failure(e) }
     }
 
@@ -299,14 +332,22 @@ internal class FirebaseLocationsDataSource(
 
     suspend fun addLocationReview(review: LocationReview): Result<Unit> {
         return try {
-            val reviewsRef = firestore.collection("locations").document(review.locationId).collection("reviews")
-            reviewsRef.add(review)
-            val snapshot = reviewsRef.get()
-            val reviews = snapshot.documents.mapNotNull { it.toLocationReviewOrNull() }
-            val count = reviews.size
-            val avg = if (count > 0) reviews.map { it.rating }.average() else 0.0
-            firestore.collection("locations").document(review.locationId).update(mapOf("rating" to avg, "ratingCount" to count))
+            val uid = auth.currentUser?.uid
+                ?: review.userId.takeIf { it.isNotBlank() }
+                ?: return Result.failure(Exception("Usuário não autenticado"))
+            val reviewRef = firestore.collection("locations")
+                .document(review.locationId)
+                .collection("reviews")
+                .document(uid)
+            val payload = FirestoreWritePayloads.buildLocationReviewCreatePayload(
+                review = review,
+                userId = uid,
+                createdAtValue = FieldValue.serverTimestamp
+            )
+            reviewRef.set(payload)
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { Result.failure(e) }
     }
 
@@ -314,10 +355,14 @@ internal class FirebaseLocationsDataSource(
         return try {
             val snapshot = try {
                 firestore.collection("locations").document(locationId).collection("reviews").orderBy("created_at", Direction.DESCENDING).get()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 firestore.collection("locations").document(locationId).collection("reviews").get()
             }
             Result.success(snapshot.documents.mapNotNull { it.toLocationReviewOrNull() })
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { Result.failure(e) }
     }
 
@@ -485,23 +530,50 @@ internal class FirebaseLocationsDataSource(
         return try {
             // Create in sub-collection (recommended format)
             val docRef = firestore.collection("locations").document(field.locationId).collection("fields").document
-            val fieldWithId = field.copy(id = docRef.id)
-            docRef.set(fieldWithId)
-            Result.success(fieldWithId)
+            val payload = FirestoreWritePayloads.buildFieldWritePayload(
+                field = field,
+                fieldId = docRef.id,
+                locationId = field.locationId,
+                includeCreateOnlyFields = true,
+                createdAtValue = FieldValue.serverTimestamp,
+                updatedAtValue = FieldValue.serverTimestamp
+            )
+            docRef.set(payload)
+            Result.success(field.copy(id = docRef.id))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { Result.failure(e) }
     }
 
     suspend fun updateField(field: Field): Result<Unit> {
         return try {
+            val payload = FirestoreWritePayloads.buildFieldWritePayload(
+                field = field,
+                fieldId = field.id,
+                locationId = field.locationId,
+                includeCreateOnlyFields = false,
+                updatedAtValue = FieldValue.serverTimestamp
+            )
             // Try sub-collection first (recommended format)
             val subRef = firestore.collection("locations").document(field.locationId).collection("fields").document(field.id)
-            subRef.set(field)
+            subRef.updateLoose(payload)
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Fallback to root collection
             try {
-                firestore.collection("fields").document(field.id).set(field)
+                val payload = FirestoreWritePayloads.buildFieldWritePayload(
+                    field = field,
+                    fieldId = field.id,
+                    locationId = field.locationId,
+                    includeCreateOnlyFields = false,
+                    updatedAtValue = FieldValue.serverTimestamp
+                )
+                firestore.collection("fields").document(field.id).updateLoose(payload)
                 Result.success(Unit)
+            } catch (e2: CancellationException) {
+                throw e2
             } catch (e2: Exception) { Result.failure(e2) }
         }
     }

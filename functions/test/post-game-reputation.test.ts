@@ -407,4 +407,16 @@ describe("submitPostGameReputation", () => {
       expect.arrayContaining([[expect.objectContaining({_query: expect.anything()})]])
     );
   });
+
+  it("rejeita gameId/targetUserId com espacos vazios, .. ou barra invertida", async () => {
+    await expect(
+      submitPostGameReputation(makeRequest({gameId: "   "}))
+    ).rejects.toMatchObject({code: "invalid-argument"});
+    await expect(
+      submitPostGameReputation(makeRequest({targetUserId: "../admin"}))
+    ).rejects.toMatchObject({code: "invalid-argument"});
+    await expect(
+      submitPostGameReputation(makeRequest({targetUserId: "a\\b"}))
+    ).rejects.toMatchObject({code: "invalid-argument"});
+  });
 });

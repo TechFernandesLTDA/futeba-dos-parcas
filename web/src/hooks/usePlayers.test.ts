@@ -10,6 +10,7 @@ vi.mock('firebase/firestore', () => {
     toDate() { return new Date(0); }
   }
   return {
+    addDoc: vi.fn(),
     collection: vi.fn((_db: unknown, ...parts: string[]) => parts.join('/')),
     doc: (...args: unknown[]) => mockDoc(...args),
     documentId: vi.fn(() => '__name__'),
@@ -17,12 +18,13 @@ vi.mock('firebase/firestore', () => {
     getDocs: (...args: unknown[]) => mockGetDocs(...args),
     limit: vi.fn((value: number) => ({ limit: value })),
     query: vi.fn((...parts: unknown[]) => ({ parts })),
+    serverTimestamp: vi.fn(),
     Timestamp: MockTimestamp,
     where: vi.fn((...parts: unknown[]) => ({ where: parts })),
   };
 });
 
-vi.mock('../services/firebase', () => ({ db: {} }));
+vi.mock('../services/firebase', () => ({ db: {}, auth: { currentUser: null } }));
 vi.mock('../services/cloudFunctions', () => ({
   getLeaguePlayers: vi.fn().mockResolvedValue({ data: { players: [] } }),
 }));
@@ -124,5 +126,19 @@ describe('usePlayerDetail', () => {
     expect(result.current.player).toBeNull();
     await waitFor(() => expect(result.current.player?.name).toBe('Alpha recuperado'));
     expect(result.current.error).toBeNull();
+  });
+
+  it('mapeia erro Firestore com código para PT-BR em vez de expor mensagem crua', async () => {
+    responses.set('users/A', async () => {
+      throw Object.assign(new Error('Failed to get document because the client is offline.'), {
+        code: 'unavailable',
+      });
+    });
+    responses.set('statistics/A', async () => missingDocument);
+
+    const { result } = renderHook(() => usePlayerDetail('A'));
+    await waitFor(() =>
+      expect(result.current.error).toBe('Serviço temporariamente indisponível. Tente novamente'),
+    );
   });
 });

@@ -24,7 +24,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { snakeToCamel, toDate } from '../utils/firestoreHelpers';
 import { createLogger } from '../utils/logger';
-import { getFirestoreErrorMessage } from '../utils/firebaseErrors';
+import { getFirestoreErrorMessage, resolveFirestoreErrorMessage, resolveFunctionsErrorMessage } from '../utils/firebaseErrors';
 import { useTranslation } from 'react-i18next';
 import { uploadGroupLogo } from '../utils/groupLogoStorage';
 import { cashboxAmountToCents, centsToCashboxAmount, normalizeCashboxAmount } from '../utils/cashboxAmount';
@@ -270,14 +270,14 @@ export function useGroups(options?: { enabled?: boolean }) {
       queryClient.invalidateQueries({ queryKey: ['groups', uid] });
     }, (err) => {
       logger.error('Error in groups listener:', err);
-      setListenerError(err.message);
+      setListenerError(resolveFirestoreErrorMessage(err));
       showErrorRef.current(tRef.current('feedback.groups.syncError'));
     });
 
     return () => unsubscribe();
   }, [uid, queryClient, enabled]);
 
-  const error = listenerError || (queryError ? (queryError as Error).message : null);
+  const error = listenerError || (queryError ? resolveFirestoreErrorMessage(queryError) : null);
 
   return { groups, loading, error, refetch };
 }
@@ -469,9 +469,10 @@ export function useCreateGroup() {
         return groupRef.id;
       } catch (err) {
         logger.error('Error creating group:', err);
-        setError((err as Error).message);
+        const message = resolveFirestoreErrorMessage(err, t('feedback.groups.createError'));
+        setError(message);
         setLoading(false);
-        showError((err as Error).message || t('feedback.groups.createError'));
+        showError(message);
         throw err;
       }
     },
@@ -573,7 +574,7 @@ export function useInvitePlayers() {
         return code;
       } catch (err) {
         logger.error('Error generating invite:', err);
-        setError((err as Error).message);
+        setError(resolveFunctionsErrorMessage(err, 'generateGroupInviteCode'));
         setLoading(false);
         throw err;
       }

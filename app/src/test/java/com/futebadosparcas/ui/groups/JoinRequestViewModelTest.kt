@@ -222,4 +222,31 @@ class JoinRequestViewModelTest {
 
         coVerify { groupRepo.rejectJoinRequest("g1", "u-req") }
     }
+
+    @Test
+    @DisplayName("approve e reject em falha preservam myRequestState e reportam em pendingRequestsError")
+    fun approveAndReject_failure_doesNotOverwriteMyRequestState() = runTest(testDispatcher) {
+        every { groupRepo.observeMyJoinRequest("g1") } returns flowOf(null)
+        coEvery { groupRepo.approveJoinRequest("g1", "u-req") } returns
+            Result.failure(RuntimeException("PERMISSION_DENIED: Missing permissions"))
+        coEvery { groupRepo.rejectJoinRequest("g1", "u-req-2") } returns
+            Result.failure(RuntimeException("UNAVAILABLE: offline"))
+
+        val vm = JoinRequestViewModel(groupRepo)
+        vm.observeMyRequest("g1")
+        advanceUntilIdle()
+        assertEquals(MyJoinRequestState.NotRequested, vm.myRequestState.value)
+
+        vm.approve("g1", "u-req")
+        advanceUntilIdle()
+        assertEquals(MyJoinRequestState.NotRequested, vm.myRequestState.value)
+        val approveErr = vm.pendingRequestsError.value
+        assertTrue(approveErr != null && !approveErr.message.orEmpty().contains("PERMISSION_DENIED"))
+
+        vm.reject("g1", "u-req-2")
+        advanceUntilIdle()
+        assertEquals(MyJoinRequestState.NotRequested, vm.myRequestState.value)
+        val rejectErr = vm.pendingRequestsError.value
+        assertTrue(rejectErr != null && !rejectErr.message.orEmpty().contains("UNAVAILABLE"))
+    }
 }

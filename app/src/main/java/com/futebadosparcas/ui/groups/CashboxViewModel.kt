@@ -53,8 +53,11 @@ class CashboxViewModel(
     val groupName: StateFlow<String> = _groupName
 
     private var currentGroupId: String? = null
+    private var groupNameJob: Job? = null
+    private var userRoleJob: Job? = null
     private var summaryJob: Job? = null
     private var historyJob: Job? = null
+    private var actionJob: Job? = null
 
     fun loadCashbox(groupId: String) {
         currentGroupId = groupId
@@ -65,7 +68,8 @@ class CashboxViewModel(
     }
 
     private fun loadGroupName(groupId: String) {
-        viewModelScope.launch {
+        groupNameJob?.cancel()
+        groupNameJob = viewModelScope.launch {
             val group = groupRepository.getGroupById(groupId).getOrNull()
             if (group != null && group.name.isNotBlank()) {
                 _groupName.value = group.name
@@ -74,7 +78,8 @@ class CashboxViewModel(
     }
 
     private fun loadUserRole(groupId: String) {
-        viewModelScope.launch {
+        userRoleJob?.cancel()
+        userRoleJob = viewModelScope.launch {
             val role = groupRepository.getMyRoleInGroup(groupId).getOrNull()
             _userRole.value = role?.let { GroupMemberRole.valueOf(it.name) }
         }
@@ -89,7 +94,7 @@ class CashboxViewModel(
             }
             .catch { e ->
                 _summaryState.value = CashboxSummaryState.Error(
-                    e.message ?: "Erro ao carregar saldo"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar saldo")
                 )
             }
             .launchIn(viewModelScope)
@@ -111,7 +116,7 @@ class CashboxViewModel(
             }
             .catch { e ->
                 _historyState.value = CashboxHistoryState.Error(
-                    e.message ?: "Erro ao carregar histórico"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar histórico")
                 )
             }
             .launchIn(viewModelScope)
@@ -159,8 +164,18 @@ class CashboxViewModel(
         receiptUri: Uri? = null
     ) {
         val groupId = currentGroupId ?: return
+        if (!amount.isFinite() || amount <= 0.0) {
+            _actionState.value = CashboxActionState.Error("Informe um valor válido maior que zero")
+            return
+        }
+        val trimmedDescription = description.trim()
+        if (trimmedDescription.isEmpty()) {
+            _actionState.value = CashboxActionState.Error("Informe uma descrição para o lançamento")
+            return
+        }
+        if (actionJob?.isActive == true) return
 
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             _actionState.value = CashboxActionState.Loading
 
             val userId = groupRepository.getCurrentUserId() ?: run {
@@ -168,7 +183,9 @@ class CashboxViewModel(
                 return@launch
             }
             val userName = groupRepository.getCurrentUserName().getOrElse {
-                _actionState.value = CashboxActionState.Error(it.message ?: "Erro ao obter nome do usuário")
+                _actionState.value = CashboxActionState.Error(
+                    FirestoreErrorMapper.toUserMessage(it.message, "Erro ao obter nome do usuário")
+                )
                 return@launch
             }
 
@@ -179,7 +196,7 @@ class CashboxViewModel(
                 createdByName = userName,
                 customCategory = customCategory,
                 amount = amount,
-                description = description,
+                description = trimmedDescription,
                 playerId = playerId,
                 playerName = playerName,
                 gameId = gameId,
@@ -244,8 +261,9 @@ class CashboxViewModel(
 
     fun deleteEntry(entryId: String) {
         val groupId = currentGroupId ?: return
+        if (entryId.isBlank() || actionJob?.isActive == true) return
 
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             _actionState.value = CashboxActionState.Loading
 
             val result = cashboxRepository.deleteEntry(groupId, entryId)
@@ -266,7 +284,9 @@ class CashboxViewModel(
     fun applyFilter(filter: AndroidCashboxFilter) {
         val groupId = currentGroupId ?: return
 
-        viewModelScope.launch {
+        // Cancela o listener em tempo real para não sobrescrever os resultados filtrados
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch {
             _currentFilter.value = filter
             _historyState.value = CashboxHistoryState.Loading
 
@@ -319,7 +339,9 @@ class CashboxViewModel(
     fun loadEntriesByMonth(year: Int, month: Int) {
         val groupId = currentGroupId ?: return
 
-        viewModelScope.launch {
+        // Cancela o listener em tempo real para não sobrescrever a consulta mensal
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch {
             _historyState.value = CashboxHistoryState.Loading
 
             val result = cashboxRepository.getEntriesByMonth(groupId, year, month)
@@ -345,8 +367,9 @@ class CashboxViewModel(
 
     fun recalculateBalance() {
         val groupId = currentGroupId ?: return
+        if (actionJob?.isActive == true) return
 
-        viewModelScope.launch {
+        actionJob = viewModelScope.launch {
             _actionState.value = CashboxActionState.Loading
 
             val result = cashboxRepository.recalculateBalance(groupId)
@@ -432,8 +455,11 @@ class CashboxViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        groupNameJob?.cancel()
+        userRoleJob?.cancel()
         summaryJob?.cancel()
         historyJob?.cancel()
+        actionJob?.cancel()
     }
 }
 

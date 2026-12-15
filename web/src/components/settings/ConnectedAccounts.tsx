@@ -17,6 +17,7 @@ import {
   DialogContentText,
   DialogActions,
   Chip,
+  alpha,
 } from '@mui/material';
 import {
   Google as GoogleIcon,
@@ -107,7 +108,7 @@ export const ConnectedAccounts: React.FC = () => {
 
   const handleUnlinkConfirm = async () => {
     const providerId = confirmUnlinkProvider;
-    if (!providerId) return;
+    if (!providerId || busyProvider) return;
     setConfirmUnlinkProvider(null);
     setBusyProvider(`unlink:${providerId}`);
     try {
@@ -154,10 +155,10 @@ export const ConnectedAccounts: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              bgcolor:
-                theme.palette.mode === 'dark'
-                  ? 'rgba(74, 222, 128, 0.14)'
-                  : 'rgba(13, 124, 59, 0.1)',
+              bgcolor: alpha(
+                theme.palette.primary.main,
+                theme.palette.mode === 'dark' ? 0.14 : 0.1,
+              ),
               color: 'primary.main',
               flexShrink: 0,
             })}
@@ -292,7 +293,7 @@ export const ConnectedAccounts: React.FC = () => {
 
       <Dialog
         open={confirmUnlinkProvider !== null}
-        onClose={() => setConfirmUnlinkProvider(null)}
+        onClose={() => { if (!busyProvider) setConfirmUnlinkProvider(null); }}
         fullWidth
         maxWidth="xs"
         role="alertdialog"
@@ -312,10 +313,10 @@ export const ConnectedAccounts: React.FC = () => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirmUnlinkProvider(null)} autoFocus>
+          <Button onClick={() => setConfirmUnlinkProvider(null)} disabled={Boolean(busyProvider)} autoFocus>
             {t('common.cancel')}
           </Button>
-          <Button onClick={handleUnlinkConfirm} color="error" variant="contained" startIcon={<LinkOffIcon />}>
+          <Button onClick={handleUnlinkConfirm} disabled={Boolean(busyProvider)} color="error" variant="contained" startIcon={<LinkOffIcon />}>
             {isAppleUnlinkDialog
               ? t('settings.connectedAccounts.unlinkApple')
               : t('settings.connectedAccounts.unlinkGoogle')}

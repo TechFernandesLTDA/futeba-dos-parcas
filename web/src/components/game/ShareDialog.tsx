@@ -100,9 +100,9 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ open, onClose, game })
     };
 
     if (type === 'google') {
-      window.open(generateGoogleCalendarUrl(event), '_blank');
+      window.open(generateGoogleCalendarUrl(event), '_blank', 'noopener,noreferrer');
     } else if (type === 'outlook') {
-      window.open(generateOutlookCalendarUrl(event), '_blank');
+      window.open(generateOutlookCalendarUrl(event), '_blank', 'noopener,noreferrer');
     } else {
       downloadIcsFile(event);
     }

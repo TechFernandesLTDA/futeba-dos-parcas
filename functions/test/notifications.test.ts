@@ -491,6 +491,15 @@ describe("sendNotificationToUsers", () => {
     });
 
     expect(result).toBe(2);
+    expect(mockMessagingSendEach).toHaveBeenCalledWith(
+      expect.objectContaining({
+        android: expect.objectContaining({
+          notification: expect.objectContaining({
+            channelId: "futeba_notifications",
+          }),
+        }),
+      }),
+    );
   });
 
   test("deve retornar 0 quando nenhum usuário tem token FCM", async () => {

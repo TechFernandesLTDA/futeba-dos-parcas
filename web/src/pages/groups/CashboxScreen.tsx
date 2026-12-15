@@ -59,6 +59,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { createLogger } from '../../utils/logger';
 import { getFirestoreErrorMessage } from '../../utils/firebaseErrors';
+import { isValidUrl } from '../../utils/validation';
 import { ScreenHeader } from '../../components/common/ScreenHeader';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import {
@@ -857,7 +858,7 @@ export const CashboxScreen: React.FC = () => {
                     secondary={
                       <Stack spacing={0.25}>
                         <span>{`${transaction.createdByName} • ${transaction.createdAt.toLocaleDateString(navigator.language || 'pt-BR')}`}</span>
-                        {transaction.receiptUrl && (
+                        {transaction.receiptUrl && isValidUrl(transaction.receiptUrl) && (
                           <Link href={transaction.receiptUrl} target="_blank" rel="noopener noreferrer" underline="hover">
                             {t('cashbox.receipt')}
                           </Link>

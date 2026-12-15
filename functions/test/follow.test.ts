@@ -189,4 +189,13 @@ describe("toggleFollowUser rate limit", () => {
     });
     expect(unfollow.tx.delete).toHaveBeenCalledTimes(2);
   });
+
+  it("rejeita targetUserId com path traversal ou caractere invalido", async () => {
+    for (const badId of ["../other", "user\\1", "."]) {
+      await expect(toggleFollowUser({
+        auth: {uid: "user1"},
+        data: {targetUserId: badId, follow: true},
+      })).rejects.toMatchObject({code: "invalid-argument"});
+    }
+  });
 });

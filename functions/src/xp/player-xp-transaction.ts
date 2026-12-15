@@ -145,6 +145,27 @@ export async function fetchXpIdempotencyState(
 }
 
 /**
+ * Le contador numerico finito de estatistica evitando string/NaN/Infinity.
+ * @param {unknown} value Valor bruto do campo.
+ * @return {number} Numero finito ou zero.
+ */
+function safeStatCount(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * Normaliza cartoes por partida para inteiro nao-negativo dentro do teto.
+ * @param {number} value Valor bruto de cartoes.
+ * @param {number} max Teto maximo permitido por jogo.
+ * @return {number} Inteiro no intervalo [0, max].
+ */
+function clampCardCount(value: number, max: number): number {
+  return Number.isFinite(value) ?
+    Math.max(0, Math.min(max, Math.floor(value))) :
+    0;
+}
+
+/**
  * Calcula XP base e executa a transação atômica de XP, estatísticas,
  * streak, rankings, season_participation e badges para um jogador.
  *
@@ -430,8 +451,8 @@ export async function processSinglePlayerXp(params: {
       bonusBreakdown.monthlyStreak;
     const baseXp =
       baseXpWithoutStreak + streakXp + extraBonusXp;
-    const currentXp =
-      (userEntry.experience_points as number) || 0;
+    const rawCurrentXp = userEntry.experience_points;
+    const currentXp = safeStatCount(rawCurrentXp);
     const achievedMilestones = Array.isArray(
       userEntry.milestones_achieved
     ) ?
@@ -455,36 +476,35 @@ export async function processSinglePlayerXp(params: {
       ...(statsSnap.data() || {}),
     } as UserStatistics;
 
+    const safeYellowCards = clampCardCount(conf.yellowCards, 2);
+    const safeRedCards = clampCardCount(conf.redCards, 1);
+
     const newStats: UserStatistics = {
       ...stats,
-      totalGames:
-        (stats.totalGames || 0) + 1,
-      totalGoals:
-        (stats.totalGoals || 0) + cappedGoals,
-      totalAssists:
-        (stats.totalAssists || 0) + cappedAssists,
-      totalSaves:
-        (stats.totalSaves || 0) + cappedSaves,
+      totalGames: safeStatCount(stats.totalGames) + 1,
+      totalGoals: safeStatCount(stats.totalGoals) + cappedGoals,
+      totalAssists: safeStatCount(stats.totalAssists) + cappedAssists,
+      totalSaves: safeStatCount(stats.totalSaves) + cappedSaves,
       totalYellowCards:
-        (stats.totalYellowCards || 0) + conf.yellowCards,
+        safeStatCount(stats.totalYellowCards) + safeYellowCards,
       totalRedCards:
-        (stats.totalRedCards || 0) + conf.redCards,
+        safeStatCount(stats.totalRedCards) + safeRedCards,
       gamesWon:
-        (stats.gamesWon || 0) +
+        safeStatCount(stats.gamesWon) +
         (result === "WIN" ? 1 : 0),
       gamesLost:
-        (stats.gamesLost || 0) +
+        safeStatCount(stats.gamesLost) +
         (result === "LOSS" ? 1 : 0),
       gamesDraw:
-        (stats.gamesDraw || 0) +
+        safeStatCount(stats.gamesDraw) +
         (result === "DRAW" ? 1 : 0),
       recordedEventsGames:
-        (stats.recordedEventsGames || 0) +
+        safeStatCount(stats.recordedEventsGames) +
         (bonusBreakdown.eventRecorder > 0 ? 1 : 0),
-      bestPlayerCount: stats.bestPlayerCount || 0,
-      worstPlayerCount: stats.worstPlayerCount || 0,
-      currentMvpStreak: stats.currentMvpStreak || 0,
-      bestMvpStreak: stats.bestMvpStreak || 0,
+      bestPlayerCount: safeStatCount(stats.bestPlayerCount),
+      worstPlayerCount: safeStatCount(stats.worstPlayerCount),
+      currentMvpStreak: safeStatCount(stats.currentMvpStreak),
+      bestMvpStreak: safeStatCount(stats.bestMvpStreak),
     };
 
     const {
@@ -579,8 +599,8 @@ export async function processSinglePlayerXp(params: {
         totalGoals: FieldValue.increment(cappedGoals),
         totalAssists: FieldValue.increment(cappedAssists),
         totalSaves: FieldValue.increment(cappedSaves),
-        totalYellowCards: FieldValue.increment(conf.yellowCards),
-        totalRedCards: FieldValue.increment(conf.redCards),
+        totalYellowCards: FieldValue.increment(safeYellowCards),
+        totalRedCards: FieldValue.increment(safeRedCards),
         gamesWon: FieldValue.increment(
           result === "WIN" ? 1 : 0
         ),

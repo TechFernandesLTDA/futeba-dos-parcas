@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.Field
 import com.futebadosparcas.domain.model.Location
 import com.futebadosparcas.domain.repository.LocationRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -54,8 +56,11 @@ class ManageLocationsViewModel(
                 // Reload to show new data
                 loadAllLocations()
             } else {
-                 _uiState.value = ManageLocationsUiState.Error(
-                    result.exceptionOrNull()?.message ?: "Erro na migração"
+                _uiState.value = ManageLocationsUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro na migração"
+                    )
                 )
             }
         }
@@ -70,7 +75,10 @@ class ManageLocationsViewModel(
                 loadAllLocations()
             } else {
                 _uiState.value = ManageLocationsUiState.Error(
-                    result.exceptionOrNull()?.message ?: "Erro na deduplicação"
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro na deduplicação"
+                    )
                 )
             }
         }
@@ -117,14 +125,16 @@ class ManageLocationsViewModel(
                     onFailure = { error ->
                         AppLogger.e(TAG, "Erro ao carregar locais", error)
                         _uiState.value = ManageLocationsUiState.Error(
-                            error.message ?: "Erro ao carregar locais"
+                            FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar locais")
                         )
                     }
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro inesperado ao carregar locais", e)
                 _uiState.value = ManageLocationsUiState.Error(
-                    e.message ?: "Erro inesperado"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar locais")
                 )
             }
         }
@@ -150,7 +160,7 @@ class ManageLocationsViewModel(
                 result.isFailure -> {
                     val error = result.exceptionOrNull()
                     _uiState.value = ManageLocationsUiState.Error(
-                        error?.message ?: "Erro ao deletar local"
+                        FirestoreErrorMapper.toUserMessage(error?.message, "Erro ao deletar local")
                     )
                 }
             }
@@ -167,7 +177,7 @@ class ManageLocationsViewModel(
                 result.isFailure -> {
                     val error = result.exceptionOrNull()
                     _uiState.value = ManageLocationsUiState.Error(
-                        error?.message ?: "Erro ao deletar quadra"
+                        FirestoreErrorMapper.toUserMessage(error?.message, "Erro ao deletar quadra")
                     )
                 }
             }

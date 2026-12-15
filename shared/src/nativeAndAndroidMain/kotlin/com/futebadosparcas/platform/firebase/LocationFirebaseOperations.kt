@@ -32,8 +32,8 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
             // Localização detalhada
             neighborhood = tryGet<String>("neighborhood") ?: "",
             region = tryGet<String>("region") ?: "",
-            latitude = tryGet<Double>("latitude"),
-            longitude = tryGet<Double>("longitude"),
+            latitude = safeDouble("latitude"),
+            longitude = safeDouble("longitude"),
             placeId = tryGet<String>("place_id") ?: tryGet<String>("placeId"),
 
             // Proprietário
@@ -49,9 +49,9 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
             billingPlanCode = tryGet<String>("billing_plan_code") ?: tryGet<String>("billingPlanCode"),
             billingPlanLabel = tryGet<String>("billing_plan_label") ?: tryGet<String>("billingPlanLabel"),
             billingCycle = tryGet<String>("billing_cycle") ?: tryGet<String>("billingCycle"),
-            billingBaseFeeCents = tryGet<Long>("billing_base_fee_cents") ?: tryGet<Long>("billingBaseFeeCents"),
-            monthlyFeeCents = tryGet<Long>("monthly_fee_cents") ?: tryGet<Long>("monthlyFeeCents"),
-            billingDueDay = tryGet<Long>("billing_due_day")?.toInt() ?: tryGet<Long>("billingDueDay")?.toInt(),
+            billingBaseFeeCents = safeLongLocation("billing_base_fee_cents") ?: safeLongLocation("billingBaseFeeCents"),
+            monthlyFeeCents = safeLongLocation("monthly_fee_cents") ?: safeLongLocation("monthlyFeeCents"),
+            billingDueDay = safeInt("billing_due_day") ?: safeInt("billingDueDay"),
             billingStartsAt = safeLongLocation("billing_starts_at") ?: safeLongLocation("billingStartsAt"),
             billingExpiresAt = safeLongLocation("billing_expires_at") ?: safeLongLocation("billingExpiresAt"),
             billingExceptionNote = tryGet<String>("billing_exception_note") ?: tryGet<String>("billingExceptionNote"),
@@ -60,12 +60,12 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
             venueAccountChargeScope = tryGet<String>("venue_account_charge_scope") ?: tryGet<String>("venueAccountChargeScope"),
             venueAccountPlanCode = tryGet<String>("venue_account_plan_code") ?: tryGet<String>("venueAccountPlanCode"),
             venueAccountPlanLabel = tryGet<String>("venue_account_plan_label") ?: tryGet<String>("venueAccountPlanLabel"),
-            venueAccountMonthlyTotalCents = tryGet<Long>("venue_account_monthly_total_cents")
-                ?: tryGet<Long>("venueAccountMonthlyTotalCents"),
-            venueAccountLinkedLocationsCount = tryGet<Long>("venue_account_linked_locations_count")?.toInt()
-                ?: tryGet<Long>("venueAccountLinkedLocationsCount")?.toInt() ?: 0,
-            venueAccountActiveFieldsCount = tryGet<Long>("venue_account_active_fields_count")?.toInt()
-                ?: tryGet<Long>("venueAccountActiveFieldsCount")?.toInt() ?: 0,
+            venueAccountMonthlyTotalCents = safeLongLocation("venue_account_monthly_total_cents")
+                ?: safeLongLocation("venueAccountMonthlyTotalCents"),
+            venueAccountLinkedLocationsCount = safeInt("venue_account_linked_locations_count")
+                ?: safeInt("venueAccountLinkedLocationsCount") ?: 0,
+            venueAccountActiveFieldsCount = safeInt("venue_account_active_fields_count")
+                ?: safeInt("venueAccountActiveFieldsCount") ?: 0,
             publishedAt = safeLongLocation("published_at") ?: safeLongLocation("publishedAt"),
             publishedBy = tryGet<String>("published_by") ?: tryGet<String>("publishedBy"),
             unpublishedReason = tryGet<String>("unpublished_reason") ?: tryGet<String>("unpublishedReason"),
@@ -73,8 +73,8 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
             adminNotes = tryGet<String>("admin_notes") ?: tryGet<String>("adminNotes"),
 
             // Avaliação
-            rating = tryGet<Double>("rating") ?: 0.0,
-            ratingCount = tryGet<Long>("rating_count")?.toInt() ?: tryGet<Long>("ratingCount")?.toInt() ?: 0,
+            rating = safeDouble("rating") ?: 0.0,
+            ratingCount = safeInt("rating_count") ?: safeInt("ratingCount") ?: 0,
 
             // Descrição e mídia
             description = tryGet<String>("description") ?: "",
@@ -93,14 +93,14 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
             closingTime = tryGet<String>("closing_time") ?: tryGet<String>("closingTime") ?: "23:00",
             operatingDays = (getIntList("operating_days") ?: getIntList("operatingDays"))
                 ?.mapNotNull { (it as? Number)?.toInt() } ?: listOf(1, 2, 3, 4, 5, 6, 7),
-            minGameDurationMinutes = tryGet<Long>("min_game_duration_minutes")?.toInt()
-                ?: tryGet<Long>("minGameDurationMinutes")?.toInt() ?: 60,
+            minGameDurationMinutes = safeInt("min_game_duration_minutes")
+                ?: safeInt("minGameDurationMinutes") ?: 60,
 
             timeZone = tryGet<String>("time_zone") ?: tryGet<String>("timeZone"),
 
             // Dados denormalizados de Fields
-            fieldCount = tryGet<Long>("field_count")?.toInt() ?: tryGet<Long>("fieldCount")?.toInt() ?: 0,
-            activeFieldCount = tryGet<Long>("active_field_count")?.toInt() ?: tryGet<Long>("activeFieldCount")?.toInt() ?: 0,
+            fieldCount = safeInt("field_count") ?: safeInt("fieldCount") ?: 0,
+            activeFieldCount = safeInt("active_field_count") ?: safeInt("activeFieldCount") ?: 0,
             activeFieldTypes = getStringList("active_field_types")
                 ?: getStringList("activeFieldTypes")
                 ?: emptyList(),
@@ -109,17 +109,17 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
                 ?: emptyList(),
             primaryFieldType = tryGet<String>("primary_field_type") ?: tryGet<String>("primaryFieldType"),
             hasActiveFields = tryGet<Boolean>("has_active_fields") ?: tryGet<Boolean>("hasActiveFields") ?: false,
-            minHourlyPriceCents = tryGet<Long>("min_hourly_price_cents") ?: tryGet<Long>("minHourlyPriceCents"),
-            averageHourlyPriceCents = tryGet<Long>("average_hourly_price_cents") ?: tryGet<Long>("averageHourlyPriceCents"),
-            gamesCount = tryGet<Long>("games_count")?.toInt() ?: tryGet<Long>("gamesCount")?.toInt() ?: 0,
-            finishedGamesCount = tryGet<Long>("finished_games_count")?.toInt()
-                ?: tryGet<Long>("finishedGamesCount")?.toInt() ?: 0,
-            upcomingGamesCount = tryGet<Long>("upcoming_games_count")?.toInt()
-                ?: tryGet<Long>("upcomingGamesCount")?.toInt() ?: 0,
-            gamesThisWeekCount = tryGet<Long>("games_this_week_count")?.toInt()
-                ?: tryGet<Long>("gamesThisWeekCount")?.toInt() ?: 0,
-            gamesLast30DaysCount = tryGet<Long>("games_last_30_days_count")?.toInt()
-                ?: tryGet<Long>("gamesLast30DaysCount")?.toInt() ?: 0,
+            minHourlyPriceCents = safeLongLocation("min_hourly_price_cents") ?: safeLongLocation("minHourlyPriceCents"),
+            averageHourlyPriceCents = safeLongLocation("average_hourly_price_cents") ?: safeLongLocation("averageHourlyPriceCents"),
+            gamesCount = safeInt("games_count") ?: safeInt("gamesCount") ?: 0,
+            finishedGamesCount = safeInt("finished_games_count")
+                ?: safeInt("finishedGamesCount") ?: 0,
+            upcomingGamesCount = safeInt("upcoming_games_count")
+                ?: safeInt("upcomingGamesCount") ?: 0,
+            gamesThisWeekCount = safeInt("games_this_week_count")
+                ?: safeInt("gamesThisWeekCount") ?: 0,
+            gamesLast30DaysCount = safeInt("games_last_30_days_count")
+                ?: safeInt("gamesLast30DaysCount") ?: 0,
             lastGameAt = safeLongLocation("last_game_at") ?: safeLongLocation("lastGameAt"),
             lastActivityAt = safeLongLocation("last_activity_at") ?: safeLongLocation("lastActivityAt"),
             locationStatsUpdatedAt = safeLongLocation("location_stats_updated_at")
@@ -149,7 +149,8 @@ internal fun DocumentSnapshot.toFieldOrNull(): Field? {
             description = tryGet<String>("description"),
             photoUrl = tryGet<String>("photo_url") ?: tryGet<String>("photoUrl"),
             isActive = tryGet<Boolean>("is_active") ?: tryGet<Boolean>("isActive") ?: true,
-            hourlyPrice = tryGet<Double>("hourly_price") ?: tryGet<Double>("hourlyPrice") ?: tryGet<Double>("price_per_hour") ?: tryGet<Double>("pricePerHour") ?: 0.0,
+            hourlyPrice = safeDouble("hourly_price") ?: safeDouble("hourlyPrice")
+                ?: safeDouble("price_per_hour") ?: safeDouble("pricePerHour") ?: 0.0,
             photos = getStringList("photos") ?: emptyList(),
             managers = getStringList("managers") ?: emptyList(),
             surface = tryGet<String>("surface"),
@@ -175,7 +176,7 @@ internal fun DocumentSnapshot.toLocationReviewOrNull(): LocationReview? {
             userId = tryGet<String>("user_id") ?: tryGet<String>("userId") ?: "",
             userName = tryGet<String>("user_name") ?: tryGet<String>("userName") ?: "",
             userPhotoUrl = tryGet<String>("user_photo_url") ?: tryGet<String>("userPhotoUrl"),
-            rating = tryGet<Double>("rating")?.toFloat() ?: tryGet<Long>("rating")?.toFloat() ?: 0f,
+            rating = safeDouble("rating")?.toFloat() ?: 0f,
             comment = tryGet<String>("comment") ?: "",
             createdAt = safeLongLocation("created_at")
         )
@@ -205,9 +206,10 @@ internal fun DocumentSnapshot.toLocationAuditLogOrNull(): LocationAuditLog? {
             locationId = tryGet<String>("location_id") ?: "",
             userId = tryGet<String>("user_id") ?: "",
             userName = tryGet<String>("user_name") ?: "",
-            action = LocationAuditAction.valueOf(
-                tryGet<String>("action")?.uppercase() ?: "UPDATE"
-            ),
+            action = run {
+                val rawAction = tryGet<String>("action")?.uppercase() ?: "UPDATE"
+                LocationAuditAction.entries.find { it.name == rawAction } ?: LocationAuditAction.UPDATE
+            },
             changes = changesMap,
             timestamp = safeLongLocation("timestamp") ?: 0L
         )

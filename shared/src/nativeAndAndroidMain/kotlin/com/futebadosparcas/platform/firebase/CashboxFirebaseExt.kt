@@ -21,9 +21,9 @@ internal fun DocumentSnapshot.toCashboxEntryOrNull(): CashboxEntry? {
         // Fase 1 (compat read) BUGFIX_CASHBOX_DOUBLE_AND_TIMESTAMP:
         // Aceita amount_cents (Long, novo) OU amount (Double, legacy).
         // Quando ambos presentes, prefere amount_cents (autoritativo).
-        val amountCents = tryGet<Long>("amount_cents")
+        val amountCents = safeLong("amount_cents")
         val amount = amountCents?.let { it / 100.0 }
-            ?: tryGet<Double>("amount")
+            ?: safeDouble("amount")
             ?: 0.0
         CashboxEntry(
             id = id,
@@ -86,11 +86,11 @@ internal fun DocumentSnapshot.toCashboxSummaryOrNull(): CashboxSummary? {
 
     return try {
         CashboxSummary(
-            balance = tryGet<Double>("balance") ?: 0.0,
-            totalIncome = tryGet<Double>("total_income") ?: 0.0,
-            totalExpense = tryGet<Double>("total_expense") ?: 0.0,
+            balance = safeDouble("balance") ?: 0.0,
+            totalIncome = safeDouble("total_income") ?: 0.0,
+            totalExpense = safeDouble("total_expense") ?: 0.0,
             lastEntryAt = getDateFieldAsEpochMs("last_entry_at"),
-            entryCount = tryGet<Long>("entry_count")?.toInt() ?: 0
+            entryCount = safeInt("entry_count") ?: 0
         )
     } catch (e: Exception) {
         PlatformLogger.e("CashboxFirebaseExt", "Erro ao converter summary do caixa", e)

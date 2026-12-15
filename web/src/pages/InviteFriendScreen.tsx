@@ -1,6 +1,6 @@
 import { PageContainer } from '../components/common/PageContainer';
 import { ScreenHeader } from '../components/common/ScreenHeader';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useNavigateBack } from '../hooks/useNavigateBack';
 import {
   Box,
@@ -30,6 +30,7 @@ import { useGamificationColors } from '../hooks/useGamificationColors';
 import { getPrimaryOnTint } from '../theme';
 import { functions } from '../services/firebaseFunctions';
 import { useTranslation } from 'react-i18next';
+import { resolveFunctionsErrorMessage } from '../utils/firebaseErrors';
 
 const generateMyInviteCode = httpsCallable<object, { inviteCode: string }>(functions, 'generateMyInviteCode');
 
@@ -42,6 +43,7 @@ export const InviteFriendScreen: React.FC = () => {
   const theme = useTheme();
   const gColors = useGamificationColors();
   const [generating, setGenerating] = useState(false);
+  const generatingRef = useRef(false);
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
 
   const inviteCode = generatedCode ?? user?.inviteCode ?? '';
@@ -83,14 +85,17 @@ export const InviteFriendScreen: React.FC = () => {
   }, [inviteLink, handleCopy, showError, t]);
 
   const handleGenerate = async () => {
+    if (generating || generatingRef.current) return;
+    generatingRef.current = true;
     setGenerating(true);
     try {
       const result = await generateMyInviteCode();
       setGeneratedCode(result.data.inviteCode);
       showSuccess(t('feedback.groups.inviteCodeGenerated'));
     } catch (err) {
-      showError((err as Error).message || t('invite.generateError'));
+      showError(resolveFunctionsErrorMessage(err, 'generateMyInviteCode', t('invite.generateError')));
     } finally {
+      generatingRef.current = false;
       setGenerating(false);
     }
   };

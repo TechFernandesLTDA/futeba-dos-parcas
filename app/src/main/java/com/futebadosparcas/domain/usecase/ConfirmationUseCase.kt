@@ -13,8 +13,10 @@ import com.futebadosparcas.domain.repository.NotificationRepository
 import com.futebadosparcas.domain.repository.UserRepository
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.util.FirebaseRegions
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import java.util.Date
 import com.futebadosparcas.data.util.toObjectTolerant
@@ -146,6 +148,8 @@ class ConfirmationUseCase constructor(
             } else {
                 Result.failure(confirmResult.exceptionOrNull() ?: Exception("Erro ao confirmar"))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Erro ao confirmar presenca", e)
             Result.failure(e)
@@ -228,31 +232,35 @@ class ConfirmationUseCase constructor(
      * @return Resultado de sucesso
      */
     suspend fun markOnTheWay(gameId: String, etaMinutes: Int?): Result<Unit> {
+        if (gameId.isBlank()) {
+            return Result.failure(IllegalArgumentException("ID do jogo inválido"))
+        }
+        if (etaMinutes != null && etaMinutes !in 0..240) {
+            return Result.failure(IllegalArgumentException("Tempo estimado deve estar entre 0 e 240 minutos"))
+        }
         return try {
             val user = userRepository.getCurrentUser().getOrNull()
-                ?: return Result.failure(Exception("Usuario nao autenticado"))
+                ?: return Result.failure(Exception("Usuário não autenticado"))
 
             val updates = mapOf(
                 "is_on_the_way" to true,
                 "eta_minutes" to etaMinutes,
-                "on_the_way_at" to Date()
+                "on_the_way_at" to FieldValue.serverTimestamp(),
+                "updated_at" to FieldValue.serverTimestamp()
             )
 
-            firestore.collection("games")
-                .document(gameId)
-                .collection("confirmations")
-                .whereEqualTo("user_id", user.id)
-                .get()
+            // Confirmações residem na coleção raiz confirmations/{gameId}_{userId}
+            // onde firestore.rules permite o próprio usuário atualizar is_on_the_way/eta_minutes.
+            firestore.collection("confirmations")
+                .document("${gameId}_${user.id}")
+                .update(updates)
                 .await()
-                .documents
-                .firstOrNull()
-                ?.reference
-                ?.update(updates)
-                ?.await()
 
             AppLogger.i(TAG) { "Usuario ${user.id} marcado como 'a caminho' do jogo $gameId" }
 
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Erro ao marcar 'a caminho'", e)
             Result.failure(e)
@@ -267,23 +275,29 @@ class ConfirmationUseCase constructor(
      * @return Resultado de sucesso
      */
     suspend fun updateEta(gameId: String, etaMinutes: Int): Result<Unit> {
+        if (gameId.isBlank()) {
+            return Result.failure(IllegalArgumentException("ID do jogo inválido"))
+        }
+        if (etaMinutes !in 0..240) {
+            return Result.failure(IllegalArgumentException("Tempo estimado deve estar entre 0 e 240 minutos"))
+        }
         return try {
             val user = userRepository.getCurrentUser().getOrNull()
-                ?: return Result.failure(Exception("Usuario nao autenticado"))
+                ?: return Result.failure(Exception("Usuário não autenticado"))
 
-            firestore.collection("games")
-                .document(gameId)
-                .collection("confirmations")
-                .whereEqualTo("user_id", user.id)
-                .get()
+            firestore.collection("confirmations")
+                .document("${gameId}_${user.id}")
+                .update(
+                    mapOf(
+                        "eta_minutes" to etaMinutes,
+                        "updated_at" to FieldValue.serverTimestamp()
+                    )
+                )
                 .await()
-                .documents
-                .firstOrNull()
-                ?.reference
-                ?.update("eta_minutes", etaMinutes)
-                ?.await()
 
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Erro ao atualizar ETA", e)
             Result.failure(e)
@@ -454,17 +468,12 @@ class ConfirmationUseCase constructor(
      */
     private suspend fun updateConfirmationOrder(gameId: String, userId: String, order: Int) {
         try {
-            firestore.collection("games")
-                .document(gameId)
-                .collection("confirmations")
-                .whereEqualTo("user_id", userId)
-                .get()
+            firestore.collection("confirmations")
+                .document("${gameId}_${userId}")
+                .update("confirmation_order", order)
                 .await()
-                .documents
-                .firstOrNull()
-                ?.reference
-                ?.update("confirmation_order", order)
-                ?.await()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Erro ao atualizar ordem de confirmacao", e)
         }

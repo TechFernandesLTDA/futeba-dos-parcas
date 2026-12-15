@@ -7,8 +7,10 @@ import com.futebadosparcas.R
 import com.futebadosparcas.domain.repository.StatisticsRepository
 import com.futebadosparcas.domain.model.PlayerRankingItem
 import com.futebadosparcas.domain.repository.UserRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.toDataModel
 import com.futebadosparcas.util.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -151,9 +153,13 @@ class StatisticsViewModel(
                 lastLoadTime = System.currentTimeMillis()
                 AppLogger.d(TAG) { "Cache PUT para estatisticas" }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao carregar estatísticas: ${e.message}", e)
-                _uiState.value = StatisticsUiState.Error(e.message ?: "Erro ao carregar estatísticas")
+                _uiState.value = StatisticsUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar estatísticas")
+                )
             }
         }
     }

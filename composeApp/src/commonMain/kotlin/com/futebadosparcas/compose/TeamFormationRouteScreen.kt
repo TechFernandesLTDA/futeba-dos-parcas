@@ -245,6 +245,7 @@ import com.futebadosparcas.domain.model.WaitlistStatus
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.ThemeRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.platform.firebase.FirebaseDataSource
 import com.futebadosparcas.platform.PlatformShareFactory
@@ -328,8 +329,9 @@ internal fun TeamFormationRoute(
     var confirmedList by remember(gameId, dataSource, retryKey) {
         mutableStateOf<List<GameConfirmation>>(emptyList())
     }
-    var isSavingTeams by remember { mutableStateOf(false) }
-    var teamFeedback by remember { mutableStateOf<String?>(null) }
+    var isSavingTeams by remember(gameId, retryKey) { mutableStateOf(false) }
+    var teamFeedback by remember(gameId, retryKey) { mutableStateOf<String?>(null) }
+    var teamFeedbackIsError by remember(gameId, retryKey) { mutableStateOf(false) }
     val teamScope = rememberCoroutineScope()
 
     LaunchedEffect(gameId, dataSource, retryKey) {
@@ -391,67 +393,85 @@ internal fun TeamFormationRoute(
             confirmedCount = confirmedList.size,
             isSaving = isSavingTeams,
             feedbackMessage = teamFeedback,
+            feedbackIsError = teamFeedbackIsError,
             onGenerateBalancedTeams = { numTeams ->
-                if (dataSource == null || gameId.isNullOrBlank()) return@TeamFormationScreen
+                if (isSavingTeams || dataSource == null || gameId.isNullOrBlank()) return@TeamFormationScreen
                 if (confirmedList.size < numTeams) {
+                    teamFeedbackIsError = true
                     teamFeedback = "É preciso ter pelo menos $numTeams jogadores confirmados para sortear."
                     return@TeamFormationScreen
                 }
                 isSavingTeams = true
                 teamFeedback = null
+                teamFeedbackIsError = false
                 teamScope.launch {
-                    val palette = listOf("Azul", "Vermelho", "Verde", "Amarelo")
-                    val goalkeepers = confirmedList.filter { it.position.uppercase() in setOf("GOALKEEPER", "GK") }
-                    val fieldPlayers = confirmedList.filterNot { it.position.uppercase() in setOf("GOALKEEPER", "GK") }
-                    val ordered = goalkeepers + fieldPlayers
-                    val buckets = List(numTeams) { mutableListOf<String>() }
-                    ordered.forEachIndexed { idx, player ->
-                        val round = idx / numTeams
-                        val slot = if (round % 2 == 0) idx % numTeams else (numTeams - 1) - (idx % numTeams)
-                        buckets[slot].add(player.userId)
+                    try {
+                        val palette = listOf("Azul", "Vermelho", "Verde", "Amarelo")
+                        val goalkeepers = confirmedList.filter { it.position.uppercase() in setOf("GOALKEEPER", "GK") }
+                        val fieldPlayers = confirmedList.filterNot { it.position.uppercase() in setOf("GOALKEEPER", "GK") }
+                        val ordered = goalkeepers + fieldPlayers
+                        val buckets = List(numTeams) { mutableListOf<String>() }
+                        ordered.forEachIndexed { idx, player ->
+                            val round = idx / numTeams
+                            val slot = if (round % 2 == 0) idx % numTeams else (numTeams - 1) - (idx % numTeams)
+                            buckets[slot].add(player.userId)
+                        }
+                        // ID vazio gera documentos únicos no Firestore e substitui os times anteriores do jogo.
+                        val generated = buckets.mapIndexed { idx, ids ->
+                            Team(
+                                id = "",
+                                gameId = gameId,
+                                name = "Time ${'A' + idx}",
+                                color = palette.getOrElse(idx) { "Azul" },
+                                playerIds = ids
+                            )
+                        }
+                        val res = dataSource.saveTeams(gameId, generated)
+                        teamFeedbackIsError = res.isFailure
+                        teamFeedback = if (res.isSuccess) "Times equilibrados gerados!"
+                        else FirestoreErrorMapper.toUserMessage(res.exceptionOrNull()?.message, "salvar os times")
+                    } finally {
+                        isSavingTeams = false
                     }
-                    val generated = buckets.mapIndexed { idx, ids ->
-                        Team(
-                            id = "team_${idx + 1}",
-                            gameId = gameId,
-                            name = "Time ${'A' + idx}",
-                            color = palette.getOrElse(idx) { "Azul" },
-                            playerIds = ids
-                        )
-                    }
-                    val res = dataSource.saveTeams(gameId, generated)
-                    isSavingTeams = false
-                    teamFeedback = if (res.isSuccess) "Times equilibrados gerados!"
-                    else res.exceptionOrNull()?.message ?: "Não foi possível salvar os times."
                 }
             },
             onClearTeams = {
-                if (dataSource == null || gameId.isNullOrBlank()) return@TeamFormationScreen
+                if (isSavingTeams || dataSource == null || gameId.isNullOrBlank()) return@TeamFormationScreen
                 isSavingTeams = true
                 teamFeedback = null
+                teamFeedbackIsError = false
                 teamScope.launch {
-                    val res = dataSource.clearGameTeams(gameId)
-                    isSavingTeams = false
-                    teamFeedback = if (res.isSuccess) "Times limpos."
-                    else res.exceptionOrNull()?.message ?: "Não foi possível limpar os times."
+                    try {
+                        val res = dataSource.clearGameTeams(gameId)
+                        teamFeedbackIsError = res.isFailure
+                        teamFeedback = if (res.isSuccess) "Times limpos."
+                        else FirestoreErrorMapper.toUserMessage(res.exceptionOrNull()?.message, "limpar os times")
+                    } finally {
+                        isSavingTeams = false
+                    }
                 }
             },
             onMovePlayer = { playerId, fromTeamId, toTeamId ->
-                if (dataSource == null || gameId.isNullOrBlank()) return@TeamFormationScreen
+                if (isSavingTeams || dataSource == null || gameId.isNullOrBlank()) return@TeamFormationScreen
                 isSavingTeams = true
                 teamFeedback = null
+                teamFeedbackIsError = false
                 teamScope.launch {
-                    val updated = current.data.map { t ->
-                        when (t.id) {
-                            fromTeamId -> t.copy(playerIds = t.playerIds.filterNot { it == playerId })
-                            toTeamId -> t.copy(playerIds = (t.playerIds + playerId).distinct())
-                            else -> t
+                    try {
+                        val updated = current.data.map { t ->
+                            when (t.id) {
+                                fromTeamId -> t.copy(playerIds = t.playerIds.filterNot { it == playerId })
+                                toTeamId -> t.copy(playerIds = (t.playerIds + playerId).distinct())
+                                else -> t
+                            }
                         }
+                        val res = dataSource.saveTeams(gameId, updated)
+                        teamFeedbackIsError = res.isFailure
+                        teamFeedback = if (res.isSuccess) "Jogador movido!"
+                        else FirestoreErrorMapper.toUserMessage(res.exceptionOrNull()?.message, "mover o jogador")
+                    } finally {
+                        isSavingTeams = false
                     }
-                    val res = dataSource.saveTeams(gameId, updated)
-                    isSavingTeams = false
-                    teamFeedback = if (res.isSuccess) "Jogador movido!"
-                    else res.exceptionOrNull()?.message ?: "Não foi possível mover o jogador."
                 }
             },
             onRetry = { retryKey += 1 },
@@ -468,6 +488,7 @@ private fun TeamFormationScreen(
     confirmedCount: Int = 0,
     isSaving: Boolean = false,
     feedbackMessage: String? = null,
+    feedbackIsError: Boolean = false,
     onGenerateBalancedTeams: (Int) -> Unit = {},
     onClearTeams: () -> Unit = {},
     onMovePlayer: (playerId: String, fromTeamId: String, toTeamId: String) -> Unit = { _, _, _ -> },
@@ -475,7 +496,7 @@ private fun TeamFormationScreen(
     onNavigateBack: () -> Unit
 ) {
     var teamCount by rememberSaveable { mutableIntStateOf(2) }
-    var playerToMove by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var playerToMove by remember(teams) { mutableStateOf<Pair<String, String>?>(null) }
 
     Scaffold(
         topBar = {
@@ -556,7 +577,7 @@ private fun TeamFormationScreen(
                             Text(
                                 text = feedbackMessage,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = if (feedbackIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                             )
                         }

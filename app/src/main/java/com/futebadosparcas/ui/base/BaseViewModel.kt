@@ -2,6 +2,7 @@ package com.futebadosparcas.ui.base
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -140,8 +141,8 @@ abstract class BaseViewModel<S : UiState, E : UiEvent> : ViewModel() {
      * Handle error
      */
     protected open fun handleError(throwable: Throwable) {
-        val message = throwable.message ?: "Erro desconhecido"
-        com.futebadosparcas.util.AppLogger.e("ViewModel", "Error in ${this::class.simpleName}: $message", throwable)
+        val message = FirestoreErrorMapper.toUserMessage(throwable.message, "Erro inesperado")
+        com.futebadosparcas.util.AppLogger.e("ViewModel", "Error in ${this::class.simpleName}: ${throwable.message}", throwable)
         viewModelScope.launch {
             _errorChannel.send(message)
         }

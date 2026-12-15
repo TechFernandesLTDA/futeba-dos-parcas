@@ -81,6 +81,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { getCallable } from '../../services/cloudFunctions';
+import { isValidUrl } from '../../utils/validation';
 import { useBreadcrumbEntityLabel } from '../../contexts/BreadcrumbEntityContext';
 import { useHideMobileTopBar } from '../../hooks/useMobileTopBarVisibility';
 
@@ -780,7 +781,11 @@ export const LocationDetailScreen: React.FC = () => {
             {location.website && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <WebsiteIcon color="action" fontSize="small" />
-                <Typography variant="body2" component="a" href={location.website} target="_blank" rel="noopener noreferrer" color="primary" sx={{ textDecoration: 'none', wordBreak: 'break-all' }}>{location.website}</Typography>
+                {isValidUrl(location.website) ? (
+                  <Typography variant="body2" component="a" href={location.website} target="_blank" rel="noopener noreferrer" color="primary" sx={{ textDecoration: 'none', wordBreak: 'break-all' }}>{location.website}</Typography>
+                ) : (
+                  <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-all' }}>{location.website}</Typography>
+                )}
               </Box>
             )}
             {location.description && <Typography variant="body2" sx={{ mt: 2 }}>{location.description}</Typography>}

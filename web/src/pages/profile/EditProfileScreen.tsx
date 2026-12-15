@@ -203,12 +203,13 @@ export const EditProfileScreen: React.FC = () => {
     };
   }, []);
 
-  const loadProfile = useCallback(async () => {
+  const loadProfile = useCallback(async (isCancelled?: () => boolean) => {
     if (!currentUser) return;
 
     setLoading(true);
     try {
       const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+      if (isCancelled?.()) return;
       if (userDoc.exists()) {
         const data = snakeToCamel<RawEditProfileDoc>(userDoc.data());
         const loaded: UserProfile = {
@@ -235,6 +236,7 @@ export const EditProfileScreen: React.FC = () => {
       // Lê gênero de users_private/{uid} (PII — sem bloquear a tela em caso de negação)
       try {
         const privateDoc = await getDoc(doc(db, 'users_private', currentUser.uid));
+        if (isCancelled?.()) return;
         if (privateDoc.exists()) {
           const privateData = snakeToCamel<{ gender?: UserGender }>(privateDoc.data());
           if (privateData.gender) {
@@ -246,16 +248,23 @@ export const EditProfileScreen: React.FC = () => {
         logger.debug('users_private leitura negada (não-crítico):', privateErr);
       }
     } catch (err) {
-      setError(getFirestoreErrorMessage(err));
+      if (!isCancelled?.()) {
+        setError(getFirestoreErrorMessage(err));
+      }
     } finally {
-      setLoading(false);
+      if (!isCancelled?.()) {
+        setLoading(false);
+      }
     }
   }, [currentUser]);
 
   useEffect(() => {
-    if (currentUser) {
-      loadProfile();
-    }
+    if (!currentUser) return;
+    let cancelled = false;
+    void loadProfile(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser, loadProfile]);
 
   const handleInputChange = (field: keyof UserProfile, value: unknown) => {

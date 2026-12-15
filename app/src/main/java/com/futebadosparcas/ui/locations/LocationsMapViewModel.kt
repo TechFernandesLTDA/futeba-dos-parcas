@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.Location
 import com.futebadosparcas.domain.model.LocationSortField
 import com.futebadosparcas.domain.repository.LocationRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.ui.map.MapViewport
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.util.LocationAnalytics
@@ -98,7 +99,7 @@ class LocationsMapViewModel(
                     realtimeTracker.recordError()
                     AppLogger.e(TAG, "Error loading locations", error)
                     _uiState.value = LocationsMapUiState.Error(
-                        error.message ?: "Erro ao carregar locais"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar locais")
                     )
                 }
             )
@@ -129,7 +130,7 @@ class LocationsMapViewModel(
                     _uiState.value = LocationsMapUiState.Success(
                         locations = filterLocationsForViewport(loadedLocations, viewport),
                         hasMore = hasMore,
-                        loadMoreError = error.message
+                        loadMoreError = FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar mais locais")
                     )
                 }
             )

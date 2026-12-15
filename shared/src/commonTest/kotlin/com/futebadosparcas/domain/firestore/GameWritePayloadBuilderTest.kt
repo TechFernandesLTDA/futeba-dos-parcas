@@ -98,8 +98,11 @@ class GameWritePayloadBuilderTest {
 
         assertEquals(GameStatus.LIVE.name, map["status"])
         assertEquals(10, map["players_count"])
-        assertEquals(3, map["team1_score"])
-        assertEquals(2, map["team2_score"])
+        assertFalse(map.containsKey("team1_score"))
+        assertFalse(map.containsKey("team2_score"))
+        assertFalse(map.containsKey("voting_concluded"))
+        assertFalse(map.containsKey("auto_closed"))
+        assertFalse(map.containsKey("post_game_report_generated"))
         assertEquals(false, map["is_public"])
         assertNull(map["location_id"])
         assertNull(map["field_id"])

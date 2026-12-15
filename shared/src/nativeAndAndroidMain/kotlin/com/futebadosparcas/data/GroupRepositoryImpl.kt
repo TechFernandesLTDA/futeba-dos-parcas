@@ -211,7 +211,10 @@ class GroupRepositoryImpl(
             val roleResult = firebaseDataSource.getMyRoleInGroup(groupId, userId)
 
             roleResult.map { roleString ->
-                roleString?.let { GroupMemberRole.valueOf(it) }
+                roleString?.let { raw ->
+                    GroupMemberRole.entries.find { it.name.equals(raw, ignoreCase = true) }
+                        ?: GroupMemberRole.MEMBER
+                }
             }
         } catch (e: Exception) {
             PlatformLogger.e(TAG, "Erro ao buscar role", e)

@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.model.UserRole
 import com.futebadosparcas.domain.repository.UserRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.google.firebase.functions.FirebaseFunctions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +47,9 @@ class UserManagementViewModel(
                     }
                 },
                 onFailure = { error ->
-                    _uiState.value = UserManagementUiState.Error(error.message ?: "Erro ao carregar usuários")
+                    _uiState.value = UserManagementUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar usuários")
+                    )
                 }
             )
         }
@@ -89,8 +93,12 @@ class UserManagementViewModel(
                     .call(mapOf("uid" to user.id, "role" to newRole))
                     .await()
                 loadUsers()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.value = UserManagementUiState.Error(e.message ?: "Erro ao atualizar permissão")
+                _uiState.value = UserManagementUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao atualizar permissão")
+                )
             }
         }
     }

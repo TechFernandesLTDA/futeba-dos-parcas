@@ -69,7 +69,10 @@ function isNonEmptyString(value: unknown): value is string {
 function isSafeDocumentId(value: unknown, maxLength = 128): value is string {
   return isNonEmptyString(value) &&
     value.trim().length <= maxLength &&
-    !value.includes("/");
+    !value.includes("/") &&
+    !value.includes("\\") &&
+    value.trim() !== "." &&
+    !value.includes("..");
 }
 
 /**

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.model.Group
 import com.futebadosparcas.data.repository.GroupRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,14 +61,14 @@ class DiscoverGroupsViewModel(
                     },
                     onFailure = { e ->
                         _uiState.value = DiscoverGroupsUiState.Error(
-                            e.message ?: "Erro ao carregar grupos"
+                            FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar grupos")
                         )
                     }
                 )
             }
             .catch { e ->
                 _uiState.value = DiscoverGroupsUiState.Error(
-                    e.message ?: "Erro ao carregar grupos"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar grupos")
                 )
             }
             .launchIn(viewModelScope)

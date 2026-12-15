@@ -8,8 +8,10 @@ import com.futebadosparcas.data.model.BadgeType
 import com.futebadosparcas.data.model.UserBadge
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.GamificationRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,7 +83,9 @@ class BadgesViewModel(
                 val userBadgesResult = gamificationRepository.getUserBadges(userId)
                 val userBadges = userBadgesResult.getOrElse { error ->
                     AppLogger.e(TAG, "Erro ao buscar badges do usuário", error)
-                    _uiState.value = BadgesUiState.Error("Erro ao carregar conquistas: ${error.message}")
+                    _uiState.value = BadgesUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar conquistas")
+                    )
                     return@launch
                 }
 
@@ -123,9 +127,13 @@ class BadgesViewModel(
                     lastLoadTime = System.currentTimeMillis()
                     AppLogger.d(TAG) { "Cache PUT para badges (${badgesWithData.size} itens)" }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao carregar badges", e)
-                _uiState.value = BadgesUiState.Error("Erro ao carregar conquistas: ${e.message}")
+                _uiState.value = BadgesUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar conquistas")
+                )
             }
         }
     }

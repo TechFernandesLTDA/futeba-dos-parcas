@@ -16,6 +16,7 @@ const mockDeleteDoc = vi.fn();
 const mockRunTransaction = vi.fn();
 
 vi.mock('firebase/firestore', () => ({
+  addDoc: vi.fn(),
   collection: (...args: any[]) => mockCollection(...args),
   doc: (...args: any[]) => mockDoc(...args),
   query: (...args: any[]) => mockQuery(...args),
@@ -474,5 +475,18 @@ describe('useMyJoinRequest: pedir de novo', () => {
     });
     const result = await render();
     expect(result.current.canRequest).toBe(false);
+  });
+
+  it('mapeia erro Firestore com código em requestJoin para PT-BR', async () => {
+    mockSetDoc.mockRejectedValueOnce(
+      Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }),
+    );
+    const result = await render();
+
+    await act(async () => {
+      await result.current.requestJoin();
+    });
+
+    expect(result.current.error).toBe('Sem permissão para realizar esta ação');
   });
 });

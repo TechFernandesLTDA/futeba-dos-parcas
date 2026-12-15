@@ -156,9 +156,20 @@ export const maintainStreaksData = onSchedule(
             const pageDocs = pageSnap.docs;
             totalDocs += pageDocs.length;
 
+            const isSafeUserId = (value: unknown): value is string =>
+              typeof value === "string" &&
+              value.length > 0 &&
+              value.trim() === value &&
+              value.length <= 128 &&
+              !value.includes("/") &&
+              !value.includes("\\") &&
+              value !== "." &&
+              value !== ".." &&
+              !value.includes("..");
+
             const pageUserIds = pageDocs
               .map((doc) => doc.data().user_id)
-              .filter((id): id is string => !!id);
+              .filter(isSafeUserId);
             const uniquePageUserIds = [...new Set(pageUserIds)];
             const pageExistingUsers = new Set<string>();
 
@@ -174,13 +185,26 @@ export const maintainStreaksData = onSchedule(
               }
             }
 
+        const flushBatchIfNeeded = async (): Promise<void> => {
+          if (batchOps >= FIRESTORE_BATCH_SAFE_LIMIT) {
+            await batch.commit();
+            logger.info(
+              "[STREAK_MAINTENANCE] " +
+              `Batch de ${batchOps} operacoes commitado`
+            );
+            batchOps = 0;
+            batch = db().batch();
+          }
+        };
+
         for (const streakDoc of pageDocs) {
           const data = streakDoc.data();
           const userId = data.user_id;
 
           if (
-            !userId ||
-            typeof data.current_streak !== "number"
+            !isSafeUserId(userId) ||
+            typeof data.current_streak !== "number" ||
+            !Number.isFinite(data.current_streak)
           ) {
             logger.warn(
               "[STREAK_MAINTENANCE] Documento invalido: " +
@@ -189,6 +213,7 @@ export const maintainStreaksData = onSchedule(
             batch.delete(streakDoc.ref);
             invalidDocuments++;
             batchOps++;
+            await flushBatchIfNeeded();
             continue;
           }
 
@@ -199,6 +224,7 @@ export const maintainStreaksData = onSchedule(
             );
             batch.delete(streakDoc.ref);
             batchOps++;
+            await flushBatchIfNeeded();
             continue;
           }
 
@@ -239,15 +265,7 @@ export const maintainStreaksData = onSchedule(
             if (currentStreak > maxStreak) maxStreak = currentStreak;
           }
 
-          if (batchOps >= FIRESTORE_BATCH_SAFE_LIMIT) {
-            await batch.commit();
-            logger.info(
-              "[STREAK_MAINTENANCE] " +
-              `Batch de ${batchOps} operacoes commitado`
-            );
-            batchOps = 0;
-            batch = db().batch();
-          }
+          await flushBatchIfNeeded();
         }
 
         if (pageSnap.size < 5000) break;

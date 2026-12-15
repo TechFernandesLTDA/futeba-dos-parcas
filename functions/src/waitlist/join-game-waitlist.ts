@@ -113,6 +113,21 @@ export async function joinGameWaitlistHandler(
 
     const rawGroupId = game.group_id ?? game.groupId;
     const groupId = typeof rawGroupId === "string" ? rawGroupId.trim() : "";
+    if (
+      groupId &&
+      (
+        groupId.length > 128 ||
+        groupId.includes("/") ||
+        groupId.includes("\\") ||
+        groupId === "." ||
+        groupId.includes("..")
+      )
+    ) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Grupo do jogo inválido."
+      );
+    }
     let isActiveMember = false;
     if (groupId) {
       const [memberSnap, blockedSnap] = await Promise.all([

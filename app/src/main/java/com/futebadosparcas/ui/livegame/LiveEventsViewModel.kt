@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.GameEvent
 import com.futebadosparcas.domain.repository.LiveGameRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +35,7 @@ class LiveEventsViewModel(
             liveGameRepository.observeGameEvents(gameId)
                 .catch { e ->
                     AppLogger.e(TAG, "Erro ao observar eventos do jogo: ${e.message}", e)
-                    _error.value = e.message ?: "Erro ao carregar eventos"
+                    _error.value = FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar eventos")
                 }
                 .collect { eventsList ->
                     _error.value = null

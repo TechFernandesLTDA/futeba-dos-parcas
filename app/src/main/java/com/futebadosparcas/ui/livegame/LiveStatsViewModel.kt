@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.LivePlayerStats
 import com.futebadosparcas.domain.repository.LiveGameRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +35,7 @@ class LiveStatsViewModel(
             liveGameRepository.observeLivePlayerStats(gameId)
                 .catch { e ->
                     AppLogger.e(TAG, "Erro ao observar estatísticas ao vivo", e)
-                    _error.value = e.message ?: "Erro ao carregar estatísticas"
+                    _error.value = FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar estatísticas")
                 }
                 .collect { statsList ->
                     _error.value = null

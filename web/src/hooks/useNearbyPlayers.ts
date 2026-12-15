@@ -68,9 +68,10 @@ export function useNearbyPlayers() {
     []
   );
 
-  const loadSharingState = useCallback(async () => {
+  const loadSharingState = useCallback(async (isCancelled?: () => boolean) => {
     if (!currentUser) return;
     const snapshot = await getDoc(doc(db, 'user_locations', currentUser.uid));
+    if (isCancelled?.()) return;
     if (!snapshot.exists()) {
       setSharingState({ enabled: false, updatedAt: null });
       return;
@@ -84,9 +85,15 @@ export function useNearbyPlayers() {
   }, [currentUser]);
 
   useEffect(() => {
-    void loadSharingState().catch(() => {
-      setSharingState({ enabled: false, updatedAt: null });
+    let cancelled = false;
+    void loadSharingState(() => cancelled).catch(() => {
+      if (!cancelled) {
+        setSharingState({ enabled: false, updatedAt: null });
+      }
     });
+    return () => {
+      cancelled = true;
+    };
   }, [loadSharingState]);
 
   const refreshFromCurrentLocation = useCallback(async () => {

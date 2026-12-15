@@ -215,4 +215,24 @@ describe("badges/ambassador-badge", () => {
       }),
     );
   });
+
+  it("ignores non-finite or string invite_count values safely", async () => {
+    await handler({
+      params: { userId: "u4" },
+      data: {
+        before: { data: () => ({ invite_count: 0 }) },
+        after: { data: () => ({ invite_count: Number.NaN }) },
+      },
+    });
+    await handler({
+      params: { userId: "u4" },
+      data: {
+        before: { data: () => ({ invite_count: 0 }) },
+        after: { data: () => ({ invite_count: "100" }) },
+      },
+    });
+
+    expect(mockSubBadgeSet).not.toHaveBeenCalled();
+    expect(mockRootBadgeSet).not.toHaveBeenCalled();
+  });
 });

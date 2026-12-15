@@ -62,6 +62,7 @@ const mockQuery = vi.fn();
 const mockWhere = vi.fn();
 
 vi.mock('firebase/firestore', () => ({
+  addDoc: vi.fn(),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   doc: (...args: any[]) => mockDoc(...args),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -726,5 +727,109 @@ describe('AuthContext', () => {
     }).toThrow('useAuth must be used within an AuthProvider');
 
     consoleSpy.mockRestore();
+  });
+
+  it('updateUserProfile mapeia erro Firestore com código para PT-BR', async () => {
+    const mockFirebaseUser = {
+      uid: 'profile-uid',
+      email: 'profile@test.com',
+      displayName: 'Antigo',
+      photoURL: null,
+    };
+    mockOnAuthStateChanged.mockImplementation((_auth: unknown, callback: (u: unknown) => void) => {
+      setTimeout(() => callback(mockFirebaseUser), 0);
+      return vi.fn();
+    });
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      id: 'profile-uid',
+      data: () => ({ id: 'profile-uid', name: 'Antigo', email: 'profile@test.com' }),
+    });
+    mockUpdateProfile.mockResolvedValue(undefined);
+    mockUpdateDoc.mockRejectedValueOnce(
+      Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }),
+    );
+
+    let updateProfileFn: ((profile: { displayName?: string; photoURL?: string }) => Promise<void>) | undefined;
+    function Extractor() {
+      const ctx = useAuth();
+      updateProfileFn = ctx.updateUserProfile;
+      return (
+        <div>
+          <span data-testid="uid">{ctx.user?.id || 'none'}</span>
+          <span data-testid="err">{ctx.error || 'none'}</span>
+        </div>
+      );
+    }
+
+    render(
+      <AuthProvider>
+        <Extractor />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('uid').textContent).toBe('profile-uid'));
+
+    await act(async () => {
+      await expect(updateProfileFn!({ displayName: 'Novo' })).rejects.toBeDefined();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('err').textContent).toBe('Sem permissão para realizar esta ação');
+    });
+  });
+
+  it('updateUserProfile preserva erro de inconsistência quando rollback do Auth também falha', async () => {
+    const mockFirebaseUser = {
+      uid: 'profile-uid-2',
+      email: 'profile2@test.com',
+      displayName: 'Antigo',
+      photoURL: null,
+    };
+    mockOnAuthStateChanged.mockImplementation((_auth: unknown, callback: (u: unknown) => void) => {
+      setTimeout(() => callback(mockFirebaseUser), 0);
+      return vi.fn();
+    });
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      id: 'profile-uid-2',
+      data: () => ({ id: 'profile-uid-2', name: 'Antigo', email: 'profile2@test.com' }),
+    });
+    mockUpdateProfile
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('rollback failed'));
+    mockUpdateDoc.mockRejectedValueOnce(
+      Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }),
+    );
+
+    let updateProfileFn: ((profile: { displayName?: string; photoURL?: string }) => Promise<void>) | undefined;
+    function Extractor() {
+      const ctx = useAuth();
+      updateProfileFn = ctx.updateUserProfile;
+      return (
+        <div>
+          <span data-testid="uid">{ctx.user?.id || 'none'}</span>
+          <span data-testid="err">{ctx.error || 'none'}</span>
+        </div>
+      );
+    }
+
+    render(
+      <AuthProvider>
+        <Extractor />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(screen.getByTestId('uid').textContent).toBe('profile-uid-2'));
+
+    await act(async () => {
+      await expect(updateProfileFn!({ displayName: 'Novo' })).rejects.toBeDefined();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('err').textContent).toBe(
+        'Perfil pode estar inconsistente. Recarregue o app e tente novamente.',
+      );
+    });
   });
 });

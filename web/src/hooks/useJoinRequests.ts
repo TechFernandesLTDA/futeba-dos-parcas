@@ -14,6 +14,7 @@ import {
 import { db } from '../services/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
+import { resolveFirestoreErrorMessage } from '../utils/firebaseErrors';
 import { createLogger } from '../utils/logger';
 import { useTranslation } from 'react-i18next';
 
@@ -121,7 +122,7 @@ export function useMyJoinRequest(groupId: string | undefined) {
       },
       (err) => {
         logger.error('useMyJoinRequest snapshot error', err);
-        setError(err.message);
+        setError(resolveFirestoreErrorMessage(err));
         setLoading(false);
       }
     );
@@ -150,9 +151,8 @@ export function useMyJoinRequest(groupId: string | undefined) {
       });
       showSuccess(t('feedback.joinRequests.sendSuccess'));
     } catch (e) {
-      const err = e as Error;
-      logger.error('requestJoin failed', err);
-      setError(err.message);
+      logger.error('requestJoin failed', e);
+      setError(resolveFirestoreErrorMessage(e, t('feedback.joinRequests.sendError')));
       showError(t('feedback.joinRequests.sendError'));
     } finally {
       setSubmitting(false);
@@ -167,9 +167,8 @@ export function useMyJoinRequest(groupId: string | undefined) {
       await deleteDoc(doc(db, `groups/${groupId}/join_requests/${uid}`));
       showSuccess(t('feedback.joinRequests.cancelSuccess'));
     } catch (e) {
-      const err = e as Error;
-      logger.error('cancelRequest failed', err);
-      setError(err.message);
+      logger.error('cancelRequest failed', e);
+      setError(resolveFirestoreErrorMessage(e, t('feedback.joinRequests.cancelError')));
       showError(t('feedback.joinRequests.cancelError'));
     } finally {
       setSubmitting(false);
@@ -257,7 +256,7 @@ export function usePendingJoinRequests(groupId: string | undefined) {
       },
       (err) => {
         logger.error('usePendingJoinRequests snapshot error', err);
-        setError(err.message);
+        setError(resolveFirestoreErrorMessage(err));
         setLoading(false);
       }
     );
@@ -288,9 +287,8 @@ export function usePendingJoinRequests(groupId: string | undefined) {
           });
         });
       } catch (e) {
-        const err = e as Error;
-        logger.error('approve failed', err);
-        setError(err.message);
+        logger.error('approve failed', e);
+        setError(resolveFirestoreErrorMessage(e, t('feedback.joinRequests.approveError')));
         showError(t('feedback.joinRequests.approveError'));
       }
     },
@@ -320,9 +318,8 @@ export function usePendingJoinRequests(groupId: string | undefined) {
           });
         });
       } catch (e) {
-        const err = e as Error;
-        logger.error('reject failed', err);
-        setError(err.message);
+        logger.error('reject failed', e);
+        setError(resolveFirestoreErrorMessage(e, t('feedback.joinRequests.rejectError')));
         showError(t('feedback.joinRequests.rejectError'));
       }
     },

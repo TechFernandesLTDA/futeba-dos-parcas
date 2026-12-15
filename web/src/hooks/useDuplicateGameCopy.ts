@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { snakeToCamel } from '../utils/firestoreHelpers';
 import { createLogger } from '../utils/logger';
+import { resolveFirestoreErrorMessage } from '../utils/firebaseErrors';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getIsPublicFromVisibility } from '../utils/gameLifecycle';
@@ -130,9 +131,10 @@ export function useDuplicateGameCopy() {
         return docRef.id;
       } catch (err) {
         logger.error('Error duplicating game:', err);
-        setError((err as Error).message);
+        const message = resolveFirestoreErrorMessage(err, 'Erro ao duplicar jogo.');
+        setError(message);
         setLoading(false);
-        showError((err as Error).message || 'Erro ao duplicar jogo.');
+        showError(message);
         return null;
       }
     },

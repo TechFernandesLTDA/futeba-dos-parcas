@@ -70,14 +70,19 @@ export const GameChatPanel: React.FC<GameChatPanelProps> = ({
     }
   }, [visibleMessages.length]);
 
+  const sendInFlightRef = useRef(false);
+
   const handleSend = async () => {
-    if (draft.trim().length === 0) return;
+    if (draft.trim().length === 0 || sending || sendInFlightRef.current) return;
+    sendInFlightRef.current = true;
     try {
       wasAtBottomRef.current = true;
       await send(draft);
       setDraft('');
     } catch {
       // erro já tratado no hook (showError)
+    } finally {
+      sendInFlightRef.current = false;
     }
   };
 

@@ -9,6 +9,7 @@ import com.futebadosparcas.domain.model.LocationReview
 import com.futebadosparcas.data.repository.AuthRepository
 import com.futebadosparcas.data.repository.GameRepository
 import com.futebadosparcas.domain.repository.LocationRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.ui.games.venue.CityPickerState
 import com.futebadosparcas.ui.games.venue.VenueCatalog
 import com.futebadosparcas.ui.games.venue.VenueCity
@@ -17,6 +18,7 @@ import com.futebadosparcas.ui.games.venue.VenueSearch
 import com.futebadosparcas.ui.games.venue.VenueSelectionController
 import com.futebadosparcas.ui.games.venue.VenueSelectionState
 import com.futebadosparcas.util.AppLogger
+import kotlinx.coroutines.CancellationException
 import com.futebadosparcas.util.toAndroidLocation
 import com.futebadosparcas.util.toAndroidField
 import com.futebadosparcas.util.toAndroidFields
@@ -161,7 +163,7 @@ class LocationSelectorViewModel(
                 .catch { error ->
                     AppLogger.e(TAG, "Erro ao observar seleção de local", error)
                     _uiState.value = LocationSelectorUiState.Error(
-                        error.message ?: "Erro ao carregar locais"
+                        FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar locais")
                     )
                 }
                 .collect { venue ->
@@ -527,11 +529,13 @@ class LocationSelectorViewModel(
                             )
                         } else {
                             _createLocationState.value = CreateLocationState.Error(
-                                error.message ?: "Erro ao criar local"
+                                FirestoreErrorMapper.toUserMessage(error.message, "Erro ao criar local")
                             )
                         }
                     }
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao criar local", e)
                 _createLocationState.value = CreateLocationState.Error("Erro inesperado")

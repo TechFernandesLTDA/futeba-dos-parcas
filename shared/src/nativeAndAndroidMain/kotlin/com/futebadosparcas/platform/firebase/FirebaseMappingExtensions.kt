@@ -8,6 +8,8 @@ import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.Query
 import dev.gitlive.firebase.firestore.Timestamp
 import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 // ========== PRIVATE HELPERS ==========
 
@@ -53,10 +55,10 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserOrNull(): Use
         role = tryGet<String>("role") ?: UserRole.PLAYER.name,
         createdAt = safeLong("created_at") ?: safeLong("createdAt"),
         updatedAt = safeLong("updated_at") ?: safeLong("updatedAt"),
-        strikerRating = tryGet<Double>("striker_rating") ?: tryGet<Double>("strikerRating") ?: 0.0,
-        midRating = tryGet<Double>("mid_rating") ?: tryGet<Double>("midRating") ?: 0.0,
-        defenderRating = tryGet<Double>("defender_rating") ?: tryGet<Double>("defenderRating") ?: 0.0,
-        gkRating = tryGet<Double>("gk_rating") ?: tryGet<Double>("gkRating") ?: 0.0,
+        strikerRating = safeDouble("striker_rating") ?: safeDouble("strikerRating") ?: 0.0,
+        midRating = safeDouble("mid_rating") ?: safeDouble("midRating") ?: 0.0,
+        defenderRating = safeDouble("defender_rating") ?: safeDouble("defenderRating") ?: 0.0,
+        gkRating = safeDouble("gk_rating") ?: safeDouble("gkRating") ?: 0.0,
         strikerRatingSet = tryGet<Boolean>("striker_rating_set") ?: tryGet<Boolean>("strikerRatingSet") ?: false,
         midRatingSet = tryGet<Boolean>("mid_rating_set") ?: tryGet<Boolean>("midRatingSet") ?: false,
         defenderRatingSet = tryGet<Boolean>("defender_rating_set") ?: tryGet<Boolean>("defenderRatingSet") ?: false,
@@ -77,8 +79,10 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserOrNull(): Use
         level = safeInt("level") ?: 1,
         experiencePoints = safeLong("experience_points") ?: safeLong("experiencePoints") ?: 0L,
         milestonesAchieved = getStringList("milestones_achieved") ?: getStringList("milestonesAchieved") ?: emptyList(),
-        autoStrikerRating = tryGet<Double>("auto_striker_rating") ?: 0.0, autoMidRating = tryGet<Double>("auto_mid_rating") ?: 0.0,
-        autoDefenderRating = tryGet<Double>("auto_defender_rating") ?: 0.0, autoGkRating = tryGet<Double>("auto_gk_rating") ?: 0.0,
+        autoStrikerRating = safeDouble("auto_striker_rating") ?: 0.0,
+        autoMidRating = safeDouble("auto_mid_rating") ?: 0.0,
+        autoDefenderRating = safeDouble("auto_defender_rating") ?: 0.0,
+        autoGkRating = safeDouble("auto_gk_rating") ?: 0.0,
         autoRatingSamples = safeInt("auto_rating_samples") ?: 0
     )
 }
@@ -94,8 +98,9 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameOrNull(): Gam
         maxGoalkeepers = safeInt("max_goalkeepers") ?: safeInt("maxGoalkeepers") ?: 3,
         playersCount = safeInt("players_count") ?: safeInt("playersCount") ?: 0,
         goalkeepersCount = safeInt("goalkeepers_count") ?: safeInt("goalkeepersCount") ?: 0,
-        dailyPrice = tryGet<Double>("daily_price") ?: tryGet<Double>("dailyPrice") ?: 0.0,
-        totalCost = tryGet<Double>("total_cost") ?: tryGet<Double>("totalCost") ?: 0.0,
+        dailyPrice = safeDouble("daily_price") ?: safeDouble("dailyPrice") ?: 0.0,
+        totalCost = safeDouble("total_cost") ?: safeDouble("totalCost") ?: 0.0,
+        priceManualOverride = tryGet<Boolean>("price_manual_override") ?: tryGet<Boolean>("priceManualOverride") ?: false,
         pixKey = tryGet<String>("pix_key") ?: tryGet<String>("pixKey") ?: "",
         numberOfTeams = safeInt("number_of_teams") ?: safeInt("numberOfTeams") ?: 2,
         ownerId = tryGet<String>("owner_id") ?: tryGet<String>("ownerId") ?: "",
@@ -104,8 +109,8 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameOrNull(): Gam
         fieldId = tryGet<String>("field_id") ?: tryGet<String>("fieldId") ?: "",
         locationName = tryGet<String>("location_name") ?: tryGet<String>("locationName") ?: "",
         locationAddress = tryGet<String>("location_address") ?: tryGet<String>("locationAddress") ?: "",
-        locationLat = tryGet<Double>("location_lat") ?: tryGet<Double>("locationLat"),
-        locationLng = tryGet<Double>("location_lng") ?: tryGet<Double>("locationLng"),
+        locationLat = safeDouble("location_lat") ?: safeDouble("locationLat"),
+        locationLng = safeDouble("location_lng") ?: safeDouble("locationLng"),
         fieldName = tryGet<String>("field_name") ?: tryGet<String>("fieldName") ?: "",
         gameType = tryGet<String>("game_type") ?: tryGet<String>("gameType") ?: "Society",
         // Genero/categoria do jogo (Fase 4b) — sem este campo o read KMP/iOS
@@ -117,8 +122,10 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameOrNull(): Gam
         recurrenceEndDate = tryGet<String>("recurrence_end_date") ?: tryGet<String>("recurrenceEndDate"),
         visibility = tryGet<String>("visibility") ?: GameVisibility.GROUP_ONLY.name,
         createdAt = safeLong("created_at") ?: safeLong("createdAt"),
+        updatedAt = safeLong("updated_at") ?: safeLong("updatedAt"),
         xpProcessed = tryGet<Boolean>("xp_processed") ?: tryGet<Boolean>("xpProcessed") ?: false,
         xpProcessing = tryGet<Boolean>("xp_processing") ?: tryGet<Boolean>("xpProcessing") ?: false,
+        xpProcessedAt = safeLong("xp_processed_at") ?: safeLong("xpProcessedAt"),
         xpRewardStatus = tryGet<String>("xp_reward_status") ?: tryGet<String>("xpRewardStatus"),
         xpRewardHeldAt = safeLong("xp_reward_held_at") ?: safeLong("xpRewardHeldAt"),
         xpRewardHoldReasons = getStringList("xp_reward_hold_reasons")
@@ -165,7 +172,16 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameOrNull(): Gam
         team1Name = tryGet<String>("team1_name") ?: tryGet<String>("team1Name") ?: "Time 1",
         team2Name = tryGet<String>("team2_name") ?: tryGet<String>("team2Name") ?: "Time 2",
         groupId = tryGet<String>("group_id") ?: tryGet<String>("groupId"),
-        groupName = tryGet<String>("group_name") ?: tryGet<String>("groupName")
+        groupName = tryGet<String>("group_name") ?: tryGet<String>("groupName"),
+        coOrganizers = getStringList("co_organizers") ?: getStringList("coOrganizers") ?: emptyList(),
+        autoCloseHours = safeInt("auto_close_hours") ?: safeInt("autoCloseHours"),
+        requireCheckin = tryGet<Boolean>("require_checkin") ?: tryGet<Boolean>("requireCheckin") ?: false,
+        checkinRadiusMeters = safeDouble("checkin_radius_meters") ?: safeDouble("checkinRadiusMeters") ?: 100.0,
+        rules = tryGet<String>("rules") ?: "",
+        isSoftDeleted = (tryGet<Boolean>("is_soft_deleted") ?: tryGet<Boolean>("isSoftDeleted") ?: false) ||
+            getScalar("deleted_at") != null || getScalar("deletedAt") != null,
+        isPublic = tryGet<Boolean>("is_public") ?: tryGet<Boolean>("isPublic")
+            ?: (tryGet<String>("visibility")?.let { it != GameVisibility.GROUP_ONLY.name } ?: false)
     )
 }
 
@@ -189,8 +205,8 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameConfirmationO
         isBestGk = tryGet<Boolean>("is_best_gk") ?: tryGet<Boolean>("isBestGk") ?: false,
         isWorstPlayer = tryGet<Boolean>("is_worst_player") ?: tryGet<Boolean>("isWorstPlayer") ?: false,
         confirmedAt = safeLong("confirmed_at") ?: safeLong("confirmedAt"),
-        partialPayment = tryGet<Double>("partial_payment") ?: tryGet<Double>("partialPayment") ?: 0.0,
-        expectedPayment = tryGet<Double>("expected_payment") ?: tryGet<Double>("expectedPayment") ?: 0.0,
+        partialPayment = safeDouble("partial_payment") ?: safeDouble("partialPayment") ?: 0.0,
+        expectedPayment = safeDouble("expected_payment") ?: safeDouble("expectedPayment") ?: 0.0,
         expectedPaymentCents = safeLong("expected_payment_cents") ?: safeLong("expectedPaymentCents") ?: 0,
         wasPresent = tryGet<Boolean>("was_present") ?: tryGet<Boolean>("wasPresent") ?: false
     )
@@ -229,12 +245,12 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserGroupOrNull()
         id = id,
         userId = tryGet<String>("user_id") ?: tryGet<String>("userId") ?: "",
         groupId = resolvedGroupId,
-        groupName = tryGet<String>("group_name") ?: tryGet<String>("groupName") ?: "",
-        groupPhoto = tryGet<String>("group_photo") ?: tryGet<String>("groupPhoto"),
+        groupName = tryGet<String>("group_name") ?: tryGet<String>("groupName") ?: tryGet<String>("name") ?: "",
+        groupPhoto = tryGet<String>("group_photo") ?: tryGet<String>("groupPhoto") ?: tryGet<String>("photo_url"),
         role = tryGet<String>("role") ?: GroupMemberRole.MEMBER.name,
         joinedAt = safeLong("joined_at") ?: safeLong("joinedAt"),
         memberCount = safeInt("member_count") ?: safeInt("members_count") ?: safeInt("memberCount") ?: 0,
-        groupStatus = (tryGet<String>("group_status") ?: tryGet<String>("groupStatus") ?: "ACTIVE").uppercase()
+        groupStatus = (tryGet<String>("group_status") ?: tryGet<String>("groupStatus") ?: tryGet<String>("status") ?: "ACTIVE").uppercase()
     )
 }
 
@@ -381,7 +397,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGroupOrNull(): Gr
         defaultDayOfWeek = safeInt("default_day_of_week") ?: safeInt("defaultDayOfWeek"),
         defaultTime = tryGet<String>("default_time") ?: tryGet<String>("defaultTime"),
         defaultMaxPlayers = safeInt("default_max_players") ?: safeInt("defaultMaxPlayers") ?: 14,
-        defaultPrice = tryGet<Double>("default_price") ?: tryGet<Double>("defaultPrice") ?: 0.0,
+        defaultPrice = safeDouble("default_price") ?: safeDouble("defaultPrice") ?: 0.0,
         // Genero padrao do grupo (Fase 4b) — sem este campo a pre-selecao do
         // gender na criacao de jogo caia sempre em MIXED.
         defaultGender = tryGet<String>("default_gender") ?: tryGet<String>("defaultGender"),
@@ -415,7 +431,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toPaymentOrNull(): 
         id = id, userId = tryGet<String>("user_id") ?: "", gameId = tryGet<String>("game_id"),
         scheduleId = tryGet<String>("schedule_id"),
         type = try { PaymentType.valueOf(typeStr) } catch (e: Exception) { PaymentType.DAILY },
-        amount = tryGet<Double>("amount") ?: 0.0,
+        amount = safeDouble("amount") ?: 0.0,
         status = try { PaymentStatus.valueOf(statusStr) } catch (e: Exception) { PaymentStatus.PENDING },
         paymentMethod = methodStr?.let { try { PaymentMethod.valueOf(it) } catch (e: Exception) { null } },
         dueDate = tryGet<String>("due_date") ?: "", paidAt = safeLong("paid_at"),
@@ -436,8 +452,8 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserStreakOrNull(
     if (!exists) return null
     return UserStreak(
         id = id, userId = tryGet<String>("user_id") ?: "", scheduleId = tryGet<String>("schedule_id"),
-        currentStreak = tryGet<Long>("current_streak")?.toInt() ?: 0,
-        longestStreak = tryGet<Long>("longest_streak")?.toInt() ?: 0,
+        currentStreak = safeInt("current_streak") ?: 0,
+        longestStreak = safeInt("longest_streak") ?: 0,
         lastGameDate = tryGet<String>("last_game_date"), streakStartedAt = tryGet<String>("streak_started_at")
     )
 }
@@ -449,9 +465,9 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toBadgeDefinitionOr
     return BadgeDefinition(
         id = id, name = tryGet<String>("name") ?: "", description = tryGet<String>("description") ?: "",
         emoji = tryGet<String>("emoji") ?: "",
-        category = try { BadgeCategory.valueOf(categoryStr) } catch (e: Exception) { BadgeCategory.PERFORMANCE },
-        rarity = try { BadgeRarity.valueOf(rarityStr) } catch (e: Exception) { BadgeRarity.COMMON },
-        requiredValue = tryGet<Long>("required_value")?.toInt() ?: 1,
+        category = try { BadgeCategory.valueOf(categoryStr.uppercase()) } catch (e: Exception) { BadgeCategory.PERFORMANCE },
+        rarity = try { BadgeRarity.valueOf(rarityStr.uppercase()) } catch (e: Exception) { BadgeRarity.COMMON },
+        requiredValue = safeInt("required_value") ?: 1,
         isHidden = tryGet<Boolean>("is_hidden") ?: false
     )
 }
@@ -461,7 +477,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserBadgeOrNull()
     return UserBadge(
         id = id, userId = tryGet<String>("user_id") ?: "", badgeId = tryGet<String>("badge_id") ?: "",
         unlockedAt = safeLong("unlocked_at") ?: 0,
-        unlockCount = tryGet<Long>("unlock_count")?.toInt() ?: tryGet<Long>("count")?.toInt() ?: 1
+        unlockCount = safeInt("unlock_count") ?: safeInt("count") ?: 1
     )
 }
 
@@ -472,8 +488,8 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toSeasonOrNull(): S
         startDate = safeLong("start_date") ?: 0, endDate = safeLong("end_date") ?: 0,
         isActive = tryGet<Boolean>("is_active") ?: tryGet<Boolean>("isActive") ?: false,
         createdAt = safeLong("created_at"), closedAt = safeLong("closed_at"),
-        totalParticipants = tryGet<Long>("total_participants")?.toInt() ?: 0,
-        totalGames = tryGet<Long>("total_games")?.toInt() ?: 0
+        totalParticipants = safeInt("total_participants") ?: 0,
+        totalGames = safeInt("total_games") ?: 0
     )
 }
 
@@ -511,33 +527,46 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toSeasonParticipati
         division = tryGet<String>("division") ?: LeagueDivision.BRONZE.name,
         // league_rating pode vir como Double (functions) ou Long; escala 0-100, default 0.
         leagueRating = safeDouble("league_rating")?.let { kotlin.math.round(it).toInt() }?.coerceIn(0, 100) ?: 0,
-        points = stat("points") { tryGet<Long>("points")?.toInt() ?: 0 },
-        gamesPlayed = stat("games_played") { tryGet<Long>("games_played")?.toInt() ?: 0 },
-        wins = stat("wins") { tryGet<Long>("wins")?.toInt() ?: 0 },
-        draws = stat("draws") { tryGet<Long>("draws")?.toInt() ?: 0 },
-        losses = stat("losses") { tryGet<Long>("losses")?.toInt() ?: 0 },
-        goals = stat("goals_scored") { tryGet<Long>("goals")?.toInt() ?: tryGet<Long>("goals_scored")?.toInt() ?: 0 },
-        assists = stat("assists") { tryGet<Long>("assists")?.toInt() ?: 0 },
-        saves = tryGet<Long>("saves")?.toInt() ?: 0,
-        mvpCount = stat("mvp_count") { tryGet<Long>("mvp_count")?.toInt() ?: 0 },
-        bestGkCount = tryGet<Long>("best_gk_count")?.toInt() ?: 0,
-        worstPlayerCount = tryGet<Long>("worst_player_count")?.toInt() ?: 0,
-        currentStreak = tryGet<Long>("current_streak")?.toInt() ?: 0,
-        bestStreak = tryGet<Long>("best_streak")?.toInt() ?: 0,
-        xpEarned = tryGet<Long>("xp_earned") ?: 0L,
+        points = stat("points") { safeInt("points") ?: 0 },
+        gamesPlayed = stat("games_played") { safeInt("games_played") ?: 0 },
+        wins = stat("wins") { safeInt("wins") ?: 0 },
+        draws = stat("draws") { safeInt("draws") ?: 0 },
+        losses = stat("losses") { safeInt("losses") ?: 0 },
+        goals = stat("goals_scored") { safeInt("goals") ?: safeInt("goals_scored") ?: 0 },
+        assists = stat("assists") { safeInt("assists") ?: 0 },
+        saves = safeInt("saves") ?: 0,
+        mvpCount = stat("mvp_count") { safeInt("mvp_count") ?: 0 },
+        bestGkCount = safeInt("best_gk_count") ?: 0,
+        worstPlayerCount = safeInt("worst_player_count") ?: 0,
+        currentStreak = safeInt("current_streak") ?: 0,
+        bestStreak = safeInt("best_streak") ?: 0,
+        xpEarned = safeLong("xp_earned") ?: 0L,
         createdAt = safeLong("created_at"), updatedAt = safeLong("updated_at")
     )
+}
+
+private fun DocumentSnapshot.safeDateString(field: String): String {
+    tryGet<String>(field)?.takeIf { it.isNotBlank() }?.let { return it }
+    val epochMs = safeLong(field) ?: return ""
+    val date = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val m = date.monthNumber.toString().padStart(2, '0')
+    val d = date.dayOfMonth.toString().padStart(2, '0')
+    return "${date.year}-$m-$d"
 }
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toWeeklyChallengeOrNull(): WeeklyChallenge? {
     if (!exists) return null
     val typeStr = tryGet<String>("type") ?: "score_goals"
+    val resolvedType = ChallengeType.entries.find {
+        it.name.equals(typeStr, ignoreCase = true)
+    } ?: ChallengeType.SCORE_GOALS
     return WeeklyChallenge(
         id = id, name = tryGet<String>("name") ?: "", description = tryGet<String>("description") ?: "",
-        type = try { ChallengeType.valueOf(typeStr) } catch (e: Exception) { ChallengeType.SCORE_GOALS },
-        targetValue = tryGet<Long>("target_value")?.toInt() ?: 0,
-        xpReward = tryGet<Long>("xp_reward") ?: 100L,
-        startDate = tryGet<String>("start_date") ?: "", endDate = tryGet<String>("end_date") ?: "",
+        type = resolvedType,
+        targetValue = (safeInt("target_value") ?: 0).coerceAtLeast(0),
+        xpReward = (safeLong("xp_reward") ?: 100L).coerceAtLeast(0L),
+        startDate = safeDateString("start_date"),
+        endDate = safeDateString("end_date"),
         isActive = tryGet<Boolean>("is_active") ?: true, scheduleId = tryGet<String>("schedule_id")
     )
 }
@@ -546,7 +575,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserChallengeProg
     if (!exists) return null
     return UserChallengeProgress(
         id = id, userId = tryGet<String>("user_id") ?: "", challengeId = tryGet<String>("challenge_id") ?: "",
-        currentProgress = tryGet<Long>("current_progress")?.toInt() ?: 0,
+        currentProgress = safeInt("current_progress") ?: 0,
         isCompleted = tryGet<Boolean>("is_completed") ?: false, completedAt = safeLong("completed_at")
     )
 }
@@ -558,7 +587,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toAppNotificationOr
     return AppNotification(
         id = id, userId = tryGet<String>("user_id") ?: "",
         type = NotificationType.fromString(typeStr), title = tryGet<String>("title") ?: "",
-        message = tryGet<String>("message") ?: "", senderId = tryGet<String>("sender_id"),
+        message = tryGet<String>("message") ?: tryGet<String>("body") ?: "", senderId = tryGet<String>("sender_id"),
         senderName = tryGet<String>("sender_name"), senderPhoto = tryGet<String>("sender_photo"),
         referenceId = tryGet<String>("reference_id"), referenceType = tryGet<String>("reference_type"),
         actionType = NotificationAction.fromString(actionTypeStr),
@@ -582,10 +611,10 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toActivityOrNull():
 internal fun activityToMap(activity: Activity): Map<String, Any?> {
     return mapOf(
         "user_id" to activity.userId, "user_name" to activity.userName, "user_photo" to activity.userPhoto,
-        "type" to activity.type, "title" to activity.title, "description" to activity.description,
+        "type" to activity.type.name, "title" to activity.title, "description" to activity.description,
         "reference_id" to activity.referenceId, "reference_type" to activity.referenceType,
         "metadata" to activity.metadata, "created_at" to FieldValue.serverTimestamp,
-        "visibility" to activity.visibility
+        "visibility" to activity.visibility.name
     )
 }
 

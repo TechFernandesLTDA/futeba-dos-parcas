@@ -40,18 +40,27 @@ interface TeamSnapshot {
  * @return {string} ID validado.
  */
 function validateGameId(gameId: unknown): string {
+  if (typeof gameId !== "string") {
+    throw new HttpsError(
+      "invalid-argument",
+      ERROR_MSGS.GAME_ID_REQUIRED
+    );
+  }
+  const trimmed = gameId.trim();
   if (
-    typeof gameId !== "string" ||
-    gameId.trim().length === 0 ||
-    gameId.length > 128 ||
-    gameId.includes("/")
+    trimmed.length === 0 ||
+    trimmed.length > 128 ||
+    trimmed.includes("/") ||
+    trimmed.includes("\\") ||
+    trimmed === "." ||
+    trimmed.includes("..")
   ) {
     throw new HttpsError(
       "invalid-argument",
       ERROR_MSGS.GAME_ID_REQUIRED
     );
   }
-  return gameId;
+  return trimmed;
 }
 
 /**
@@ -441,7 +450,7 @@ export const startGameLifecycle = onCall<GameLifecycleRequest>(
         db().collection("live_scores").doc(gameId);
       tx.set(liveScoreRef, {
         game_id: gameId,
-        owner_id: game.owner_id,
+        owner_id: game.owner_id ?? game.ownerId ?? null,
         scores: initialScores,
         team1_id: team1?.id ?? "team1",
         team1_score: 0,

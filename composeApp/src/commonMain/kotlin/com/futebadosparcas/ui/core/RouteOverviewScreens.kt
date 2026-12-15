@@ -81,6 +81,7 @@ import com.futebadosparcas.domain.repository.GamificationRepository
 import com.futebadosparcas.domain.repository.GroupRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.RankingRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -160,7 +161,7 @@ fun RankingRouteScreen(
         } else {
             repository.getRanking(RankingCategory.GOALS, limit = 10).fold(
                 onSuccess = { RouteLoadState.Success(it) },
-                onFailure = { RouteLoadState.Error(it.message ?: "Não foi possível carregar o ranking.") }
+                onFailure = { RouteLoadState.Error(FirestoreErrorMapper.toUserMessage(it.message, "carregar o ranking")) }
             )
         }
     }
@@ -589,7 +590,7 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
         } else {
             repository.getAllLocations().fold(
                 onSuccess = { RouteLoadState.Success(it.take(20)) },
-                onFailure = { RouteLoadState.Error(it.message ?: "Não foi possível carregar os locais.") }
+                onFailure = { RouteLoadState.Error(FirestoreErrorMapper.toUserMessage(it.message, "carregar os locais")) }
             )
         }
     }
@@ -708,13 +709,13 @@ fun CashboxRouteScreen(
     val groupRepository: GroupRepository? = koinInjectOrNull<GroupRepository>()
     val scope = rememberCoroutineScope()
 
-    var retryKey by remember { mutableStateOf(0) }
-    var isRefreshing by remember { mutableStateOf(false) }
-    var filterType by remember { mutableStateOf("ALL") } // ALL | INCOME | EXPENSE
-    var addEntryType by remember { mutableStateOf<CashboxEntryType?>(null) }
-    var entryToVoid by remember { mutableStateOf<CashboxEntry?>(null) }
-    var actionFeedback by remember { mutableStateOf<String?>(null) }
-    var actionLoading by remember { mutableStateOf(false) }
+    var retryKey by remember(groupId) { mutableStateOf(0) }
+    var isRefreshing by remember(groupId) { mutableStateOf(false) }
+    var filterType by remember(groupId) { mutableStateOf("ALL") } // ALL | INCOME | EXPENSE
+    var addEntryType by remember(groupId) { mutableStateOf<CashboxEntryType?>(null) }
+    var entryToVoid by remember(groupId) { mutableStateOf<CashboxEntry?>(null) }
+    var actionFeedback by remember(groupId) { mutableStateOf<String?>(null) }
+    var actionLoading by remember(groupId) { mutableStateOf(false) }
 
     var state by remember(repository, groupId, retryKey) {
         mutableStateOf<RouteLoadState<CashboxRouteData>>(RouteLoadState.Loading)
@@ -748,7 +749,7 @@ fun CashboxRouteScreen(
                     )
                 } else {
                     val error = summary.exceptionOrNull() ?: history.exceptionOrNull()
-                    RouteLoadState.Error(error?.message ?: "Não foi possível carregar o caixa.")
+                    RouteLoadState.Error(FirestoreErrorMapper.toUserMessage(error?.message, "carregar o caixa"))
                 }
             }
         }
@@ -1016,31 +1017,33 @@ fun CashboxRouteScreen(
                             formError = "Informe uma descrição."
                             return@Button
                         }
-                        if (repository == null || groupId.isNullOrBlank()) return@Button
+                        if (actionLoading || repository == null || groupId.isNullOrBlank()) return@Button
                         actionLoading = true
                         scope.launch {
-                            val now = Clock.System.now().toEpochMilliseconds()
-                            val entry = CashboxEntry(
-                                type = type.name,
-                                category = selectedCategory.name,
-                                amount = amount,
-                                description = description.trim(),
-                                createdById = currentUserId.orEmpty(),
-                                referenceDate = now,
-                                createdAt = now
-                            )
-                            repository.addEntry(groupId, entry).fold(
-                                onSuccess = {
-                                    actionLoading = false
-                                    addEntryType = null
-                                    actionFeedback = "Lançamento registrado com sucesso!"
-                                    retryKey += 1
-                                },
-                                onFailure = { err ->
-                                    actionLoading = false
-                                    formError = err.message ?: "Erro ao salvar lançamento."
-                                }
-                            )
+                            try {
+                                val now = Clock.System.now().toEpochMilliseconds()
+                                val entry = CashboxEntry(
+                                    type = type.name,
+                                    category = selectedCategory.name,
+                                    amount = amount,
+                                    description = description.trim(),
+                                    createdById = currentUserId.orEmpty(),
+                                    referenceDate = now,
+                                    createdAt = now
+                                )
+                                repository.addEntry(groupId, entry).fold(
+                                    onSuccess = {
+                                        addEntryType = null
+                                        actionFeedback = "Lançamento registrado com sucesso!"
+                                        retryKey += 1
+                                    },
+                                    onFailure = { err ->
+                                        formError = FirestoreErrorMapper.toUserMessage(err.message, "salvar lançamento")
+                                    }
+                                )
+                            } finally {
+                                actionLoading = false
+                            }
                         }
                     },
                     enabled = !actionLoading
@@ -1067,22 +1070,24 @@ fun CashboxRouteScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        if (repository == null || groupId.isNullOrBlank()) return@Button
+                        if (actionLoading || repository == null || groupId.isNullOrBlank()) return@Button
                         actionLoading = true
                         scope.launch {
-                            repository.deleteEntry(groupId, target.id).fold(
-                                onSuccess = {
-                                    actionLoading = false
-                                    entryToVoid = null
-                                    actionFeedback = "Lançamento estornado."
-                                    retryKey += 1
-                                },
-                                onFailure = { err ->
-                                    actionLoading = false
-                                    entryToVoid = null
-                                    actionFeedback = err.message ?: "Não foi possível estornar."
-                                }
-                            )
+                            try {
+                                repository.deleteEntry(groupId, target.id).fold(
+                                    onSuccess = {
+                                        entryToVoid = null
+                                        actionFeedback = "Lançamento estornado."
+                                        retryKey += 1
+                                    },
+                                    onFailure = { err ->
+                                        entryToVoid = null
+                                        actionFeedback = FirestoreErrorMapper.toUserMessage(err.message, "estornar o lançamento")
+                                    }
+                                )
+                            } finally {
+                                actionLoading = false
+                            }
                         }
                     },
                     colors = ButtonDefaults.buttonColors(

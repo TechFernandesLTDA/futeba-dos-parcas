@@ -28,7 +28,13 @@ import { snakeToCamel } from '../utils/firestoreHelpers';
 import { createLogger } from '../utils/logger';
 import { revealApp, setAuthHint } from '../utils/prerenderHandoff';
 import { runWhenEngaged } from '../services/deferredThirdParty';
-import { getAuthErrorMessage, AppAuthError, APP_AUTH_ERROR_CODES } from '../utils/firebaseErrors';
+import {
+  getAuthErrorMessage,
+  hasFirebaseErrorCode,
+  resolveFirestoreErrorMessage,
+  AppAuthError,
+  APP_AUTH_ERROR_CODES,
+} from '../utils/firebaseErrors';
 import { addBreadcrumb, clearBreadcrumbs } from '../utils/errorContext';
 import { markClaimRefresh, resetClaimRefreshState } from '../utils/authRetry';
 import { useTranslation } from 'react-i18next';
@@ -1099,6 +1105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const originalDisplayName = currentUser.displayName;
     const originalPhotoURL = currentUser.photoURL;
 
+    let profileInconsistent = false;
+
     try {
       // 1. Atualiza Auth primeiro
       await updateProfile(currentUser, profile);
@@ -1120,18 +1128,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
         } catch (rollbackErr) {
           // Rollback também falhou — estado pode estar inconsistente
+          profileInconsistent = true;
           logger.error('Rollback do Auth falhou:', rollbackErr);
           setError(t('feedback.auth.profileInconsistent'));
-          throw firestoreErr;
         }
-        setError((firestoreErr as Error).message || 'Erro ao atualizar perfil');
+        if (!profileInconsistent) {
+          setError(resolveFirestoreErrorMessage(firestoreErr, 'Erro ao atualizar perfil'));
+        }
         throw firestoreErr;
       }
 
       await refreshUser();
     } catch (err) {
       logger.error('Error updating profile:', err);
-      setError((err as Error).message || 'Erro ao atualizar perfil');
+      if (!profileInconsistent) {
+        const code = hasFirebaseErrorCode(err) ? err.code : '';
+        const mapped = code.startsWith('auth/')
+          ? getAuthErrorMessage(err, 'Erro ao atualizar perfil')
+          : resolveFirestoreErrorMessage(err, 'Erro ao atualizar perfil');
+        setError(mapped);
+      }
       throw err;
     } finally {
       setUpdatingProfile(false);

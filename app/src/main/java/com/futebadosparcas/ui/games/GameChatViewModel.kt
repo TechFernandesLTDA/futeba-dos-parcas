@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.model.GameChatMessage
 import com.futebadosparcas.data.repository.GameChatRepository
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +57,7 @@ class GameChatViewModel(
             .catch { e ->
                 AppLogger.e(TAG, "Erro ao observar chat", e)
                 _uiState.value = GameChatUiState.Error(
-                    e.message ?: "Erro ao carregar mensagens"
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar mensagens")
                 )
             }
             .launchIn(viewModelScope)
@@ -67,7 +68,7 @@ class GameChatViewModel(
      */
     fun sendMessage(gameId: String, text: String) {
         val cleanText = text.trim()
-        if (cleanText.isEmpty()) return
+        if (cleanText.isEmpty() || _actionState.value != GameChatActionState.Idle) return
 
         viewModelScope.launch {
             _actionState.value = GameChatActionState.Sending
@@ -76,7 +77,10 @@ class GameChatViewModel(
                 GameChatActionState.Idle
             } else {
                 GameChatActionState.Error(
-                    result.exceptionOrNull()?.message ?: "Erro ao enviar mensagem"
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao enviar mensagem"
+                    )
                 )
             }
         }
@@ -86,6 +90,7 @@ class GameChatViewModel(
      * Soft-deleta mensagem.
      */
     fun deleteMessage(gameId: String, messageId: String) {
+        if (_actionState.value != GameChatActionState.Idle) return
         viewModelScope.launch {
             _actionState.value = GameChatActionState.Deleting
             val result = gameChatRepository.deleteMessage(gameId, messageId)
@@ -93,7 +98,10 @@ class GameChatViewModel(
                 GameChatActionState.Idle
             } else {
                 GameChatActionState.Error(
-                    result.exceptionOrNull()?.message ?: "Erro ao deletar mensagem"
+                    FirestoreErrorMapper.toUserMessage(
+                        result.exceptionOrNull()?.message,
+                        "Erro ao deletar mensagem"
+                    )
                 )
             }
         }

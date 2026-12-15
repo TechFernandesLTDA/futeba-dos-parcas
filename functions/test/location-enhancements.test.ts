@@ -589,4 +589,26 @@ describe("Location 20 improvements & enrichment ops", () => {
     expect(res.gamesAtLocation).toBe(1);
     expect(res.totalGamesInCity).toBe(1);
   });
+
+  test("buildLocationGpsReliabilityAggregate ignora contagens NaN ou negativas", () => {
+    const agg = buildLocationGpsReliabilityAggregate([
+      {
+        validation_signals_summary: {
+          gps_checkin_count: Number.NaN,
+          qr_checkin_count: "invalid",
+          manual_presence_count: -5,
+        },
+      },
+      {
+        validation_signals_summary: {
+          gps_checkin_count: 3,
+          qr_checkin_count: 1,
+          manual_presence_count: 0,
+        },
+      },
+    ]);
+
+    expect(agg.gps_checkin_reliability).toBe(0.75);
+    expect(agg.recommended_checkin_method).toBe("GPS");
+  });
 });

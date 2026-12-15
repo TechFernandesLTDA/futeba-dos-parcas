@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.data.util.toObjectTolerant
 import com.futebadosparcas.domain.model.Game
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.util.RealtimeTelemetry
 import com.futebadosparcas.util.RealtimeTelemetryFlow
@@ -12,6 +13,7 @@ import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -91,7 +93,7 @@ class PublicGamesMapViewModel(
                 realtimeTracker.recordError()
                 AppLogger.e(TAG, "Error listening to public games", error)
                 _uiState.value = PublicGamesMapUiState.Error(
-                    error.message ?: "Erro ao carregar jogos"
+                    FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar jogos")
                 )
                 return@addSnapshotListener
             }
@@ -111,25 +113,27 @@ class PublicGamesMapViewModel(
         realtimeTracker.startApply()
         render(isLoadingMore = true)
         loadMoreJob = viewModelScope.launch {
-            runCatching {
-                baseQuery().startAfter(pageCursor).get().await().documents
-            }.onSuccess { documents ->
+            try {
+                val documents = baseQuery().startAfter(pageCursor).get().await().documents
                 realtimeTracker.recordApply()
                 history = mergeGameMarkers(history, documents.mapNotNull { it.toMarker() })
                 cursor = documents.lastOrNull() ?: cursor
                 hasMore = documents.size == PAGE_SIZE.toInt()
                 render()
-            }.onFailure { error ->
+            } catch (e: CancellationException) {
+                throw e
+            } catch (error: Exception) {
                 realtimeTracker.recordError()
                 AppLogger.e(TAG, "Error loading more public games", error)
+                val userMsg = FirestoreErrorMapper.toUserMessage(error.message, "Erro ao carregar jogos")
                 val loaded = mergeGameMarkers(firstPage, history)
                 _uiState.value = if (loaded.isEmpty()) {
-                    PublicGamesMapUiState.Error(error.message ?: "Erro ao carregar jogos")
+                    PublicGamesMapUiState.Error(userMsg)
                 } else {
                     PublicGamesMapUiState.Success(
                         games = filterGameMarkersForViewport(loaded, viewport),
                         hasMore = hasMore,
-                        loadMoreError = error.message
+                        loadMoreError = userMsg
                     )
                 }
             }
@@ -149,6 +153,7 @@ class PublicGamesMapViewModel(
         .limit(PAGE_SIZE)
 
     private fun DocumentSnapshot.toMarker(): MapGameMarker? {
+        if (get("deleted_at") != null || get("deletedAt") != null) return null
         val game = toObjectTolerant(Game::class.java)?.let { parsed ->
             if (parsed.id.isBlank()) parsed.copy(id = id) else parsed
         } ?: return null

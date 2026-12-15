@@ -94,7 +94,9 @@ class GroupsViewModel(
             }
             .catch { e ->
                 _isRefreshing.value = false
-                _uiState.value = GroupsUiState.Error(e.message ?: "Erro ao carregar grupos")
+                _uiState.value = GroupsUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar grupos")
+                )
             }
             .launchIn(viewModelScope)
     }
