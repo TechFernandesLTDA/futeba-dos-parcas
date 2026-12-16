@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import { usePerformanceMonitoring, PerformanceOverlay } from '../../hooks/usePerformanceMonitoring';
-import { RatingEvolutionChart } from '../../components/profile/RatingEvolutionChart';
+
+const RatingEvolutionChart = lazy(() =>
+  import('../../components/profile/RatingEvolutionChart').then((m) => ({ default: m.RatingEvolutionChart }))
+);
 import {
   Box,
   Typography,
@@ -493,7 +496,9 @@ export const ProfileScreen: React.FC = () => {
             </Card>
 
             {profile.autoRatingSamples > 0 && (
-              <RatingEvolutionChart userId={profile.id} />
+              <Suspense fallback={null}>
+                <RatingEvolutionChart userId={profile.id} />
+              </Suspense>
             )}
           </Grid>
 

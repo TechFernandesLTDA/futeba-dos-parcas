@@ -1134,6 +1134,7 @@ export const testGameReminders = onSchedule(
     schedule: "0 0 1 1 *",
     timeZone: "America/Sao_Paulo",
     region: FUNCTION_REGION,
+    memory: "256MiB",
   },
   async () => {
     logger.info(

@@ -118,4 +118,33 @@ class GameWritePayloadBuilderTest {
         assertTrue(map.containsKey("location_id"))
         assertTrue(map.containsKey("field_id"))
     }
+
+    @Test
+    fun `sanitizeClientUpdateMap remove chaves server-managed e imutaveis preservando editaveis`() {
+        val rawUpdates = mapOf<String, Any>(
+            "status" to GameStatus.CONFIRMED.name,
+            "team1_name" to "Azul",
+            "max_players" to 16,
+            "xp_processed" to true,
+            "validation_score" to 100,
+            "mvp_votes" to 9,
+            "owner_id" to "attacker",
+            "team1_score" to 99,
+            "voting_concluded" to true,
+            "created_at" to 123456L
+        )
+
+        val sanitized = GameWritePayloadBuilder.sanitizeClientUpdateMap(rawUpdates)
+
+        assertEquals(GameStatus.CONFIRMED.name, sanitized["status"])
+        assertEquals("Azul", sanitized["team1_name"])
+        assertEquals(16, sanitized["max_players"])
+        assertFalse(sanitized.containsKey("xp_processed"))
+        assertFalse(sanitized.containsKey("validation_score"))
+        assertFalse(sanitized.containsKey("mvp_votes"))
+        assertFalse(sanitized.containsKey("owner_id"))
+        assertFalse(sanitized.containsKey("team1_score"))
+        assertFalse(sanitized.containsKey("voting_concluded"))
+        assertFalse(sanitized.containsKey("created_at"))
+    }
 }

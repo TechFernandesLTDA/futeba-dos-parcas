@@ -6,7 +6,7 @@
  *
  * Acessibilidade: aria-labels, contraste adequado, links semânticos.
  */
-import { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Box,
   Card,
@@ -63,7 +63,7 @@ interface FirstStepsChecklistProps {
   maxVisible?: number;
 }
 
-export function FirstStepsChecklist({
+export const FirstStepsChecklist = React.memo(function FirstStepsChecklist({
   steps,
   visible,
   onDismiss,
@@ -77,9 +77,41 @@ export function FirstStepsChecklist({
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
 
-  const completedCount = steps.filter(s => s.completed).length;
-  const progress = steps.length > 0 ? completedCount / steps.length : 0;
-  const nextStepId = steps.find(step => !step.completed)?.id;
+  const { completedCount, progress, nextStepId, visibleSteps, hiddenSteps, truncated } = useMemo(() => {
+    const incomplete: ChecklistStep[] = [];
+    const completed: ChecklistStep[] = [];
+    for (const s of steps) {
+      if (s.completed) completed.push(s);
+      else incomplete.push(s);
+    }
+
+    const doneCount = completed.length;
+    const ratio = steps.length > 0 ? doneCount / steps.length : 0;
+    const nextId = incomplete[0]?.id;
+
+    const incompleteLimit = maxIncomplete ?? steps.length;
+    const totalLimit = maxVisible !== undefined ? Math.max(0, maxVisible) : Number.POSITIVE_INFINITY;
+
+    const visibleIncompleteLimit = Math.min(incompleteLimit, totalLimit);
+    const visibleIncomplete = incomplete.slice(0, visibleIncompleteLimit);
+    const hiddenSteps = incomplete.slice(visibleIncompleteLimit);
+
+    // Fill remaining budget with the most recently completed steps (tail of the array)
+    const remainingBudget = Number.isFinite(totalLimit)
+      ? Math.max(0, totalLimit - visibleIncomplete.length)
+      : completed.length;
+    const visibleCompleted = remainingBudget > 0 ? completed.slice(-remainingBudget) : [];
+
+    const visibleSet = new Set<ChecklistStep>([...visibleIncomplete, ...visibleCompleted]);
+    return {
+      completedCount: doneCount,
+      progress: ratio,
+      nextStepId: nextId,
+      visibleSteps: steps.filter((step) => visibleSet.has(step)),
+      hiddenSteps,
+      truncated: hiddenSteps.length > 0,
+    };
+  }, [maxIncomplete, maxVisible, steps]);
 
   const handleStepAction = (step: ChecklistStep) => {
     if (step.onAction) {
@@ -88,26 +120,6 @@ export function FirstStepsChecklist({
     }
     navigate(step.navigateTo);
   };
-
-  const incompleteLimit = maxIncomplete ?? steps.length;
-  const totalLimit = maxVisible !== undefined ? Math.max(0, maxVisible) : Number.POSITIVE_INFINITY;
-
-  const incomplete = steps.filter(s => !s.completed);
-  const completed = steps.filter(s => s.completed);
-
-  const visibleIncompleteLimit = Math.min(incompleteLimit, totalLimit);
-  const visibleIncomplete = incomplete.slice(0, visibleIncompleteLimit);
-  const hiddenSteps = incomplete.slice(visibleIncompleteLimit);
-
-  // Fill remaining budget with the most recently completed steps (tail of the array)
-  const remainingBudget = Number.isFinite(totalLimit)
-    ? Math.max(0, totalLimit - visibleIncomplete.length)
-    : completed.length;
-  const visibleCompleted = remainingBudget > 0 ? completed.slice(-remainingBudget) : [];
-
-  const visibleSet = new Set<ChecklistStep>([...visibleIncomplete, ...visibleCompleted]);
-  const visibleSteps = steps.filter(step => visibleSet.has(step));
-  const truncated = hiddenSteps.length > 0;
 
   return (
     <Collapse in={visible} unmountOnExit>
@@ -280,4 +292,4 @@ export function FirstStepsChecklist({
       </Card>
     </Collapse>
   );
-}
+});

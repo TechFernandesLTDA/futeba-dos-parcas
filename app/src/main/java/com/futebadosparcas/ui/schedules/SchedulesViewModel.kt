@@ -109,6 +109,10 @@ class SchedulesViewModel(
      * CMD-09: Adicionado para suportar criacao via FAB.
      */
     fun createSchedule(schedule: Schedule) {
+        if (schedule.name.isBlank() || schedule.ownerId.isBlank()) {
+            _uiState.value = SchedulesUiState.Error("Dados do horário inválidos")
+            return
+        }
         if (actionJob?.isActive == true) return
         AppLogger.d(TAG) { "createSchedule: Criando schedule ${schedule.name}" }
         actionJob = viewModelScope.launch {
@@ -127,6 +131,10 @@ class SchedulesViewModel(
     }
 
     fun deleteSchedule(scheduleId: String) {
+        if (scheduleId.isBlank()) {
+            _uiState.value = SchedulesUiState.Error("ID do horário inválido")
+            return
+        }
         if (actionJob?.isActive == true) return
         AppLogger.d(TAG) { "deleteSchedule: Excluindo schedule $scheduleId" }
         actionJob = viewModelScope.launch {
@@ -140,6 +148,10 @@ class SchedulesViewModel(
     }
 
     fun updateSchedule(schedule: Schedule) {
+        if (schedule.id.isBlank() || schedule.name.isBlank()) {
+            _uiState.value = SchedulesUiState.Error("Dados do horário inválidos")
+            return
+        }
         if (actionJob?.isActive == true) return
         AppLogger.d(TAG) { "updateSchedule: Atualizando schedule ${schedule.id}" }
         actionJob = viewModelScope.launch {

@@ -397,7 +397,7 @@ internal fun GameDetailRoute(
     }
     LaunchedEffect(state, isUserConfirmedInGame) {
         val game = (state as? RealtimeRouteState.Success)?.data ?: return@LaunchedEffect
-        val validRewards = game.xpRewardStatus !in setOf("HELD_FOR_REVIEW", "REJECTED_BY_ADMIN")
+        val validRewards = game.xpRewardStatus != "HELD_FOR_REVIEW" && game.xpRewardStatus != "REJECTED_BY_ADMIN"
         if (game.status == GameStatus.FINISHED.name && isUserConfirmedInGame && validRewards) {
             gameReviewCoordinator?.onSuccessMoment(eventId = game.id, positiveMoment = true)
         }
@@ -793,8 +793,7 @@ private fun GameDetailHub(
                     val infoLine = buildList {
                         if (game.gameType.isNotBlank()) add(game.gameType)
                         if (game.dailyPrice > 0.0) {
-                            val cents = kotlin.math.round(game.dailyPrice * 100.0).toLong()
-                            add("R$ ${cents / 100},${(cents % 100).toString().padStart(2, '0')}")
+                            add(GroupWhatsAppBuilder.formatBrl(game.dailyPrice))
                         }
                         game.groupName?.takeIf { it.isNotBlank() }?.let { add(it) }
                     }.joinToString(" • ")

@@ -13,8 +13,17 @@ import {
 import {randomUUID} from "crypto";
 import {db} from "./_db";
 import {withSelect} from "./utils/firestore-batch";
-import {hardDeleteGroupCascade} from "./groups/group-cascade";
 import {handleGameStatusUpdate} from "./xp/on-game-status-update";
+
+/**
+ * Lazy load do módulo de cascata de exclusão de grupo (evita carregar
+ * no cold start de funções não relacionadas; usa `require` para CJS/Jest).
+ * @return {typeof import("./groups/group-cascade")} Módulo de cascata.
+ */
+function getGroupCascade() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("./groups/group-cascade") as typeof import("./groups/group-cascade");
+}
 
 // Padroniza região default de TODAS as functions v2 que não especificam
 // region explicitamente. Antes, 15 functions ficavam em us-central1
@@ -770,6 +779,7 @@ export const onGroupDeleted = onDocumentDeleted(
     );
 
     try {
+      const {hardDeleteGroupCascade} = getGroupCascade();
       await hardDeleteGroupCascade(groupId);
     } catch (error) {
       logger.error(

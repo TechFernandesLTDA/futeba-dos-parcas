@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useMemo, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
@@ -76,11 +76,17 @@ import { GamePlayersSection } from './GamePlayersSection';
 import { GameWaitlistAction } from './GameWaitlistAction';
 import { isGameWaitlistEligible } from './gameWaitlistEligibility';
 import { PositionReinforcementsPanel } from './PositionReinforcementsPanel';
-import { GameRidesDialog } from './GameRidesDialog';
+const GameRidesDialog = lazy(() =>
+  import('./GameRidesDialog').then((m) => ({ default: m.GameRidesDialog }))
+);
 import { PendingPlayersSection } from './PendingPlayersSection';
 import { useGameRides } from '../../hooks/useGameRides';
-import { GamePhotosTab } from './GamePhotosTab';
-import { GameVideosTab } from './GameVideosTab';
+const GamePhotosTab = lazy(() =>
+  import('./GamePhotosTab').then((m) => ({ default: m.GamePhotosTab }))
+);
+const GameVideosTab = lazy(() =>
+  import('./GameVideosTab').then((m) => ({ default: m.GameVideosTab }))
+);
 import { GameChatPanel } from './GameChatPanel';
 import { GameCommentsPanel } from './GameCommentsPanel';
 import { PostGameReputationPanel } from './PostGameReputationPanel';
@@ -1008,22 +1014,26 @@ export const GameDetailScreen: React.FC = () => {
               canManage={!!canManage}
             />
             {showPostGameMessages && (
-              <GamePhotosTab
-                gameId={gameId!}
-                isFinished={showPostGameMessages}
-                isConfirmedPlayer={isConfirmed}
-                isOwner={isOwner}
-                canManage={canManagePostGameContent}
-              />
+              <Suspense fallback={null}>
+                <GamePhotosTab
+                  gameId={gameId!}
+                  isFinished={showPostGameMessages}
+                  isConfirmedPlayer={isConfirmed}
+                  isOwner={isOwner}
+                  canManage={canManagePostGameContent}
+                />
+              </Suspense>
             )}
             {showPostGameMessages && (
-              <GameVideosTab
-                gameId={gameId!}
-                isFinished={showPostGameMessages}
-                isConfirmedPlayer={isConfirmed}
-                isOwner={isOwner}
-                canManage={canManagePostGameContent}
-              />
+              <Suspense fallback={null}>
+                <GameVideosTab
+                  gameId={gameId!}
+                  isFinished={showPostGameMessages}
+                  isConfirmedPlayer={isConfirmed}
+                  isOwner={isOwner}
+                  canManage={canManagePostGameContent}
+                />
+              </Suspense>
             )}
             {showPostGameMessages && (
               <PostGameHighlightsPanel
@@ -1171,14 +1181,16 @@ export const GameDetailScreen: React.FC = () => {
         onConfirm={handleConfirmPresence}
       />
 
-      {ridesEnabled && (
-        <GameRidesDialog
-          open={ridesDialogOpen}
-          onClose={() => setRidesDialogOpen(false)}
-          game={game}
-          canUse={!!(isConfirmed || canManage)}
-          ridesApi={ridesApi}
-        />
+      {ridesEnabled && ridesDialogOpen && (
+        <Suspense fallback={null}>
+          <GameRidesDialog
+            open={ridesDialogOpen}
+            onClose={() => setRidesDialogOpen(false)}
+            game={game}
+            canUse={!!(isConfirmed || canManage)}
+            ridesApi={ridesApi}
+          />
+        </Suspense>
       )}
 
       <Dialog open={cancelDialogOpen} onClose={() => { if (!confirmLoading) setCancelDialogOpen(false); }} fullScreen={isMobile} fullWidth maxWidth="sm" aria-labelledby="cancel-dialog-title">

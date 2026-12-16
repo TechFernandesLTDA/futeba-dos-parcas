@@ -21,9 +21,7 @@ val utilKoinModule = module {
 
     // Monetização: AdMob (banner + consentimento UMP) e assinatura "Sem anúncios" (Play Billing).
     single { com.futebadosparcas.domain.monetization.AdsState(
-        com.futebadosparcas.domain.monetization.PreferencesAdsStateStore(
-            com.futebadosparcas.platform.storage.PreferencesService(androidContext())
-        )
+        com.futebadosparcas.domain.monetization.PreferencesAdsStateStore(get())
     ) }
     single { com.futebadosparcas.monetization.PlayBillingManager(androidContext()) }
     single { com.futebadosparcas.monetization.AdsController(androidContext(), get(), get()) }

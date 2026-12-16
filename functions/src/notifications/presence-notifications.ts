@@ -23,6 +23,7 @@ import {
   sendAndSaveNotification,
 } from "./helpers";
 import {PRESENCE_NOTIFICATIONS} from "./notification-messages";
+import {isSafeDocId} from "../validation/guards";
 
 // Lazy initialization para evitar erro de initializeApp
 const getDb = () => admin.firestore();
@@ -232,6 +233,8 @@ async function createMembershipForAcceptedGroupInvite(
 // IDEMPOTÊNCIA: guard contra reentrega at-least-once
 // ==========================================
 
+const MAX_ADMIN_RECIPIENTS_QUERY = 100;
+
 /**
  * Adquire lease transacional. Claims PROCESSING vencidos podem ser retomados;
  * COMPLETED nunca é reenviado. Uma concorrência ainda ativa lança erro para o
@@ -339,15 +342,6 @@ export const onGameConfirmed = onDocumentCreated(
       confirmation.game_id || confirmation.gameId;
     const rawUserId =
       confirmation.user_id || confirmation.userId;
-
-    const isSafeDocId = (value: unknown): value is string =>
-      typeof value === "string" &&
-      value.trim().length > 0 &&
-      value.trim().length <= 128 &&
-      !value.includes("/") &&
-      !value.includes("\\") &&
-      value.trim() !== "." &&
-      !value.includes("..");
 
     if (!isSafeDocId(rawGameId) || !isSafeDocId(rawUserId)) {
       logger.warn(
@@ -458,8 +452,8 @@ export const onGroupInviteCreated =
         invite.invitedByName ||
         "Alguem";
 
-      // Validar campos obrigatórios
-      if (!invitedUserId) {
+      // Validar campos obrigatórios antes de adquirir lease de dedup
+      if (!isSafeDocId(invitedUserId)) {
         logger.error(
           "[GROUP_INVITE] Convite" +
           ` ${inviteId} sem invited_user_id`
@@ -467,7 +461,7 @@ export const onGroupInviteCreated =
         return;
       }
 
-      if (!groupId) {
+      if (!isSafeDocId(groupId)) {
         logger.error(
           "[GROUP_INVITE] Convite" +
           ` ${inviteId} sem group_id`
@@ -682,7 +676,7 @@ export const onGroupInviteResponse =
         after.groupName ||
         "seu grupo";
 
-      if (!invitedById) {
+      if (!isSafeDocId(invitedById)) {
         logger.info(
           "[GROUP_INVITE_RESPONSE] Convite" +
           ` ${inviteId} sem invited_by_id`
@@ -792,6 +786,7 @@ export const onMemberJoined = onDocumentCreated(
 
     const groupId = event.params.groupId;
     const memberId = event.params.memberId;
+    if (!isSafeDocId(groupId) || !isSafeDocId(memberId)) return;
 
     // Não notifica se é o owner
     const role = member.role || member.memberRole;
@@ -847,6 +842,7 @@ export const onMemberJoined = onDocumentCreated(
           "in",
           ["ADMIN", "OWNER"]
         )
+        .limit(MAX_ADMIN_RECIPIENTS_QUERY)
         .get();
 
       type DocSnap =
@@ -909,6 +905,7 @@ export const onMemberLeft = onDocumentDeleted(
   async (event) => {
     const groupId = event.params.groupId;
     const memberId = event.params.memberId;
+    if (!isSafeDocId(groupId) || !isSafeDocId(memberId)) return;
 
     // Guard de idempotência: pula reentregas at-least-once
     const claim = await claimOnce(event.id);
@@ -960,6 +957,7 @@ export const onMemberLeft = onDocumentDeleted(
           "in",
           ["ADMIN", "OWNER"]
         )
+        .limit(MAX_ADMIN_RECIPIENTS_QUERY)
         .get();
 
       type DocSnap =
@@ -1028,6 +1026,7 @@ export const onCashboxTransaction =
       const groupId = event.params.groupId;
       const transactionId =
         event.params.transactionId;
+      if (!isSafeDocId(groupId) || !isSafeDocId(transactionId)) return;
 
       const txType =
         transaction.type ||
@@ -1057,28 +1056,29 @@ export const onCashboxTransaction =
       );
 
       try {
-        // Buscar dados do grupo
-        const groupDoc = await getDb()
-          .collection("groups")
-          .doc(groupId)
-          .get();
+        // Buscar dados do grupo e admins/owners em paralelo
+        const [groupDoc, adminsSnap] = await Promise.all([
+          getDb()
+            .collection("groups")
+            .doc(groupId)
+            .get(),
+          getDb()
+            .collection("groups")
+            .doc(groupId)
+            .collection("members")
+            .where("status", "==", "ACTIVE")
+            .where(
+              "role",
+              "in",
+              ["ADMIN", "OWNER"]
+            )
+            .limit(MAX_ADMIN_RECIPIENTS_QUERY)
+            .get(),
+        ]);
         if (!groupDoc.exists) {
           await completeClaim(claim);
           return;
         }
-
-        // Buscar admins e owners
-        const adminsSnap = await getDb()
-          .collection("groups")
-          .doc(groupId)
-          .collection("members")
-          .where("status", "==", "ACTIVE")
-          .where(
-            "role",
-            "in",
-            ["ADMIN", "OWNER"]
-          )
-          .get();
 
         type DocSnap =
           admin.firestore.QueryDocumentSnapshot;

@@ -46,6 +46,14 @@ object FirestoreWritePayloads {
         "unpublished_reason", "admin_notes"
     )
 
+    val LOCATION_PROTECTED_UPDATE_KEYS: Set<String> = setOf(
+        "id", "owner_id", "created_at", "is_verified", "is_active", "managers"
+    ) + LOCATION_COMMERCIAL_KEYS + LOCATION_ENRICHMENT_KEYS
+
+    val GROUP_PROTECTED_UPDATE_KEYS: Set<String> = setOf(
+        "id", "created_at", "member_count", "total_games_played"
+    )
+
     private val NOTIFICATION_ALLOWED_KEYS: Set<String> = setOf(
         "id", "user_id", "created_by", "sender_id", "sender_name",
         "type", "title", "body", "message", "read", "read_at",
@@ -120,6 +128,55 @@ object FirestoreWritePayloads {
         }
         return map
     }
+
+    /**
+     * Monta o mapa `snake_case` seguro para update parcial de `locations/{id}`,
+     * omitindo chaves protegidas/server-managed (`owner_id`, `created_at`, `is_verified`,
+     * `is_active`, `managers`, comerciais e enrichment).
+     */
+    fun buildLocationUpdatePayload(
+        location: Location,
+        updatedAtValue: Any?
+    ): MutableMap<String, Any> {
+        val map = mutableMapOf<String, Any>(
+            "name" to location.name,
+            "address" to location.address,
+            "cep" to location.cep,
+            "street" to location.street,
+            "number" to location.number,
+            "complement" to location.complement,
+            "district" to location.district,
+            "city" to location.city,
+            "state" to location.state,
+            "country" to location.country,
+            "neighborhood" to location.neighborhood,
+            "region" to location.region,
+            "description" to location.description,
+            "amenities" to location.amenities,
+            "opening_time" to location.openingTime,
+            "closing_time" to location.closingTime,
+            "operating_days" to location.operatingDays,
+            "min_game_duration_minutes" to location.minGameDurationMinutes,
+            "time_zone" to location.effectiveTimeZone()
+        )
+        location.latitude?.let { map["latitude"] = it }
+        location.longitude?.let { map["longitude"] = it }
+        location.placeId?.let { map["place_id"] = it }
+        location.photoUrl?.let { map["photo_url"] = it }
+        location.phone?.let { map["phone"] = it }
+        location.website?.let { map["website"] = it }
+        location.instagram?.let { map["instagram"] = it }
+        updatedAtValue?.let { map["updated_at"] = it }
+
+        LOCATION_PROTECTED_UPDATE_KEYS.forEach { key ->
+            require(!map.containsKey(key)) { "BUG: protected field '$key' leaked into client location update" }
+        }
+        return map
+    }
+
+    /** Remove chaves protegidas/server-managed antes de atualizar `groups/{id}`. */
+    fun sanitizeGroupUpdateMap(updates: Map<String, Any>): Map<String, Any> =
+        updates.filterKeys { it !in GROUP_PROTECTED_UPDATE_KEYS }
 
     fun buildFieldWritePayload(
         field: Field,

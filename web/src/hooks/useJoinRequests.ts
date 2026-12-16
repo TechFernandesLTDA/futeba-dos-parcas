@@ -8,6 +8,7 @@ import {
   onSnapshot,
   query,
   where,
+  limit,
   serverTimestamp,
   runTransaction,
 } from 'firebase/firestore';
@@ -222,14 +223,18 @@ export function usePendingJoinRequests(groupId: string | undefined) {
 
   useEffect(() => {
     if (!groupId || !uid) {
+      setRequests([]);
+      setError(null);
       setLoading(false);
       return;
     }
 
     setLoading(true);
+    setError(null);
     const q = query(
       collection(db, `groups/${groupId}/join_requests`),
-      where('status', '==', 'PENDING')
+      where('status', '==', 'PENDING'),
+      limit(100)
     );
     const unsub = onSnapshot(
       q,

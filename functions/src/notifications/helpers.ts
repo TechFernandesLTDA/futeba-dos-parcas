@@ -9,9 +9,12 @@ import * as admin from "firebase-admin";
 import {FieldValue, FieldPath} from "firebase-admin/firestore";
 import {
   ANDROID_NOTIFICATION_CHANNEL_ID,
+  FCM_MULTICAST_LIMIT,
   FCM_TTL_SECONDS,
   FIRESTORE_WHERE_IN_LIMIT,
+  MAX_CONCURRENT_OPS,
 } from "../constants";
+import {runWithConcurrency} from "../utils/firestore-batch";
 import {
   getNotificationSettings,
   getNotificationSettingsBatch,
@@ -251,23 +254,25 @@ async function sendWithRetry(
  * @param {Record<string, unknown>} data - Dados do doc
  * @return {string[]} Lista de tokens únicos
  */
-function extractTokensFromUserData(
+export function extractTokensFromUserData(
   data: Record<string, unknown>
 ): string[] {
   const tokens = new Set<string>();
 
   // Campos legados (escalares)
-  const legacyToken =
-    (data?.fcm_token as string | undefined) ||
-    (data?.fcmToken as string | undefined);
-  if (legacyToken) tokens.add(legacyToken);
+  const rawLegacy = data?.fcm_token ?? data?.fcmToken;
+  if (typeof rawLegacy === "string" && rawLegacy.trim().length > 0) {
+    tokens.add(rawLegacy.trim());
+  }
 
   // Novo campo (array — escrito pela web)
   const arr = data?.fcmTokens;
   if (Array.isArray(arr)) {
-    (arr as string[]).forEach((t) => {
-      if (t) tokens.add(t);
-    });
+    for (const raw of arr) {
+      if (typeof raw === "string" && raw.trim().length > 0) {
+        tokens.add(raw.trim());
+      }
+    }
   }
 
   return Array.from(tokens);
@@ -478,12 +483,21 @@ export {getNotificationSettingsBatch};
 async function getUserFcmTokensWithMapping(
   userIds: string[]
 ): Promise<TokenUserMapping[]> {
+  const uniqueUserIds = Array.from(
+    new Set(
+      userIds.filter(
+        (id): id is string => typeof id === "string" && id.trim().length > 0
+      )
+    )
+  );
+  if (uniqueUserIds.length === 0) return [];
+
   const mappings: TokenUserMapping[] = [];
   const tokenOwners = new Map<string, string>();
   const canonicalTokens = new Set<string>();
 
   try {
-    const registered = await getRegisteredPushTokens(userIds);
+    const registered = await getRegisteredPushTokens(uniqueUserIds);
     registered.forEach((tokens, userId) => {
       tokens.forEach((token) => {
         tokenOwners.set(token, userId);
@@ -495,41 +509,41 @@ async function getUserFcmTokensWithMapping(
     logger.error("Erro ao buscar registro privado em lote:", e);
   }
 
-  const chunks = chunkArray(userIds, FIRESTORE_WHERE_IN_LIMIT);
+  const chunks = chunkArray(uniqueUserIds, FIRESTORE_WHERE_IN_LIMIT);
 
-  for (const chunk of chunks) {
-    try {
-      const snapshot = await db()
+  const chunkSnapshots = await Promise.all(
+    chunks.map((chunk) =>
+      db()
         .collection("users")
         .where(
           FieldPath.documentId(),
           "in",
           chunk
         )
-        .get();
+        .get()
+        .catch((e) => {
+          logger.error("Erro ao buscar tokens em lote:", e);
+          return null;
+        })
+    )
+  );
 
-      snapshot.docs.forEach(
-        (doc: admin.firestore.QueryDocumentSnapshot) => {
-          const data =
-            doc.data() as Record<string, unknown>;
-          const tokens =
-            extractTokensFromUserData(data);
-          tokens.forEach((token) => {
-            // Registro canônico vence campos legados possivelmente obsoletos.
-            const canonicalOwner = tokenOwners.get(token);
-            if (!canonicalOwner) {
-              tokenOwners.set(token, doc.id);
-              mappings.push({token, userId: doc.id});
-            }
-          });
-        }
-      );
-    } catch (e) {
-      logger.error(
-        "Erro ao buscar tokens em lote:",
-        e
-      );
-    }
+  for (const snapshot of chunkSnapshots) {
+    if (!snapshot) continue;
+    snapshot.docs.forEach(
+      (doc: admin.firestore.QueryDocumentSnapshot) => {
+        const data = doc.data() as Record<string, unknown>;
+        const tokens = extractTokensFromUserData(data);
+        tokens.forEach((token) => {
+          // Registro canônico vence campos legados possivelmente obsoletos.
+          const canonicalOwner = tokenOwners.get(token);
+          if (!canonicalOwner) {
+            tokenOwners.set(token, doc.id);
+            mappings.push({token, userId: doc.id});
+          }
+        });
+      }
+    );
   }
 
   const filtered = await filterPushTokensByCanonicalOwner(
@@ -616,78 +630,75 @@ export async function sendNotificationToUser(
   // Badge APNS dinâmico baseado em não lidas
   const badgeCount = await getUnreadCount(userId);
 
-  let atLeastOneSuccess = false;
-
-  for (const token of tokens) {
-    const message: admin.messaging.Message = {
-      token: token,
-      notification: {
-        title: notification.title,
-        body: notification.body,
-        imageUrl: notification.imageUrl,
-      },
-      data: {
-        type: notification.type,
-        ...notification.data,
-      },
-      android: {
-        priority: "high",
-        ttl: FCM_TTL_SECONDS,
+  const deviceOutcomes = await Promise.all(
+    tokens.map(async (token) => {
+      const message: admin.messaging.Message = {
+        token: token,
         notification: {
-          // FIX #4140/#4141: channelId fixo do canal único que o app cria
-          // em runtime ("futeba_notifications"). Antes usava notification.type
-          // (ex: GAME_INVITE) — canal inexistente fazia a push em background
-          // cair em "Miscellaneous" (sem heads-up) ou sumir.
-          channelId: ANDROID_NOTIFICATION_CHANNEL_ID,
-          sound: "default",
-          clickAction:
-            notification.data?.action ||
-            "FLUTTER_NOTIFICATION_CLICK",
+          title: notification.title,
+          body: notification.body,
+          imageUrl: notification.imageUrl,
         },
-      },
-      apns: {
-        headers: {
-          "apns-expiration": apnsExpiration,
+        data: {
+          type: notification.type,
+          ...notification.data,
         },
-        payload: {
-          aps: {
-            alert: {
-              title: notification.title,
-              body: notification.body,
-            },
+        android: {
+          priority: "high",
+          ttl: FCM_TTL_SECONDS,
+          notification: {
+            // FIX #4140/#4141: channelId fixo do canal único que o app cria
+            // em runtime ("futeba_notifications"). Antes usava notification.type
+            // (ex: GAME_INVITE) — canal inexistente fazia a push em background
+            // cair em "Miscellaneous" (sem heads-up) ou sumir.
+            channelId: ANDROID_NOTIFICATION_CHANNEL_ID,
             sound: "default",
-            badge: badgeCount,
+            clickAction:
+              notification.data?.action ||
+              "FLUTTER_NOTIFICATION_CLICK",
           },
         },
-      },
-    };
+        apns: {
+          headers: {
+            "apns-expiration": apnsExpiration,
+          },
+          payload: {
+            aps: {
+              alert: {
+                title: notification.title,
+                body: notification.body,
+              },
+              sound: "default",
+              badge: badgeCount,
+            },
+          },
+        },
+      };
 
-    // Usar retry com exponential backoff
-    const result = await sendWithRetry(message);
+      const result = await sendWithRetry(message);
+      if (result.success) {
+        logger.info(
+          `Notificacao enviada para ${userId}` +
+          ` (token ...${token.slice(-8)})`
+        );
+        return true;
+      }
+      if (result.error && isInvalidTokenError(result.error)) {
+        logger.info(
+          `Token invalido para ${userId}, limpando...`
+        );
+        await removeInvalidToken(userId, token);
+      } else if (result.error) {
+        logger.error(
+          `Erro ao enviar notificacao para ${userId}:`,
+          result.error
+        );
+      }
+      return false;
+    })
+  );
 
-    if (result.success) {
-      logger.info(
-        `Notificacao enviada para ${userId}` +
-        ` (token ...${token.slice(-8)})`
-      );
-      atLeastOneSuccess = true;
-    } else if (
-      result.error &&
-      isInvalidTokenError(result.error)
-    ) {
-      logger.info(
-        `Token invalido para ${userId}, limpando...`
-      );
-      await removeInvalidToken(userId, token);
-    } else if (result.error) {
-      logger.error(
-        `Erro ao enviar notificacao para ${userId}:`,
-        result.error
-      );
-    }
-  }
-
-  return atLeastOneSuccess;
+  return deviceOutcomes.some(Boolean);
 }
 
 /**
@@ -703,14 +714,21 @@ export async function sendNotificationToUsers(
   notification: FcmNotification,
   groupId?: string,
 ): Promise<number> {
-  if (userIds.length === 0) return 0;
+  const uniqueUserIds = Array.from(
+    new Set(
+      userIds.filter(
+        (id): id is string => typeof id === "string" && id.trim().length > 0
+      )
+    )
+  );
+  if (uniqueUserIds.length === 0) return 0;
 
   // FIX #785: filtrar usuários que desativaram notificações ou silenciaram o grupo
   const notifType = notification.type ?? "default";
   const filterResults = await Promise.all(
-    userIds.map((uid) => shouldNotifyUser(uid, notifType, groupId))
+    uniqueUserIds.map((uid) => shouldNotifyUser(uid, notifType, groupId))
   );
-  const filteredUserIds = userIds.filter((_, i) => filterResults[i]);
+  const filteredUserIds = uniqueUserIds.filter((_, i) => filterResults[i]);
   if (filteredUserIds.length === 0) {
     logger.info("[NOTIF] Todos os usuários suprimiram este tipo de notificação");
     return 0;
@@ -724,19 +742,18 @@ export async function sendNotificationToUsers(
     return 0;
   }
 
-  // Criar mapa de token -> userId
+  // Criar mapa de token -> userId (deduplicado por token)
   const tokenToUserMap = new Map<string, string>();
-  tokenMappings.forEach((m) =>
-    tokenToUserMap.set(m.token, m.userId)
-  );
+  tokenMappings.forEach((m) => {
+    if (!tokenToUserMap.has(m.token)) {
+      tokenToUserMap.set(m.token, m.userId);
+    }
+  });
 
-  const tokens = tokenMappings.map((m) => m.token);
+  const tokens = Array.from(tokenToUserMap.keys());
 
-  // Dividir em chunks de 500 (limite do FCM)
-  const chunks: string[][] = [];
-  for (let i = 0; i < tokens.length; i += 500) {
-    chunks.push(tokens.slice(i, i + 500));
-  }
+  // Dividir em chunks de <= 500 (limite do FCM multicast)
+  const chunks = chunkArray(tokens, FCM_MULTICAST_LIMIT);
 
   let totalSuccess = 0;
   const invalidTokensToRemove: {
@@ -883,7 +900,7 @@ export async function sendNotificationToUsers(
     );
   }
 
-  // Retry para falhas transientes
+  // Retry para falhas transientes com concorrência limitada
   if (transientFailures.length > 0) {
     logger.info(
       "Tentando retry para" +
@@ -891,53 +908,56 @@ export async function sendNotificationToUsers(
       " falhas transientes..."
     );
 
-    for (const {token, userId} of transientFailures) {
-      const retryMessage: admin.messaging.Message = {
-        token: token,
-        notification: {
-          title: notification.title,
-          body: notification.body,
-          imageUrl: notification.imageUrl,
-        },
-        data: {
-          type: notification.type,
-          ...notification.data,
-        },
-        android: {
-          priority: "high",
+    await runWithConcurrency(
+      transientFailures,
+      MAX_CONCURRENT_OPS,
+      async ({token, userId}) => {
+        const retryMessage: admin.messaging.Message = {
+          token: token,
           notification: {
-            channelId: ANDROID_NOTIFICATION_CHANNEL_ID,
-            sound: "default",
+            title: notification.title,
+            body: notification.body,
+            imageUrl: notification.imageUrl,
           },
-        },
-      };
+          data: {
+            type: notification.type,
+            ...notification.data,
+          },
+          android: {
+            priority: "high",
+            notification: {
+              channelId: ANDROID_NOTIFICATION_CHANNEL_ID,
+              sound: "default",
+            },
+          },
+        };
 
-      const result =
-        await sendWithRetry(retryMessage);
+        const result = await sendWithRetry(retryMessage);
 
-      if (result.success) {
-        logger.info(
-          "Retry bem-sucedido para" +
-          ` usuario ${userId}`
-        );
-        totalSuccess++;
-      } else if (
-        result.error &&
-        isInvalidTokenError(result.error)
-      ) {
-        logger.info(
-          "Token invalido detectado no" +
-          ` retry para usuario ${userId}`
-        );
-        await removeInvalidToken(userId, token);
-      } else {
-        logger.error(
-          `Retry falhou para usuario ${userId}:` +
-          ` ${result.error?.message ||
-            "erro desconhecido"}`
-        );
+        if (result.success) {
+          logger.info(
+            "Retry bem-sucedido para" +
+            ` usuario ${userId}`
+          );
+          totalSuccess++;
+        } else if (
+          result.error &&
+          isInvalidTokenError(result.error)
+        ) {
+          logger.info(
+            "Token invalido detectado no" +
+            ` retry para usuario ${userId}`
+          );
+          await removeInvalidToken(userId, token);
+        } else {
+          logger.error(
+            `Retry falhou para usuario ${userId}:` +
+            ` ${result.error?.message ||
+              "erro desconhecido"}`
+          );
+        }
       }
-    }
+    );
   }
 
   logger.info(

@@ -3828,6 +3828,7 @@
     "evolutionMonthlyEmptyDesc": "The monthly summary isn't available yet. Your totals are under Overview."
   },
   "teamFormation": {
+    "balanceAriaLabel": "Team balance",
     "concurrentUpdateError": "The teams changed somewhere else. Reload the screen before saving again.",
     "ownerOnlyError": "Only the game owner can form the teams."
   },

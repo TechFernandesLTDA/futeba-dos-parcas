@@ -5,7 +5,7 @@ import {logger} from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {FUNCTION_REGION} from "../constants";
 import {db} from "../_db";
-import {isRecord} from "../validation/guards";
+import {isRecord, isSafeDocId} from "../validation/guards";
 import {checkRateLimit} from "../middleware/rate-limiter";
 import {chunkArray} from "../utils/array";
 
@@ -61,21 +61,6 @@ function isNonEmptyString(value: unknown): value is string {
 }
 
 /**
- * Valida um ID simples antes de interpolá-lo em um caminho Firestore.
- * @param {unknown} value ID recebido.
- * @param {number} maxLength Limite de caracteres.
- * @return {boolean} Se o valor e um segmento seguro.
- */
-function isSafeDocumentId(value: unknown, maxLength = 128): value is string {
-  return isNonEmptyString(value) &&
-    value.trim().length <= maxLength &&
-    !value.includes("/") &&
-    !value.includes("\\") &&
-    value.trim() !== "." &&
-    !value.includes("..");
-}
-
-/**
  * Parseia payload do callable.
  *
  * @param {unknown} data Payload cru.
@@ -84,7 +69,7 @@ function isSafeDocumentId(value: unknown, maxLength = 128): value is string {
 function parseCreateDirectChatRequest(
   data: unknown
 ): CreateDirectChatRequest {
-  if (!isRecord(data) || !isSafeDocumentId(data.targetUid)) {
+  if (!isRecord(data) || !isSafeDocId(data.targetUid)) {
     throw new HttpsError("invalid-argument", "targetUid obrigatório.");
   }
   return {targetUid: data.targetUid.trim()};
@@ -101,7 +86,7 @@ function parseSubmitDirectMessageRequest(
 ): SubmitDirectMessageRequest {
   if (
     !isRecord(data) ||
-    !isSafeDocumentId(data.chatId, 300) ||
+    !isSafeDocId(data.chatId, 300) ||
     !isNonEmptyString(data.text)
   ) {
     throw new HttpsError(
@@ -443,7 +428,7 @@ export const submitDirectMessage = onCall(
       if (
         participants.length !== 2 ||
         new Set(participants).size !== 2 ||
-        participants.some((participant) => !isSafeDocumentId(participant)) ||
+        participants.some((participant) => !isSafeDocId(participant)) ||
         buildDirectChatId(participants[0], participants[1]) !== chatId
       ) {
         throw new HttpsError(

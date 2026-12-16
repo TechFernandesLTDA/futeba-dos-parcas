@@ -27,6 +27,7 @@ import {
   hasStatusString,
   isGameShape,
   isRecord,
+  isSafeDocId,
   requireSafeDocId,
 } from "../src/validation/guards";
 
@@ -81,6 +82,21 @@ describe("validation/guards", () => {
       for (const id of dangerous) {
         expect(() => requireSafeDocId(id, "docId")).toThrow(HttpsError);
       }
+    });
+  });
+
+  describe("isSafeDocId", () => {
+    it("accepts valid Firestore document IDs and respects custom maxLength", () => {
+      expect(isSafeDocId("game_123-abc")).toBe(true);
+      expect(isSafeDocId("evt.cloud.123")).toBe(true);
+      expect(isSafeDocId("a".repeat(256), 256)).toBe(true);
+    });
+
+    it("rejects empty, non-string, oversized, and path-traversal IDs", () => {
+      for (const bad of [null, undefined, 123, "", "   ", "a".repeat(129), "../secret", "a/b", "a\\b", ".", ".."]) {
+        expect(isSafeDocId(bad)).toBe(false);
+      }
+      expect(isSafeDocId("a".repeat(257), 256)).toBe(false);
     });
   });
 

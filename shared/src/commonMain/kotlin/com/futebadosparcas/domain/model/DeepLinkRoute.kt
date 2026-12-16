@@ -34,9 +34,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$BASE_URL/game/$gameId"
 
         companion object {
+            private val URL_REGEX = Regex(".*/game/([^/?]+)")
+
             fun fromUrl(url: String): GameDetail? {
-                val regex = Regex(".*/game/([^/?]+)")
-                return regex.find(url)?.groupValues?.get(1)?.let { GameDetail(it) }
+                return URL_REGEX.find(url)?.groupValues?.get(1)?.let { GameDetail(it) }
             }
         }
     }
@@ -59,9 +60,10 @@ sealed class DeepLinkRoute(
         }
 
         companion object {
+            private val URL_REGEX = Regex(".*/game/([^/?]+)/join(?:\\?token=([^&]+))?")
+
             fun fromUrl(url: String): GameInvite? {
-                val regex = Regex(".*/game/([^/?]+)/join(?:\\?token=([^&]+))?")
-                val match = regex.find(url) ?: return null
+                val match = URL_REGEX.find(url) ?: return null
                 return GameInvite(
                     gameId = match.groupValues[1],
                     inviteToken = match.groupValues.getOrNull(2)?.takeIf { it.isNotEmpty() }
@@ -79,9 +81,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$BASE_URL/game/$gameId/live"
 
         companion object {
+            private val URL_REGEX = Regex(".*/game/([^/?]+)/live")
+
             fun fromUrl(url: String): LiveGame? {
-                val regex = Regex(".*/game/([^/?]+)/live")
-                return regex.find(url)?.groupValues?.get(1)?.let { LiveGame(it) }
+                return URL_REGEX.find(url)?.groupValues?.get(1)?.let { LiveGame(it) }
             }
         }
     }
@@ -97,9 +100,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$BASE_URL/group/$groupId"
 
         companion object {
+            private val URL_REGEX = Regex(".*/group/([^/?]+)(?:/)?$")
+
             fun fromUrl(url: String): GroupDetail? {
-                val regex = Regex(".*/group/([^/?]+)(?:/)?$")
-                return regex.find(url)?.groupValues?.get(1)?.let { GroupDetail(it) }
+                return URL_REGEX.find(url)?.groupValues?.get(1)?.let { GroupDetail(it) }
             }
         }
     }
@@ -122,9 +126,10 @@ sealed class DeepLinkRoute(
         }
 
         companion object {
+            private val URL_REGEX = Regex(".*/group/([^/?]+)/join(?:\\?code=([^&]+))?")
+
             fun fromUrl(url: String): GroupInvite? {
-                val regex = Regex(".*/group/([^/?]+)/join(?:\\?code=([^&]+))?")
-                val match = regex.find(url) ?: return null
+                val match = URL_REGEX.find(url) ?: return null
                 return GroupInvite(
                     groupId = match.groupValues[1],
                     inviteCode = match.groupValues.getOrNull(2)?.takeIf { it.isNotEmpty() }
@@ -142,9 +147,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$PRODUCTION_URL/invite/$inviteCode"
 
         companion object {
+            private val URL_REGEX = Regex(".*/invite/([^/?#]+)")
+
             fun fromUrl(url: String): InviteByCode? {
-                val regex = Regex(".*/invite/([^/?#]+)")
-                return regex.find(url)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }?.let { InviteByCode(it) }
+                return URL_REGEX.find(url)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }?.let { InviteByCode(it) }
             }
         }
     }
@@ -160,9 +166,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$BASE_URL/profile/$userId"
 
         companion object {
+            private val URL_REGEX = Regex(".*/profile/([^/?]+)")
+
             fun fromUrl(url: String): UserProfile? {
-                val regex = Regex(".*/profile/([^/?]+)")
-                return regex.find(url)?.groupValues?.get(1)?.let { UserProfile(it) }
+                return URL_REGEX.find(url)?.groupValues?.get(1)?.let { UserProfile(it) }
             }
         }
     }
@@ -186,9 +193,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$BASE_URL/location/$locationId"
 
         companion object {
+            private val URL_REGEX = Regex(".*/location/([^/?]+)")
+
             fun fromUrl(url: String): LocationDetail? {
-                val regex = Regex(".*/location/([^/?]+)")
-                return regex.find(url)?.groupValues?.get(1)?.let { LocationDetail(it) }
+                return URL_REGEX.find(url)?.groupValues?.get(1)?.let { LocationDetail(it) }
             }
         }
     }
@@ -211,9 +219,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$BASE_URL/notification/$notificationId"
 
         companion object {
+            private val URL_REGEX = Regex(".*/notification/([^/?]+)")
+
             fun fromUrl(url: String): NotificationDetail? {
-                val regex = Regex(".*/notification/([^/?]+)")
-                return regex.find(url)?.groupValues?.get(1)?.let { NotificationDetail(it) }
+                return URL_REGEX.find(url)?.groupValues?.get(1)?.let { NotificationDetail(it) }
             }
         }
     }
@@ -236,9 +245,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$BASE_URL/group/$groupId/ranking"
 
         companion object {
+            private val URL_REGEX = Regex(".*/group/([^/?]+)/ranking")
+
             fun fromUrl(url: String): GroupRanking? {
-                val regex = Regex(".*/group/([^/?]+)/ranking")
-                return regex.find(url)?.groupValues?.get(1)?.let { GroupRanking(it) }
+                return URL_REGEX.find(url)?.groupValues?.get(1)?.let { GroupRanking(it) }
             }
         }
     }
@@ -264,9 +274,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$BASE_URL/share/result/$gameId"
 
         companion object {
+            private val URL_REGEX = Regex(".*/share/result/([^/?]+)")
+
             fun fromUrl(url: String): ShareGameResult? {
-                val regex = Regex(".*/share/result/([^/?]+)")
-                return regex.find(url)?.groupValues?.get(1)?.let { ShareGameResult(it) }
+                return URL_REGEX.find(url)?.groupValues?.get(1)?.let { ShareGameResult(it) }
             }
         }
     }
@@ -285,9 +296,10 @@ sealed class DeepLinkRoute(
         override fun toShareableUrl(): String = "$BASE_URL/share/mvp/$gameId/$playerId"
 
         companion object {
+            private val URL_REGEX = Regex(".*/share/mvp/([^/?]+)/([^/?]+)")
+
             fun fromUrl(url: String): ShareMvpCard? {
-                val regex = Regex(".*/share/mvp/([^/?]+)/([^/?]+)")
-                val match = regex.find(url) ?: return null
+                val match = URL_REGEX.find(url) ?: return null
                 return ShareMvpCard(
                     gameId = match.groupValues[1],
                     playerId = match.groupValues[2]

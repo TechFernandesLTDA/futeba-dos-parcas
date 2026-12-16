@@ -1,6 +1,7 @@
 package com.futebadosparcas.platform.firebase
 
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.FieldPath
@@ -18,13 +19,19 @@ internal fun instantFromTimestamp(timestamp: Timestamp): Instant {
 }
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.safeLong(field: String): Long? {
-    val value = getScalar(field)
-    return when (value) {
-        is Number -> value.toLong()
-        is Timestamp -> value.seconds * 1000L + value.nanoseconds / 1_000_000
-        is String -> value.toLongOrNull()
-        else -> null
-    }
+    tryGet<Long>(field)?.let { return it }
+    tryGet<Timestamp>(field)?.let { return it.seconds * 1000L + it.nanoseconds / 1_000_000 }
+    tryGet<Double>(field)?.let { return it.toLong() }
+    return tryGet<String>(field)?.toLongOrNull()
+}
+
+/**
+ * Converte campo de data do Firestore para epoch ms, aceitando também ISO-8601 em String legado.
+ */
+internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.safeEpochMillis(field: String): Long? {
+    safeLong(field)?.let { return it }
+    val raw = tryGet<String>(field)?.takeIf { it.isNotBlank() } ?: return null
+    return runCatching { Instant.parse(raw).toEpochMilliseconds() }.getOrNull()
 }
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.safeInt(field: String): Int? = safeLong(field)?.toInt()
@@ -34,12 +41,9 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.safeInt(field: Stri
  * NaN/Infinity ou valor nao numerico.
  */
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.safeDouble(field: String): Double? {
-    val value = getScalar(field)
-    val parsed = when (value) {
-        is Number -> value.toDouble()
-        is String -> value.toDoubleOrNull()
-        else -> null
-    }
+    val parsed = tryGet<Double>(field)
+        ?: tryGet<Long>(field)?.toDouble()
+        ?: tryGet<String>(field)?.toDoubleOrNull()
     return parsed?.takeIf { !it.isNaN() && !it.isInfinite() }
 }
 
@@ -65,7 +69,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserOrNull(): Use
         gkRatingSet = tryGet<Boolean>("gk_rating_set") ?: tryGet<Boolean>("gkRatingSet") ?: false,
         preferredPosition = tryGet<String>("preferred_position") ?: tryGet<String>("preferredPosition"),
         preferredFieldTypes = (getStringList("preferred_field_types") ?: getStringList("preferredFieldTypes"))?.mapNotNull { name ->
-            try { FieldType.valueOf(name) } catch (e: Exception) { null }
+            FieldType.entries.find { it.name == name }
         } ?: emptyList(),
         favoriteTeam = tryGet<String>("favorite_team") ?: tryGet<String>("favoriteTeam"),
         birthDate = safeLong("birth_date") ?: safeLong("birthDate"),
@@ -89,127 +93,135 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toUserOrNull(): Use
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameOrNull(): Game? {
     if (!exists) return null
-    return Game(
-        id = id, scheduleId = tryGet<String>("schedule_id") ?: tryGet<String>("scheduleId") ?: "",
-        date = tryGet<String>("date") ?: "", time = tryGet<String>("time") ?: "",
-        endTime = tryGet<String>("end_time") ?: tryGet<String>("endTime") ?: "",
-        status = tryGet<String>("status") ?: GameStatus.SCHEDULED.name,
-        maxPlayers = safeInt("max_players") ?: safeInt("maxPlayers") ?: 14,
-        maxGoalkeepers = safeInt("max_goalkeepers") ?: safeInt("maxGoalkeepers") ?: 3,
-        playersCount = safeInt("players_count") ?: safeInt("playersCount") ?: 0,
-        goalkeepersCount = safeInt("goalkeepers_count") ?: safeInt("goalkeepersCount") ?: 0,
-        dailyPrice = safeDouble("daily_price") ?: safeDouble("dailyPrice") ?: 0.0,
-        totalCost = safeDouble("total_cost") ?: safeDouble("totalCost") ?: 0.0,
-        priceManualOverride = tryGet<Boolean>("price_manual_override") ?: tryGet<Boolean>("priceManualOverride") ?: false,
-        pixKey = tryGet<String>("pix_key") ?: tryGet<String>("pixKey") ?: "",
-        numberOfTeams = safeInt("number_of_teams") ?: safeInt("numberOfTeams") ?: 2,
-        ownerId = tryGet<String>("owner_id") ?: tryGet<String>("ownerId") ?: "",
-        ownerName = tryGet<String>("owner_name") ?: tryGet<String>("ownerName") ?: "",
-        locationId = tryGet<String>("location_id") ?: tryGet<String>("locationId") ?: "",
-        fieldId = tryGet<String>("field_id") ?: tryGet<String>("fieldId") ?: "",
-        locationName = tryGet<String>("location_name") ?: tryGet<String>("locationName") ?: "",
-        locationAddress = tryGet<String>("location_address") ?: tryGet<String>("locationAddress") ?: "",
-        locationLat = safeDouble("location_lat") ?: safeDouble("locationLat"),
-        locationLng = safeDouble("location_lng") ?: safeDouble("locationLng"),
-        fieldName = tryGet<String>("field_name") ?: tryGet<String>("fieldName") ?: "",
-        gameType = tryGet<String>("game_type") ?: tryGet<String>("gameType") ?: "Society",
-        // Genero/categoria do jogo (Fase 4b) — sem este campo o read KMP/iOS
-        // perdia o gender (caia em MIXED). Literal "MIXED" = GameGender.MIXED.name.
-        gender = tryGet<String>("gender") ?: "MIXED",
-        recurrence = tryGet<String>("recurrence") ?: "none",
-        recurrenceIndex = safeInt("recurrence_index") ?: safeInt("recurrenceIndex"),
-        recurrenceCount = safeInt("recurrence_count") ?: safeInt("recurrenceCount"),
-        recurrenceEndDate = tryGet<String>("recurrence_end_date") ?: tryGet<String>("recurrenceEndDate"),
-        visibility = tryGet<String>("visibility") ?: GameVisibility.GROUP_ONLY.name,
-        createdAt = safeLong("created_at") ?: safeLong("createdAt"),
-        updatedAt = safeLong("updated_at") ?: safeLong("updatedAt"),
-        xpProcessed = tryGet<Boolean>("xp_processed") ?: tryGet<Boolean>("xpProcessed") ?: false,
-        xpProcessing = tryGet<Boolean>("xp_processing") ?: tryGet<Boolean>("xpProcessing") ?: false,
-        xpProcessedAt = safeLong("xp_processed_at") ?: safeLong("xpProcessedAt"),
-        xpRewardStatus = tryGet<String>("xp_reward_status") ?: tryGet<String>("xpRewardStatus"),
-        xpRewardHeldAt = safeLong("xp_reward_held_at") ?: safeLong("xpRewardHeldAt"),
-        xpRewardHoldReasons = getStringList("xp_reward_hold_reasons")
-            ?: getStringList("xpRewardHoldReasons")
-            ?: emptyList(),
-        xpRewardReviewDecision = tryGet<String>("xp_reward_review_decision") ?: tryGet<String>("xpRewardReviewDecision"),
-        xpRewardReviewedAt = safeLong("xp_reward_reviewed_at") ?: safeLong("xpRewardReviewedAt"),
-        xpRewardReviewedBy = tryGet<String>("xp_reward_reviewed_by") ?: tryGet<String>("xpRewardReviewedBy"),
-        xpRewardReviewReason = tryGet<String>("xp_reward_review_reason") ?: tryGet<String>("xpRewardReviewReason"),
-        xpRewardReviewPreviousStatus = tryGet<String>("xp_reward_review_previous_status") ?: tryGet<String>("xpRewardReviewPreviousStatus"),
-        xpRewardReviewNewStatus = tryGet<String>("xp_reward_review_new_status") ?: tryGet<String>("xpRewardReviewNewStatus"),
-        validationStatus = tryGet<String>("validation_status") ?: tryGet<String>("validationStatus"),
-        validationScore = safeInt("validation_score") ?: safeInt("validationScore"),
-        validationVersion = safeInt("validation_version") ?: safeInt("validationVersion"),
-        validationUpdatedAt = safeLong("validation_updated_at") ?: safeLong("validationUpdatedAt"),
-        validationMode = tryGet<String>("validation_mode") ?: tryGet<String>("validationMode"),
-        validationReasons = getStringList("validation_reasons")
-            ?: getStringList("validationReasons")
-            ?: emptyList(),
-        mvpId = tryGet<String>("mvp_id") ?: tryGet<String>("mvpId"),
-        bestGkId = tryGet<String>("best_gk_id") ?: tryGet<String>("bestGkId"),
-        worstPlayerId = tryGet<String>("worst_player_id") ?: tryGet<String>("worstPlayerId"),
-        mvpVotes = safeInt("mvp_votes") ?: safeInt("mvpVotes") ?: 0,
-        mvpTotalVotes = safeInt("mvp_total_votes") ?: safeInt("mvpTotalVotes") ?: 0,
-        bestGkVotes = safeInt("best_gk_votes") ?: safeInt("bestGkVotes") ?: 0,
-        bestGkTotalVotes = safeInt("best_gk_total_votes") ?: safeInt("bestGkTotalVotes") ?: 0,
-        worstPlayerVotes = safeInt("worst_player_votes") ?: safeInt("worstPlayerVotes") ?: 0,
-        worstPlayerTotalVotes = safeInt("worst_player_total_votes") ?: safeInt("worstPlayerTotalVotes") ?: 0,
-        votingStatus = tryGet<String>("voting_status") ?: tryGet<String>("votingStatus"),
-        votingConcluded = tryGet<Boolean>("voting_concluded") ?: tryGet<Boolean>("votingConcluded") ?: false,
-        votingConcludedAt = safeLong("voting_concluded_at") ?: safeLong("votingConcludedAt"),
-        votingSubmittedCount = safeInt("voting_submitted_count") ?: safeInt("votingSubmittedCount") ?: 0,
-        voteResultReactions = (getLooseMap("vote_result_reactions")
-            ?: getLooseMap("voteResultReactions"))
-            ?.mapNotNull { (emoji, users) ->
-                val key = emoji as? String ?: return@mapNotNull null
-                key to (users as? List<*>)?.filterIsInstance<String>().orEmpty()
-            }
-            ?.toMap()
-            .orEmpty(),
-        winnerTeam = tryGet<String>("winner_team") ?: tryGet<String>("winnerTeam"),
-        team1Score = safeInt("team1_score") ?: safeInt("team1Score") ?: 0,
-        team2Score = safeInt("team2_score") ?: safeInt("team2Score") ?: 0,
-        team1Name = tryGet<String>("team1_name") ?: tryGet<String>("team1Name") ?: "Time 1",
-        team2Name = tryGet<String>("team2_name") ?: tryGet<String>("team2Name") ?: "Time 2",
-        groupId = tryGet<String>("group_id") ?: tryGet<String>("groupId"),
-        groupName = tryGet<String>("group_name") ?: tryGet<String>("groupName"),
-        coOrganizers = getStringList("co_organizers") ?: getStringList("coOrganizers") ?: emptyList(),
-        autoCloseHours = safeInt("auto_close_hours") ?: safeInt("autoCloseHours"),
-        requireCheckin = tryGet<Boolean>("require_checkin") ?: tryGet<Boolean>("requireCheckin") ?: false,
-        checkinRadiusMeters = safeDouble("checkin_radius_meters") ?: safeDouble("checkinRadiusMeters") ?: 100.0,
-        rules = tryGet<String>("rules") ?: "",
-        isSoftDeleted = (tryGet<Boolean>("is_soft_deleted") ?: tryGet<Boolean>("isSoftDeleted") ?: false) ||
-            getScalar("deleted_at") != null || getScalar("deletedAt") != null,
-        isPublic = tryGet<Boolean>("is_public") ?: tryGet<Boolean>("isPublic")
-            ?: (tryGet<String>("visibility")?.let { it != GameVisibility.GROUP_ONLY.name } ?: false)
-    )
+    return try {
+        val rawVisibility = tryGet<String>("visibility")
+        val visibility = rawVisibility ?: GameVisibility.GROUP_ONLY.name
+        val reactions = tryGet<Map<String, List<String>>>("vote_result_reactions")
+            ?: tryGet<Map<String, List<String>>>("voteResultReactions")
+            ?: emptyMap()
+        Game(
+            id = id, scheduleId = tryGet<String>("schedule_id") ?: tryGet<String>("scheduleId") ?: "",
+            date = tryGet<String>("date") ?: "", time = tryGet<String>("time") ?: "",
+            endTime = tryGet<String>("end_time") ?: tryGet<String>("endTime") ?: "",
+            status = tryGet<String>("status") ?: GameStatus.SCHEDULED.name,
+            maxPlayers = safeInt("max_players") ?: safeInt("maxPlayers") ?: 14,
+            maxGoalkeepers = safeInt("max_goalkeepers") ?: safeInt("maxGoalkeepers") ?: 3,
+            playersCount = safeInt("players_count") ?: safeInt("playersCount") ?: 0,
+            goalkeepersCount = safeInt("goalkeepers_count") ?: safeInt("goalkeepersCount") ?: 0,
+            dailyPrice = safeDouble("daily_price") ?: safeDouble("dailyPrice") ?: 0.0,
+            totalCost = safeDouble("total_cost") ?: safeDouble("totalCost") ?: 0.0,
+            priceManualOverride = tryGet<Boolean>("price_manual_override") ?: tryGet<Boolean>("priceManualOverride") ?: false,
+            pixKey = tryGet<String>("pix_key") ?: tryGet<String>("pixKey") ?: "",
+            numberOfTeams = safeInt("number_of_teams") ?: safeInt("numberOfTeams") ?: 2,
+            ownerId = tryGet<String>("owner_id") ?: tryGet<String>("ownerId") ?: "",
+            ownerName = tryGet<String>("owner_name") ?: tryGet<String>("ownerName") ?: "",
+            locationId = tryGet<String>("location_id") ?: tryGet<String>("locationId") ?: "",
+            fieldId = tryGet<String>("field_id") ?: tryGet<String>("fieldId") ?: "",
+            locationName = tryGet<String>("location_name") ?: tryGet<String>("locationName") ?: "",
+            locationAddress = tryGet<String>("location_address") ?: tryGet<String>("locationAddress") ?: "",
+            locationLat = safeDouble("location_lat") ?: safeDouble("locationLat"),
+            locationLng = safeDouble("location_lng") ?: safeDouble("locationLng"),
+            fieldName = tryGet<String>("field_name") ?: tryGet<String>("fieldName") ?: "",
+            gameType = tryGet<String>("game_type") ?: tryGet<String>("gameType") ?: "Society",
+            // Genero/categoria do jogo (Fase 4b) — sem este campo o read KMP/iOS
+            // perdia o gender (caia em MIXED). Literal "MIXED" = GameGender.MIXED.name.
+            gender = tryGet<String>("gender") ?: "MIXED",
+            recurrence = tryGet<String>("recurrence") ?: "none",
+            recurrenceIndex = safeInt("recurrence_index") ?: safeInt("recurrenceIndex"),
+            recurrenceCount = safeInt("recurrence_count") ?: safeInt("recurrenceCount"),
+            recurrenceEndDate = tryGet<String>("recurrence_end_date") ?: tryGet<String>("recurrenceEndDate"),
+            visibility = visibility,
+            createdAt = safeLong("created_at") ?: safeLong("createdAt"),
+            updatedAt = safeLong("updated_at") ?: safeLong("updatedAt"),
+            xpProcessed = tryGet<Boolean>("xp_processed") ?: tryGet<Boolean>("xpProcessed") ?: false,
+            xpProcessing = tryGet<Boolean>("xp_processing") ?: tryGet<Boolean>("xpProcessing") ?: false,
+            xpProcessedAt = safeLong("xp_processed_at") ?: safeLong("xpProcessedAt"),
+            xpRewardStatus = tryGet<String>("xp_reward_status") ?: tryGet<String>("xpRewardStatus"),
+            xpRewardHeldAt = safeLong("xp_reward_held_at") ?: safeLong("xpRewardHeldAt"),
+            xpRewardHoldReasons = getStringList("xp_reward_hold_reasons")
+                ?: getStringList("xpRewardHoldReasons")
+                ?: emptyList(),
+            xpRewardReviewDecision = tryGet<String>("xp_reward_review_decision") ?: tryGet<String>("xpRewardReviewDecision"),
+            xpRewardReviewedAt = safeLong("xp_reward_reviewed_at") ?: safeLong("xpRewardReviewedAt"),
+            xpRewardReviewedBy = tryGet<String>("xp_reward_reviewed_by") ?: tryGet<String>("xpRewardReviewedBy"),
+            xpRewardReviewReason = tryGet<String>("xp_reward_review_reason") ?: tryGet<String>("xpRewardReviewReason"),
+            xpRewardReviewPreviousStatus = tryGet<String>("xp_reward_review_previous_status") ?: tryGet<String>("xpRewardReviewPreviousStatus"),
+            xpRewardReviewNewStatus = tryGet<String>("xp_reward_review_new_status") ?: tryGet<String>("xpRewardReviewNewStatus"),
+            validationStatus = tryGet<String>("validation_status") ?: tryGet<String>("validationStatus"),
+            validationScore = safeInt("validation_score") ?: safeInt("validationScore"),
+            validationVersion = safeInt("validation_version") ?: safeInt("validationVersion"),
+            validationUpdatedAt = safeLong("validation_updated_at") ?: safeLong("validationUpdatedAt"),
+            validationMode = tryGet<String>("validation_mode") ?: tryGet<String>("validationMode"),
+            validationReasons = getStringList("validation_reasons")
+                ?: getStringList("validationReasons")
+                ?: emptyList(),
+            mvpId = tryGet<String>("mvp_id") ?: tryGet<String>("mvpId"),
+            bestGkId = tryGet<String>("best_gk_id") ?: tryGet<String>("bestGkId"),
+            worstPlayerId = tryGet<String>("worst_player_id") ?: tryGet<String>("worstPlayerId"),
+            mvpVotes = safeInt("mvp_votes") ?: safeInt("mvpVotes") ?: 0,
+            mvpTotalVotes = safeInt("mvp_total_votes") ?: safeInt("mvpTotalVotes") ?: 0,
+            bestGkVotes = safeInt("best_gk_votes") ?: safeInt("bestGkVotes") ?: 0,
+            bestGkTotalVotes = safeInt("best_gk_total_votes") ?: safeInt("bestGkTotalVotes") ?: 0,
+            worstPlayerVotes = safeInt("worst_player_votes") ?: safeInt("worstPlayerVotes") ?: 0,
+            worstPlayerTotalVotes = safeInt("worst_player_total_votes") ?: safeInt("worstPlayerTotalVotes") ?: 0,
+            votingStatus = tryGet<String>("voting_status") ?: tryGet<String>("votingStatus"),
+            votingConcluded = tryGet<Boolean>("voting_concluded") ?: tryGet<Boolean>("votingConcluded") ?: false,
+            votingConcludedAt = safeLong("voting_concluded_at") ?: safeLong("votingConcludedAt"),
+            votingSubmittedCount = safeInt("voting_submitted_count") ?: safeInt("votingSubmittedCount") ?: 0,
+            voteResultReactions = reactions,
+            winnerTeam = tryGet<String>("winner_team") ?: tryGet<String>("winnerTeam"),
+            team1Score = safeInt("team1_score") ?: safeInt("team1Score") ?: 0,
+            team2Score = safeInt("team2_score") ?: safeInt("team2Score") ?: 0,
+            team1Name = tryGet<String>("team1_name") ?: tryGet<String>("team1Name") ?: "Time 1",
+            team2Name = tryGet<String>("team2_name") ?: tryGet<String>("team2Name") ?: "Time 2",
+            groupId = tryGet<String>("group_id") ?: tryGet<String>("groupId"),
+            groupName = tryGet<String>("group_name") ?: tryGet<String>("groupName"),
+            coOrganizers = getStringList("co_organizers") ?: getStringList("coOrganizers") ?: emptyList(),
+            autoCloseHours = safeInt("auto_close_hours") ?: safeInt("autoCloseHours"),
+            requireCheckin = tryGet<Boolean>("require_checkin") ?: tryGet<Boolean>("requireCheckin") ?: false,
+            checkinRadiusMeters = safeDouble("checkin_radius_meters") ?: safeDouble("checkinRadiusMeters") ?: 100.0,
+            rules = tryGet<String>("rules") ?: "",
+            isSoftDeleted = (tryGet<Boolean>("is_soft_deleted") ?: tryGet<Boolean>("isSoftDeleted") ?: false) ||
+                getScalar("deleted_at") != null || getScalar("deletedAt") != null,
+            isPublic = tryGet<Boolean>("is_public") ?: tryGet<Boolean>("isPublic")
+                ?: (rawVisibility?.let { it != GameVisibility.GROUP_ONLY.name } ?: false)
+        )
+    } catch (e: Exception) {
+        PlatformLogger.e("FirebaseMapping", "Erro ao converter Game [id=$id]: ${e.message}", e)
+        null
+    }
 }
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameConfirmationOrNull(): GameConfirmation? {
     if (!exists) return null
-    return GameConfirmation(
-        id = id, gameId = tryGet<String>("game_id") ?: tryGet<String>("gameId") ?: "",
-        userId = tryGet<String>("user_id") ?: tryGet<String>("userId") ?: "",
-        userName = tryGet<String>("user_name") ?: tryGet<String>("userName") ?: "",
-        userPhoto = tryGet<String>("user_photo") ?: tryGet<String>("userPhoto"),
-        position = tryGet<String>("position") ?: "FIELD",
-        teamId = tryGet<String>("team_id") ?: tryGet<String>("teamId"),
-        status = tryGet<String>("status") ?: ConfirmationStatus.CONFIRMED.name,
-        paymentStatus = tryGet<String>("payment_status") ?: tryGet<String>("paymentStatus") ?: PaymentStatus.PENDING.name,
-        isCasualPlayer = tryGet<Boolean>("is_casual_player") ?: tryGet<Boolean>("isCasualPlayer") ?: false,
-        goals = safeInt("goals") ?: 0, assists = safeInt("assists") ?: 0, saves = safeInt("saves") ?: 0,
-        yellowCards = safeInt("yellow_cards") ?: safeInt("yellowCards") ?: 0,
-        redCards = safeInt("red_cards") ?: safeInt("redCards") ?: 0,
-        nickname = tryGet<String>("nickname"), xpEarned = safeInt("xp_earned") ?: safeInt("xpEarned") ?: 0,
-        isMvp = tryGet<Boolean>("is_mvp") ?: tryGet<Boolean>("isMvp") ?: false,
-        isBestGk = tryGet<Boolean>("is_best_gk") ?: tryGet<Boolean>("isBestGk") ?: false,
-        isWorstPlayer = tryGet<Boolean>("is_worst_player") ?: tryGet<Boolean>("isWorstPlayer") ?: false,
-        confirmedAt = safeLong("confirmed_at") ?: safeLong("confirmedAt"),
-        partialPayment = safeDouble("partial_payment") ?: safeDouble("partialPayment") ?: 0.0,
-        expectedPayment = safeDouble("expected_payment") ?: safeDouble("expectedPayment") ?: 0.0,
-        expectedPaymentCents = safeLong("expected_payment_cents") ?: safeLong("expectedPaymentCents") ?: 0,
-        wasPresent = tryGet<Boolean>("was_present") ?: tryGet<Boolean>("wasPresent") ?: false
-    )
+    return try {
+        GameConfirmation(
+            id = id, gameId = tryGet<String>("game_id") ?: tryGet<String>("gameId") ?: "",
+            userId = tryGet<String>("user_id") ?: tryGet<String>("userId") ?: "",
+            userName = tryGet<String>("user_name") ?: tryGet<String>("userName") ?: "",
+            userPhoto = tryGet<String>("user_photo") ?: tryGet<String>("userPhoto"),
+            position = tryGet<String>("position") ?: "FIELD",
+            teamId = tryGet<String>("team_id") ?: tryGet<String>("teamId"),
+            status = tryGet<String>("status") ?: ConfirmationStatus.CONFIRMED.name,
+            paymentStatus = tryGet<String>("payment_status") ?: tryGet<String>("paymentStatus") ?: PaymentStatus.PENDING.name,
+            isCasualPlayer = tryGet<Boolean>("is_casual_player") ?: tryGet<Boolean>("isCasualPlayer") ?: false,
+            goals = safeInt("goals") ?: 0, assists = safeInt("assists") ?: 0, saves = safeInt("saves") ?: 0,
+            yellowCards = safeInt("yellow_cards") ?: safeInt("yellowCards") ?: 0,
+            redCards = safeInt("red_cards") ?: safeInt("redCards") ?: 0,
+            nickname = tryGet<String>("nickname"), xpEarned = safeInt("xp_earned") ?: safeInt("xpEarned") ?: 0,
+            isMvp = tryGet<Boolean>("is_mvp") ?: tryGet<Boolean>("isMvp") ?: false,
+            isBestGk = tryGet<Boolean>("is_best_gk") ?: tryGet<Boolean>("isBestGk") ?: false,
+            isWorstPlayer = tryGet<Boolean>("is_worst_player") ?: tryGet<Boolean>("isWorstPlayer") ?: false,
+            confirmedAt = safeLong("confirmed_at") ?: safeLong("confirmedAt"),
+            partialPayment = safeDouble("partial_payment") ?: safeDouble("partialPayment") ?: 0.0,
+            expectedPayment = safeDouble("expected_payment") ?: safeDouble("expectedPayment") ?: 0.0,
+            expectedPaymentCents = safeLong("expected_payment_cents") ?: safeLong("expectedPaymentCents") ?: 0,
+            wasPresent = tryGet<Boolean>("was_present") ?: tryGet<Boolean>("wasPresent") ?: false
+        )
+    } catch (e: Exception) {
+        PlatformLogger.e("FirebaseMapping", "Erro ao converter GameConfirmation [id=$id]: ${e.message}", e)
+        null
+    }
 }
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toStatisticsOrNull(): Statistics? {
@@ -259,7 +271,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toTeamOrNull(): Tea
     return Team(
         id = id, gameId = tryGet<String>("game_id") ?: tryGet<String>("gameId") ?: "",
         name = tryGet<String>("name") ?: "", color = tryGet<String>("color") ?: "",
-        playerIds = (getStringList("player_ids") ?: getStringList("playerIds"))?.filterIsInstance<String>() ?: emptyList(),
+        playerIds = getStringList("player_ids") ?: getStringList("playerIds") ?: emptyList(),
         score = safeInt("score") ?: 0
     )
 }
@@ -302,7 +314,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toXpLogOrNull(): Xp
         goals = safeInt("goals") ?: 0, assists = safeInt("assists") ?: 0, saves = safeInt("saves") ?: 0,
         wasMvp = tryGet<Boolean>("was_mvp") ?: tryGet<Boolean>("wasMvp") ?: false,
         gameResult = tryGet<String>("game_result") ?: tryGet<String>("gameResult") ?: "",
-        milestonesUnlocked = (getStringList("milestones_unlocked") ?: getStringList("milestonesUnlocked"))?.filterIsInstance<String>() ?: emptyList(),
+        milestonesUnlocked = getStringList("milestones_unlocked") ?: getStringList("milestonesUnlocked") ?: emptyList(),
         createdAt = safeLong("created_at") ?: safeLong("createdAt")
     )
 }
@@ -430,10 +442,10 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toPaymentOrNull(): 
     return Payment(
         id = id, userId = tryGet<String>("user_id") ?: "", gameId = tryGet<String>("game_id"),
         scheduleId = tryGet<String>("schedule_id"),
-        type = try { PaymentType.valueOf(typeStr) } catch (e: Exception) { PaymentType.DAILY },
+        type = PaymentType.entries.find { it.name == typeStr } ?: PaymentType.DAILY,
         amount = safeDouble("amount") ?: 0.0,
-        status = try { PaymentStatus.valueOf(statusStr) } catch (e: Exception) { PaymentStatus.PENDING },
-        paymentMethod = methodStr?.let { try { PaymentMethod.valueOf(it) } catch (e: Exception) { null } },
+        status = PaymentStatus.entries.find { it.name == statusStr } ?: PaymentStatus.PENDING,
+        paymentMethod = methodStr?.let { raw -> PaymentMethod.entries.find { it.name == raw } },
         dueDate = tryGet<String>("due_date") ?: "", paidAt = safeLong("paid_at"),
         pixKey = tryGet<String>("pix_key"), pixQrcode = tryGet<String>("pix_qrcode"),
         pixTxid = tryGet<String>("pix_txid"), receiptUrl = tryGet<String>("receipt_url"),
@@ -465,8 +477,8 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toBadgeDefinitionOr
     return BadgeDefinition(
         id = id, name = tryGet<String>("name") ?: "", description = tryGet<String>("description") ?: "",
         emoji = tryGet<String>("emoji") ?: "",
-        category = try { BadgeCategory.valueOf(categoryStr.uppercase()) } catch (e: Exception) { BadgeCategory.PERFORMANCE },
-        rarity = try { BadgeRarity.valueOf(rarityStr.uppercase()) } catch (e: Exception) { BadgeRarity.COMMON },
+        category = BadgeCategory.entries.find { it.name.equals(categoryStr, ignoreCase = true) } ?: BadgeCategory.PERFORMANCE,
+        rarity = BadgeRarity.entries.find { it.name.equals(rarityStr, ignoreCase = true) } ?: BadgeRarity.COMMON,
         requiredValue = safeInt("required_value") ?: 1,
         isHidden = tryGet<Boolean>("is_hidden") ?: false
     )
@@ -603,7 +615,7 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toActivityOrNull():
         userPhoto = tryGet<String>("user_photo"), type = ActivityType.fromString(tryGet<String>("type")),
         title = tryGet<String>("title") ?: "", description = tryGet<String>("description") ?: "",
         referenceId = tryGet<String>("reference_id"), referenceType = tryGet<String>("reference_type"),
-        metadata = (getLooseMap("metadata") as? Map<String, String>) ?: emptyMap(),
+        metadata = tryGet<Map<String, String>>("metadata") ?: emptyMap(),
         createdAt = safeLong("created_at"), visibility = ActivityVisibility.fromString(tryGet<String>("visibility"))
     )
 }
@@ -618,6 +630,18 @@ internal fun activityToMap(activity: Activity): Map<String, Any?> {
     )
 }
 
+
+internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toFavoriteTeamOrNull(): FavoriteTeam? {
+    if (!exists) return null
+    return FavoriteTeam(
+        id = id,
+        name = tryGet<String>("name") ?: "",
+        badgeUrl = tryGet<String>("badge_url") ?: tryGet<String>("badgeUrl"),
+        shortName = tryGet<String>("short_name") ?: tryGet<String>("shortName"),
+        category = tryGet<String>("category"),
+        state = tryGet<String>("state")
+    )
+}
 
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGroupInviteOrNull(): GroupInvite? {
     if (!exists) return null

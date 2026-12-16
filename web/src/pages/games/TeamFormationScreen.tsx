@@ -411,11 +411,18 @@ export const TeamFormationScreen: React.FC = () => {
     }
   };
 
-  const avgLevelA = teamA.length > 0 ? teamA.reduce((sum, p) => sum + p.level, 0) / teamA.length : 0;
-  const avgLevelB = teamB.length > 0 ? teamB.reduce((sum, p) => sum + p.level, 0) / teamB.length : 0;
-  const levelDiff = Math.abs(avgLevelA - avgLevelB);
-  const balanceRatio = (avgLevelA + avgLevelB) > 0 ? Math.min(avgLevelA, avgLevelB) / Math.max(avgLevelA, avgLevelB) : 1;
-  const isBalanced = levelDiff <= 1;
+  const { avgLevelA, avgLevelB, balanceRatio, isBalanced } = useMemo(() => {
+    const avgA = teamA.length > 0 ? teamA.reduce((sum, p) => sum + p.level, 0) / teamA.length : 0;
+    const avgB = teamB.length > 0 ? teamB.reduce((sum, p) => sum + p.level, 0) / teamB.length : 0;
+    const diff = Math.abs(avgA - avgB);
+    const ratio = (avgA + avgB) > 0 ? Math.min(avgA, avgB) / Math.max(avgA, avgB) : 1;
+    return {
+      avgLevelA: avgA,
+      avgLevelB: avgB,
+      balanceRatio: ratio,
+      isBalanced: diff <= 1,
+    };
+  }, [teamA, teamB]);
 
   if (error) {
     return <ErrorState message={error} onRetry={handleRetry} />;
@@ -666,6 +673,7 @@ export const TeamFormationScreen: React.FC = () => {
             <LinearProgress
               variant="determinate"
               value={balanceRatio * 100}
+              aria-label={t('teamFormation.balanceAriaLabel', 'Equilíbrio entre os times')}
               color={isBalanced ? 'success' : 'warning'}
               sx={{ height: 8, borderRadius: 4 }}
             />

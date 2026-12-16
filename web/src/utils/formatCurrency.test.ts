@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBRL } from './formatCurrency';
+import { formatBRL, formatBrlCents } from './formatCurrency';
 
 describe('formatBRL', () => {
   it('usa vírgula decimal, não ponto', () => {
@@ -12,5 +12,18 @@ describe('formatBRL', () => {
 
   it('trata valor inválido como zero', () => {
     expect(formatBRL(Number.NaN)).toMatch(/^R\$\s0,00$/);
+  });
+});
+
+describe('formatBrlCents', () => {
+  it('converte centavos positivos e negativos para moeda brasileira', () => {
+    expect(formatBrlCents(2550)).toMatch(/^R\$\s25,50$/);
+    expect(formatBrlCents(-100)).toMatch(/^-R\$\s1,00$/);
+  });
+
+  it('trata null, undefined e NaN como zero', () => {
+    expect(formatBrlCents(null)).toMatch(/^R\$\s0,00$/);
+    expect(formatBrlCents(undefined)).toMatch(/^R\$\s0,00$/);
+    expect(formatBrlCents(Number.NaN)).toMatch(/^R\$\s0,00$/);
   });
 });

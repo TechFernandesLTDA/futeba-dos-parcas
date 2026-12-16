@@ -114,4 +114,8 @@ object GameWritePayloadBuilder {
 
         return map
     }
+
+    /** Remove chaves server-managed ou imutáveis antes de enviar um update parcial de `games/{id}`. */
+    fun sanitizeClientUpdateMap(updates: Map<String, Any>): Map<String, Any> =
+        updates.filterKeys { it !in SERVER_MANAGED_KEYS && it !in IMMUTABLE_UPDATE_KEYS }
 }

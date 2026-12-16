@@ -307,6 +307,8 @@ import com.futebadosparcas.ui.theme.TeamVestPalette
 import com.futebadosparcas.ui.theme.rememberReduceMotion
 import com.futebadosparcas.ui.whatsnew.WhatsNewPopupHost
 import com.futebadosparcas.ui.whatsnew.WhatsNewScreen
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -361,19 +363,34 @@ internal fun CreateGameRoute(
         isGroupsLoading = true
         try {
             val uid = currentUserId ?: dataSource?.getCurrentUserId()
-            if (dataSource != null && !uid.isNullOrBlank()) {
-                val eligibleGroups = dataSource.getUserGroups(uid)
-                    .getOrDefault(emptyList())
-                    .filter { it.isValidForGame() }
-                availableGroups = eligibleGroups
-                if (eligibleGroups.none { it.groupId == chosenGroupId }) {
-                    chosenGroupId = eligibleGroups.firstOrNull()?.groupId.orEmpty()
+            coroutineScope {
+                val groupsDeferred = if (dataSource != null && !uid.isNullOrBlank()) {
+                    async {
+                        dataSource.getUserGroups(uid)
+                            .getOrDefault(emptyList())
+                            .filter { it.isValidForGame() }
+                    }
+                } else {
+                    null
                 }
-            }
-            if (locationRepository != null) {
-                availableLocations = locationRepository.getLocationsWithPagination(limit = 20)
-                    .getOrDefault(emptyList())
-                    .filter { VenueBookingPolicy.isVenueSelectableForGame(it.isActive, it.publicationStatus) }
+                val locationsDeferred = if (locationRepository != null) {
+                    async {
+                        locationRepository.getLocationsWithPagination(limit = 20)
+                            .getOrDefault(emptyList())
+                            .filter { VenueBookingPolicy.isVenueSelectableForGame(it.isActive, it.publicationStatus) }
+                    }
+                } else {
+                    null
+                }
+                groupsDeferred?.await()?.let { eligibleGroups ->
+                    availableGroups = eligibleGroups
+                    if (eligibleGroups.none { it.groupId == chosenGroupId }) {
+                        chosenGroupId = eligibleGroups.firstOrNull()?.groupId.orEmpty()
+                    }
+                }
+                locationsDeferred?.await()?.let { locations ->
+                    availableLocations = locations
+                }
             }
         } finally {
             isGroupsLoading = false

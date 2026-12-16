@@ -52,12 +52,11 @@ import com.futebadosparcas.compose.resources.owner_yellow
 import com.futebadosparcas.compose.resources.report_player_goals
 import com.futebadosparcas.compose.resources.share
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.theme.DynamicThemeEngine
 import com.futebadosparcas.ui.theme.PodiumMedalColors
-import kotlin.math.abs
-import kotlin.math.roundToLong
 import org.jetbrains.compose.resources.stringResource
 
 // Log: removeu imports java.*, resources android, etc.
@@ -90,16 +89,6 @@ private data class PostGamePartition(
     val totalCollected: Double,
     val totalPending: Double
 )
-
-// Funcao local para formatar moeda (BRL) com arredondamento exato de centavos
-private fun formatCurrency(amount: Double): String {
-    val totalCents = (amount * 100.0).roundToLong()
-    val sign = if (totalCents < 0) "-" else ""
-    val absCents = abs(totalCents)
-    val whole = absCents / 100
-    val cents = absCents % 100
-    return "R$ $sign$whole,${cents.toString().padStart(2, '0')}"
-}
 
 // Funcao local para formatar data (dd/MM/yyyy)
 private fun formatDate(date: String): String {
@@ -336,7 +325,7 @@ fun PostGameReportScreen(
                         player = player,
                         icon = Icons.Outlined.AttachMoney,
                         iconColor = MaterialTheme.colorScheme.tertiary,
-                        extraInfo = formatCurrency(report.game.dailyPrice)
+                        extraInfo = GroupWhatsAppBuilder.formatBrl(report.game.dailyPrice)
                     )
                 }
             }
@@ -668,7 +657,7 @@ private fun ReportFinancialCard(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = formatCurrency(totalCost),
+                        text = GroupWhatsAppBuilder.formatBrl(totalCost),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -681,7 +670,7 @@ private fun ReportFinancialCard(
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = formatCurrency(collected),
+                        text = GroupWhatsAppBuilder.formatBrl(collected),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         // #4096: mesmo token dos irmãos do card (14,6:1 light / 15,7:1 dark)
@@ -695,7 +684,7 @@ private fun ReportFinancialCard(
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = formatCurrency(pending),
+                        text = GroupWhatsAppBuilder.formatBrl(pending),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error

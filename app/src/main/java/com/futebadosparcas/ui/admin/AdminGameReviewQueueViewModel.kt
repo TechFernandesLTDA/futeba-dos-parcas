@@ -9,6 +9,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -136,6 +137,8 @@ class AdminGameReviewQueueViewModel(
 
             val isAdmin = try {
                 permissionManager.isAdmin()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao checar permissão de admin", e)
                 false
@@ -148,6 +151,8 @@ class AdminGameReviewQueueViewModel(
             try {
                 allGames = fetchQueue()
                 publishState()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao carregar fila de revisão", e)
                 _uiState.value = AdminGameReviewUiState.Error()

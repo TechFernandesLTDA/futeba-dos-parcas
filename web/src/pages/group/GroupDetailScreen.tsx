@@ -77,6 +77,7 @@ import { softDeleteGroup } from '../../services/cloudFunctions';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { getFirestoreErrorMessage } from '../../utils/firebaseErrors';
+import { formatBRL } from '../../utils/formatCurrency';
 import { GroupRole } from '../../types/group';
 import { Game } from '../../types/game';
 import { PlayerAvatar, ShimmerLoading } from '../../components/common/GameCard';
@@ -858,7 +859,7 @@ export const GroupDetailScreen: React.FC = () => {
   const activeMembersCount = derivedActiveMembersCount;
   const totalGamesCount = finishedGames || games.length || group.totalGamesPlayed || 0;
   const balanceValue = balanceCents / 100;
-  const balanceLabel = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(balanceValue);
+  const balanceLabel = formatBRL(balanceValue);
   const nextGame = upcomingGames[0];
   const ownerChecklistVisible = !ownerChecklistDismissed && canInviteMembers && ownerChecklistSteps.some((step) => !step.completed);
 

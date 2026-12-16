@@ -21,6 +21,7 @@ vi.mock('firebase/firestore', () => ({
   doc: (...args: any[]) => mockDoc(...args),
   query: (...args: any[]) => mockQuery(...args),
   where: vi.fn((...args: any[]) => args),
+  limit: vi.fn((...args: any[]) => args),
   onSnapshot: (...args: any[]) => mockOnSnapshot(...args),
   setDoc: (...args: any[]) => mockSetDoc(...args),
   deleteDoc: (...args: any[]) => mockDeleteDoc(...args),

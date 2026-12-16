@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
 
   collection,
@@ -74,13 +74,20 @@ export const useNotifications = (userId?: string) => {
   // #2263: estado de "acting" exposto por mutação, espelhando o padrão de useWaitlist.
   // Permite que a UI desabilite botões e mostre progresso durante escritas.
   const [acting, setActing] = useState(false);
+  const notificationsRef = useRef(notifications);
+  notificationsRef.current = notifications;
 
   useEffect(() => {
     if (!userId) {
+      setNotifications([]);
+      setUnreadCount(0);
+      setError(null);
       setLoading(false);
       return;
     }
 
+    setLoading(true);
+    setError(null);
     const notifRef = collection(db, 'notifications');
     const q = query(
       notifRef,
@@ -102,6 +109,7 @@ export const useNotifications = (userId?: string) => {
 
       setNotifications(data);
       setUnreadCount(data.filter((n) => !n.read).length);
+      setError(null);
       setLoading(false);
     }, (err) => {
       logger.error('Erro no listener de notificações:', err);
@@ -126,7 +134,7 @@ export const useNotifications = (userId?: string) => {
   }, [showError, t]);
 
   const markAllAsRead = useCallback(async () => {
-    const unread = notifications.filter((n) => !n.read);
+    const unread = notificationsRef.current.filter((n) => !n.read);
     if (unread.length === 0) return;
     setActing(true);
     try {
@@ -143,7 +151,7 @@ export const useNotifications = (userId?: string) => {
     } finally {
       setActing(false);
     }
-  }, [notifications, showSuccess, showError, t]);
+  }, [showSuccess, showError, t]);
 
   const deleteNotification = useCallback(async (notificationId: string) => {
     setActing(true);

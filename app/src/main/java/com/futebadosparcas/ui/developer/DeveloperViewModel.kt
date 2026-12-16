@@ -2,8 +2,10 @@ package com.futebadosparcas.ui.developer
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.futebadosparcas.util.MockDataHelper
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.LocationSeeder
+import com.futebadosparcas.util.MockDataHelper
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -23,10 +25,16 @@ class DeveloperViewModel(
                 if (result.isSuccess) {
                     _uiState.value = DeveloperUiState.Success(result.getOrNull() ?: "Dados gerados com sucesso")
                 } else {
-                    _uiState.value = DeveloperUiState.Error(result.exceptionOrNull()?.message ?: "Erro desconhecido")
+                    _uiState.value = DeveloperUiState.Error(
+                        FirestoreErrorMapper.toUserMessage(result.exceptionOrNull()?.message, "Erro ao gerar dados")
+                    )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                 _uiState.value = DeveloperUiState.Error(e.message ?: "Erro ao gerar dados")
+                _uiState.value = DeveloperUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao gerar dados")
+                )
             }
         }
     }
@@ -37,8 +45,12 @@ class DeveloperViewModel(
             try {
                 val result = MockDataHelper.clearAllMockData()
                 _uiState.value = DeveloperUiState.Success(result.getOrNull() ?: "Dados resetados com sucesso")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.value = DeveloperUiState.Error(e.message ?: "Erro ao resetar dados")
+                _uiState.value = DeveloperUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao resetar dados")
+                )
             }
         }
     }
@@ -50,14 +62,18 @@ class DeveloperViewModel(
                 val resultGames = MockDataHelper.cleanUpInvalidGames()
                 val resultStats = MockDataHelper.cleanUpMockStats()
                 val resultInvites = MockDataHelper.cleanUpPendingInvitesAndSummons()
-                
+
                 val msg1 = resultGames.getOrNull() ?: "Jogos ok"
                 val msg2 = resultStats.getOrNull() ?: "Stats erro"
                 val msg3 = resultInvites.getOrNull() ?: "Invites ok"
-                
+
                 _uiState.value = DeveloperUiState.Success("$msg1\n$msg2\n$msg3")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                 _uiState.value = DeveloperUiState.Error(e.message ?: "Erro na limpeza")
+                _uiState.value = DeveloperUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro na limpeza")
+                )
             }
         }
     }
@@ -68,8 +84,12 @@ class DeveloperViewModel(
             try {
                 locationSeeder.seedFieldsForAllLocations(viewModelScope)
                 _uiState.value = DeveloperUiState.Success("Quadras adicionadas com sucesso aos locais!")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.value = DeveloperUiState.Error(e.message ?: "Erro ao popular quadras")
+                _uiState.value = DeveloperUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao popular quadras")
+                )
             }
         }
     }
@@ -80,15 +100,19 @@ class DeveloperViewModel(
             try {
                 val report = com.futebadosparcas.util.FirestoreAnalyzer.analyzeDatabase()
                 val formattedReport = com.futebadosparcas.util.FirestoreAnalyzer.formatReport(report)
-                
+
                 // Log do relatório completo
                 com.futebadosparcas.util.AppLogger.i("FirestoreAnalysis") { formattedReport }
-                
+
                 _uiState.value = DeveloperUiState.Success(
                     "Análise concluída! Verifique o Logcat para ver o relatório completo."
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.value = DeveloperUiState.Error(e.message ?: "Erro ao analisar Firestore")
+                _uiState.value = DeveloperUiState.Error(
+                    FirestoreErrorMapper.toUserMessage(e.message, "Erro ao analisar Firestore")
+                )
             }
         }
     }

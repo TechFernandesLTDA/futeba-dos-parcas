@@ -206,17 +206,11 @@ data class Game(
         require(team2Score >= 0) { "team2Score nao pode ser negativo: $team2Score" }
     }
 
-    fun getStatusEnum(): GameStatus = try {
-        GameStatus.valueOf(status)
-    } catch (e: Exception) {
-        GameStatus.SCHEDULED
-    }
+    fun getStatusEnum(): GameStatus =
+        GameStatus.entries.find { it.name == status } ?: GameStatus.SCHEDULED
 
-    fun getVisibilityEnum(): GameVisibility = try {
-        GameVisibility.valueOf(visibility)
-    } catch (e: Exception) {
-        GameVisibility.GROUP_ONLY
-    }
+    fun getVisibilityEnum(): GameVisibility =
+        GameVisibility.entries.find { it.name == visibility } ?: GameVisibility.GROUP_ONLY
 
     /**
      * Retorna data e hora combinadas para comparacao/ordenacao.
@@ -364,17 +358,11 @@ data class GameConfirmation(
 
     fun getDisplayName(): String = nickname?.takeIf { it.isNotBlank() } ?: userName
 
-    fun getStatusEnum(): ConfirmationStatus = try {
-        ConfirmationStatus.valueOf(status)
-    } catch (e: Exception) {
-        ConfirmationStatus.CONFIRMED
-    }
+    fun getStatusEnum(): ConfirmationStatus =
+        ConfirmationStatus.entries.find { it.name == status } ?: ConfirmationStatus.CONFIRMED
 
-    fun getPaymentStatusEnum(): PaymentStatus = try {
-        PaymentStatus.valueOf(paymentStatus)
-    } catch (e: Exception) {
-        PaymentStatus.PENDING
-    }
+    fun getPaymentStatusEnum(): PaymentStatus =
+        PaymentStatus.entries.find { it.name == paymentStatus } ?: PaymentStatus.PENDING
 
     fun getPositionEnum(): PlayerPosition = PlayerPosition.fromString(position)
 

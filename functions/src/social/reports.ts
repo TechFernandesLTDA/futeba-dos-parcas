@@ -3,7 +3,7 @@ import {onCall, HttpsError} from "firebase-functions/v2/https";
 import {FieldValue} from "firebase-admin/firestore";
 import {FUNCTION_REGION} from "../constants";
 import {db} from "../_db";
-import {isRecord} from "../validation/guards";
+import {isRecord, isSafeDocId} from "../validation/guards";
 import {checkRateLimit} from "../middleware/rate-limiter";
 
 type ReportTargetType =
@@ -45,22 +45,6 @@ const REPORT_REASONS = new Set([
 ]);
 
 /**
- * Valida string nao vazia sem barra para IDs de documento.
- *
- * @param {unknown} value Valor cru.
- * @return {boolean} true quando ID simples.
- */
-function isSafeId(value: unknown): value is string {
-  return typeof value === "string" &&
-    value.trim().length > 0 &&
-    value.trim().length <= 128 &&
-    !value.includes("/") &&
-    !value.includes("\\") &&
-    value.trim() !== "." &&
-    !value.includes("..");
-}
-
-/**
  * Normaliza motivo de denuncia.
  *
  * @param {unknown} value Valor cru.
@@ -90,7 +74,7 @@ function parseSubmitContentReportRequest(
   const reason = parseReason(data.reason);
   switch (data.targetType) {
   case "group_wall_post":
-    if (!isSafeId(data.groupId) || !isSafeId(data.postId)) {
+    if (!isSafeDocId(data.groupId) || !isSafeDocId(data.postId)) {
       throw new HttpsError("invalid-argument", "Post inválido.");
     }
     return {
@@ -103,7 +87,7 @@ function parseSubmitContentReportRequest(
   case "game_comment":
   case "game_photo":
   case "game_video":
-    if (!isSafeId(data.gameId) || !isSafeId(data.targetId)) {
+    if (!isSafeDocId(data.gameId) || !isSafeDocId(data.targetId)) {
       throw new HttpsError("invalid-argument", "Conteúdo inválido.");
     }
     return {

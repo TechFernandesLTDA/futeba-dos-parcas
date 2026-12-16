@@ -18,6 +18,7 @@ vi.mock('firebase/firestore', () => ({
   getDocs: (...args: any[]) => mockGetDocs(...args),
   query: vi.fn((base: unknown, ...constraints: unknown[]) => ({ base, constraints })),
   where: vi.fn((field: string, op: string, value: unknown) => ({ type: 'where', field, op, value })),
+  limit: vi.fn((value: number) => ({ type: 'limit', value })),
   setDoc: (...args: any[]) => mockSetDoc(...args),
   serverTimestamp: vi.fn(() => SERVER_TIMESTAMP),
   // Timestamp com classe real para expires_at (toMillis na asserção).

@@ -1,5 +1,5 @@
 import { PageContainer } from '../../../components/common/PageContainer';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGamificationColors, useGamificationTextColors } from '../../../hooks/useGamificationColors';
 import { getPrimaryOnTint } from '../../../theme';
@@ -47,7 +47,9 @@ import {
 import { useAuth } from '../../../contexts/AuthContext';
 import { PullToRefresh } from '../../../components/common/PullToRefresh';
 import { PlayerAvatar } from '../../../components/common/GameCard';
-import { PlayerCard } from '../../../components/player/PlayerCard';
+const PlayerCard = lazy(() =>
+  import('../../../components/player/PlayerCard').then((m) => ({ default: m.PlayerCard }))
+);
 import { TeamBadge } from '../../../components/team/TeamBadge';
 import { useLeague, LeaguePlayer, LeagueFilters } from '../../../hooks/useLeague';
 import { useActiveSeason } from '../../../hooks/useActiveSeason';
@@ -765,10 +767,14 @@ export function RankingsTab() {
       </PullToRefresh>
 
       {/* Figurinha do jogador */}
-      <PlayerCard
-        userId={selectedPlayerId}
-        onClose={() => setSelectedPlayerId(null)}
-      />
+      {selectedPlayerId && (
+        <Suspense fallback={null}>
+          <PlayerCard
+            userId={selectedPlayerId}
+            onClose={() => setSelectedPlayerId(null)}
+          />
+        </Suspense>
+      )}
     </Box>
   );
 }

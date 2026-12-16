@@ -293,6 +293,50 @@ function readBoolean<T extends object>(
   return keys.some((key) => source[key] === true);
 }
 
+type NumericSettingKey = Exclude<
+  keyof GamificationSettings,
+  "xpActions" | "performanceBonuses" | "behaviorBonuses" | "retentionBonuses"
+>;
+
+const MAX_SETTING_DAYS = Number.MAX_SAFE_INTEGER;
+const CLAMPED_SETTING_SPECS: ReadonlyArray<
+  readonly [NumericSettingKey, number, number]
+> = [
+  ["xp_presence", 0, 50],
+  ["xp_per_goal", 0, 100],
+  ["xp_per_assist", 0, 100],
+  ["xp_per_save", 0, 50],
+  ["xp_win", 0, 100],
+  ["xp_draw", 0, 50],
+  ["xp_mvp", 0, 150],
+  ["xp_clean_sheet", 0, 100],
+  ["xp_streak_3", 0, 200],
+  ["xp_streak_5", 0, 250],
+  ["xp_streak_7", 0, 300],
+  ["xp_streak_10", 0, 500],
+  ["xp_top_scorer", 0, 150],
+  ["xp_hat_trick", 0, 200],
+  ["xp_first_goal", 0, 100],
+  ["xp_goalkeeper_goal", 0, 150],
+  ["xp_fair_play", 0, 100],
+  ["xp_event_recorder_per_event", 0, 50],
+  ["xp_event_recorder_min_events", 1, MAX_SETTING_DAYS],
+  ["xp_event_recorder_max_xp", 0, 100],
+  ["xp_early_confirmation", 0, 100],
+  ["xp_on_time_checkin", 0, 100],
+  ["xp_last_minute_saver", 0, 150],
+  ["xp_waitlist_promoted", 0, 150],
+  ["xp_comeback_14d", 0, 200],
+  ["xp_comeback_30d", 0, 200],
+  ["comeback_14d_threshold_days", 1, MAX_SETTING_DAYS],
+  ["comeback_30d_threshold_days", 1, MAX_SETTING_DAYS],
+  ["comeback_max_per_month", 0, 31],
+  ["xp_first_game_of_month", 0, 150],
+  ["xp_monthly_streak_3", 0, 300],
+  ["xp_monthly_streak_6", 0, 400],
+  ["xp_monthly_streak_12", 0, 500],
+];
+
 export function normalizeGamificationSettings(
   raw: FirebaseFirestore.DocumentData | undefined,
 ): GamificationSettings {
@@ -395,47 +439,7 @@ export function normalizeGamificationSettings(
   // Firestore) não podem produzir XP negativo/extremo nem thresholds
   // inválidos. Defaults (shared/xp-constants.json) ficam dentro dos limites.
   const d = DEFAULT_SETTINGS;
-  const maxDays = Number.MAX_SAFE_INTEGER;
-  type NumericSettingKey = Exclude<
-    keyof GamificationSettings,
-    "xpActions" | "performanceBonuses" | "behaviorBonuses" | "retentionBonuses"
-  >;
-  const clampedSpecs: Array<[NumericSettingKey, number, number]> = [
-    ["xp_presence", 0, 50],
-    ["xp_per_goal", 0, 100],
-    ["xp_per_assist", 0, 100],
-    ["xp_per_save", 0, 50],
-    ["xp_win", 0, 100],
-    ["xp_draw", 0, 50],
-    ["xp_mvp", 0, 150],
-    ["xp_clean_sheet", 0, 100],
-    ["xp_streak_3", 0, 200],
-    ["xp_streak_5", 0, 250],
-    ["xp_streak_7", 0, 300],
-    ["xp_streak_10", 0, 500],
-    ["xp_top_scorer", 0, 150],
-    ["xp_hat_trick", 0, 200],
-    ["xp_first_goal", 0, 100],
-    ["xp_goalkeeper_goal", 0, 150],
-    ["xp_fair_play", 0, 100],
-    ["xp_event_recorder_per_event", 0, 50],
-    ["xp_event_recorder_min_events", 1, maxDays],
-    ["xp_event_recorder_max_xp", 0, 100],
-    ["xp_early_confirmation", 0, 100],
-    ["xp_on_time_checkin", 0, 100],
-    ["xp_last_minute_saver", 0, 150],
-    ["xp_waitlist_promoted", 0, 150],
-    ["xp_comeback_14d", 0, 200],
-    ["xp_comeback_30d", 0, 200],
-    ["comeback_14d_threshold_days", 1, maxDays],
-    ["comeback_30d_threshold_days", 1, maxDays],
-    ["comeback_max_per_month", 0, 31],
-    ["xp_first_game_of_month", 0, 150],
-    ["xp_monthly_streak_3", 0, 300],
-    ["xp_monthly_streak_6", 0, 400],
-    ["xp_monthly_streak_12", 0, 500],
-  ];
-  for (const [key, min, max] of clampedSpecs) {
+  for (const [key, min, max] of CLAMPED_SETTING_SPECS) {
     normalized[key] = clampSetting(normalized[key], d[key], min, max);
   }
   return normalized;
@@ -491,32 +495,6 @@ function hasExplicitZeroFairPlayEvidence(
     confirmation.hasExplicitRedCards === true &&
     confirmation.yellowCards === 0 &&
     confirmation.redCards === 0;
-}
-
-function hasNewerTemporalMarker(
-  userDoc: Record<string, unknown>,
-  currentDateKey: string,
-  currentMonth: string,
-): boolean {
-  const lastPlayedDateKey = readString(
-    userDoc,
-    "last_played_game_date",
-    "lastPlayedGameDate",
-    "last_game_date",
-    "lastGameDate",
-  );
-  const lastPlayedMonthKey = readString(
-    userDoc,
-    "last_played_month_key",
-    "lastPlayedMonthKey",
-    "lastPlayedMonth",
-  );
-  return (
-    (lastPlayedDateKey != null &&
-      lastPlayedDateKey > currentDateKey) ||
-    (lastPlayedMonthKey != null &&
-      lastPlayedMonthKey > currentMonth)
-  );
 }
 
 function hasValidWaitlistPromotionStatus(
@@ -756,47 +734,57 @@ export function calculatePerGameBonusBreakdown(
 ): PerGameBonusBreakdown {
   const confirmationData: ConfirmationWithLegacyFields =
     context.confirmation;
-  const existingMonthlyStreak = Math.max(
-    0,
-    Math.trunc(
-      readNumber(
-        context.userDoc,
-        "monthly_streak",
-        "monthlyStreak",
-      ) ?? 0,
-    ),
-  );
-  const temporalMarkersAhead = hasNewerTemporalMarker(
+  const lastPlayedDateKey = readString(
     context.userDoc,
-    context.gameDateKey,
-    context.monthKey,
+    "last_played_game_date",
+    "lastPlayedGameDate",
+    "last_game_date",
+    "lastGameDate",
   );
-  const monthly = temporalMarkersAhead ?
-    {
-      currentMonth: context.monthKey,
-      previousMonth: readString(
-        context.userDoc,
-        "last_played_month_key",
-        "lastPlayedMonthKey",
-        "lastPlayedMonth",
+  const lastPlayedMonthKey = readString(
+    context.userDoc,
+    "last_played_month_key",
+    "lastPlayedMonthKey",
+    "lastPlayedMonth",
+  );
+  const temporalMarkersAhead =
+    (lastPlayedDateKey != null && lastPlayedDateKey > context.gameDateKey) ||
+    (lastPlayedMonthKey != null && lastPlayedMonthKey > context.monthKey);
+
+  let monthly: MonthlyProgressState;
+  let comeback: ComebackResult;
+  if (temporalMarkersAhead) {
+    const existingMonthlyStreak = Math.max(
+      0,
+      Math.trunc(
+        readNumber(
+          context.userDoc,
+          "monthly_streak",
+          "monthlyStreak",
+        ) ?? 0,
       ),
+    );
+    monthly = {
+      currentMonth: context.monthKey,
+      previousMonth: lastPlayedMonthKey,
       streakBefore: existingMonthlyStreak,
       streakAfter: existingMonthlyStreak,
       reachedTier: null,
       isFirstGameOfMonth: false,
-    } :
-    calculateMonthlyProgress(
+    };
+    comeback = {xp: 0, type: null};
+  } else {
+    monthly = calculateMonthlyProgress(
       context.userDoc,
       context.monthKey,
     );
-  const comeback = temporalMarkersAhead ?
-    {xp: 0, type: null} :
-    calculateComebackBonus(
+    comeback = calculateComebackBonus(
       context.userDoc,
       settings,
       context.gameDateKey,
       context.monthKey,
     );
+  }
   const monthlyStreakBonus = calculateMonthlyStreakBonus(
     monthly,
     settings,
@@ -916,21 +904,26 @@ export function reconcileXpLogBreakdown(
   breakdown: XpLogBreakdownFields,
   targetXp: number,
 ): XpLogBreakdownFields {
+  const safeTarget = Number.isFinite(targetXp) ? targetXp : 0;
   const next = {...breakdown};
   let currentTotal = 0;
   for (const key in next) {
-    currentTotal += next[key as keyof XpLogBreakdownFields];
+    const typedKey = key as keyof XpLogBreakdownFields;
+    const raw = next[typedKey];
+    const safeVal = typeof raw === "number" && Number.isFinite(raw) ? raw : 0;
+    next[typedKey] = safeVal;
+    currentTotal += safeVal;
   }
-  if (currentTotal === targetXp) {
+  if (currentTotal === safeTarget) {
     return next;
   }
 
-  if (currentTotal < targetXp) {
-    next.xp_participation += targetXp - currentTotal;
+  if (currentTotal < safeTarget) {
+    next.xp_participation += safeTarget - currentTotal;
     return next;
   }
 
-  let overflow = currentTotal - targetXp;
+  let overflow = currentTotal - safeTarget;
   let reconciledTotal = currentTotal;
   for (const key of XP_LOG_RECONCILE_ORDER) {
     if (overflow <= 0) break;
@@ -948,8 +941,8 @@ export function reconcileXpLogBreakdown(
     reconciledTotal += next.xp_participation - before;
   }
 
-  if (reconciledTotal !== targetXp) {
-    next.xp_participation += targetXp - reconciledTotal;
+  if (reconciledTotal !== safeTarget) {
+    next.xp_participation += safeTarget - reconciledTotal;
   }
   return next;
 }

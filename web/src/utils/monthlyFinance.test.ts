@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculateMonthlyFinance,
+  formatMonthlyPeriod,
   shiftMonthlyPeriod,
   type MonthlyFinanceInput,
 } from './monthlyFinance';
@@ -232,5 +233,13 @@ describe('shiftMonthlyPeriod', () => {
   it('navega corretamente entre anos', () => {
     expect(shiftMonthlyPeriod('2026-01', -1)).toBe('2025-12');
     expect(shiftMonthlyPeriod('2026-12', 1)).toBe('2027-01');
+  });
+});
+
+describe('formatMonthlyPeriod', () => {
+  it('formata mês e ano em UTC sem desvio de fuso', () => {
+    const label = formatMonthlyPeriod('2026-01', 'pt-BR').toLowerCase();
+    expect(label).toContain('janeiro');
+    expect(label).toContain('2026');
   });
 });

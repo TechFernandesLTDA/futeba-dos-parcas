@@ -10,19 +10,20 @@ import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.auth
 import dev.gitlive.firebase.firestore.Direction
-import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.FieldValue
 import dev.gitlive.firebase.firestore.FirebaseFirestore
-import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.firestore.firestore
 import dev.gitlive.firebase.functions.FirebaseFunctionsException
-import dev.gitlive.firebase.functions.code
 import dev.gitlive.firebase.functions.functions
 import dev.gitlive.firebase.storage.FirebaseStorage
 import dev.gitlive.firebase.storage.storage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
@@ -339,21 +340,26 @@ internal class FirebaseUsersDataSource(
         // campos; os outros vêm da projeção pública da callable (#3691), porque LIST em
         // `users` é só de admin.
         val selfId = auth.currentUser?.uid
-        val self = if (selfId != null && selfId in requestedIds) {
-            getUserById(selfId).getOrNull()
-        } else {
-            null
-        }
         val othersIds = requestedIds.filter { it != selfId }
 
-        val others = othersIds.chunked(PublicPlayerProjection.MAX_IDS_PER_CALL).flatMap { chunk ->
-            val response = Firebase.functions(FUNCTIONS_REGION)
-                .httpsCallable(PublicPlayerProjection.CALLABLE_NAME)
-                .invoke(PublicPlayerProjection.request(chunk))
-                // O decodificador do GitLive não é de JSON: `data<JsonElement>()` lança
-                // exceção, por isso a resposta é lida numa classe @Serializable.
-                .data(PublicPlayerProjection.LeaguePlayersResponse.serializer())
-            PublicPlayerProjection.usersFromResponse(response)
+        val (self, others) = coroutineScope {
+            val selfDeferred = if (selfId != null && selfId in requestedIds) {
+                async { getUserById(selfId).getOrNull() }
+            } else {
+                null
+            }
+            val othersDeferred = othersIds.chunked(PublicPlayerProjection.MAX_IDS_PER_CALL).map { chunk ->
+                async {
+                    val response = Firebase.functions(FUNCTIONS_REGION)
+                        .httpsCallable(PublicPlayerProjection.CALLABLE_NAME)
+                        .invoke(PublicPlayerProjection.request(chunk))
+                        // O decodificador do GitLive não é de JSON: `data<JsonElement>()` lança
+                        // exceção, por isso a resposta é lida numa classe @Serializable.
+                        .data(PublicPlayerProjection.LeaguePlayersResponse.serializer())
+                    PublicPlayerProjection.usersFromResponse(response)
+                }
+            }
+            selfDeferred?.await() to othersDeferred.awaitAll().flatten()
         }
 
         val byId = (others + listOfNotNull(self)).associateBy { it.id }
@@ -373,40 +379,46 @@ internal class FirebaseUsersDataSource(
         // Stage 1 (PR #482) já popula users_private via triggers + backfill.
         // Backward compat: se users_private vazio/inacessível, fallback pra
         // PII em users (Stage 3 vai remover de users e isolar em users_private).
-        val publicResult = getUserById(uid)
+        val (publicResult, privateResult) = coroutineScope {
+            val publicDeferred = async { getUserById(uid) }
+            val privateDeferred = async {
+                suspendRunCatching {
+                    firestore.collection("users_private")
+                        .document(uid)
+                        .get()
+                }
+            }
+            publicDeferred.await() to privateDeferred.await()
+        }
         val publicUser = publicResult.getOrNull() ?: return publicResult
 
-        return suspendRunCatching {
-            val privateDoc = firestore.collection("users_private")
-                .document(uid)
-                .get()
+        return privateResult.fold(
+            onSuccess = { privateDoc ->
+                val mergedUser = if (privateDoc.exists) {
+                    publicUser.copy(
+                        email = privateDoc.tryGet<String>("email") ?: publicUser.email,
+                        fcmToken = privateDoc.tryGet<String>("fcm_token")
+                            ?: publicUser.fcmToken,
+                        birthDate = privateDoc.safeLong("birth_date")
+                            ?: publicUser.birthDate,
+                        heightCm = privateDoc.safeInt("height_cm")
+                            ?: publicUser.heightCm,
+                        weightKg = privateDoc.safeInt("weight_kg")
+                            ?: publicUser.weightKg,
+                        gender = privateDoc.tryGet<String>("gender")
+                            ?: publicUser.gender,
+                    )
+                } else {
+                    publicUser
+                }
 
-            val mergedUser = if (privateDoc.exists) {
-                publicUser.copy(
-                    email = privateDoc.tryGet<String>("email") ?: publicUser.email,
-                    fcmToken = privateDoc.tryGet<String>("fcm_token")
-                        ?: publicUser.fcmToken,
-                    birthDate = privateDoc.safeLong("birth_date")
-                        ?: publicUser.birthDate,
-                    heightCm = privateDoc.safeInt("height_cm")
-                        ?: publicUser.heightCm,
-                    weightKg = privateDoc.safeInt("weight_kg")
-                        ?: publicUser.weightKg,
-                    gender = privateDoc.tryGet<String>("gender")
-                        ?: publicUser.gender,
+                PlatformLogger.d(
+                    TAG,
+                    "getCurrentUser: carregado Level=${mergedUser.level}, " +
+                        "source=${if (privateDoc.exists) "users_private" else "users (fallback)"}"
                 )
-            } else {
-                publicUser
-            }
-
-            PlatformLogger.d(
-                TAG,
-                "getCurrentUser: carregado Level=${mergedUser.level}, " +
-                    "source=${if (privateDoc.exists) "users_private" else "users (fallback)"}"
-            )
-            mergedUser
-        }.fold(
-            onSuccess = { Result.success(it) },
+                Result.success(mergedUser)
+            },
             onFailure = {
                 // Falha lendo users_private → fallback pra user de users (sem merge)
                 PlatformLogger.w(TAG, "getCurrentUser: falha ao ler users_private; usando fallback")
@@ -448,24 +460,16 @@ internal class FirebaseUsersDataSource(
         } catch (e: CancellationException) {
             throw e
         } catch (e: FirebaseFunctionsException) {
-            // "NOT_FOUND" -> "not-found": mesmo formato do código no protocolo das callables.
-            val code = e.code.name.lowercase().replace('_', '-')
-            if (code == CallableException.UNKNOWN) {
+            val callable = e.toCallableException()
+            if (callable.code == CallableException.UNKNOWN) {
                 PlatformLogger.e(
                     TAG,
                     "deleteAccount callable retornou UNKNOWN: message=${e.message}, " +
-                        "details=${e.details}, cause=${e.cause?.let { "${it::class.simpleName}: ${it.message}" }}",
+                        "details=${callable.details}, cause=${e.cause?.let { "${it::class.simpleName}: ${it.message}" }}",
                     e
                 )
             }
-            Result.failure(
-                CallableException.fromFunctionsError(
-                    code = code,
-                    message = e.message,
-                    exception = e,
-                    details = e.details
-                )
-            )
+            Result.failure(callable)
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -481,15 +485,7 @@ internal class FirebaseUsersDataSource(
         } catch (e: CancellationException) {
             throw e
         } catch (e: FirebaseFunctionsException) {
-            Result.failure(
-                CallableException(
-                    code = e.code.name.lowercase().replace('_', '-'),
-                    message = e.message,
-                    cause = e,
-                    reason = CallableException.reasonFromDetails(e.details),
-                    groups = CallableException.groupsFromDetails(e.details)
-                )
-            )
+            Result.failure(e.toCallableException())
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -660,17 +656,7 @@ internal class FirebaseUsersDataSource(
             .orderBy("name")
             .get()
 
-        snapshot.documents.mapNotNull { doc ->
-            if (!doc.exists) return@mapNotNull null
-            FavoriteTeam(
-                id = doc.id,
-                name = doc.tryGet<String>("name") ?: "",
-                badgeUrl = doc.tryGet<String>("badge_url") ?: doc.tryGet<String>("badgeUrl"),
-                shortName = doc.tryGet<String>("short_name") ?: doc.tryGet<String>("shortName"),
-                category = doc.tryGet<String>("category"),
-                state = doc.tryGet<String>("state")
-            )
-        }
+        snapshot.documents.mapNotNull { it.toFavoriteTeamOrNull() }
     }.onFailure { e ->
         PlatformLogger.e(TAG, "getAllFavoriteTeams falhou", e)
     }
@@ -680,18 +666,8 @@ internal class FirebaseUsersDataSource(
             .document(teamId)
             .get()
 
-        if (!doc.exists) {
-            throw Exception("Time nao encontrado: $teamId")
-        }
-
-        FavoriteTeam(
-            id = doc.id,
-            name = doc.tryGet<String>("name") ?: "",
-            badgeUrl = doc.tryGet<String>("badge_url") ?: doc.tryGet<String>("badgeUrl"),
-            shortName = doc.tryGet<String>("short_name") ?: doc.tryGet<String>("shortName"),
-            category = doc.tryGet<String>("category"),
-            state = doc.tryGet<String>("state")
-        )
+        doc.toFavoriteTeamOrNull()
+            ?: throw Exception("Time nao encontrado: $teamId")
     }.onFailure { e ->
         PlatformLogger.e(TAG, "getFavoriteTeamById falhou", e)
     }
@@ -701,6 +677,7 @@ internal class FirebaseUsersDataSource(
     fun getAuthStateFlow(): Flow<String?> {
         return auth.authStateChanged
             .map { user -> user?.uid }
+            .distinctUntilChanged()
             .catch { emit(null) }
     }
 
@@ -846,7 +823,7 @@ internal class FirebaseUsersDataSource(
         val userId = auth.currentUser?.uid ?: run { emit(0); return@flow }
         firestore.collection("notifications").where { "user_id" equalTo userId }.where { "read" equalTo false }
             .snapshots().collect { emit(it.documents.size) }
-    }.catch { emit(0) }
+    }.distinctUntilChanged().catch { emit(0) }
 
     suspend fun getUnreadCount(): Result<Int> = suspendRunCatching {
         val userId = auth.currentUser?.uid ?: throw Exception("Usuário não autenticado")
@@ -869,10 +846,8 @@ internal class FirebaseUsersDataSource(
         val userId = auth.currentUser?.uid ?: throw Exception("Usuário não autenticado")
         val snapshot = firestore.collection("notifications").where { "user_id" equalTo userId }.where { "read" equalTo false }.get()
         if (snapshot.documents.isEmpty()) return@suspendRunCatching
-        snapshot.documents.chunked(450).forEach { chunk ->
-            val batch = firestore.batch()
-            chunk.forEach { doc -> batch.update(doc.reference, mapOf("read" to true, "read_at" to FieldValue.serverTimestamp)) }
-            batch.commit()
+        firestore.commitInBatches(snapshot.documents) { doc ->
+            update(doc.reference, mapOf("read" to true, "read_at" to FieldValue.serverTimestamp))
         }
     }
 
@@ -898,20 +873,16 @@ internal class FirebaseUsersDataSource(
     suspend fun batchCreateNotifications(notifications: List<AppNotification>): Result<Unit> = suspendRunCatching {
         if (notifications.isEmpty()) return@suspendRunCatching
         val uid = auth.currentUser?.uid ?: throw Exception("Usuário não autenticado")
-        notifications.chunked(450).forEach { chunk ->
-            val batch = firestore.batch()
-            chunk.forEach { notification ->
-                val docRef = if (notification.id.isNotEmpty()) firestore.collection("notifications").document(notification.id)
-                else firestore.collection("notifications").document
-                val payload = FirestoreWritePayloads.buildNotificationCreatePayload(
-                    notification = notification,
-                    notificationId = docRef.id,
-                    createdByUid = uid,
-                    createdAtValue = FieldValue.serverTimestamp
-                )
-                batch.set(docRef, payload)
-            }
-            batch.commit()
+        firestore.commitInBatches(notifications) { notification ->
+            val docRef = if (notification.id.isNotEmpty()) firestore.collection("notifications").document(notification.id)
+            else firestore.collection("notifications").document
+            val payload = FirestoreWritePayloads.buildNotificationCreatePayload(
+                notification = notification,
+                notificationId = docRef.id,
+                createdByUid = uid,
+                createdAtValue = FieldValue.serverTimestamp
+            )
+            set(docRef, payload)
         }
     }
 
@@ -921,18 +892,14 @@ internal class FirebaseUsersDataSource(
 
     suspend fun deleteOldNotifications(): Result<Int> = suspendRunCatching {
         val userId = auth.currentUser?.uid ?: throw Exception("Usuário não autenticado")
-        val thirtyDaysAgoTs = Timestamp((Clock.System.now().toEpochMilliseconds() - 30L * 24 * 60 * 60 * 1000) / 1000, 0)
-        val oldSnapshot = firestore.collection("notifications").where { "user_id" equalTo userId }.where { "created_at" lessThan thirtyDaysAgoTs }.get()
+        val thirtyDaysAgoMs = Clock.System.now().toEpochMilliseconds() - 30L * 24 * 60 * 60 * 1000
         val allSnapshot = firestore.collection("notifications").where { "user_id" equalTo userId }.get()
-        val docsToDelete = mutableListOf<DocumentSnapshot>()
-        docsToDelete.addAll(oldSnapshot.documents)
-        allSnapshot.documents.forEach { doc ->
-            if (doc.getScalar("created_at") == null && !docsToDelete.any { it.id == doc.id }) docsToDelete.add(doc)
+        val docsToDelete = allSnapshot.documents.filter { doc ->
+            val createdAtMs = doc.safeLong("created_at")
+            createdAtMs == null || createdAtMs < thirtyDaysAgoMs
         }
         if (docsToDelete.isEmpty()) return@suspendRunCatching 0
-        docsToDelete.chunked(400).forEach { chunk ->
-            val batch = firestore.batch(); chunk.forEach { doc -> batch.delete(doc.reference) }; batch.commit()
-        }
+        firestore.commitInBatches(docsToDelete) { doc -> delete(doc.reference) }
         docsToDelete.size
     }
 

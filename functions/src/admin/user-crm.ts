@@ -558,16 +558,16 @@ export const searchAdminUsers = secureCallable<
     const ownerFilter = normalizeOwnerFilter(request.data?.ownerFilter);
     const pageSize = parsePageSize(request.data?.pageSize);
     const offset = parseOffset(request.data?.pageToken);
-    const [ownerData, onboardingData, venueAccounts] = await Promise.all([
-      loadOwnerSummaries(),
-      loadOwnerOnboarding(),
-      loadVenueAccounts(),
-    ]);
-
-    const snapshot = await db()
-      .collection("users")
-      .limit(USER_SCAN_LIMIT)
-      .get();
+    const [ownerData, onboardingData, venueAccounts, snapshot] =
+      await Promise.all([
+        loadOwnerSummaries(),
+        loadOwnerOnboarding(),
+        loadVenueAccounts(),
+        db()
+          .collection("users")
+          .limit(USER_SCAN_LIMIT)
+          .get(),
+      ]);
 
     const rows = snapshot.docs.map((userDoc) => {
       const data = userDoc.data();

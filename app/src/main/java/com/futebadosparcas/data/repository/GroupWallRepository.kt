@@ -14,7 +14,10 @@ import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
@@ -115,6 +118,7 @@ class GroupWallRepository constructor(
 
         val pinnedListener = wallCollection(groupId)
             .whereEqualTo("pinned", true)
+            .limit(20)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     AppLogger.e(TAG, "Erro ao observar fixados do mural do grupo $groupId", error)
@@ -524,15 +528,23 @@ private suspend fun DocumentReference.matchesTextPostIntentOrFalse(
 }
 
 private suspend fun deleteStoragePaths(storage: FirebaseStorage, tag: String, vararg paths: String?) {
-    paths
+    val distinctPaths = paths
         .filterNotNull()
         .filter { it.isNotBlank() }
         .distinct()
-        .forEach { path ->
-            try {
-                storage.getReference(path).delete().await()
-            } catch (e: Exception) {
-                AppLogger.w(tag) { "Falha ao deletar mídia $path: ${e.message}" }
+    if (distinctPaths.isEmpty()) return
+
+    coroutineScope {
+        distinctPaths.map { path ->
+            async {
+                try {
+                    storage.getReference(path).delete().await()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    AppLogger.w(tag) { "Falha ao deletar mídia $path: ${e.message}" }
+                }
             }
-        }
+        }.awaitAll()
+    }
 }

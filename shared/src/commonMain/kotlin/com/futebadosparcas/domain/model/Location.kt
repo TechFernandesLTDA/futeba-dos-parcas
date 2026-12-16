@@ -209,16 +209,8 @@ data class Field(
     val dimensions: String? = null, // "30x15m"
     @SerialName("pricing_rules") val pricingRules: List<FieldPricingRule> = emptyList()
 ) {
-    fun getTypeEnum(): FieldType = try {
-        FieldType.valueOf(type) // Try exact match first
-    } catch (e: Exception) {
-        // Try simple name matching if uppercase fails
-        try {
-            FieldType.entries.firstOrNull { it.name.equals(type, ignoreCase = true) } ?: FieldType.SOCIETY
-        } catch (e2: Exception) {
-            FieldType.SOCIETY
-        }
-    }
+    fun getTypeEnum(): FieldType =
+        FieldType.entries.firstOrNull { it.name.equals(type, ignoreCase = true) } ?: FieldType.SOCIETY
 
     fun getDisplayName(): String {
         return "$name (${getTypeEnum().displayName})"

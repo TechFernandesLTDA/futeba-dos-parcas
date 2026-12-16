@@ -365,7 +365,11 @@ private fun NotificationFilterChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 16.dp)
     ) {
-        items(NotificationFilter.entries, key = { it.name }) { filter ->
+        items(
+            items = NotificationFilter.entries,
+            key = { it.name },
+            contentType = { "filter_chip" }
+        ) { filter ->
             FilterChip(
                 selected = selectedFilter == filter,
                 onClick = { onFilterSelected(filter) },
@@ -386,6 +390,30 @@ private fun NotificationFilterChips(
     }
 }
 
+private val GAME_NOTIFICATION_TYPES = setOf(
+    NotificationType.GAME_SUMMON,
+    NotificationType.GAME_REMINDER,
+    NotificationType.GAME_CANCELLED,
+    NotificationType.GAME_CONFIRMED,
+    NotificationType.GAME_VACANCY
+)
+
+private val GROUP_NOTIFICATION_TYPES = setOf(
+    NotificationType.GROUP_INVITE,
+    NotificationType.GROUP_INVITE_ACCEPTED,
+    NotificationType.GROUP_INVITE_DECLINED,
+    NotificationType.MEMBER_JOINED,
+    NotificationType.MEMBER_LEFT
+)
+
+private val SYSTEM_NOTIFICATION_TYPES = setOf(
+    NotificationType.ADMIN_MESSAGE,
+    NotificationType.SYSTEM,
+    NotificationType.GENERAL,
+    NotificationType.CASHBOX_ENTRY,
+    NotificationType.CASHBOX_EXIT
+)
+
 /**
  * Filtra notificações por tipo
  */
@@ -398,28 +426,10 @@ private fun filterNotifications(
     return notifications.filter { notification ->
         when (filter) {
             NotificationFilter.ALL -> true
-            NotificationFilter.GAMES -> notification.type in listOf(
-                NotificationType.GAME_SUMMON,
-                NotificationType.GAME_REMINDER,
-                NotificationType.GAME_CANCELLED,
-                NotificationType.GAME_CONFIRMED,
-                NotificationType.GAME_VACANCY
-            )
-            NotificationFilter.GROUPS -> notification.type in listOf(
-                NotificationType.GROUP_INVITE,
-                NotificationType.GROUP_INVITE_ACCEPTED,
-                NotificationType.GROUP_INVITE_DECLINED,
-                NotificationType.MEMBER_JOINED,
-                NotificationType.MEMBER_LEFT
-            )
+            NotificationFilter.GAMES -> notification.type in GAME_NOTIFICATION_TYPES
+            NotificationFilter.GROUPS -> notification.type in GROUP_NOTIFICATION_TYPES
             NotificationFilter.ACHIEVEMENTS -> notification.type == NotificationType.ACHIEVEMENT
-            NotificationFilter.SYSTEM -> notification.type in listOf(
-                NotificationType.ADMIN_MESSAGE,
-                NotificationType.SYSTEM,
-                NotificationType.GENERAL,
-                NotificationType.CASHBOX_ENTRY,
-                NotificationType.CASHBOX_EXIT
-            )
+            NotificationFilter.SYSTEM -> notification.type in SYSTEM_NOTIFICATION_TYPES
         }
     }
 }
@@ -634,7 +644,7 @@ private fun NotificationsContent(
     ) {
         groupedNotifications.forEach { (section, notificationsList) ->
             // Melhoria 7 e 12: Cabeçalho melhorado com contagem
-            item(key = "header_$section") {
+            item(key = "header_$section", contentType = "section_header") {
                 NotificationSectionHeader(
                     section = section,
                     count = notificationsList.size
@@ -644,7 +654,8 @@ private fun NotificationsContent(
             // Melhoria 1: Itens com animação de entrada
             itemsIndexed(
                 items = notificationsList,
-                key = { _, notification -> notification.id }
+                key = { _, notification -> notification.id },
+                contentType = { _, _ -> "notification" }
             ) { index, notification ->
                 AnimatedNotificationItem(
                     notification = notification,

@@ -1,6 +1,6 @@
 import Grid from '@mui/material/Unstable_Grid2';
 import { PageContainer } from '../../components/common/PageContainer';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Box,
   Typography,
@@ -10,7 +10,6 @@ import {
   Chip,
   LinearProgress,
   useTheme,
-  alpha,
 } from '@mui/material';
 import {
   ArrowBack as BackIcon,
@@ -106,10 +105,24 @@ export const PerformanceDashboard: React.FC = () => {
     };
   }, [user, retryCount]);
 
-  // Agrupar por tela
-  const screenStats = buildScreenPerformanceStats(records);
+  // Agrupar por tela (memoizado para evitar recálculos em renders de UI)
+  const screenStats = useMemo(() => buildScreenPerformanceStats(records), [records]);
 
-  const sortedScreens = Object.entries(screenStats).sort((a, b) => b[1].count - a[1].count);
+  const sortedScreens = useMemo(
+    () => Object.entries(screenStats).sort((a, b) => b[1].count - a[1].count),
+    [screenStats],
+  );
+
+  const { avgTti, violationsCount } = useMemo(() => {
+    if (records.length === 0) return { avgTti: 0, violationsCount: 0 };
+    let ttiSum = 0;
+    let violations = 0;
+    for (const r of records) {
+      ttiSum += r.timeToInteractive;
+      if (r.performanceViolations) violations += 1;
+    }
+    return { avgTti: Math.round(ttiSum / records.length), violationsCount: violations };
+  }, [records]);
 
   return (
     <Box sx={{ pb: 8 }}>
@@ -182,7 +195,7 @@ export const PerformanceDashboard: React.FC = () => {
                   <Grid xs={6} sm={6} md={3}>
                     <Box sx={{ textAlign: 'center' }}>
                       <Typography variant="h4" fontWeight={700} color="success.main">
-                        {Math.round(records.reduce((sum, r) => sum + r.timeToInteractive, 0) / records.length)}ms
+                        {avgTti}ms
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
                         TTI Médio
@@ -192,7 +205,7 @@ export const PerformanceDashboard: React.FC = () => {
                   <Grid xs={6} sm={6} md={3}>
                     <Box sx={{ textAlign: 'center' }}>
                       <Typography variant="h4" fontWeight={700} color="warning.main">
-                        {records.filter(r => r.performanceViolations).length}
+                        {violationsCount}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
                         Violações
@@ -232,10 +245,11 @@ export const PerformanceDashboard: React.FC = () => {
                         <LinearProgress
                           variant="determinate"
                           value={Math.min((stats.avgTTI / PERFORMANCE_BUDGETS.tti.poor) * 100, 100)}
+                          aria-label={`TTI Médio: ${Math.round(stats.avgTTI)}ms`}
                           sx={{
                             height: 8,
                             borderRadius: 4,
-                            bgcolor: alpha(theme.palette.grey[300], 0.3),
+                            bgcolor: theme.palette.action.hover,
                             '& .MuiLinearProgress-bar': {
                               bgcolor: getScoreColor(stats.avgTTI, PERFORMANCE_BUDGETS.tti.good, PERFORMANCE_BUDGETS.tti.poor),
                             },
@@ -260,10 +274,11 @@ export const PerformanceDashboard: React.FC = () => {
                           <LinearProgress
                             variant="determinate"
                             value={Math.min((stats.avgLCP / PERFORMANCE_BUDGETS.lcp.poor) * 100, 100)}
+                            aria-label={`LCP Médio: ${Math.round(stats.avgLCP)}ms`}
                             sx={{
                               height: 8,
                               borderRadius: 4,
-                              bgcolor: alpha(theme.palette.grey[300], 0.3),
+                              bgcolor: theme.palette.action.hover,
                               '& .MuiLinearProgress-bar': {
                                 bgcolor: getScoreColor(stats.avgLCP, PERFORMANCE_BUDGETS.lcp.good, PERFORMANCE_BUDGETS.lcp.poor),
                               },

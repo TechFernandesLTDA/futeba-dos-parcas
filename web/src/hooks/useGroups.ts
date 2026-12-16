@@ -242,6 +242,7 @@ export function useGroups(options?: { enabled?: boolean }) {
     enabled: !!uid && enabled,
     staleTime: 2 * 60 * 1000, // 2 minutos - grupos mudam com menos frequência
     gcTime: 10 * 60 * 1000, // 10 minutos no garbage collection
+    refetchOnWindowFocus: false, // listener real-time abaixo já invalida quando necessário
   });
 
   // Listener para atualizações real-time na subcoleção do usuário
@@ -329,7 +330,7 @@ export function useGroupDetail(groupId: string | null) {
     );
 
     const unsubscribeMembers = onSnapshot(
-      query(membersRef, orderBy('joined_at', 'desc')),
+      query(membersRef, orderBy('joined_at', 'desc'), fsLimit(200)),
       (snapshot) => {
         const membersData = snapshot.docs.map((d) => {
           const raw = d.data();

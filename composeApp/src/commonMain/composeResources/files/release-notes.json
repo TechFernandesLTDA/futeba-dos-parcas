@@ -1,7 +1,25 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-15T04:34:20.064Z",
+  "generatedAt": "2026-12-16T01:54:34.856Z",
   "notes": [
+    {
+      "version": "1.18.5",
+      "buildNumber": 47,
+      "releaseDate": "2026-12-15",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Sincronização mais rápida, menos leituras redundantes e telas mais responsivas no módulo compartilhado iOS/KMP.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "**Carregamento paralelo nas telas**: detalhes de grupo, caixa, votação MVP e criação de jogo agora carregam dados independentes simultaneamente e usam busca com debounce.",
+        "**Serialização mais eficiente**: leitura direta de campos e enums sem exceções desnecessárias e remoção de consultas duplicadas.",
+        "**Operações em lote seguras**: atualizações e escritas em massa agora respeitam lotes menores para maior confiabilidade."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.18.4",
       "buildNumber": 46,

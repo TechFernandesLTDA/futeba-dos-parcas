@@ -5,6 +5,7 @@ import com.futebadosparcas.domain.model.GameConfirmation
 import com.futebadosparcas.domain.model.GameStatus
 import com.futebadosparcas.domain.model.Team
 import com.futebadosparcas.ui.games.GameWithConfirmations
+import com.futebadosparcas.util.LocationTimeFormatter
 
 class FakeGameRepository : GameRepository {
 
@@ -268,12 +269,12 @@ class FakeGameRepository : GameRepository {
 
         val conflicts = mutableListOf<TimeConflict>()
 
-        val newStart = timeToMinutes(startTime)
-        val newEnd = timeToMinutes(endTime)
+        val newStart = LocationTimeFormatter.timeToMinutes(startTime)
+        val newEnd = LocationTimeFormatter.timeToMinutes(endTime)
 
         for (game in existingGames) {
-            val existingStart = timeToMinutes(game.time)
-            val existingEnd = timeToMinutes(game.endTime)
+            val existingStart = LocationTimeFormatter.timeToMinutes(game.time)
+            val existingEnd = LocationTimeFormatter.timeToMinutes(game.endTime)
 
             if (newStart < existingEnd && existingStart < newEnd) {
                 val overlapStart = maxOf(newStart, existingStart)
@@ -305,8 +306,8 @@ class FakeGameRepository : GameRepository {
                 .map { game ->
                     com.futebadosparcas.domain.model.FieldBusySlot(
                         date = game.date,
-                        startMinutes = timeToMinutes(game.time),
-                        endMinutes = timeToMinutes(game.endTime)
+                        startMinutes = LocationTimeFormatter.timeToMinutes(game.time),
+                        endMinutes = LocationTimeFormatter.timeToMinutes(game.endTime)
                     )
                 }
         )
@@ -412,16 +413,5 @@ class FakeGameRepository : GameRepository {
     override suspend fun restoreGame(gameId: String): Result<Unit> {
         // Não é possível restaurar em fake repository sem soft delete
         return Result.success(Unit)
-    }
-
-    private fun timeToMinutes(time: String): Int {
-        return try {
-            val parts = time.split(":")
-            val hours = parts[0].toInt()
-            val minutes = if (parts.size > 1) parts[1].toInt() else 0
-            hours * 60 + minutes
-        } catch (e: Exception) {
-            0
-        }
     }
 }

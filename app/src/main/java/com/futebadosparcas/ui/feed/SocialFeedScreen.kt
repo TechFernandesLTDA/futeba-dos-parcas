@@ -134,7 +134,11 @@ fun SocialFeedScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize().adaptiveContentWidth()
                 ) {
-                    items(state.posts, key = { "${it.post.groupId}-${it.post.id}" }) { feedPost ->
+                    items(
+                        items = state.posts,
+                        key = { "${it.post.groupId}-${it.post.id}" },
+                        contentType = { "wall_post" }
+                    ) { feedPost ->
                         WallPostCard(
                             post = feedPost.post,
                             isOwn = feedPost.post.authorId == currentUserId,

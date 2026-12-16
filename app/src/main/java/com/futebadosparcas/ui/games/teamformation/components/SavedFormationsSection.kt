@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.futebadosparcas.data.model.SavedTeamFormation
 import com.futebadosparcas.data.model.TeamColor
 import com.futebadosparcas.ui.theme.AppDimensions
-import java.text.SimpleDateFormat
+import com.futebadosparcas.ui.util.formatDateCached
 import java.util.*
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
@@ -285,10 +285,7 @@ private fun FormationCard(
     }
 }
 
-private fun formatDate(date: Date): String {
-    val formatter = SimpleDateFormat("dd/MM/yy", Locale.getDefault())
-    return formatter.format(date)
-}
+private fun formatDate(date: Date): String = formatDateCached(date, "dd/MM/yy")
 
 /**
  * Dialog para salvar nova formacao.

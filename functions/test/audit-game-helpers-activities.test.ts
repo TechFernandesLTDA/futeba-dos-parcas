@@ -363,4 +363,66 @@ describe("Front 4 audit fixes — activities, helpers, and XP transaction", () =
     expect(updatedStats?.totalYellowCards).toBe(0);
     expect(updatedStats?.totalRedCards).toBe(1);
   });
+
+  test("processSinglePlayerXp evita query legada de user_streaks quando xp_log ja existe", async () => {
+    store.set("xp_logs/game_g-xp-dup_user_u1", {user_id: "u1"});
+    store.set("users/u1", {experience_points: 100, level: 1});
+    const collectionSpy = mockFirestoreInstance.collection;
+    collectionSpy.mockClear();
+
+    const res = await processSinglePlayerXp({
+      gameId: "g-xp-dup",
+      conf: {
+        userId: "u1",
+        status: "CONFIRMED",
+        position: "FIELD",
+        goals: 0,
+        assists: 0,
+        saves: 0,
+        yellowCards: 0,
+        redCards: 0,
+        game_id: "g-xp-dup",
+      },
+      validConfirmations: [{
+        userId: "u1",
+        status: "CONFIRMED",
+        position: "FIELD",
+        goals: 0,
+        assists: 0,
+        saves: 0,
+        yellowCards: 0,
+        redCards: 0,
+        game_id: "g-xp-dup",
+      }],
+      teams: [{id: "t1", playerIds: ["u1"], score: 1}],
+      teamResults: {t1: "WIN"},
+      liveScore: null,
+      after: {id: "g-xp-dup", status: "FINISHED", owner_id: "u1"},
+      gameData: {id: "g-xp-dup", status: "FINISHED", owner_id: "u1"},
+      settings: normalizeGamificationSettings(undefined),
+      eventStats: {
+        topScorers: new Set(),
+        firstGoalScorerId: null,
+        hatTrickScorers: new Set(),
+        goalkeeperGoalScorers: new Set(),
+        fairPlayEligible: new Set(),
+        recorderEventCounts: new Map(),
+      },
+      waitlistEntriesByUser: new Map(),
+      manualRewardApproval: false,
+      mvpVotingAlreadyPaid: false,
+      worstVotingAlreadyPaid: false,
+      activeSeason: null,
+      gameDate: new Date("2026-10-10T18:00:00.000Z"),
+      gameDateKey: "2026-10-10",
+      monthKey: "2026-10",
+      weekKey: "2026-W41",
+      now: mockFieldValue.serverTimestamp() as any,
+    });
+
+    expect(res.alreadyProcessed).toBe(true);
+    // Apenas a chamada inicial para canonicalStreakRef.doc(uid) — sem query where("user_id")
+    const streakCalls = collectionSpy.mock.calls.filter(([name]) => name === "user_streaks");
+    expect(streakCalls).toHaveLength(1);
+  });
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
@@ -40,8 +40,12 @@ import { ptBR as dateFnsPtBR } from 'date-fns/locale';
 import { format as formatDate, parse } from 'date-fns';
 import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { FormScaffold } from '../../components/layout';
-import { ShareDialog } from '../../components/game/ShareDialog';
-import { QuickLocationDialog } from '../../components/locations/QuickLocationDialog';
+const ShareDialog = lazy(() =>
+  import('../../components/game/ShareDialog').then((m) => ({ default: m.ShareDialog }))
+);
+const QuickLocationDialog = lazy(() =>
+  import('../../components/locations/QuickLocationDialog').then((m) => ({ default: m.QuickLocationDialog }))
+);
 import { useFieldGames } from '../../hooks/useFieldGames';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../services/firebase';
@@ -1513,34 +1517,40 @@ export const CreateGameScreen: React.FC = () => {
         </FormScaffold>
       </LocalizationProvider>
 
-      {createdGameData && (
-        <ShareDialog
-          open={shareDialogOpen}
-          onClose={handleShareClose}
-          game={createdGameData}
-        />
+      {createdGameData && shareDialogOpen && (
+        <Suspense fallback={null}>
+          <ShareDialog
+            open={shareDialogOpen}
+            onClose={handleShareClose}
+            game={createdGameData}
+          />
+        </Suspense>
       )}
 
-      <QuickLocationDialog
-        open={quickLocationOpen}
-        onClose={() => setQuickLocationOpen(false)}
-        onLocationCreated={(loc) => {
-          setUseCustomLocation(true);
-          setFormData((prev) => ({
-            ...prev,
-            locationId: '',
-            fieldId: '',
-            fieldName: '',
-            locationName: loc.name,
-            locationAddress: loc.address,
-            locationLat: undefined,
-            locationLng: undefined,
-            maxPlayers: loc.capacity && loc.capacity > 0 ? loc.capacity : prev.maxPlayers,
-            totalCost: loc.defaultPrice && loc.defaultPrice > 0 ? loc.defaultPrice : prev.totalCost,
-          }));
-          showSuccess(t('games.create.quickLocationDraftSelected', { name: loc.name }));
-        }}
-      />
+      {quickLocationOpen && (
+        <Suspense fallback={null}>
+          <QuickLocationDialog
+            open={quickLocationOpen}
+            onClose={() => setQuickLocationOpen(false)}
+            onLocationCreated={(loc) => {
+              setUseCustomLocation(true);
+              setFormData((prev) => ({
+                ...prev,
+                locationId: '',
+                fieldId: '',
+                fieldName: '',
+                locationName: loc.name,
+                locationAddress: loc.address,
+                locationLat: undefined,
+                locationLng: undefined,
+                maxPlayers: loc.capacity && loc.capacity > 0 ? loc.capacity : prev.maxPlayers,
+                totalCost: loc.defaultPrice && loc.defaultPrice > 0 ? loc.defaultPrice : prev.totalCost,
+              }));
+              showSuccess(t('games.create.quickLocationDraftSelected', { name: loc.name }));
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 };

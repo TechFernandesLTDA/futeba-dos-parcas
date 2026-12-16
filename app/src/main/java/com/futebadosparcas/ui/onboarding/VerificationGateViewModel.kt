@@ -105,6 +105,8 @@ class VerificationGateViewModel(
             try {
                 user.getIdToken(true).await()
                 return
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 if (attempt == 2) throw e
                 delay((attempt + 1) * 600L)

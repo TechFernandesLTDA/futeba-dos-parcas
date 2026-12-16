@@ -405,6 +405,22 @@ describe("Index - XP streak helpers", () => {
     });
   });
 
+  test("calculateNextParticipationStreak clampa valores negativos legados quando jogo antigo finaliza depois", () => {
+    expect(calculateNextParticipationStreak(
+      {
+        current_streak: -3,
+        longest_streak: -1,
+        last_game_date: "2026-07-19",
+      },
+      "2026-07-08"
+    )).toEqual({
+      previousStreak: 0,
+      currentStreak: 0,
+      longestStreak: 0,
+      streakStartedAt: "2026-07-19",
+    });
+  });
+
   test("hasNewerParticipationStreakMarker detecta marcador mais recente", () => {
     expect(hasNewerParticipationStreakMarker({
       last_game_date: "2026-07-19",
@@ -420,6 +436,8 @@ describe("Index - XP streak helpers", () => {
     expect(calculateStreakXp(5, settings)).toBe(30);
     expect(calculateStreakXp(7, settings)).toBe(50);
     expect(calculateStreakXp(10, settings)).toBe(80);
+    expect(calculateStreakXp(Number.NaN, settings)).toBe(0);
+    expect(calculateStreakXp(Number.POSITIVE_INFINITY, settings)).toBe(0);
   });
 });
 
@@ -537,6 +555,17 @@ describe("Index - checkMilestones", () => {
     expect(result.overflowMilestones).toEqual([
       "GOALS_10",
     ]);
+  });
+
+  test("fitMilestonesWithinGameXpCap trata baseXp NaN com segurança e deduplica milestones", () => {
+    const nanBase = fitMilestonesWithinGameXpCap(Number.NaN, [
+      "GAMES_100",
+      "GOALS_10",
+      "GOALS_10",
+    ]);
+    expect(nanBase.appliedXp).toBeLessThanOrEqual(500);
+    expect(nanBase.appliedMilestones).toEqual(["GOALS_10"]);
+    expect(nanBase.overflowMilestones).toEqual(["GAMES_100"]);
   });
 });
 

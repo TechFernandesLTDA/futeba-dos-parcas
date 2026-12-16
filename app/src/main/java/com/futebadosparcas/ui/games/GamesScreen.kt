@@ -368,7 +368,7 @@ private fun GamesListContent(
             ),
             verticalArrangement = Arrangement.spacedBy(AppDimensions.spacing_small)
         ) {
-            items(games, key = { it.game.id }) { game ->
+            items(games, key = { it.game.id }, contentType = { "game" }) { game ->
                 GameCard(
                     game = game,
                     onClick = { onGameClick(game.game.id) },
@@ -393,7 +393,7 @@ private fun GamesListContent(
             horizontalArrangement = Arrangement.spacedBy(windowSizeClass.gridSpacing),
             verticalArrangement = Arrangement.spacedBy(windowSizeClass.gridSpacing)
         ) {
-            items(games, key = { it.game.id }) { game ->
+            items(games, key = { it.game.id }, contentType = { "game" }) { game ->
                 GameCard(
                     game = game,
                     onClick = { onGameClick(game.game.id) },

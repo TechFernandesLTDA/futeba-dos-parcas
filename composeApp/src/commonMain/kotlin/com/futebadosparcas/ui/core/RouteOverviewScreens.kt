@@ -72,6 +72,8 @@ import com.futebadosparcas.domain.model.CashboxCategory
 import com.futebadosparcas.domain.model.CashboxEntry
 import com.futebadosparcas.domain.model.CashboxEntryType
 import com.futebadosparcas.domain.model.CashboxSummary
+import com.futebadosparcas.domain.model.Group
+import com.futebadosparcas.domain.model.GroupMember
 import com.futebadosparcas.domain.model.GroupMemberRole
 import com.futebadosparcas.domain.model.Location
 import com.futebadosparcas.domain.model.PlayerRankingItem
@@ -83,6 +85,8 @@ import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.RankingRepository
 import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
@@ -697,6 +701,13 @@ private data class CashboxRouteData(
     val canManage: Boolean
 )
 
+private data class CashboxFetchBundle(
+    val summary: Result<CashboxSummary>,
+    val history: Result<List<CashboxEntry>>,
+    val group: Group?,
+    val members: List<GroupMember>
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CashboxRouteScreen(
@@ -726,16 +737,25 @@ fun CashboxRouteScreen(
             groupId.isNullOrBlank() -> RouteLoadState.Error("Selecione um grupo antes de abrir o caixa.")
             repository == null -> RouteLoadState.Error("Caixa indisponível neste ambiente.")
             else -> {
-                val summary = repository.getSummary(groupId)
-                val history = repository.getHistory(groupId, limit = 30)
-                val loadedGroup = groupRepository?.getGroupById(groupId)?.getOrNull()
-                val members = groupRepository?.getGroupMembers(groupId)?.getOrNull().orEmpty()
+                val (summary, history, loadedGroup, members) = coroutineScope {
+                    val summaryDeferred = async { repository.getSummary(groupId) }
+                    val historyDeferred = async { repository.getHistory(groupId, limit = 30) }
+                    val groupDeferred = async { groupRepository?.getGroupById(groupId)?.getOrNull() }
+                    val membersDeferred = async { groupRepository?.getGroupMembers(groupId)?.getOrNull().orEmpty() }
+                    CashboxFetchBundle(
+                        summary = summaryDeferred.await(),
+                        history = historyDeferred.await(),
+                        group = groupDeferred.await(),
+                        members = membersDeferred.await()
+                    )
+                }
                 val resolvedName = loadedGroup?.name?.ifBlank { "Grupo" } ?: "Grupo"
                 val canManage = !currentUserId.isNullOrBlank() && (
                     loadedGroup?.ownerId == currentUserId ||
                         members.any {
+                            val role = it.getRoleEnum()
                             it.userId == currentUserId &&
-                                it.getRoleEnum() in setOf(GroupMemberRole.OWNER, GroupMemberRole.ADMIN)
+                                (role == GroupMemberRole.OWNER || role == GroupMemberRole.ADMIN)
                         }
                 )
                 if (summary.isSuccess && history.isSuccess) {
@@ -795,9 +815,9 @@ fun CashboxRouteScreen(
                     item(key = "cashbox_summary") {
                         OverviewCard {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                CashboxMetric("Saldo", formatCurrency(data.summary.balance))
-                                CashboxMetric("Receitas", formatCurrency(data.summary.totalIncome))
-                                CashboxMetric("Despesas", formatCurrency(data.summary.totalExpense))
+                                CashboxMetric("Saldo", GroupWhatsAppBuilder.formatBrl(data.summary.balance))
+                                CashboxMetric("Receitas", GroupWhatsAppBuilder.formatBrl(data.summary.totalIncome))
+                                CashboxMetric("Despesas", GroupWhatsAppBuilder.formatBrl(data.summary.totalExpense))
                                 CashboxMetric("Movimentações", data.summary.entryCount.toString())
 
                                 if (data.canManage) {
@@ -923,7 +943,7 @@ fun CashboxRouteScreen(
                                         )
                                     }
                                     Text(
-                                        text = formatCurrency(entry.getSignedAmount()),
+                                        text = GroupWhatsAppBuilder.formatBrl(entry.getSignedAmount()),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = if (entry.isIncome()) {
@@ -1065,7 +1085,7 @@ fun CashboxRouteScreen(
             onDismissRequest = { if (!actionLoading) entryToVoid = null },
             title = { Text("Estornar lançamento?") },
             text = {
-                Text("Deseja estornar \"${target.description.ifBlank { target.getCategoryDisplayName() }}\" (${formatCurrency(target.amount)})? O saldo será recalculado.")
+                Text("Deseja estornar \"${target.description.ifBlank { target.getCategoryDisplayName() }}\" (${GroupWhatsAppBuilder.formatBrl(target.amount)})? O saldo será recalculado.")
             },
             confirmButton = {
                 Button(
@@ -1234,12 +1254,4 @@ private fun CashboxMetric(label: String, value: String) {
             fontWeight = FontWeight.SemiBold
         )
     }
-}
-
-private fun formatCurrency(amount: Double): String {
-    val totalCents = kotlin.math.round(kotlin.math.abs(amount) * 100.0).toLong()
-    val signal = if (amount < 0 && totalCents > 0L) "-" else ""
-    val whole = totalCents / 100L
-    val cents = (totalCents % 100L).toInt()
-    return "${signal}R$ $whole,${cents.toString().padStart(2, '0')}"
 }

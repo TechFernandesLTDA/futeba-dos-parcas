@@ -426,7 +426,7 @@ private fun LoadingUsersList() {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(8) {
+        items(8, key = { it }, contentType = { "shimmer" }) {
             UserItemShimmer()
         }
     }

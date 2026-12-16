@@ -16,7 +16,7 @@ interface WaitlistTabProps {
   waitlist: GameConfirmation[];
 }
 
-const WaitlistTab: React.FC<WaitlistTabProps> = ({ waitlist }) => {
+const WaitlistTab: React.FC<WaitlistTabProps> = React.memo(({ waitlist }) => {
   const { t } = useTranslation();
   if (waitlist.length === 0) {
     return (
@@ -48,6 +48,8 @@ const WaitlistTab: React.FC<WaitlistTabProps> = ({ waitlist }) => {
       ))}
     </List>
   );
-};
+});
+
+WaitlistTab.displayName = 'WaitlistTab';
 
 export default WaitlistTab;

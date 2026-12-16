@@ -6,6 +6,7 @@ import com.futebadosparcas.BuildConfig
 import com.futebadosparcas.domain.model.ReleaseNote
 import com.futebadosparcas.domain.repository.ReleaseNotesRepository
 import com.futebadosparcas.domain.usecase.GetUnseenReleaseNotesUseCase
+import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AnalyticsHelper
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,7 +82,7 @@ class WhatsNewViewModel(
                 }
                 .onFailure { error ->
                     _uiState.value = WhatsNewUiState.Error(
-                        error.message ?: DEFAULT_ERROR_MESSAGE,
+                        FirestoreErrorMapper.toUserMessage(error.message, DEFAULT_ERROR_MESSAGE),
                     )
                 }
         }

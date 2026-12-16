@@ -52,7 +52,7 @@ import com.futebadosparcas.domain.model.Game
 import com.futebadosparcas.domain.model.GameStatus
 import com.futebadosparcas.ui.theme.GamificationColors
 import com.futebadosparcas.ui.games.GameWithConfirmations
-import java.text.SimpleDateFormat
+import com.futebadosparcas.ui.util.getCachedDateFormat
 import java.util.Date
 import java.util.Locale
 import com.futebadosparcas.R
@@ -509,23 +509,23 @@ private fun formatGameDateTime(date: Date?): String {
     return when {
         diffDays == 0 -> {
             // Hoje - mostrar apenas hora
-            val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+            val timeFormat = getCachedDateFormat("HH:mm", Locale.getDefault())
             "Hoje às ${timeFormat.format(date)}"
         }
         diffDays == 1 -> {
             // Amanhã
-            val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+            val timeFormat = getCachedDateFormat("HH:mm", Locale.getDefault())
             "Amanhã às ${timeFormat.format(date)}"
         }
         diffDays < 7 -> {
             // Esta semana - mostrar dia da semana + hora
-            val dayFormat = SimpleDateFormat("EEE", Locale.getDefault())
-            val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+            val dayFormat = getCachedDateFormat("EEE", Locale.getDefault())
+            val timeFormat = getCachedDateFormat("HH:mm", Locale.getDefault())
             "${dayFormat.format(date).replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }} às ${timeFormat.format(date)}"
         }
         else -> {
             // Outra data - mostrar dd/MM HH:mm
-            val format = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+            val format = getCachedDateFormat("dd/MM HH:mm", Locale.getDefault())
             format.format(date)
         }
     }
@@ -536,6 +536,6 @@ private fun formatGameDateTime(date: Date?): String {
  */
 fun formatGameDateTimeSimple(date: Date?): String {
     if (date == null) return ""
-    val format = SimpleDateFormat("dd/MM - HH:mm", Locale.getDefault())
+    val format = getCachedDateFormat("dd/MM - HH:mm", Locale.getDefault())
     return format.format(date)
 }

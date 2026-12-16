@@ -174,14 +174,13 @@ export async function fetchConfirmedUserIdsForGame(
 
     type DocSnap =
       admin.firestore.QueryDocumentSnapshot;
-    userIds.push(
-      ...confirmationsSnap.docs.map(
-        (doc: DocSnap) => {
-          const data = doc.data();
-          return data.user_id || data.userId;
-        }
-      )
-    );
+    for (const doc of confirmationsSnap.docs as DocSnap[]) {
+      const data = doc.data();
+      const uid = data.user_id || data.userId;
+      if (typeof uid === "string" && uid.trim().length > 0) {
+        userIds.push(uid.trim());
+      }
+    }
 
     if (
       confirmationsSnap.size <
@@ -196,7 +195,7 @@ export async function fetchConfirmedUserIdsForGame(
       ];
   }
 
-  return userIds;
+  return Array.from(new Set(userIds));
 }
 
 /**
@@ -331,16 +330,19 @@ export const onGameCreated = onDocumentCreated(
             "in",
             ["MEMBER", "ADMIN", "OWNER"]
           )
+          .limit(500)
           .get();
 
         type DocSnap =
           admin.firestore.QueryDocumentSnapshot;
-        const memberIds = membersSnap.docs
-          .filter((doc: DocSnap) => isActiveMembershipDoc(doc))
-          .map((doc: DocSnap) => doc.id)
-          .filter(
-            (id: string) => id !== ownerId
-          );
+        const memberIds = Array.from(
+          new Set(
+            membersSnap.docs
+              .filter((doc: DocSnap) => isActiveMembershipDoc(doc))
+              .map((doc: DocSnap) => doc.id)
+              .filter((id: string) => id !== ownerId)
+          )
+        );
 
         if (memberIds.length > 0) {
           const ownerDoc = await db()
@@ -842,7 +844,14 @@ export const onGameVacancy = onDocumentUpdated(
 
     const gameId =
       after.game_id || after.gameId;
-    if (!gameId) return;
+    if (
+      typeof gameId !== "string" ||
+      gameId.trim().length === 0 ||
+      gameId.includes("/") ||
+      gameId.includes("..")
+    ) {
+      return;
+    }
     if (!await claimNotificationEventOnce(`game_vacancy:${event.id}`)) {
       return;
     }
@@ -881,7 +890,14 @@ export const onGameVacancyDeleted = onDocumentDeleted(
 
     const gameId =
       deleted.game_id || deleted.gameId;
-    if (!gameId) return;
+    if (
+      typeof gameId !== "string" ||
+      gameId.trim().length === 0 ||
+      gameId.includes("/") ||
+      gameId.includes("..")
+    ) {
+      return;
+    }
 
     const claimed =
       await claimNotificationEventOnce(

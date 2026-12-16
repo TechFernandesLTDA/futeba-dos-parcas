@@ -89,6 +89,9 @@ import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
 import com.futebadosparcas.ui.adaptive.PlatformChromeKind
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.adaptive.platformChromeKind
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -130,6 +133,9 @@ fun GroupsHubScreen(
         if (dataSource == null) {
             publicError = "Descoberta indisponível neste ambiente."
             return@LaunchedEffect
+        }
+        if (searchQuery.isNotBlank()) {
+            delay(300)
         }
         publicLoading = true
         publicError = null
@@ -787,8 +793,13 @@ fun GroupDetailRouteScreen(
         detailsResult.fold(
             onSuccess = { loadedGroup ->
                 group = loadedGroup
-                members = dataSource.getGroupMembers(groupId).getOrDefault(emptyList())
-                groupGames = dataSource.getGamesByGroup(groupId, 20).getOrDefault(emptyList())
+                val (loadedMembers, loadedGames) = coroutineScope {
+                    val membersDeferred = async { dataSource.getGroupMembers(groupId).getOrDefault(emptyList()) }
+                    val gamesDeferred = async { dataSource.getGamesByGroup(groupId, 20).getOrDefault(emptyList()) }
+                    membersDeferred.await() to gamesDeferred.await()
+                }
+                members = loadedMembers
+                groupGames = loadedGames
                 isLoading = false
                 isRefreshing = false
             },
@@ -802,17 +813,21 @@ fun GroupDetailRouteScreen(
 
     val loadedGroup = group
     val resolvedName = loadedGroup?.name?.ifBlank { "Grupo" } ?: "Detalhes do grupo"
-    val isMember = !currentUserId.isNullOrBlank() && (
-        loadedGroup?.ownerId == currentUserId ||
-            members.any { it.userId == currentUserId }
-    )
-    val isAdminOrOwner = !currentUserId.isNullOrBlank() && (
-        loadedGroup?.ownerId == currentUserId ||
-            members.any {
-                it.userId == currentUserId &&
-                    it.getRoleEnum() in setOf(GroupMemberRole.OWNER, GroupMemberRole.ADMIN)
-            }
-    )
+    val isMember = remember(loadedGroup, members, currentUserId) {
+        !currentUserId.isNullOrBlank() && (
+            loadedGroup?.ownerId == currentUserId ||
+                members.any { it.userId == currentUserId }
+        )
+    }
+    val isAdminOrOwner = remember(loadedGroup, members, currentUserId) {
+        !currentUserId.isNullOrBlank() && (
+            loadedGroup?.ownerId == currentUserId ||
+                members.any {
+                    it.userId == currentUserId &&
+                        (it.getRoleEnum() == GroupMemberRole.OWNER || it.getRoleEnum() == GroupMemberRole.ADMIN)
+                }
+        )
+    }
 
     Scaffold(
         topBar = {

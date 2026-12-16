@@ -37,6 +37,7 @@ import com.futebadosparcas.compose.resources.owner_stats_screen_title
 import com.futebadosparcas.compose.resources.owner_total_revenue_compact
 import com.futebadosparcas.compose.resources.owner_worst_game_compact
 import com.futebadosparcas.domain.model.Game
+import com.futebadosparcas.domain.util.GroupWhatsAppBuilder
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
 import org.jetbrains.compose.resources.stringResource
 
@@ -54,16 +55,6 @@ data class OwnerStats(
     val attendanceRateTrend: List<Float> = emptyList(),
     val recentGames: List<Game> = emptyList()
 )
-
-private fun formatCurrency(value: Double): String {
-    val wholePart = value.toLong()
-    val centsPart = ((value - wholePart) * 100).toInt().coerceIn(0, 99)
-    val formattedWhole = wholePart.toString().reversed()
-        .chunked(3)
-        .joinToString(".")
-        .reversed()
-    return "R$ $formattedWhole,${centsPart.toString().padStart(2, '0')}"
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -215,7 +206,7 @@ private fun OwnerStatsHeader(stats: OwnerStats) {
                     icon = Icons.Default.CheckCircle
                 )
                 StatItem(
-                    value = formatCurrency(stats.totalRevenue),
+                    value = GroupWhatsAppBuilder.formatBrl(stats.totalRevenue),
                     label = stringResource(Res.string.owner_total_revenue_compact),
                     icon = Icons.Default.AttachMoney
                 )

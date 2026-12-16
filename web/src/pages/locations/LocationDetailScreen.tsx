@@ -57,6 +57,7 @@ import {
 import { doc, collection, query, orderBy, limit, serverTimestamp, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import { snakeToCamel } from '../../utils/firestoreHelpers';
+import { formatBrlCents } from '../../utils/formatCurrency';
 import { LoadingState } from '../../components/common/GameCard';
 import {
   Location,
@@ -474,7 +475,7 @@ export const LocationDetailScreen: React.FC = () => {
   const minHourlyPrice = priceValues.length > 0 ? Math.min(...priceValues) : null;
   const formatCurrency = (cents: number | null) => {
     if (cents === null) return 'A definir';
-    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
+    return formatBrlCents(cents);
   };
   const formatMonthlyFee = formatCurrency(typeof location.monthlyFeeCents === 'number' ? location.monthlyFeeCents : null);
   const qualityChecklist = getLocationQualityChecklist(location, fields, photos);

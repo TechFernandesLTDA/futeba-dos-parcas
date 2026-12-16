@@ -59,6 +59,7 @@ import {
   // FIX #2199: reusa a versão canônica em helpers.ts (removida a duplicata local).
   isInvalidTokenError,
   getNotificationSettingsBatch,
+  extractTokensFromUserData,
 } from "./helpers";
 import {
   NotificationSettings,
@@ -1309,7 +1310,10 @@ function buildDispatchTokens(
 
   for (const userId of userIds) {
     const userTokens = tokenMap.get(userId) || [];
-    for (const token of userTokens) {
+    for (const rawToken of userTokens) {
+      if (typeof rawToken !== "string") continue;
+      const token = rawToken.trim();
+      if (!token) continue;
       if (restrictToPendingTokens && !pendingTokenSet.has(token)) {
         continue;
       }
@@ -1359,12 +1363,21 @@ export const __testing = {
 async function fetchTokensInBatch(
   userIds: string[]
 ): Promise<Map<string, string[]>> {
+  const uniqueUserIds = Array.from(
+    new Set(
+      userIds.filter(
+        (id): id is string => typeof id === "string" && id.trim().length > 0
+      )
+    )
+  );
+  if (uniqueUserIds.length === 0) return new Map();
+
   const db = getFirestore();
   let tokenMap = new Map<string, string[]>();
   const canonicalOwners = new Map<string, string>();
 
   try {
-    tokenMap = await getRegisteredPushTokens(userIds);
+    tokenMap = await getRegisteredPushTokens(uniqueUserIds);
     tokenMap.forEach((tokens, userId) => {
       tokens.forEach((token) => canonicalOwners.set(token, userId));
     });
@@ -1374,7 +1387,7 @@ async function fetchTokensInBatch(
   }
 
   // Chunks de 10 (limite do whereIn)
-  const chunks = chunkArray(userIds, FIRESTORE_WHERE_IN_LIMIT);
+  const chunks = chunkArray(uniqueUserIds, FIRESTORE_WHERE_IN_LIMIT);
 
   // Buscar em paralelo
   const results = await Promise.all(
@@ -1394,22 +1407,12 @@ async function fetchTokensInBatch(
         snapshot.docs.forEach((doc) => {
           const data =
             doc.data() as Record<string, unknown>;
-          // Coleta todos os tokens únicos do usuário:
+          // Coleta todos os tokens únicos do usuário via helper canônico:
           // fcmTokens array (web) + campos legados escalares
-          const tokens = new Set<string>();
-          const arr = data?.fcmTokens;
-          if (Array.isArray(arr)) {
-            (arr as string[]).forEach((t) => {
-              if (t) tokens.add(t);
-            });
-          }
-          const legacyToken =
-            (data?.fcm_token as string | undefined) ||
-            (data?.fcmToken as string | undefined);
-          if (legacyToken) tokens.add(legacyToken);
+          const tokens = extractTokensFromUserData(data);
 
-          if (tokens.size > 0) {
-            map.set(doc.id, Array.from(tokens));
+          if (tokens.length > 0) {
+            map.set(doc.id, tokens);
           }
         });
 

@@ -108,8 +108,11 @@ import {
   saveNotificationToFirestore,
 } from "../src/notifications";
 import { resetDb } from "../src/_db";
-import { shouldNotifyUser } from "../src/notifications/helpers";
-import { __testing as helperTokenTesting } from "../src/notifications/helpers";
+import {
+  extractTokensFromUserData,
+  shouldNotifyUser,
+  __testing as helperTokenTesting,
+} from "../src/notifications/helpers";
 import { __testing as batchTokenTesting } from "../src/notifications/batch-sender";
 import { getNotificationSettings } from "../src/notifications/preferences";
 
@@ -743,5 +746,12 @@ describe("proteção contra token legado reatribuído A → B", () => {
   test("fluxo batch não inclui o token de B para destino A", async () => {
     await expect(batchTokenTesting.fetchTokensInBatch(["user-a"]))
       .resolves.toEqual(new Map());
+  });
+
+  test("extractTokensFromUserData filtra tokens vazios/whitespace/nao-string e deduplica", () => {
+    expect(extractTokensFromUserData({
+      fcm_token: "  tok-1  ",
+      fcmTokens: ["", "   ", 123, "tok-1", "tok-2"],
+    })).toEqual(["tok-1", "tok-2"]);
   });
 });

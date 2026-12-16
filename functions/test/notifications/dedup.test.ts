@@ -34,6 +34,7 @@ jest.mock("firebase-admin", () => ({
 import {
   claimNotificationEventOnce,
   completeNotificationEvent,
+  releaseNotificationEvent,
 } from "../../src/notifications/dedup";
 import {resetDb} from "../../src/_db";
 
@@ -84,5 +85,16 @@ describe("notification dedup ttl", () => {
     expect(expiresAt.getTime()).toBe(
       fixedNow + 7 * 24 * 60 * 60 * 1000
     );
+  });
+
+  it("rejeita claimIds invalidos ou com path traversal antes de criar lease", async () => {
+    for (const badId of ["", "   ", "../evil", "games/123", "a\\b", "."]) {
+      await expect(claimNotificationEventOnce(badId)).resolves.toBe(false);
+      await completeNotificationEvent(badId);
+      await releaseNotificationEvent(badId);
+    }
+    expect(mockDocCreate).not.toHaveBeenCalled();
+    expect(mockDocUpdate).not.toHaveBeenCalled();
+    expect(mockDocDelete).not.toHaveBeenCalled();
   });
 });

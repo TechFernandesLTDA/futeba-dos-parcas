@@ -9,6 +9,7 @@ import com.futebadosparcas.data.repository.AuthRepository
 import com.futebadosparcas.data.repository.GameRepository
 import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
+import com.futebadosparcas.util.GeoUtils
 import com.futebadosparcas.util.toKmpAppNotifications
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +17,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.timeout
 import kotlinx.coroutines.launch
@@ -49,6 +52,9 @@ class GameDetailViewModel(
 
     companion object {
         private const val TAG = "GameDetailViewModel"
+        private const val COMBINED_FLOW_DEBOUNCE_MS = 50L
+        private val TIME_FORMATTER: java.time.format.DateTimeFormatter =
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm")
     }
 
     private var gameId: String? = null
@@ -125,6 +131,7 @@ class GameDetailViewModel(
                 ) { gameResult, confirmationsResult, eventsResult, teamsResult, (liveScore, waitlistResult) ->
                     CombinedData(gameResult, confirmationsResult, eventsResult, teamsResult, liveScore, waitlistResult)
                 }
+                .debounce(COMBINED_FLOW_DEBOUNCE_MS)
                 .catch { e ->
                     AppLogger.e(TAG, "Erro no combine de Flows", e)
                     _uiState.value = GameDetailUiState.Error(
@@ -132,7 +139,7 @@ class GameDetailViewModel(
                         R.string.game_detail_error_load
                     )
                 }
-                .collect { data ->
+                .collectLatest { data ->
                     val gameResult = data.gameResult
                     val confirmationsResult = data.confirmationsResult
                     val eventsResult = data.eventsResult
@@ -145,7 +152,7 @@ class GameDetailViewModel(
                             FirestoreErrorMapper.toUserMessage(it.message, "Erro ao carregar jogo"),
                             R.string.game_detail_error_load
                         )
-                        return@collect
+                        return@collectLatest
                     }
 
                     // Atualizar placar do jogo com o liveScore se disponível
@@ -331,7 +338,7 @@ class GameDetailViewModel(
                     return
                 }
 
-                val distance = calculateDistance(currentLat, currentLng, gameLat, gameLng)
+                val distance = GeoUtils.distanceMeters(currentLat, currentLng, gameLat, gameLng)
                 val maxDistanceMeters = 500.0 // Tolerância de 500m
 
                 if (distance > maxDistanceMeters) {
@@ -353,17 +360,6 @@ class GameDetailViewModel(
                 }
             }
         }
-    }
-
-    private fun calculateDistance(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val earthRadius = 6371000.0 // Metros
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
-                Math.sin(dLon / 2) * Math.sin(dLon / 2)
-        val c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-        return earthRadius * c
     }
 
     fun finishGame(gameId: String, scoreA: Int, scoreB: Int, mvpId: String?) {
@@ -588,8 +584,7 @@ class GameDetailViewModel(
      */
     private fun calculateNextDateTime(nextDate: java.time.LocalDate, time: String): java.util.Date? {
         return try {
-            val timeFormatter = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
-            val localTime = java.time.LocalTime.parse(time, timeFormatter)
+            val localTime = java.time.LocalTime.parse(time, TIME_FORMATTER)
             val localDateTime = nextDate.atTime(localTime)
             val instant = localDateTime.atZone(java.time.ZoneId.systemDefault()).toInstant()
             java.util.Date.from(instant)

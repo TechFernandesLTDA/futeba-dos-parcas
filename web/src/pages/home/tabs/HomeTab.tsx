@@ -1,6 +1,6 @@
 import Grid from '@mui/material/Unstable_Grid2';
 import { PageContainer } from '../../../components/common/PageContainer';
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { Suspense, lazy, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -75,7 +75,9 @@ import { useToast } from '../../../contexts/ToastContext';
 import { createLogger } from '../../../utils/logger';
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle';
 import { TeamBadge } from '../../../components/team/TeamBadge';
-import PlayerCard from '../../../components/player/PlayerCard';
+const PlayerCard = lazy(() =>
+  import('../../../components/player/PlayerCard').then((m) => ({ default: m.PlayerCard }))
+);
 import { LeaguePlayer } from '../../../hooks/useLeague';
 import { StreakWidget } from './StreakWidget';
 import { RecentActivityFeed } from './RecentActivityFeed';
@@ -705,7 +707,9 @@ function MiniRankingWidget({ groups }: { groups: Group[] }) {
         </CardContent>
       </Card>
       {selectedPlayerId && (
-        <PlayerCard userId={selectedPlayerId} onClose={() => setSelectedPlayerId(null)} />
+        <Suspense fallback={null}>
+          <PlayerCard userId={selectedPlayerId} onClose={() => setSelectedPlayerId(null)} />
+        </Suspense>
       )}
     </>
   );
@@ -1412,7 +1416,9 @@ export function HomeTab() {
         </>
       )}
       {isPlayerCardOpen && (
-        <PlayerCard userId={user?.id || null} onClose={() => setIsPlayerCardOpen(false)} />
+        <Suspense fallback={null}>
+          <PlayerCard userId={user?.id || null} onClose={() => setIsPlayerCardOpen(false)} />
+        </Suspense>
       )}
     </PageContainer>
     </PullToRefresh>

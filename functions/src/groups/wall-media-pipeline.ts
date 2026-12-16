@@ -10,7 +10,7 @@ import * as os from "os";
 import * as path from "path";
 import {execFile} from "child_process";
 import {promisify} from "util";
-import sharp from "sharp";
+import type sharp from "sharp";
 import {db} from "../_db";
 import {FUNCTION_REGION} from "../constants";
 import {
@@ -57,6 +57,22 @@ const WALL_MEDIA_DRAFT_RATE_LIMIT = {
   windowMs: 60_000,
   keyPrefix: "wall_media_draft",
 } as const;
+
+let sharpCached: typeof sharp | null = null;
+
+/**
+ * Lazy load do módulo nativo `sharp` (evita carregar libvips no cold start
+ * de funções não relacionadas ao mural; usa `require` para compatibilidade CJS/Jest).
+ * @return {typeof sharp} Fábrica sharp.
+ */
+function getSharp(): typeof sharp {
+  if (!sharpCached) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require("sharp") as typeof sharp | {default: typeof sharp};
+    sharpCached = "default" in mod ? mod.default : mod;
+  }
+  return sharpCached;
+}
 
 interface CreateWallMediaDraftData {
   groupId: string;
@@ -978,9 +994,10 @@ async function prepareWallImage(
   workDir: string,
   sourceType: WallMediaContentType
 ): Promise<ProcessedWallMedia> {
+  const sharpFn = getSharp();
   let metadata: sharp.Metadata;
   try {
-    metadata = await sharp(sourcePath, {failOn: "error"}).metadata();
+    metadata = await sharpFn(sourcePath, {failOn: "error"}).metadata();
   } catch {
     throw new WallMediaRejectedError("INVALID_IMAGE");
   }
@@ -999,16 +1016,16 @@ async function prepareWallImage(
   const posterLocalPath = path.join(workDir, "poster.webp");
   let finalMetadata: sharp.Metadata;
   try {
-    await sharp(sourcePath, {failOn: "error"})
+    await sharpFn(sourcePath, {failOn: "error"})
       .rotate()
       .resize({width: 2560, height: 2560, fit: "inside", withoutEnlargement: true})
       .webp({quality: 82, effort: 4})
       .toFile(finalLocalPath);
-    await sharp(finalLocalPath)
+    await sharpFn(finalLocalPath)
       .resize({width: 720, height: 720, fit: "inside", withoutEnlargement: true})
       .webp({quality: 72, effort: 3})
       .toFile(posterLocalPath);
-    finalMetadata = await sharp(finalLocalPath).metadata();
+    finalMetadata = await sharpFn(finalLocalPath).metadata();
   } catch {
     throw new WallMediaRejectedError("INVALID_IMAGE");
   }
@@ -1091,7 +1108,8 @@ export async function generateWallVideoPoster(
     "-vf", "scale='min(720,iw)':-2",
     frameLocalPath,
   ], {timeout: 90_000, maxBuffer: 2 * 1024 * 1024});
-  await sharp(frameLocalPath, {failOn: "error"})
+  const sharpFn = getSharp();
+  await sharpFn(frameLocalPath, {failOn: "error"})
     .webp({quality: 75, effort: 3})
     .toFile(posterLocalPath);
   return posterLocalPath;

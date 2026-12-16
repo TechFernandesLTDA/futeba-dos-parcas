@@ -349,4 +349,19 @@ object LocationTimeFormatter {
             time
         }
     }
+
+    /**
+     * Converte horário no formato "HH:mm" para minutos desde meia-noite.
+     * Retorna 0 se o formato for inválido.
+     */
+    fun timeToMinutes(time: String): Int {
+        return try {
+            val parts = time.split(":")
+            val hours = parts.getOrNull(0)?.toIntOrNull() ?: return 0
+            val minutes = parts.getOrNull(1)?.toIntOrNull() ?: 0
+            hours * 60 + minutes
+        } catch (_: Exception) {
+            0
+        }
+    }
 }

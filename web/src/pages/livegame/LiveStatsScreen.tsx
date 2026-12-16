@@ -420,7 +420,7 @@ export const LiveStatsScreen: React.FC = () => {
                         </Box>
                       </>
                     ) : (
-                      <Typography variant="body2" color="text.disabled">
+                      <Typography variant="body2" color="text.secondary">
                         {t('games.liveStats.noGoals')}
                       </Typography>
                     )}
@@ -442,7 +442,7 @@ export const LiveStatsScreen: React.FC = () => {
                         </Box>
                       </>
                     ) : (
-                      <Typography variant="body2" color="text.disabled">
+                      <Typography variant="body2" color="text.secondary">
                         {t('games.liveStats.noGoals')}
                       </Typography>
                     )}

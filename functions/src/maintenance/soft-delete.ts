@@ -286,11 +286,19 @@ export const softDeleteGroup =
     const safeReason = typeof reason === "string" ? reason : "";
 
     try {
-      // Verificar permissão (admin ou owner)
-      const groupDoc = await db()
-        .collection("groups")
-        .doc(groupId)
-        .get();
+      // Verificar permissão (admin ou owner) e membership em paralelo
+      const [groupDoc, memberDoc] = await Promise.all([
+        db()
+          .collection("groups")
+          .doc(groupId)
+          .get(),
+        db()
+          .collection("groups")
+          .doc(groupId)
+          .collection("members")
+          .doc(userId)
+          .get(),
+      ]);
 
       if (!groupDoc.exists) {
         throw new functions.https.HttpsError(
@@ -310,14 +318,6 @@ export const softDeleteGroup =
           alreadyDeleted: true,
         };
       }
-
-      // Verificar se é owner do grupo
-      const memberDoc = await db()
-        .collection("groups")
-        .doc(groupId)
-        .collection("members")
-        .doc(userId)
-        .get();
 
       if (!memberDoc.exists) {
         throw new functions.https.HttpsError(

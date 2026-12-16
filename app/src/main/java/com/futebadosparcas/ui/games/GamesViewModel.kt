@@ -10,6 +10,7 @@ import com.futebadosparcas.domain.usecase.ConfirmationUseCase
 import com.futebadosparcas.domain.usecase.notification.ObserveUnreadCountUseCase
 import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -194,6 +195,8 @@ class GamesViewModel(
                             }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro inesperado ao carregar jogos", e)
                 _uiState.value = GamesUiState.Error(

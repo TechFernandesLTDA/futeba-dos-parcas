@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Box,
@@ -33,7 +33,9 @@ import { PageContainer } from '../../components/common/PageContainer';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { ErrorState } from '../../components/common/ErrorState';
-import { PlayerCard } from '../../components/player/PlayerCard';
+const PlayerCard = lazy(() =>
+  import('../../components/player/PlayerCard').then((m) => ({ default: m.PlayerCard }))
+);
 import { TeamBadge } from '../../components/team/TeamBadge';
 import { createLogger } from '../../utils/logger';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -217,7 +219,7 @@ export const PlayersScreen: React.FC = () => {
       case 'ADMIN':
         return theme.palette.warning.main;
       default:
-        return theme.palette.grey[500];
+        return theme.palette.text.secondary;
     }
   }, [theme]);
 
@@ -234,7 +236,7 @@ export const PlayersScreen: React.FC = () => {
       case 'ADMIN':
         return dark ? theme.palette.warning.main : theme.palette.warning.dark;
       default:
-        return theme.palette.grey[500];
+        return theme.palette.text.secondary;
     }
   }, [theme]);
 
@@ -323,10 +325,14 @@ export const PlayersScreen: React.FC = () => {
           </PullToRefresh>
 
           {/* Card de jogador estilo figurinha */}
-          <PlayerCard
-            userId={selectedPlayerId}
-            onClose={() => setSelectedPlayerId(null)}
-          />
+          {selectedPlayerId && (
+            <Suspense fallback={null}>
+              <PlayerCard
+                userId={selectedPlayerId}
+                onClose={() => setSelectedPlayerId(null)}
+              />
+            </Suspense>
+          )}
 
           <ConfirmDialog
             open={!!confirmRemoveId}

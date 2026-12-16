@@ -3828,6 +3828,7 @@
     "evolutionMonthlyEmptyDesc": "El resumen de cada mes todavía no está disponible. Los totales están en Visión general."
   },
   "teamFormation": {
+    "balanceAriaLabel": "Equilibrio entre los equipos",
     "concurrentUpdateError": "Los equipos cambiaron en otro lugar. Recarga la pantalla antes de volver a guardar.",
     "ownerOnlyError": "Solo el dueño del partido puede armar los equipos."
   },

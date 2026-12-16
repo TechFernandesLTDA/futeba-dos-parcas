@@ -90,12 +90,20 @@ fun PhotoGalleryPreview(
         return
     }
 
+    val visiblePhotos = remember(photos, maxVisibleThumbnails) {
+        photos.take(maxVisibleThumbnails)
+    }
+
     Column(modifier = modifier) {
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            itemsIndexed(photos.take(maxVisibleThumbnails)) { index, photo ->
+            itemsIndexed(
+                items = visiblePhotos,
+                key = { index, photo -> "${index}_$photo" },
+                contentType = { _, _ -> "photo_thumbnail" }
+            ) { index, photo ->
                 Box(
                     modifier = Modifier
                         .size(thumbnailHeight.dp)

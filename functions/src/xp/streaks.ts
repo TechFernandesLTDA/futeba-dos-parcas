@@ -70,13 +70,17 @@ export function calculateNextParticipationStreak(
   raw: admin.firestore.DocumentData | undefined,
   gameDateKey: string
 ) {
-  const previousCurrent = getFiniteNumber(
-    raw,
-    ["current_streak", "currentStreak"]
+  const previousCurrent = Math.max(
+    0,
+    Math.trunc(
+      getFiniteNumber(raw, ["current_streak", "currentStreak"])
+    )
   );
-  const previousLongest = getFiniteNumber(
-    raw,
-    ["longest_streak", "longestStreak"]
+  const previousLongest = Math.max(
+    0,
+    Math.trunc(
+      getFiniteNumber(raw, ["longest_streak", "longestStreak"])
+    )
   );
   const lastGameDate =
     typeof raw?.last_game_date === "string" ?
@@ -168,9 +172,11 @@ export function calculateStreakXp(
   streak: number,
   settings: GamificationSettings
 ): number {
-  if (streak >= 10) return settings.xp_streak_10;
-  if (streak >= 7) return settings.xp_streak_7;
-  if (streak >= 5) return settings.xp_streak_5;
-  if (streak >= 3) return settings.xp_streak_3;
-  return 0;
+  if (!Number.isFinite(streak) || streak < 3) return 0;
+  let bonus = 0;
+  if (streak >= 10) bonus = settings.xp_streak_10;
+  else if (streak >= 7) bonus = settings.xp_streak_7;
+  else if (streak >= 5) bonus = settings.xp_streak_5;
+  else bonus = settings.xp_streak_3;
+  return typeof bonus === "number" && Number.isFinite(bonus) ? bonus : 0;
 }

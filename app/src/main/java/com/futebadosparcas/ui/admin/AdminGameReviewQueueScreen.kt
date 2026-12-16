@@ -233,7 +233,11 @@ private fun QueueContent(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(state.games, key = { it.game.id }) { item ->
+            items(
+                items = state.games,
+                key = { it.game.id },
+                contentType = { "admin_review_game" }
+            ) { item ->
                 AdminReviewGameCard(
                     item = item,
                     onReviewRequested = onReviewRequested,

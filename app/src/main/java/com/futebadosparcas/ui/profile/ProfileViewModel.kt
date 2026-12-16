@@ -25,11 +25,14 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -120,15 +123,17 @@ class ProfileViewModel(
                         FirestoreErrorMapper.toUserMessage(e.message, "Erro ao carregar perfil")
                     )
                 }
-                .collect { user ->
+                .collectLatest { user ->
                 if (user != null) {
-                    // Buscar badges do repositório de domínio e converter para modelo de dados
-                    val badgesResult = gamificationRepository.getUserBadges(user.id)
-                    val badges = badgesResult.getOrNull()?.toDataBadges() ?: emptyList()
-
-                    // Carregar estatísticas do repositório de domínio (já retorna domain.model.Statistics)
-                    val statsResult = statisticsRepository.getUserStatistics(user.id)
-                    val stats = statsResult.getOrNull()
+                    // Buscar badges e estatísticas em paralelo para reduzir latência de carregamento
+                    val (badges, stats) = coroutineScope {
+                        val badgesDeferred = async { gamificationRepository.getUserBadges(user.id) }
+                        val statsDeferred = async { statisticsRepository.getUserStatistics(user.id) }
+                        Pair(
+                            badgesDeferred.await().getOrNull()?.toDataBadges() ?: emptyList(),
+                            statsDeferred.await().getOrNull()
+                        )
+                    }
 
                     _uiState.value = ProfileUiState.Success(user, badges, stats, isDevModeEnabled())
 

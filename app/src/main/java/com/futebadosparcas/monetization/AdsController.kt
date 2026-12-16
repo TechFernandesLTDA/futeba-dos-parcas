@@ -52,13 +52,12 @@ class AdsController(
 
     private var sdkStarted = false
     private var consentRunning = false
-    private var started = false
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
     private var billingMessagesShown = false
 
     /** Chamado uma vez pelo Application: passa a ouvir a primeira vitória e as compras. */
     fun start() {
-        if (started) return
-        started = true
+        if (!started.compareAndSet(false, true)) return
         scope.launch {
             MonetizationEvents.firstWinEvents.collect {
                 state.markFirstWin()
