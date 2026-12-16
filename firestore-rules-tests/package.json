@@ -15,7 +15,7 @@
     "firebase": "^13.1.0",
     "firebase-tools": "^15.34.2",
     "typescript": "^7.0.2",
-    "vite": "^8.3.5",
+    "vite": "^8.4.4",
     "vitest": "^5.0.5"
   },
   "engines": {
