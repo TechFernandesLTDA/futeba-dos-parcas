@@ -1,5 +1,5 @@
 import { PageContainer } from '../../components/common/PageContainer';
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import {
@@ -34,7 +34,9 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { FeedbackDialog } from '../../components/feedback/FeedbackDialog';
+const FeedbackDialog = lazy(() =>
+  import('../../components/feedback/FeedbackDialog').then((m) => ({ default: m.FeedbackDialog }))
+);
 import { ScreenHeader } from '../../components/common/ScreenHeader';
 import { useTranslation } from 'react-i18next';
 import { useReleaseNotes } from '../../hooks/useReleaseNotes';
@@ -235,7 +237,11 @@ export const AboutScreen: React.FC = () => {
         </Box>
       </PageContainer>
 
-      <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      {feedbackOpen && (
+        <Suspense fallback={null}>
+          <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+        </Suspense>
+      )}
     </Box>
   );
 };

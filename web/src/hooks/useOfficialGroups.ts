@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   query,
   orderBy,
   where,
@@ -30,7 +31,7 @@ function parseOfficialGroup(id: string, raw: Record<string, unknown>): OfficialG
 
 async function fetchOfficialGroups(): Promise<OfficialGroup[]> {
   const ref = collection(db, 'official-groups');
-  const q = query(ref, orderBy('category'), orderBy('name'));
+  const q = query(ref, orderBy('category'), orderBy('name'), limit(50));
   const snapshot = await getDocs(q);
   return snapshot.docs.map((d) => parseOfficialGroup(d.id, d.data()));
 }
@@ -48,6 +49,7 @@ export function useOfficialGroups() {
     queryKey: ['official-groups'],
     queryFn: fetchOfficialGroups,
     staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
     refetchOnWindowFocus: false,
     enabled: !!uid,
   });
@@ -68,11 +70,14 @@ export function useIsInOfficialGroup(groupId?: string) {
       const q = query(
         collection(db, 'users', uid, 'groups'),
         where('group_id', '==', groupId),
+        limit(1),
       );
       const snap = await getDocs(q);
       return !snap.empty;
     },
     staleTime: 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
     enabled: !!uid && !!groupId,
   });
 }

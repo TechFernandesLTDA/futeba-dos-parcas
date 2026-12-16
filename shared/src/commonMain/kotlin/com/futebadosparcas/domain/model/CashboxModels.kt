@@ -109,20 +109,12 @@ data class CashboxEntry(
     /**
      * Retorna o enum do tipo de entrada
      */
-    fun getTypeEnum(): CashboxEntryType = try {
-        CashboxEntryType.valueOf(type)
-    } catch (e: Exception) {
-        CashboxEntryType.INCOME
-    }
+    fun getTypeEnum(): CashboxEntryType = CashboxEntryType.fromString(type)
 
     /**
      * Retorna o enum da categoria
      */
-    fun getCategoryEnum(): CashboxCategory = try {
-        CashboxCategory.valueOf(category)
-    } catch (e: Exception) {
-        CashboxCategory.OTHER
-    }
+    fun getCategoryEnum(): CashboxCategory = CashboxCategory.fromString(category)
 
     /**
      * Verifica se é uma entrada (receita)
@@ -148,11 +140,8 @@ data class CashboxEntry(
     /**
      * Verifica se a entrada foi anulada/estornada.
      */
-    fun isVoided(): Boolean = try {
-        CashboxAppStatus.valueOf(status) == CashboxAppStatus.VOIDED
-    } catch (_: Exception) {
-        false
-    }
+    fun isVoided(): Boolean =
+        CashboxAppStatus.entries.find { it.name == status } == CashboxAppStatus.VOIDED
 
     /**
      * Verifica se a entrada esta ativa.

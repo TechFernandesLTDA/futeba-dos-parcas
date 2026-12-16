@@ -1,5 +1,5 @@
 import { PageContainer } from '../../components/common/PageContainer';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import {
@@ -50,11 +50,15 @@ import { useToast } from '../../contexts/ToastContext';
 import { createLogger } from '../../utils/logger';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useTranslation } from 'react-i18next';
-import { FeedbackDialog } from '../../components/feedback/FeedbackDialog';
+const FeedbackDialog = lazy(() =>
+  import('../../components/feedback/FeedbackDialog').then((m) => ({ default: m.FeedbackDialog }))
+);
 import { ScreenHeader } from '../../components/common/ScreenHeader';
 import { ErrorState } from '../../components/common/ErrorState';
 import { ConnectedAccounts } from '../../components/settings/ConnectedAccounts';
-import { DeleteAccountReauthDialog } from '../../components/settings/DeleteAccountReauthDialog';
+const DeleteAccountReauthDialog = lazy(() =>
+  import('../../components/settings/DeleteAccountReauthDialog').then((m) => ({ default: m.DeleteAccountReauthDialog }))
+);
 import { DeleteAccountBlockedGroupsDialog } from '../../components/settings/DeleteAccountBlockedGroupsDialog';
 import { useDeleteAccount } from '../../hooks/useDeleteAccount';
 import { useExportMyData } from '../../hooks/useExportMyData';
@@ -567,7 +571,11 @@ export const SettingsScreen: React.FC = () => {
         )}
       </PageContainer>
 
-      <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      {feedbackOpen && (
+        <Suspense fallback={null}>
+          <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+        </Suspense>
+      )}
 
       {/* Dialog passo 1: aviso sobre o que será excluído */}
       <Dialog
@@ -671,16 +679,20 @@ export const SettingsScreen: React.FC = () => {
       </Dialog>
 
       {/* Reautenticação exigida pela callable (login com mais de 10 minutos) */}
-      <DeleteAccountReauthDialog
-        open={reauthOpen}
-        busy={deleteStatus === 'reauthenticating'}
-        errorMessage={deleteErrorMessage}
-        methods={reauthMethods}
-        onSubmitPassword={(password) => { void reauthenticateWithPassword(password); }}
-        onGoogle={() => { void reauthenticateWithGoogle(); }}
-        onApple={() => { void reauthenticateWithApple(); }}
-        onCancel={closeDeleteFlow}
-      />
+      {reauthOpen && (
+        <Suspense fallback={null}>
+          <DeleteAccountReauthDialog
+            open={reauthOpen}
+            busy={deleteStatus === 'reauthenticating'}
+            errorMessage={deleteErrorMessage}
+            methods={reauthMethods}
+            onSubmitPassword={(password) => { void reauthenticateWithPassword(password); }}
+            onGoogle={() => { void reauthenticateWithGoogle(); }}
+            onApple={() => { void reauthenticateWithApple(); }}
+            onCancel={closeDeleteFlow}
+          />
+        </Suspense>
+      )}
 
       {/* Grupos de que o usuário é dono e que ainda têm outros membros */}
       <DeleteAccountBlockedGroupsDialog

@@ -3828,6 +3828,7 @@
     "evolutionMonthlyEmptyDesc": "O resumo de cada mês ainda não está disponível. Os totais estão em Visão Geral."
   },
   "teamFormation": {
+    "balanceAriaLabel": "Equilíbrio entre os times",
     "concurrentUpdateError": "Os times foram alterados em outro lugar. Recarregue a tela antes de salvar de novo.",
     "ownerOnlyError": "Apenas o dono do jogo pode formar os times."
   },

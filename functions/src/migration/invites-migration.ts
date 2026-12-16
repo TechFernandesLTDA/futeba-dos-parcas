@@ -128,29 +128,29 @@ export const migrateGroupsInviteCodeToInvites =
             }
 
             try {
-              // Idempotency check: ja foi migrado?
-              const existing = await db()
-                .collection("invites")
-                .where(
-                  "migratedFromGroupId",
-                  "==",
-                  groupId
-                )
-                .limit(1)
-                .get();
+              const upperCode = code.toUpperCase();
+              // Idempotency + collision checks em paralelo
+              const [existing, codeCollision] = await Promise.all([
+                db()
+                  .collection("invites")
+                  .where(
+                    "migratedFromGroupId",
+                    "==",
+                    groupId
+                  )
+                  .limit(1)
+                  .get(),
+                db()
+                  .collection("invites")
+                  .where("code", "==", upperCode)
+                  .limit(1)
+                  .get(),
+              ]);
 
               if (!existing.empty) {
                 result.skipped += 1;
                 continue;
               }
-
-              // Collision check: code ja existe em invites/?
-              // (dois grupos podem ter o mesmo invite_code legado)
-              const codeCollision = await db()
-                .collection("invites")
-                .where("code", "==", code.toUpperCase())
-                .limit(1)
-                .get();
 
               if (!codeCollision.empty) {
                 logger.warn(
@@ -175,7 +175,7 @@ export const migrateGroupsInviteCodeToInvites =
               await db()
                 .collection("invites")
                 .add({
-                  code: code.toUpperCase(),
+                  code: upperCode,
                   group_id: groupId,
                   group_name: groupName,
                   inviter_id: data.owner_id ?? callerUid,

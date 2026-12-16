@@ -80,7 +80,11 @@ fun WeeklyRankingScreen(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        itemsIndexed(state.players) { index, player ->
+                        itemsIndexed(
+                            items = state.players,
+                            key = { _, player -> player.userId },
+                            contentType = { _, _ -> "weekly_player" }
+                        ) { index, player ->
                             WeeklyRankingItem(
                                 position = index + 1,
                                 player = player,
@@ -94,13 +98,14 @@ fun WeeklyRankingScreen(
     }
 }
 
+private val RANK_MEDALS = listOf("🥇", "🥈", "🥉")
+
 @Composable
 private fun WeeklyRankingItem(
     position: Int,
     player: WeeklyPlayer,
     onClick: () -> Unit
 ) {
-    val medals = listOf("🥇", "🥈", "🥉")
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -117,7 +122,7 @@ private fun WeeklyRankingItem(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = if (position <= 3) medals[position - 1] else "$position",
+                text = if (position <= 3) RANK_MEDALS[position - 1] else "$position",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.width(32.dp)

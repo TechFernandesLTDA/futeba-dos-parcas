@@ -44,6 +44,7 @@ class DirectMessagesRepository(
         val listener = firestore.collection("chats")
             .whereArrayContains("participants", uid)
             .orderBy("last_message_at", Query.Direction.DESCENDING)
+            .limit(PAGE_SIZE)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     AppLogger.e(TAG, "Erro ao observar DMs", error)

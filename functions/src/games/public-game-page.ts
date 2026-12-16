@@ -156,6 +156,16 @@ function toCount(value: unknown): number | null {
   return Math.min(n, MAX_PLAYERS_CAP);
 }
 
+const BRT_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 /**
  * Extrai data e hora locais (America/Sao_Paulo) de um Timestamp.
  *
@@ -167,15 +177,7 @@ function fromTimestamp(value: unknown): {date: string; time: string} | null {
   if (!maybe || typeof maybe.toDate !== "function") return null;
   const d = maybe.toDate();
   if (!(d instanceof Date) || Number.isNaN(d.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(d);
+  const parts = BRT_DATE_TIME_FORMATTER.formatToParts(d);
   const get = (type: string) =>
     parts.find((p) => p.type === type)?.value ?? "";
   return {

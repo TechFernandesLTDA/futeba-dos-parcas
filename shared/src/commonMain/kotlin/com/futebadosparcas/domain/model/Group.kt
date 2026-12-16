@@ -112,11 +112,8 @@ data class GroupMember(
     val goals: Int = 0,
     val assists: Int = 0
 ) {
-    fun getRoleEnum(): GroupMemberRole = try {
-        GroupMemberRole.valueOf(role)
-    } catch (e: Exception) {
-        GroupMemberRole.MEMBER
-    }
+    fun getRoleEnum(): GroupMemberRole =
+        GroupMemberRole.entries.find { it.name == role } ?: GroupMemberRole.MEMBER
 
     fun getDisplayName(): String = nickname?.takeIf { it.isNotBlank() } ?: userName
 

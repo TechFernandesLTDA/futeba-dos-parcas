@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   query,
   serverTimestamp,
   setDoc,
@@ -82,6 +83,7 @@ export function useLeagueInvites(options?: { enabled?: boolean }) {
         where('group_id', '==', group.id),
         where('invited_user_id', '==', target.userId),
         where('status', '==', 'PENDING'),
+        limit(1),
       );
       const pending = await getDocs(pendingQuery);
       if (!pending.empty) {
@@ -93,6 +95,7 @@ export function useLeagueInvites(options?: { enabled?: boolean }) {
         where('invited_by_id', '==', uid),
         where('group_id', '==', group.id),
         where('status', '==', 'PENDING'),
+        limit(MAX_PENDING_GROUP_INVITES),
       );
       const senderPending = await getDocs(senderPendingQuery);
       if (senderPending.size >= MAX_PENDING_GROUP_INVITES) {

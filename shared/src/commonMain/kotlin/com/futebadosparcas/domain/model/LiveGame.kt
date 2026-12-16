@@ -43,11 +43,8 @@ data class GameEvent(
     @SerialName("created_by") val createdBy: String = "",
     @SerialName("created_at") val createdAt: Long? = null
 ) {
-    fun getEventTypeEnum(): GameEventType = try {
-        GameEventType.valueOf(eventType)
-    } catch (e: Exception) {
-        GameEventType.GOAL
-    }
+    fun getEventTypeEnum(): GameEventType =
+        GameEventType.entries.find { it.name == eventType } ?: GameEventType.GOAL
 }
 
 /**

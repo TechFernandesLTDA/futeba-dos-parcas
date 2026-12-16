@@ -152,13 +152,14 @@ export function useGroupPolls(groupId?: string) {
     const unsubscribeVotes = onSnapshot(query(
       collection(db, 'group_poll_votes'),
       where('group_id', '==', groupId),
+      limit(500),
     ), (snapshot) => {
       votes = snapshot.docs.map((voteDoc) => voteDoc.data());
       ready.votes = true;
       publish();
     }, onError);
     const unsubscribeMembers = onSnapshot(
-      collection(db, 'groups', groupId, 'members'),
+      query(collection(db, 'groups', groupId, 'members'), limit(200)),
       (snapshot) => {
         activeMemberIds = new Set(snapshot.docs
           .filter((memberDoc) => isEligiblePollMemberStatus(memberDoc.data().status))

@@ -3,7 +3,6 @@ package com.futebadosparcas.platform.firebase
 import com.futebadosparcas.domain.model.*
 import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.firestore.DocumentSnapshot
-import dev.gitlive.firebase.firestore.Timestamp
 
 /**
  * Extensão para converter DocumentSnapshot para CashboxEntry.
@@ -34,46 +33,19 @@ internal fun DocumentSnapshot.toCashboxEntryOrNull(): CashboxEntry? {
             description = tryGet<String>("description") ?: "",
             createdById = tryGet<String>("created_by_id") ?: "",
             createdByName = tryGet<String>("created_by_name") ?: "",
-            referenceDate = getDateFieldAsEpochMs("reference_date")
+            referenceDate = safeEpochMillis("reference_date")
                 ?: kotlinx.datetime.Clock.System.now().toEpochMilliseconds(),
-            createdAt = getDateFieldAsEpochMs("created_at"),
+            createdAt = safeEpochMillis("created_at"),
             playerId = tryGet<String>("player_id"),
             playerName = tryGet<String>("player_name"),
             gameId = tryGet<String>("game_id"),
             receiptUrl = tryGet<String>("receipt_url"),
             status = tryGet<String>("status") ?: CashboxAppStatus.ACTIVE.name,
-            voidedAt = getDateFieldAsEpochMs("voided_at"),
+            voidedAt = safeEpochMillis("voided_at"),
             voidedBy = tryGet<String>("voided_by")
         )
     } catch (e: Exception) {
         PlatformLogger.e("CashboxFirebaseExt", "Erro ao converter documento de caixa", e)
-        null
-    }
-}
-
-/**
- * Converte campo de data do Firestore para Long (epoch ms).
- * Suporta Timestamp (preferido), Long (millis), String ISO-8601 ou String numérica legacy.
- *
- * Fase 1 BUGFIX_CASHBOX_DOUBLE_AND_TIMESTAMP: aceita Instant.toString() legacy.
- */
-private fun DocumentSnapshot.getDateFieldAsEpochMs(field: String): Long? {
-    return try {
-        val value = getScalar(field)
-        when (value) {
-            is Timestamp -> value.seconds * 1000L + value.nanoseconds / 1_000_000L
-            is Number -> value.toLong()
-            is String -> {
-                // String pode ser: 1) millis numérico, 2) ISO-8601 (Instant.toString())
-                value.toLongOrNull()
-                    ?: runCatching {
-                        kotlinx.datetime.Instant.parse(value).toEpochMilliseconds()
-                    }.getOrNull()
-            }
-            else -> null
-        }
-    } catch (e: Exception) {
-        // Log silencioso, retorna null
         null
     }
 }
@@ -89,7 +61,7 @@ internal fun DocumentSnapshot.toCashboxSummaryOrNull(): CashboxSummary? {
             balance = safeDouble("balance") ?: 0.0,
             totalIncome = safeDouble("total_income") ?: 0.0,
             totalExpense = safeDouble("total_expense") ?: 0.0,
-            lastEntryAt = getDateFieldAsEpochMs("last_entry_at"),
+            lastEntryAt = safeEpochMillis("last_entry_at"),
             entryCount = safeInt("entry_count") ?: 0
         )
     } catch (e: Exception) {

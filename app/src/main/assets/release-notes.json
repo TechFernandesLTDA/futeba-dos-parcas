@@ -1,7 +1,25 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-15T04:34:20.054Z",
+  "generatedAt": "2026-12-16T01:54:34.851Z",
   "notes": [
+    {
+      "version": "1.53.5",
+      "buildNumber": 112,
+      "releaseDate": "2026-12-15",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Otimizações de fluidez nas telas, paralelização de leituras no banco e inicialização mais leve no Android.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "**Listas e telas mais fluidas**: chaves estáveis, tipos de conteúdo e cache de datas em rankings, jogos, grupos, notificações e formação de times reduzem travamentos ao rolar.",
+        "**Carregamento mais rápido**: consultas independentes em perfil, disponibilidade de quadras, convites, exclusão de jogo e placar ao vivo agora executam em paralelo.",
+        "**Menor consumo de recursos**: cancelamento correto de tarefas em segundo plano e deduplicação de cálculos geográficos e de upload de fotos."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.53.4",
       "buildNumber": 111,

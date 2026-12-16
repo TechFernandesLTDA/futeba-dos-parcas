@@ -26,6 +26,7 @@ vi.mock('firebase/firestore', () => ({
   query: vi.fn((base: unknown, ...constraints: unknown[]) => ({ base, constraints })),
   where: vi.fn((field: string, op: string, value: unknown) => ({ type: 'where', field, op, value })),
   orderBy: vi.fn((field: string, direction?: string) => ({ type: 'orderBy', field, direction })),
+  limit: vi.fn((value: number) => ({ type: 'limit', value })),
   setDoc: (...args: any[]) => mockSetDoc(...args),
   writeBatch: vi.fn(() => ({ set: mockBatchSet, commit: mockBatchCommit })),
   serverTimestamp: vi.fn(() => SERVER_TIMESTAMP),

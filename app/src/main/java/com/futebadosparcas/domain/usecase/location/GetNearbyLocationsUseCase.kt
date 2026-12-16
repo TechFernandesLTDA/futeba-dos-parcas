@@ -2,9 +2,9 @@ package com.futebadosparcas.domain.usecase.location
 
 import com.futebadosparcas.domain.model.Location
 import com.futebadosparcas.domain.usecase.SuspendUseCase
+import com.futebadosparcas.util.GeoUtils
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
-import kotlin.math.*
 import com.futebadosparcas.data.util.toObjectsTolerant
 
 /**
@@ -44,7 +44,7 @@ class GetNearbyLocationsUseCase constructor(
             .mapNotNull { location ->
                 val lat = location.latitude ?: return@mapNotNull null
                 val lng = location.longitude ?: return@mapNotNull null
-                val distance = calculateDistance(
+                val distance = GeoUtils.distanceKm(
                     params.latitude, params.longitude,
                     lat, lng
                 )
@@ -53,27 +53,6 @@ class GetNearbyLocationsUseCase constructor(
             .filter { it.distanceKm <= params.radiusKm }
             .sortedBy { it.distanceKm }
             .take(params.limit)
-    }
-
-    /**
-     * Calcula distância entre dois pontos usando fórmula de Haversine
-     */
-    private fun calculateDistance(
-        lat1: Double, lon1: Double,
-        lat2: Double, lon2: Double
-    ): Double {
-        val earthRadiusKm = 6371.0
-
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-
-        val a = sin(dLat / 2).pow(2) +
-                cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
-                sin(dLon / 2).pow(2)
-
-        val c = 2 * atan2(sqrt(a), sqrt(1 - a))
-
-        return earthRadiusKm * c
     }
 }
 

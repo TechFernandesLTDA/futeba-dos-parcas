@@ -295,12 +295,15 @@ fun LocationSelectorScreen(
                         is LocationSelectorUiState.Success -> {
                             when (viewMode) {
                                 LocationViewMode.LIST -> {
+                                    val cityRecentLocations = remember(recentLocations, venueState.city) {
+                                        recentLocations.filter { recent ->
+                                            venueState.city?.sameAs(VenueCity.of(recent)) == true
+                                        }
+                                    }
                                     LocationListView(
                                         locations = locations,
                                         otherCityLocations = otherCityLocations,
-                                        recentLocations = recentLocations.filter { recent ->
-                                            venueState.city?.sameAs(VenueCity.of(recent)) == true
-                                        },
+                                        recentLocations = cityRecentLocations,
                                         favoriteLocations = favoriteLocations,
                                         onLocationClick = { location ->
                                             viewModel.selectLocation(location)
@@ -499,7 +502,11 @@ private fun SelectedAmenitiesRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(amenities.toList(), key = { it }) { amenity ->
+        items(
+            items = amenities.toList(),
+            key = { it },
+            contentType = { "amenity_chip" }
+        ) { amenity ->
             InputChip(
                 selected = true,
                 onClick = { onRemove(amenity) },
@@ -547,7 +554,11 @@ private fun LocationListView(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
-            items(recentLocations.take(3), key = { it.id }) { location ->
+            items(
+                items = recentLocations.take(3),
+                key = { it.id },
+                contentType = { "recent_location" }
+            ) { location ->
                 RecentLocationCard(
                     location = location,
                     onClick = { onLocationClick(location) }
@@ -578,7 +589,11 @@ private fun LocationListView(
                 EmptyLocationsState(hasQuery = searchQuery.isNotEmpty())
             }
         } else {
-            items(locations, key = { it.location.id }) { locationWithDistance ->
+            items(
+                items = locations,
+                key = { it.location.id },
+                contentType = { "location" }
+            ) { locationWithDistance ->
                 LocationCard(
                     locationWithDistance = locationWithDistance,
                     isFavorite = favoriteLocations.contains(locationWithDistance.location.id),

@@ -16,6 +16,7 @@ import {
   SportsSoccer as FieldIcon,
   SportsHandball as GoalkeeperIcon,
 } from '@mui/icons-material';
+import { formatBRL } from '../../utils/formatCurrency';
 
 type Position = 'GOALKEEPER' | 'FIELD';
 
@@ -30,11 +31,6 @@ interface PositionChoiceDialogProps {
   onClose: () => void;
   onConfirm: (position: Position) => Promise<void>;
 }
-
-const currencyFormatter = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-});
 
 export function PositionChoiceDialog({
   open,
@@ -100,13 +96,13 @@ export function PositionChoiceDialog({
         <Alert severity="info" sx={{ mb: 2, borderRadius: 2.5 }}>
           <Typography variant="body2" fontWeight={700}>
             {t('games.detail.confirmationPrice', {
-              value: currencyFormatter.format(expectedPayment),
+              value: formatBRL(expectedPayment),
             })}
           </Typography>
           {totalCost > 0 && (
             <Typography variant="caption" color="text.secondary">
               {t('games.detail.totalCostDescription', {
-                value: currencyFormatter.format(totalCost),
+                value: formatBRL(totalCost),
               })}
             </Typography>
           )}

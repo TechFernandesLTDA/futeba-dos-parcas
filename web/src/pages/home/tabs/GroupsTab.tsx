@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -32,6 +32,7 @@ import {
   Groups as GroupsIcon,
   ArrowForward,
 } from '@mui/icons-material';
+import type { Group } from '../../../types/group';
 import { useGroups } from '../../../hooks/useGroups';
 import { useGroupFinishedGameCounts } from '../../../hooks/useGroupFinishedGameCounts';
 import { iconSizes } from '../../../theme/iconSizes';
@@ -47,6 +48,163 @@ import { ScreenFab } from '../../../components/layout';
 
 type GroupQuickFilter = 'all' | 'owner' | 'public' | 'private';
 
+interface GroupListCardProps {
+  group: Group;
+  finishedCount?: number;
+  onSelect: (groupId: string) => void;
+}
+
+const GroupListCard = React.memo(function GroupListCard({
+  group,
+  finishedCount,
+  onSelect,
+}: GroupListCardProps) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const isOwner = group.role === 'OWNER';
+
+  return (
+    <Grid xs={12} md={6} lg={4} xl={3}>
+      <Card
+        sx={{
+          height: '100%',
+          borderRadius: 3.5,
+          display: 'flex',
+          flexDirection: 'column',
+          ...(isOwner ? { borderLeft: `3.5px solid ${theme.palette.warning.main}` } : {}),
+        }}
+      >
+        <CardActionArea
+          onClick={() => onSelect(group.id)}
+          sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
+        >
+          <CardContent sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.75 }}>
+              <Avatar
+                src={group.photoUrl || undefined}
+                alt={group.name}
+                sx={{
+                  width: 52,
+                  height: 52,
+                  bgcolor: 'primary.main',
+                  fontSize: '1.35rem',
+                  fontWeight: 800,
+                  flexShrink: 0,
+                }}
+              >
+                {group.name.charAt(0).toUpperCase()}
+              </Avatar>
+
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                  <Typography
+                    variant="subtitle1"
+                    fontWeight={800}
+                    title={group.name}
+                    sx={{
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      wordBreak: 'break-word',
+                      lineHeight: 1.25,
+                    }}
+                  >
+                    {group.name}
+                  </Typography>
+                  {group.type === 'PUBLIC' ? (
+                    <Public fontSize="small" color="action" role="img" aria-label={t('groups.publicGroupLabel')} sx={{ flexShrink: 0, fontSize: 16 }} />
+                  ) : (
+                    <Lock fontSize="small" color="action" role="img" aria-label={t('groups.privateGroupLabel')} sx={{ flexShrink: 0, fontSize: 16 }} />
+                  )}
+                </Box>
+
+                <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.5 }} flexWrap="wrap" useFlexGap>
+                  {isOwner && (
+                    <Chip
+                      icon={<Star sx={{ fontSize: iconSizes.xs }} />}
+                      label={t('groups.owner')}
+                      size="small"
+                      color="warning"
+                      variant="outlined"
+                      sx={{ height: 22, '& .MuiChip-label': { fontSize: '0.73rem', px: 0.75, fontWeight: 700 }, '& .MuiChip-icon': { ml: 0.5 } }}
+                    />
+                  )}
+                  {group.type === 'PUBLIC' && (
+                    <Chip
+                      label={t('groups.openGroup')}
+                      size="small"
+                      color="success"
+                      variant="outlined"
+                      sx={{ height: 22, '& .MuiChip-label': { fontSize: '0.73rem', px: 0.75, fontWeight: 600 } }}
+                    />
+                  )}
+                </Stack>
+              </Box>
+            </Box>
+
+            {group.description && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
+                  mt: 1.25,
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                }}
+              >
+                {group.description}
+              </Typography>
+            )}
+
+            <Box sx={{ mt: 'auto', pt: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <People fontSize="small" color="action" sx={{ fontSize: 16 }} />
+                  <Typography variant="body2" color="text.secondary" fontWeight={500}>
+                    {t('groups.membersCount', { count: group.memberCount || 0 })}
+                  </Typography>
+                </Box>
+                {finishedCount !== undefined && (
+                  <Typography variant="body2" color="text.secondary" fontWeight={500}>
+                    {t('groups.gamesCount', { count: finishedCount })}
+                  </Typography>
+                )}
+              </Box>
+
+              {group.nextGameDate && (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.5,
+                    mt: 1.25,
+                    p: 1,
+                    bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.14 : 0.06),
+                    borderRadius: 2,
+                  }}
+                >
+                  <Event fontSize="small" color="primary" sx={{ fontSize: 16 }} />
+                  <Typography
+                    variant="caption"
+                    fontWeight={700}
+                    noWrap
+                    sx={{ color: getPrimaryOnTint(theme) }}
+                  >
+                    {t('groups.nextGame')}: {group.nextGameTitle || 'Jogo'} • {formatDateShort(group.nextGameDate)}
+                  </Typography>
+                </Box>
+              )}
+            </Box>
+          </CardContent>
+        </CardActionArea>
+      </Card>
+    </Grid>
+  );
+});
+
 export function GroupsTab() {
   const navigate = useNavigate();
   const theme = useTheme();
@@ -60,6 +218,9 @@ export function GroupsTab() {
   const { data: finishedGameCounts } = useGroupFinishedGameCounts(groupIds);
 
   const handleRefresh = useCallback(async () => { await refetch(); }, [refetch]);
+  const handleSelectGroup = useCallback((groupId: string) => {
+    navigate(`/group/${groupId}`);
+  }, [navigate]);
 
   const filteredGroups = useMemo(() => {
     let result = groups;
@@ -287,150 +448,14 @@ export function GroupsTab() {
             )
           ) : (
             <Grid container spacing={2} className="stagger-fade-in">
-              {filteredGroups.map((group) => {
-                const isOwner = group.role === 'OWNER';
-
-                return (
-                  <Grid xs={12} md={6} lg={4} xl={3} key={group.id}>
-                    <Card
-                      sx={{
-                        height: '100%',
-                        borderRadius: 3.5,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        ...(isOwner ? { borderLeft: `3.5px solid ${theme.palette.warning.main}` } : {}),
-                      }}
-                    >
-                      <CardActionArea
-                        onClick={() => navigate(`/group/${group.id}`)}
-                        sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
-                      >
-                        <CardContent sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column' }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.75 }}>
-                            <Avatar
-                              src={group.photoUrl || undefined}
-                              alt={group.name}
-                              sx={{
-                                width: 52,
-                                height: 52,
-                                bgcolor: 'primary.main',
-                                fontSize: '1.35rem',
-                                fontWeight: 800,
-                                flexShrink: 0,
-                              }}
-                            >
-                              {group.name.charAt(0).toUpperCase()}
-                            </Avatar>
-
-                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                                <Typography
-                                  variant="subtitle1"
-                                  fontWeight={800}
-                                  title={group.name}
-                                  sx={{
-                                    display: '-webkit-box',
-                                    WebkitLineClamp: 2,
-                                    WebkitBoxOrient: 'vertical',
-                                    overflow: 'hidden',
-                                    wordBreak: 'break-word',
-                                    lineHeight: 1.25,
-                                  }}
-                                >
-                                  {group.name}
-                                </Typography>
-                                {group.type === 'PUBLIC' ? (
-                                  <Public fontSize="small" color="action" role="img" aria-label={t('groups.publicGroupLabel')} sx={{ flexShrink: 0, fontSize: 16 }} />
-                                ) : (
-                                  <Lock fontSize="small" color="action" role="img" aria-label={t('groups.privateGroupLabel')} sx={{ flexShrink: 0, fontSize: 16 }} />
-                                )}
-                              </Box>
-
-                              <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.5 }} flexWrap="wrap" useFlexGap>
-                                {isOwner && (
-                                  <Chip
-                                    icon={<Star sx={{ fontSize: iconSizes.xs }} />}
-                                    label={t('groups.owner')}
-                                    size="small"
-                                    color="warning"
-                                    variant="outlined"
-                                    sx={{ height: 22, '& .MuiChip-label': { fontSize: '0.73rem', px: 0.75, fontWeight: 700 }, '& .MuiChip-icon': { ml: 0.5 } }}
-                                  />
-                                )}
-                                {group.type === 'PUBLIC' && (
-                                  <Chip
-                                    label={t('groups.openGroup')}
-                                    size="small"
-                                    color="success"
-                                    variant="outlined"
-                                    sx={{ height: 22, '& .MuiChip-label': { fontSize: '0.73rem', px: 0.75, fontWeight: 600 } }}
-                                  />
-                                )}
-                              </Stack>
-                            </Box>
-                          </Box>
-
-                          {group.description && (
-                            <Typography
-                              variant="body2"
-                              color="text.secondary"
-                              sx={{
-                                mt: 1.25,
-                                display: '-webkit-box',
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: 'vertical',
-                                overflow: 'hidden',
-                              }}
-                            >
-                              {group.description}
-                            </Typography>
-                          )}
-
-                          <Box sx={{ mt: 'auto', pt: 1.5 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                <People fontSize="small" color="action" sx={{ fontSize: 16 }} />
-                                <Typography variant="body2" color="text.secondary" fontWeight={500}>
-                                  {t('groups.membersCount', { count: group.memberCount || 0 })}
-                                </Typography>
-                              </Box>
-                              {finishedGameCounts?.[group.id] !== undefined && (
-                                <Typography variant="body2" color="text.secondary" fontWeight={500}>
-                                  {t('groups.gamesCount', { count: finishedGameCounts[group.id] })}
-                                </Typography>
-                              )}
-                            </Box>
-
-                            {group.nextGameDate && (
-                              <Box
-                                sx={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 0.5,
-                                  mt: 1.25,
-                                  p: 1,
-                                  bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.14 : 0.06),
-                                  borderRadius: 2,
-                                }}
-                              >
-                                <Event fontSize="small" color="primary" sx={{ fontSize: 16 }} />
-                                <Typography
-                                  variant="caption"
-                                  fontWeight={700}
-                                  noWrap
-                                  sx={{ color: getPrimaryOnTint(theme) }}
-                                >
-                                  {t('groups.nextGame')}: {group.nextGameTitle || 'Jogo'} • {formatDateShort(group.nextGameDate)}
-                                </Typography>
-                              </Box>
-                            )}
-                          </Box>
-                        </CardContent>
-                      </CardActionArea>
-                    </Card>
-                  </Grid>
-                );
-              })}
+              {filteredGroups.map((group) => (
+                <GroupListCard
+                  key={group.id}
+                  group={group}
+                  finishedCount={finishedGameCounts?.[group.id]}
+                  onSelect={handleSelectGroup}
+                />
+              ))}
             </Grid>
           )}
 

@@ -58,7 +58,6 @@ import type {EventContext} from "firebase-functions/v1";
 import * as admin from "firebase-admin";
 import {FieldValue} from "firebase-admin/firestore";
 import {logger} from "firebase-functions/v2";
-import {Storage} from "@google-cloud/storage";
 import {
   ANONYMIZED_USER_NAME,
   AUDIT_LOGS,
@@ -82,9 +81,13 @@ import {
   removeWaitlistEntries,
 } from "./account-deletion-cascade";
 
-// Lazy initialization para evitar erro de initializeApp
+// Lazy initialization para evitar erro de initializeApp e carga de Storage no cold start
 const getDb = () => admin.firestore();
-const getStorage = () => new Storage();
+const getStorage = () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const {Storage} = require("@google-cloud/storage") as typeof import("@google-cloud/storage");
+  return new Storage();
+};
 
 /**
  * FIX #2323: guarda de segurança contra loop infinito na anonimização LGPD.

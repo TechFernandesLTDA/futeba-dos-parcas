@@ -96,6 +96,7 @@ class CreateGameViewModel(
         private const val DEFAULT_HOUR = 19
         private const val DEFAULT_DURATION_MINUTES = 60
         private const val MINUTES_IN_DAY = 24 * 60
+        private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 
     private val _uiState = MutableStateFlow<CreateGameUiState>(CreateGameUiState.Idle)
@@ -227,6 +228,8 @@ class CreateGameViewModel(
     private var loadTemplatesJob: Job? = null
     private var conflictCheckJob: Job? = null
     private var saveGameJob: Job? = null
+    private var availabilityJob: Job? = null
+    private var timeSuggestionJob: Job? = null
 
     init {
         loadOwnerName()
@@ -574,7 +577,8 @@ class CreateGameViewModel(
 
     // Time suggestion (Improvement #3)
     private fun loadTimeSuggestion(locationId: String? = null) {
-        viewModelScope.launch {
+        timeSuggestionJob?.cancel()
+        timeSuggestionJob = viewModelScope.launch {
             val suggestion = timeSuggestionService.getBestTimeSuggestion(locationId)
             _timeSuggestion.value = suggestion
         }
@@ -583,7 +587,7 @@ class CreateGameViewModel(
     fun applyTimeSuggestion() {
         val suggestion = _timeSuggestion.value ?: return
         try {
-            val time = LocalTime.parse(suggestion.time, DateTimeFormatter.ofPattern("HH:mm"))
+            val time = LocalTime.parse(suggestion.time, TIME_FORMATTER)
             _selectedTime.value = time
             _selectedEndTime.value = time.plusHours(1)
             checkConflictsIfPossible()
@@ -597,7 +601,8 @@ class CreateGameViewModel(
         val field = _selectedField.value ?: return
         val date = _selectedDate.value ?: LocalDate.now()
 
-        viewModelScope.launch {
+        availabilityJob?.cancel()
+        availabilityJob = viewModelScope.launch {
             val availability = fieldAvailabilityService.getWeekAvailability(field.id, date)
             _fieldAvailability.value = availability
         }
@@ -636,7 +641,7 @@ class CreateGameViewModel(
 
         if (game.time.isNotBlank()) {
             try {
-                _selectedTime.value = LocalTime.parse(game.time, DateTimeFormatter.ofPattern("HH:mm"))
+                _selectedTime.value = LocalTime.parse(game.time, TIME_FORMATTER)
             } catch (e: Exception) {
                 AppLogger.w(TAG) { "Falha ao parsear horario: ${game.time}" }
             }
@@ -644,7 +649,7 @@ class CreateGameViewModel(
 
         if (game.endTime.isNotBlank()) {
             try {
-                _selectedEndTime.value = LocalTime.parse(game.endTime, DateTimeFormatter.ofPattern("HH:mm"))
+                _selectedEndTime.value = LocalTime.parse(game.endTime, TIME_FORMATTER)
             } catch (e: Exception) {
                 AppLogger.w(TAG) { "Falha ao parsear horario fim: ${game.endTime}" }
             }
@@ -741,9 +746,9 @@ class CreateGameViewModel(
     fun createCalendarIntent(game: Game): Intent {
         val dateTime = try {
             val date = LocalDate.parse(game.date, DateTimeFormatter.ISO_LOCAL_DATE)
-            val time = LocalTime.parse(game.time, DateTimeFormatter.ofPattern("HH:mm"))
+            val time = LocalTime.parse(game.time, TIME_FORMATTER)
             val endTime = if (game.endTime.isNotBlank()) {
-                LocalTime.parse(game.endTime, DateTimeFormatter.ofPattern("HH:mm"))
+                LocalTime.parse(game.endTime, TIME_FORMATTER)
             } else {
                 time.plusHours(1)
             }
@@ -796,8 +801,8 @@ class CreateGameViewModel(
         conflictCheckJob?.cancel()
         conflictCheckJob = viewModelScope.launch {
             val dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val startTimeStr = startTime.format(DateTimeFormatter.ofPattern("HH:mm"))
-            val endTimeStr = endTime.format(DateTimeFormatter.ofPattern("HH:mm"))
+            val startTimeStr = startTime.format(TIME_FORMATTER)
+            val endTimeStr = endTime.format(TIME_FORMATTER)
 
             val result = gameRepository.checkTimeConflict(
                 fieldId = field.id,
@@ -870,7 +875,7 @@ class CreateGameViewModel(
                    // Parse do horario com tratamento para campos vazios
                    if (game.time.isNotEmpty()) {
                         try {
-                            val time = LocalTime.parse(game.time, DateTimeFormatter.ofPattern("HH:mm"))
+                            val time = LocalTime.parse(game.time, TIME_FORMATTER)
                             _selectedTime.value = time
                         } catch (e: Exception) {
                             _selectedTime.value = LocalTime.of(DEFAULT_HOUR, 0)
@@ -881,7 +886,7 @@ class CreateGameViewModel(
 
                    if (game.endTime.isNotEmpty()){
                        try {
-                           val endTime = LocalTime.parse(game.endTime, DateTimeFormatter.ofPattern("HH:mm"))
+                           val endTime = LocalTime.parse(game.endTime, TIME_FORMATTER)
                            _selectedEndTime.value = endTime
                        } catch (e: Exception) {
                            _selectedEndTime.value = _selectedTime.value?.plusHours(1)
@@ -1085,7 +1090,7 @@ class CreateGameViewModel(
                     fieldId = field?.id ?: "",
                     fieldName = field?.name ?: "",
                     fieldType = field?.type ?: "Society",
-                    time = _selectedTime.value?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "",
+                    time = _selectedTime.value?.format(TIME_FORMATTER) ?: "",
                     duration = DEFAULT_DURATION_MINUTES,
                     recurrenceType = when (recurrence) {
                         "weekly" -> RecurrenceType.weekly
@@ -1113,8 +1118,8 @@ class CreateGameViewModel(
                 id = gameId ?: _currentGameId ?: "",
                 scheduleId = scheduleId,
                 date = selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE),
-                time = selectedStartTime.format(DateTimeFormatter.ofPattern("HH:mm")),
-                endTime = selectedEndTime.format(DateTimeFormatter.ofPattern("HH:mm")),
+                time = selectedStartTime.format(TIME_FORMATTER),
+                endTime = selectedEndTime.format(TIME_FORMATTER),
                 locationId = location.id,
                 fieldId = field?.id ?: "",
                 locationName = location.name,
@@ -1332,8 +1337,8 @@ class CreateGameViewModel(
 
     fun applyTemplate(template: com.futebadosparcas.data.model.GameTemplate) {
         try {
-            _selectedTime.value = LocalTime.parse(template.gameTime, DateTimeFormatter.ofPattern("HH:mm"))
-            _selectedEndTime.value = LocalTime.parse(template.gameEndTime, DateTimeFormatter.ofPattern("HH:mm"))
+            _selectedTime.value = LocalTime.parse(template.gameTime, TIME_FORMATTER)
+            _selectedEndTime.value = LocalTime.parse(template.gameEndTime, TIME_FORMATTER)
 
             if (template.locationId.isNotEmpty()) {
                _selectedLocation.value = Location(
@@ -1371,6 +1376,8 @@ class CreateGameViewModel(
         loadTemplatesJob?.cancel()
         conflictCheckJob?.cancel()
         saveGameJob?.cancel()
+        availabilityJob?.cancel()
+        timeSuggestionJob?.cancel()
     }
 }
 

@@ -319,16 +319,18 @@ export function fitMilestonesWithinGameXpCap(
     };
   }
 
+  const uniqueMilestones = Array.from(new Set(milestoneNames));
+  const safeBaseXp = Number.isFinite(baseXp) ? baseXp : 0;
   const totalMilestoneXp =
-    getMilestoneXp(milestoneNames);
+    getMilestoneXp(uniqueMilestones);
   const baseClamped = Math.max(
     MIN_XP_PER_GAME,
-    Math.min(baseXp, MAX_XP_PER_GAME)
+    Math.min(safeBaseXp, MAX_XP_PER_GAME)
   );
   const totalClamped = Math.max(
     MIN_XP_PER_GAME,
     Math.min(
-      baseXp + totalMilestoneXp,
+      safeBaseXp + totalMilestoneXp,
       MAX_XP_PER_GAME
     )
   );
@@ -341,11 +343,11 @@ export function fitMilestonesWithinGameXpCap(
     return {
       appliedMilestones: [],
       appliedXp: 0,
-      overflowMilestones: [...milestoneNames],
+      overflowMilestones: uniqueMilestones,
     };
   }
 
-  const candidates = milestoneNames
+  const candidates = uniqueMilestones
     .map((name, index) => ({
       name,
       index,
@@ -376,7 +378,7 @@ export function fitMilestonesWithinGameXpCap(
   // Partição em 1 passada (preserva a ordem original em ambas as listas).
   const appliedMilestones: string[] = [];
   const overflowMilestones: string[] = [];
-  for (const name of milestoneNames) {
+  for (const name of uniqueMilestones) {
     if (appliedNames.has(name)) appliedMilestones.push(name);
     else overflowMilestones.push(name);
   }

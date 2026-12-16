@@ -17,6 +17,8 @@ import {
 } from "./summary";
 import {RATE_LIMITS} from "../middleware/rate-limiter";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
+import {isSafeDocId} from "../validation/guards";
+import {brtDateKey} from "../xp/streaks";
 
 export type MonthlyPricingMode = "FIXED_MONTHLY" | "PER_GAME";
 export type MonthlyPeriodStatus = "DRAFT" | "FINALIZED" | "CLOSED";
@@ -219,7 +221,7 @@ export function allocateMonthlyCents(
   assertCents(totalCents, "totalCents");
   const stableIds = [...ids].sort((left, right) => left.localeCompare(right));
   if (new Set(stableIds).size !== stableIds.length ||
-      stableIds.some((id) => !isSafeDocumentId(id))) {
+      stableIds.some((id) => !isSafeDocId(id))) {
     throw new Error("Os identificadores do rateio devem ser únicos e válidos.");
   }
 
@@ -258,7 +260,7 @@ export function calculateMonthlyPeriod(
   const monthlyIds = [...input.monthlyMemberIds]
     .sort((left, right) => left.localeCompare(right));
   if (new Set(monthlyIds).size !== monthlyIds.length ||
-      monthlyIds.some((id) => !isSafeDocumentId(id))) {
+      monthlyIds.some((id) => !isSafeDocId(id))) {
     throw new Error("Cada mensalista deve ter um UID único e válido.");
   }
   if (monthlyIds.length > input.groupMemberCount) {
@@ -270,7 +272,7 @@ export function calculateMonthlyPeriod(
 
   const gameIds = new Set<string>();
   const normalizedGames = input.games.map((game) => {
-    if (!isSafeDocumentId(game.id) || gameIds.has(game.id)) {
+    if (!isSafeDocId(game.id) || gameIds.has(game.id)) {
       throw new Error("Cada jogo deve ter um ID único e válido.");
     }
     gameIds.add(game.id);
@@ -447,7 +449,7 @@ export function buildMonthlyCalendar(
   const actualByOccurrence = new Map<string, MonthlyGameInput>();
   const gamesById = new Map<string, MonthlyGameInput>();
   input.games.forEach((game) => {
-    if (!isSafeDocumentId(game.id)) {
+    if (!isSafeDocId(game.id)) {
       throw new Error("Jogo fonte possui ID inválido.");
     }
     gamesById.set(game.gameId ?? game.id, game);
@@ -493,7 +495,7 @@ export function buildMonthlyCalendar(
     .filter((schedule) => schedule.active)
     .sort((left, right) => left.id.localeCompare(right.id))
     .forEach((schedule) => {
-      if (!isSafeDocumentId(schedule.id)) {
+      if (!isSafeDocId(schedule.id)) {
         throw new Error("Schedule possui ID inválido.");
       }
       for (const date of expandScheduleDates(schedule, input.periodKey)) {
@@ -630,7 +632,7 @@ export function expandRecurringSeries(
   periodKey: string
 ): MonthlyGameInput[] {
   assertPeriodKey(periodKey);
-  if (!isSafeDocumentId(seriesId) || sources.length === 0) return [];
+  if (!isSafeDocId(seriesId) || sources.length === 0) return [];
   const ordered = [...sources].sort((left, right) => {
     const leftIndex = positiveInteger(left.recurrenceIndex) ?? 1;
     const rightIndex = positiveInteger(right.recurrenceIndex) ?? 1;
@@ -2042,7 +2044,7 @@ function monthlyGamesFromStoredSnapshot(value: unknown): MonthlyGameInput[] {
     const id = typeof raw.id === "string" ? raw.id : "";
     const date = typeof raw.date === "string" ? raw.date : "";
     const status = typeof raw.status === "string" ? raw.status : "";
-    if (!isSafeDocumentId(id) || !normalizeCivilDate(date)) {
+    if (!isSafeDocId(id) || !normalizeCivilDate(date)) {
       throw new functions.https.HttpsError(
         "failed-precondition",
         "Identidade de ocorrência mensal inválida"
@@ -2074,7 +2076,7 @@ function monthlyOverridesFromStoredSnapshot(
   value.forEach((item) => {
     if (!item || typeof item !== "object") return;
     const raw = item as Record<string, unknown>;
-    if (typeof raw.id !== "string" || !isSafeDocumentId(raw.id)) return;
+    if (typeof raw.id !== "string" || !isSafeDocId(raw.id)) return;
     const override = normalizeMonthlyGameOverride(raw.manual_override);
     if (override) overrides.set(raw.id, override);
   });
@@ -2098,7 +2100,7 @@ function normalizeOverrideReason(value: unknown): string | null {
 
 /** Retorna apenas IDs Firestore simples e válidos. */
 function optionalSafeId(value: unknown): string | null {
-  return typeof value === "string" && isSafeDocumentId(value.trim()) ?
+  return typeof value === "string" && isSafeDocId(value.trim()) ?
     value.trim() : null;
 }
 
@@ -2146,16 +2148,8 @@ function normalizeCivilDate(value: unknown): string | null {
     if (candidate instanceof Date) date = candidate;
   }
   if (!date || !Number.isFinite(date.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: MONTHLY_TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const year = parts.find((part) => part.type === "year")?.value;
-  const month = parts.find((part) => part.type === "month")?.value;
-  const day = parts.find((part) => part.type === "day")?.value;
-  return year && month && day ? `${year}-${month}-${day}` : null;
+  const formatted = brtDateKey(date);
+  return DATE_PATTERN.test(formatted) ? formatted : null;
 }
 
 /** Soma dias usando calendário UTC para evitar DST. */
@@ -2277,15 +2271,11 @@ function temporalPeriod(value: unknown): string | null {
  * @return {string} Competência AAAA-MM em America/Sao_Paulo.
  */
 export function currentPeriodInSaoPaulo(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: MONTHLY_TIMEZONE,
-    year: "numeric",
-    month: "2-digit",
-  }).formatToParts(now);
-  const year = parts.find((part) => part.type === "year")?.value;
-  const month = parts.find((part) => part.type === "month")?.value;
-  if (!year || !month) throw new Error("Não foi possível derivar a competência.");
-  return `${year}-${month}`;
+  const formatted = brtDateKey(now).slice(0, 7);
+  if (!PERIOD_PATTERN.test(formatted)) {
+    throw new Error("Não foi possível derivar a competência.");
+  }
+  return formatted;
 }
 
 /**
@@ -2319,18 +2309,8 @@ function requirePeriodKey(value: unknown): string {
  */
 function requireSafeId(value: unknown, field: string): string {
   const id = typeof value === "string" ? value.trim() : "";
-  if (!isSafeDocumentId(id)) throw invalidArgument(`${field} inválido`);
+  if (!isSafeDocId(id)) throw invalidArgument(`${field} inválido`);
   return id;
-}
-
-/**
- * Aceita qualquer UID/ID Firestore simples, inclusive UIDs customizados.
- * @param {string} value Segmento candidato.
- * @return {boolean} True para segmento não vazio e sem barra.
- */
-function isSafeDocumentId(value: string): boolean {
-  return value.length > 0 && value.length <= 128 &&
-    !value.includes("/") && value !== "." && value !== "..";
 }
 
 /**

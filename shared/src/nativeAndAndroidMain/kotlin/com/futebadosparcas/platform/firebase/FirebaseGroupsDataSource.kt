@@ -200,9 +200,11 @@ internal class FirebaseGroupsDataSource(
     }
 
     suspend fun updateGroup(groupId: String, updates: Map<String, Any>): Result<Unit> = suspendRunCatching {
+        val sanitized = FirestoreWritePayloads.sanitizeGroupUpdateMap(updates)
+        if (sanitized.isEmpty()) return@suspendRunCatching
         firestore.collection(COLLECTION_GROUPS)
             .document(groupId)
-            .updateLoose(updates)
+            .updateLoose(sanitized)
     }
 
     suspend fun getGroupMembers(groupId: String): Result<List<GroupMember>> = suspendRunCatching {
@@ -400,19 +402,17 @@ internal class FirebaseGroupsDataSource(
 
     suspend fun syncGroupMemberCount(groupId: String, userIds: List<String>): Result<Unit> = suspendRunCatching {
         val correctMemberCount = userIds.size
-        val batch = firestore.batch()
-
-        val groupRef = firestore.collection(COLLECTION_GROUPS).document(groupId)
-        batch.update(groupRef, mapOf("member_count" to correctMemberCount))
-
-        userIds.forEach { memberId ->
-            val userGroupRef = firestore.collection("users")
+        // groups/{groupId}.member_count é server-authoritative (fieldUnchanged('member_count')).
+        // Sincroniza em lotes (< 500 ops) apenas os espelhos users/{uid}/groups/{groupId}.
+        val mirrorRefs = userIds.distinct().map { memberId ->
+            firestore.collection(COLLECTION_USERS)
                 .document(memberId)
-                .collection("groups").document(groupId)
-            batch.update(userGroupRef, mapOf("member_count" to correctMemberCount))
+                .collection("groups")
+                .document(groupId)
         }
-
-        batch.commit()
+        firestore.commitInBatches(mirrorRefs) { userGroupRef ->
+            update(userGroupRef, mapOf("member_count" to correctMemberCount))
+        }
     }
 
     suspend fun joinGroupByInviteCode(
@@ -635,14 +635,21 @@ internal class FirebaseGroupsDataSource(
         // #4629 item 22: quem foi recusado ou saiu do grupo pode pedir de novo.
         // A regra deixa ler o próprio vínculo e o próprio pedido. Se uma leitura
         // falhar, conta como ausente e a regra de create decide, como no web.
-        val memberStatus = suspendRunCatching {
-            val memberSnap = groupRef.collection("members").document(userId).get()
-            if (memberSnap.exists) memberSnap.tryGet<String>("status") ?: "ACTIVE" else null
-        }.getOrNull()
-        val requestStatus = suspendRunCatching {
-            val requestSnap = requestRef.get()
-            if (requestSnap.exists) requestSnap.tryGet<String>("status") ?: "PENDING" else null
-        }.getOrNull()
+        val (memberStatus, requestStatus) = coroutineScope {
+            val memberDeferred = async {
+                suspendRunCatching {
+                    val memberSnap = groupRef.collection("members").document(userId).get()
+                    if (memberSnap.exists) memberSnap.tryGet<String>("status") ?: "ACTIVE" else null
+                }.getOrNull()
+            }
+            val requestDeferred = async {
+                suspendRunCatching {
+                    val requestSnap = requestRef.get()
+                    if (requestSnap.exists) requestSnap.tryGet<String>("status") ?: "PENDING" else null
+                }.getOrNull()
+            }
+            memberDeferred.await() to requestDeferred.await()
+        }
         when (planJoinRequestWrite(memberStatus, requestStatus)) {
             JoinRequestWritePlan.NOT_ALLOWED -> throw GroupJoinRequestNotAllowedException()
             JoinRequestWritePlan.ALREADY_PENDING,
@@ -799,31 +806,28 @@ internal class FirebaseGroupsDataSource(
     }
 
     suspend fun syncAllMyGroupsMemberCount(userId: String): Result<Unit> = suspendRunCatching {
-        val groupsSnapshot = firestore.collection("users")
+        val groupsSnapshot = firestore.collection(COLLECTION_USERS)
             .document(userId)
             .collection("groups")
             .get()
 
-        groupsSnapshot.documents.forEach { userGroupDoc ->
-            val groupId = userGroupDoc.id
+        val mirrorUpdates = coroutineScope {
+            groupsSnapshot.documents.map { userGroupDoc ->
+                async {
+                    val groupId = userGroupDoc.id
+                    val membersSnapshot = firestore.collection(COLLECTION_GROUPS)
+                        .document(groupId)
+                        .collection("members")
+                        .where { "status" equalTo "ACTIVE" }
+                        .get()
+                    userGroupDoc.reference to membersSnapshot.documents.size
+                }
+            }.awaitAll()
+        }
 
-            val membersSnapshot = firestore.collection(COLLECTION_GROUPS)
-                .document(groupId)
-                .collection("members")
-                .where { "status" equalTo "ACTIVE" }
-                .get()
-
-            val memberCount = membersSnapshot.documents.size
-
-            firestore.runTransaction<Unit> {
-                val groupRef = firestore.collection(COLLECTION_GROUPS).document(groupId)
-                update(groupRef, mapOf("member_count" to memberCount))
-
-                val userGroupRef = firestore.collection("users")
-                    .document(userId)
-                    .collection("groups").document(groupId)
-                update(userGroupRef, mapOf("member_count" to memberCount))
-            }
+        // Atualiza somente os espelhos em users/{userId}/groups (groups.member_count é server-authoritative).
+        firestore.commitInBatches(mirrorUpdates) { (userGroupRef, memberCount) ->
+            update(userGroupRef, mapOf("member_count" to memberCount))
         }
     }
 

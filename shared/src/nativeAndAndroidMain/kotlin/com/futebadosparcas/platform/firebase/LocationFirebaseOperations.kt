@@ -3,7 +3,6 @@ package com.futebadosparcas.platform.firebase
 import com.futebadosparcas.domain.model.*
 import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.firestore.DocumentSnapshot
-import dev.gitlive.firebase.firestore.Timestamp
 
 // ========== MAPEAMENTO HELPERS ==========
 
@@ -49,24 +48,24 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
             billingPlanCode = tryGet<String>("billing_plan_code") ?: tryGet<String>("billingPlanCode"),
             billingPlanLabel = tryGet<String>("billing_plan_label") ?: tryGet<String>("billingPlanLabel"),
             billingCycle = tryGet<String>("billing_cycle") ?: tryGet<String>("billingCycle"),
-            billingBaseFeeCents = safeLongLocation("billing_base_fee_cents") ?: safeLongLocation("billingBaseFeeCents"),
-            monthlyFeeCents = safeLongLocation("monthly_fee_cents") ?: safeLongLocation("monthlyFeeCents"),
+            billingBaseFeeCents = safeLong("billing_base_fee_cents") ?: safeLong("billingBaseFeeCents"),
+            monthlyFeeCents = safeLong("monthly_fee_cents") ?: safeLong("monthlyFeeCents"),
             billingDueDay = safeInt("billing_due_day") ?: safeInt("billingDueDay"),
-            billingStartsAt = safeLongLocation("billing_starts_at") ?: safeLongLocation("billingStartsAt"),
-            billingExpiresAt = safeLongLocation("billing_expires_at") ?: safeLongLocation("billingExpiresAt"),
+            billingStartsAt = safeLong("billing_starts_at") ?: safeLong("billingStartsAt"),
+            billingExpiresAt = safeLong("billing_expires_at") ?: safeLong("billingExpiresAt"),
             billingExceptionNote = tryGet<String>("billing_exception_note") ?: tryGet<String>("billingExceptionNote"),
             venueAccountId = tryGet<String>("venue_account_id") ?: tryGet<String>("venueAccountId"),
             venueAccountStatus = tryGet<String>("venue_account_status") ?: tryGet<String>("venueAccountStatus"),
             venueAccountChargeScope = tryGet<String>("venue_account_charge_scope") ?: tryGet<String>("venueAccountChargeScope"),
             venueAccountPlanCode = tryGet<String>("venue_account_plan_code") ?: tryGet<String>("venueAccountPlanCode"),
             venueAccountPlanLabel = tryGet<String>("venue_account_plan_label") ?: tryGet<String>("venueAccountPlanLabel"),
-            venueAccountMonthlyTotalCents = safeLongLocation("venue_account_monthly_total_cents")
-                ?: safeLongLocation("venueAccountMonthlyTotalCents"),
+            venueAccountMonthlyTotalCents = safeLong("venue_account_monthly_total_cents")
+                ?: safeLong("venueAccountMonthlyTotalCents"),
             venueAccountLinkedLocationsCount = safeInt("venue_account_linked_locations_count")
                 ?: safeInt("venueAccountLinkedLocationsCount") ?: 0,
             venueAccountActiveFieldsCount = safeInt("venue_account_active_fields_count")
                 ?: safeInt("venueAccountActiveFieldsCount") ?: 0,
-            publishedAt = safeLongLocation("published_at") ?: safeLongLocation("publishedAt"),
+            publishedAt = safeLong("published_at") ?: safeLong("publishedAt"),
             publishedBy = tryGet<String>("published_by") ?: tryGet<String>("publishedBy"),
             unpublishedReason = tryGet<String>("unpublished_reason") ?: tryGet<String>("unpublishedReason"),
             ownerNotes = tryGet<String>("owner_notes") ?: tryGet<String>("ownerNotes"),
@@ -91,8 +90,7 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
             // Horário de funcionamento
             openingTime = tryGet<String>("opening_time") ?: tryGet<String>("openingTime") ?: "08:00",
             closingTime = tryGet<String>("closing_time") ?: tryGet<String>("closingTime") ?: "23:00",
-            operatingDays = (getIntList("operating_days") ?: getIntList("operatingDays"))
-                ?.mapNotNull { (it as? Number)?.toInt() } ?: listOf(1, 2, 3, 4, 5, 6, 7),
+            operatingDays = getIntList("operating_days") ?: getIntList("operatingDays") ?: listOf(1, 2, 3, 4, 5, 6, 7),
             minGameDurationMinutes = safeInt("min_game_duration_minutes")
                 ?: safeInt("minGameDurationMinutes") ?: 60,
 
@@ -109,8 +107,8 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
                 ?: emptyList(),
             primaryFieldType = tryGet<String>("primary_field_type") ?: tryGet<String>("primaryFieldType"),
             hasActiveFields = tryGet<Boolean>("has_active_fields") ?: tryGet<Boolean>("hasActiveFields") ?: false,
-            minHourlyPriceCents = safeLongLocation("min_hourly_price_cents") ?: safeLongLocation("minHourlyPriceCents"),
-            averageHourlyPriceCents = safeLongLocation("average_hourly_price_cents") ?: safeLongLocation("averageHourlyPriceCents"),
+            minHourlyPriceCents = safeLong("min_hourly_price_cents") ?: safeLong("minHourlyPriceCents"),
+            averageHourlyPriceCents = safeLong("average_hourly_price_cents") ?: safeLong("averageHourlyPriceCents"),
             gamesCount = safeInt("games_count") ?: safeInt("gamesCount") ?: 0,
             finishedGamesCount = safeInt("finished_games_count")
                 ?: safeInt("finishedGamesCount") ?: 0,
@@ -120,13 +118,13 @@ internal fun DocumentSnapshot.toLocationOrNull(): Location? {
                 ?: safeInt("gamesThisWeekCount") ?: 0,
             gamesLast30DaysCount = safeInt("games_last_30_days_count")
                 ?: safeInt("gamesLast30DaysCount") ?: 0,
-            lastGameAt = safeLongLocation("last_game_at") ?: safeLongLocation("lastGameAt"),
-            lastActivityAt = safeLongLocation("last_activity_at") ?: safeLongLocation("lastActivityAt"),
-            locationStatsUpdatedAt = safeLongLocation("location_stats_updated_at")
-                ?: safeLongLocation("locationStatsUpdatedAt"),
+            lastGameAt = safeLong("last_game_at") ?: safeLong("lastGameAt"),
+            lastActivityAt = safeLong("last_activity_at") ?: safeLong("lastActivityAt"),
+            locationStatsUpdatedAt = safeLong("location_stats_updated_at")
+                ?: safeLong("locationStatsUpdatedAt"),
 
-            createdAt = safeLongLocation("created_at") ?: safeLongLocation("createdAt"),
-            updatedAt = safeLongLocation("updated_at") ?: safeLongLocation("updatedAt")
+            createdAt = safeLong("created_at") ?: safeLong("createdAt"),
+            updatedAt = safeLong("updated_at") ?: safeLong("updatedAt")
         )
     } catch (e: Exception) {
         logLocationDeserializationError(id, tryGet<String>("owner_id"), e)
@@ -178,7 +176,7 @@ internal fun DocumentSnapshot.toLocationReviewOrNull(): LocationReview? {
             userPhotoUrl = tryGet<String>("user_photo_url") ?: tryGet<String>("userPhotoUrl"),
             rating = safeDouble("rating")?.toFloat() ?: 0f,
             comment = tryGet<String>("comment") ?: "",
-            createdAt = safeLongLocation("created_at")
+            createdAt = safeLong("created_at")
         )
     } catch (e: Exception) {
         logLocationReviewDeserializationError(id, tryGet<String>("location_id"), e)
@@ -211,25 +209,11 @@ internal fun DocumentSnapshot.toLocationAuditLogOrNull(): LocationAuditLog? {
                 LocationAuditAction.entries.find { it.name == rawAction } ?: LocationAuditAction.UPDATE
             },
             changes = changesMap,
-            timestamp = safeLongLocation("timestamp") ?: 0L
+            timestamp = safeLong("timestamp") ?: 0L
         )
     } catch (e: Exception) {
         PlatformLogger.e("LocationMapper", "LocationAuditLog deserialization error [id=$id]: ${e.message}", e)
         null
-    }
-}
-
-/**
- * Helper para pegar Long de forma segura para campos de Location.
- * Trata Number, Timestamp do GitLive ou String.
- */
-internal fun DocumentSnapshot.safeLongLocation(field: String): Long? {
-    val value = getScalar(field)
-    return when (value) {
-        is Number -> value.toLong()
-        is Timestamp -> value.seconds * 1000L
-        is String -> value.toLongOrNull()
-        else -> null
     }
 }
 

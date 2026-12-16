@@ -68,6 +68,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { DemoDataChip } from '../../components/common/DemoDataChip';
 import { createLogger } from '../../utils/logger';
 import { getFunctionsErrorMessage } from '../../utils/firebaseErrors';
+import { formatBrlCents } from '../../utils/formatCurrency';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useHideMobileTopBar } from '../../hooks/useMobileTopBarVisibility';
 
@@ -448,10 +449,24 @@ export const UserManagementScreen: React.FC = () => {
     isPendingAdminPromotion ||
     isPendingFieldOwnerDemotion;
   const canConfirmRoleChange = !requiresStrongConfirmation || confirmText.trim().toUpperCase() === 'ALTERAR';
-  const selectedOwnerRiskCount = Array.from(selectedUsers).filter((uid) => {
-    const user = users.find((item) => item.id === uid);
-    return user?.role === 'FIELD_OWNER' && (ownerSummaries[uid]?.totalLocations || 0) > 0;
-  }).length;
+  const eligibleUsers = useMemo(
+    () => filteredUsers.filter((u) => u.id !== currentUser?.id),
+    [filteredUsers, currentUser?.id],
+  );
+  const usersById = useMemo(
+    () => new Map(users.map((item) => [item.id, item])),
+    [users],
+  );
+  const selectedOwnerRiskCount = useMemo(() => {
+    let count = 0;
+    for (const uid of selectedUsers) {
+      const u = usersById.get(uid);
+      if (u?.role === 'FIELD_OWNER' && (ownerSummaries[uid]?.totalLocations || 0) > 0) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [ownerSummaries, selectedUsers, usersById]);
 
   const getRoleColor = (role: string) => {
     const isDark = theme.palette.mode === 'dark';
@@ -462,13 +477,7 @@ export const UserManagementScreen: React.FC = () => {
     }
   };
 
-  const formatCurrency = (amountCents?: number | null) => {
-    if (!amountCents) return 'R$ 0,00';
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(amountCents / 100);
-  };
+  const formatCurrency = (amountCents?: number | null) => formatBrlCents(amountCents);
 
   const parseCurrencyCents = (value: string, fieldLabel: string): number | null => {
     const trimmed = value.trim();
@@ -814,16 +823,15 @@ export const UserManagementScreen: React.FC = () => {
                     <TableRow>
                       <TableCell padding="checkbox">
                         <Checkbox
-                          checked={selectedUsers.size > 0 && selectedUsers.size === filteredUsers.filter(u => u.id !== currentUser?.id).length}
-                          indeterminate={selectedUsers.size > 0 && selectedUsers.size < filteredUsers.filter(u => u.id !== currentUser?.id).length}
+                          checked={selectedUsers.size > 0 && selectedUsers.size === eligibleUsers.length}
+                          indeterminate={selectedUsers.size > 0 && selectedUsers.size < eligibleUsers.length}
                           inputProps={{ 'aria-label': t('admin.userManagement.a11y.selectAll') }}
                           sx={{ p: 1.25 }}
                           onChange={() => {
-                            const eligible = filteredUsers.filter(u => u.id !== currentUser?.id);
-                            if (selectedUsers.size === eligible.length) {
+                            if (selectedUsers.size === eligibleUsers.length) {
                               setSelectedUsers(new Set());
                             } else {
-                              setSelectedUsers(new Set(eligible.map(u => u.id)));
+                              setSelectedUsers(new Set(eligibleUsers.map((u) => u.id)));
                             }
                           }}
                         />

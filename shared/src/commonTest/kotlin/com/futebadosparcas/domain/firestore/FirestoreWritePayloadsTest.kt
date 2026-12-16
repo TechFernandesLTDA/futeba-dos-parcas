@@ -227,4 +227,53 @@ class FirestoreWritePayloadsTest {
         assertEquals("ANY_FIELD", fallbackMap["position"])
         assertEquals("FIELD", fallbackMap["confirmation_position"])
     }
+
+    @Test
+    fun `buildLocationUpdatePayload omite campos protegidos e server-managed`() {
+        val location = Location(
+            id = "loc-1",
+            name = "Arena Nova",
+            address = "Rua B, 200",
+            city = "Curitiba",
+            state = "PR",
+            ownerId = "owner-original",
+            managers = listOf("mgr-1"),
+            isVerified = true,
+            isActive = false,
+            publicationStatus = "PUBLISHED",
+            profileCompletenessScore = 88
+        )
+
+        val updateMap = FirestoreWritePayloads.buildLocationUpdatePayload(
+            location = location,
+            updatedAtValue = "TS_UPD"
+        )
+
+        assertEquals("Arena Nova", updateMap["name"])
+        assertEquals("Rua B, 200", updateMap["address"])
+        assertEquals("TS_UPD", updateMap["updated_at"])
+        FirestoreWritePayloads.LOCATION_PROTECTED_UPDATE_KEYS.forEach { key ->
+            assertFalse(updateMap.containsKey(key), "Campo protegido '$key' nao deve ser enviado em update")
+        }
+    }
+
+    @Test
+    fun `sanitizeGroupUpdateMap remove member_count e chaves protegidas`() {
+        val raw = mapOf<String, Any>(
+            "name" to "Pelada Terça",
+            "description" to "Descrição atualizada",
+            "member_count" to 999,
+            "created_at" to 1000L,
+            "total_games_played" to 50,
+            "id" to "forged-id"
+        )
+
+        val sanitized = FirestoreWritePayloads.sanitizeGroupUpdateMap(raw)
+
+        assertEquals("Pelada Terça", sanitized["name"])
+        assertEquals("Descrição atualizada", sanitized["description"])
+        FirestoreWritePayloads.GROUP_PROTECTED_UPDATE_KEYS.forEach { key ->
+            assertFalse(sanitized.containsKey(key), "Campo protegido '$key' nao deve estar no update de grupo")
+        }
+    }
 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -51,7 +52,10 @@ class PlayersViewModel(
     val selectedPlayerStats: StateFlow<com.futebadosparcas.domain.model.Statistics?> = _selectedPlayerStats
 
     // Flow para busca com debounce automático
-    private val _searchQuery = MutableSharedFlow<String>(replay = 1)
+    private val _searchQuery = MutableSharedFlow<String>(
+        replay = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
 
     private var allPlayers: List<User> = emptyList()
 
@@ -79,6 +83,7 @@ class PlayersViewModel(
     }
 
     private var searchJob: Job? = null
+    private var searchObserverJob: Job? = null
     private var unreadCountJob: Job? = null
     private var playerStatsJob: Job? = null
     private var comparisonJob: Job? = null
@@ -142,6 +147,8 @@ class PlayersViewModel(
                         AppLogger.w(TAG) { "Erro ao carregar estatísticas do jogador $userId: ${e.message}" }
                         _selectedPlayerStats.value = null
                     }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro inesperado ao carregar estatísticas", e)
                 _selectedPlayerStats.value = null
@@ -161,7 +168,8 @@ class PlayersViewModel(
      * Evita múltiplas requisições em rápida sucessão durante digitação
      */
     private fun observeSearchQuery() {
-        viewModelScope.launch {
+        searchObserverJob?.cancel()
+        searchObserverJob = viewModelScope.launch {
             _searchQuery
                 .debounce(DEBOUNCE_MILLIS) // Debounce de 300ms
                 .distinctUntilChanged() // Só processa se a query mudou
@@ -177,6 +185,7 @@ class PlayersViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        searchObserverJob?.cancel()
         searchJob?.cancel()
         unreadCountJob?.cancel()
         playerStatsJob?.cancel()
@@ -189,9 +198,7 @@ class PlayersViewModel(
      */
     fun loadPlayers(query: String = "") {
         currentQuery = query
-        viewModelScope.launch {
-            _searchQuery.emit(query)
-        }
+        _searchQuery.tryEmit(query)
     }
 
     /**
@@ -311,6 +318,8 @@ class PlayersViewModel(
                 if (result2.isFailure) {
                     AppLogger.e(TAG, "Erro ao carregar estatísticas do usuário ${user2.id}", result2.exceptionOrNull())
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Erro ao carregar comparação", e)
                 _comparisonState.value = ComparisonUiState.Error("Erro ao carregar comparação")

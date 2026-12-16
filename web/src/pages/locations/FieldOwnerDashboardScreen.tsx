@@ -74,6 +74,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { createLogger } from '../../utils/logger';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getFirestoreErrorMessage } from '../../utils/firebaseErrors';
+import { formatBrlCents } from '../../utils/formatCurrency';
 import { useTranslation } from 'react-i18next';
 import {
   Field,
@@ -303,7 +304,7 @@ const currentDateInput = () => {
 
 const formatCurrency = (valueCents?: number | null, locale = 'pt-BR') => {
   if (!valueCents || valueCents <= 0) return null;
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'BRL' }).format(valueCents / 100);
+  return formatBrlCents(valueCents, locale);
 };
 
 const formatDate = (value?: Date | null, locale = 'pt-BR') =>

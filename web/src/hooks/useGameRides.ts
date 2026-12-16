@@ -3,6 +3,7 @@ import {
   collection,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -112,6 +113,7 @@ export function useGameRides(game: Game | null, enabled: boolean) {
       collection(db, 'game_rides'),
       where('game_id', '==', game.id),
       where('status', '==', 'ACTIVE'),
+      limit(50),
     );
 
     const unsubscribe = onSnapshot(

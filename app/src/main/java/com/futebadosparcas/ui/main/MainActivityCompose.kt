@@ -61,7 +61,6 @@ import com.futebadosparcas.ui.onboarding.VerifiedState
 import com.futebadosparcas.util.PreferencesManager
 import com.futebadosparcas.util.DeepLinkHelper
 import com.futebadosparcas.util.toNavigationRoute
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.compose.viewmodel.koinViewModel
@@ -85,14 +84,9 @@ import androidx.compose.ui.res.stringResource
  */
 class MainActivityCompose : AppCompatActivity() {
 
-    private val badgeAwarder: BadgeAwarder by inject()
-    private val firestore: FirebaseFirestore by inject()
     private val postGameEventEmitter: PostGameEventEmitter by inject()
     private val themeRepository: ThemeRepository by inject()
-    private val observeUnreadCountUseCase: ObserveUnreadCountUseCase by inject()
     private val preferencesManager: PreferencesManager by inject()
-    private val authRepository: com.futebadosparcas.data.repository.AuthRepository by inject()
-    private val updateProfileUseCase: com.futebadosparcas.domain.usecase.user.UpdateProfileUseCase by inject()
 
     // Estado de deep link extraído de App Links ou de notificações FCM.
     // Guardado no nível da Activity para sobreviver à recomposição e ao onNewIntent.
@@ -213,10 +207,8 @@ class MainActivityCompose : AppCompatActivity() {
             }
         }
 
-        observeGamificationEvents()
         observePostGameEvents()
         observeReviewEvents()
-        observeNotifications()
     }
 
     /**
@@ -229,10 +221,6 @@ class MainActivityCompose : AppCompatActivity() {
         lifecycleScope.launch {
             reviewCoordinator.onSuccessMoment(eventId = summary.gameId, positiveMoment = positive)
         }
-    }
-
-    private fun observeGamificationEvents() {
-        // Badge notifications now handled in MainScreen Compose with Snackbar
     }
 
     private fun observePostGameEvents() {
@@ -258,14 +246,6 @@ class MainActivityCompose : AppCompatActivity() {
                         positiveMoment = event.positiveMoment,
                     )
                 }
-            }
-        }
-    }
-
-    private fun observeNotifications() {
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Notifications handled by BottomBar
             }
         }
     }
@@ -302,9 +282,6 @@ private fun AntiBotGate(
     verificationGateViewModel: VerificationGateViewModel = koinViewModel(),
     preferencesManager: PreferencesManager = org.koin.compose.koinInject(),
     authRepository: com.futebadosparcas.data.repository.AuthRepository = org.koin.compose.koinInject(),
-    updateProfileUseCase: com.futebadosparcas.domain.usecase.user.UpdateProfileUseCase = org.koin.compose.koinInject(),
-    badgeAwarder: BadgeAwarder = org.koin.compose.koinInject(),
-    observeUnreadCountUseCase: ObserveUnreadCountUseCase = org.koin.compose.koinInject(),
 ) {
     val gateState by verificationGateViewModel.state.collectAsStateWithLifecycle()
 
@@ -392,6 +369,8 @@ private fun AntiBotGate(
                 },
             ) {
                 if (showPermissionOnboarding) {
+                    val updateProfileUseCase: com.futebadosparcas.domain.usecase.user.UpdateProfileUseCase =
+                        org.koin.compose.koinInject()
                     OnboardingFlow(
                         preferencesManager = preferencesManager,
                         onComplete = onPermissionOnboardingComplete,
@@ -434,8 +413,6 @@ private fun AntiBotGate(
                     MainScreen(
                         themeConfig = themeConfig,
                         onThemeChange = onThemeChange,
-                        badgeAwarder = badgeAwarder,
-                        observeUnreadCountUseCase = observeUnreadCountUseCase,
                         deepLinkTarget = deepLinkTarget,
                         onDeepLinkConsumed = onDeepLinkConsumed,
                     )
@@ -460,8 +437,8 @@ val LocalTabReselectFlow = compositionLocalOf<SharedFlow<String>?> { null }
 fun MainScreen(
     themeConfig: com.futebadosparcas.domain.model.AppThemeConfig,
     onThemeChange: () -> Unit,
-    badgeAwarder: BadgeAwarder,
-    observeUnreadCountUseCase: ObserveUnreadCountUseCase,
+    badgeAwarder: BadgeAwarder = org.koin.compose.koinInject(),
+    observeUnreadCountUseCase: ObserveUnreadCountUseCase = org.koin.compose.koinInject(),
     deepLinkTarget: String? = null,
     onDeepLinkConsumed: () -> Unit = {}
 ) {

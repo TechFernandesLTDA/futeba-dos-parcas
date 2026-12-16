@@ -13,6 +13,8 @@ import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.firestore.firestore
 import dev.gitlive.firebase.functions.functions
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -41,29 +43,21 @@ internal class FirebaseFinanceDataSource(
 
     suspend fun executeBatch(operations: List<BatchOperation>): Result<Unit> {
         return try {
-            val chunks = operations.chunked(450)
-
-            chunks.forEach { chunk ->
-                val batch = firestore.batch()
-
-                chunk.forEach { operation ->
-                    when (operation) {
-                        is BatchOperation.Set -> {
-                            val ref = firestore.collection(operation.collection).document(operation.documentId)
-                            batch.set(ref, operation.data)
-                        }
-                        is BatchOperation.Update -> {
-                            val ref = firestore.collection(operation.collection).document(operation.documentId)
-                            batch.update(ref, operation.updates)
-                        }
-                        is BatchOperation.Delete -> {
-                            val ref = firestore.collection(operation.collection).document(operation.documentId)
-                            batch.delete(ref)
-                        }
+            firestore.commitInBatches(operations) { operation ->
+                when (operation) {
+                    is BatchOperation.Set -> {
+                        val ref = firestore.collection(operation.collection).document(operation.documentId)
+                        set(ref, operation.data)
+                    }
+                    is BatchOperation.Update -> {
+                        val ref = firestore.collection(operation.collection).document(operation.documentId)
+                        update(ref, operation.updates)
+                    }
+                    is BatchOperation.Delete -> {
+                        val ref = firestore.collection(operation.collection).document(operation.documentId)
+                        delete(ref)
                     }
                 }
-
-                batch.commit()
             }
 
             Result.success(Unit)
@@ -140,18 +134,15 @@ internal class FirebaseFinanceDataSource(
 
     suspend fun clearAllLiveGameData(): Result<Unit> {
         return try {
-            // Buscar documentos de cada coleção
-            val scoresSnapshot = firestore.collection("live_scores").limit(500).get()
-            val eventsSnapshot = firestore.collection("game_events").limit(500).get()
-            val liveStatsSnapshot = firestore.collection("live_player_stats").limit(500).get()
-
-            // Juntar todos os docs e processar em chunks de 450 (limite do batch é 500)
-            val allDocs = scoresSnapshot.documents + eventsSnapshot.documents + liveStatsSnapshot.documents
-            allDocs.chunked(450).forEach { chunk ->
-                val batch = firestore.batch()
-                chunk.forEach { doc -> batch.delete(doc.reference) }
-                batch.commit()
+            // Buscar documentos das 3 coleções em paralelo
+            val allDocs = coroutineScope {
+                val scoresDeferred = async { firestore.collection("live_scores").limit(500).get().documents }
+                val eventsDeferred = async { firestore.collection("game_events").limit(500).get().documents }
+                val liveStatsDeferred = async { firestore.collection("live_player_stats").limit(500).get().documents }
+                scoresDeferred.await() + eventsDeferred.await() + liveStatsDeferred.await()
             }
+
+            firestore.commitInBatches(allDocs) { doc -> delete(doc.reference) }
 
             Result.success(Unit)
         } catch (e: Exception) {

@@ -1,8 +1,15 @@
 package com.futebadosparcas.platform.firebase
 
+import com.futebadosparcas.domain.util.FIRESTORE_BATCH_SAFE_LIMIT
+import com.futebadosparcas.domain.util.chunkBatchOperations
 import dev.gitlive.firebase.firestore.DocumentReference
 import dev.gitlive.firebase.firestore.DocumentSnapshot
+import dev.gitlive.firebase.firestore.FirebaseFirestore
 import dev.gitlive.firebase.firestore.Timestamp
+import dev.gitlive.firebase.firestore.WriteBatch
+import dev.gitlive.firebase.functions.FirebaseFunctionsException
+import dev.gitlive.firebase.functions.code
+import dev.gitlive.firebase.functions.details
 
 /**
  * Leituras e escritas tolerantes para o Kotlin/Native (iOS).
@@ -42,4 +49,28 @@ internal fun DocumentSnapshot.getLooseMap(field: String): Map<*, *>? =
 /** `update` com mapa heterogêneo: usa os pares, que o GitLive codifica pelo tipo real do valor. */
 internal suspend fun DocumentReference.updateLoose(updates: Map<String, Any?>) {
     update(*updates.entries.map { it.key to it.value }.toTypedArray())
+}
+
+/** Executa operações de escrita em `WriteBatch` respeitando o limite < 500 por lote. */
+internal suspend fun <T> FirebaseFirestore.commitInBatches(
+    items: List<T>,
+    chunkSize: Int = FIRESTORE_BATCH_SAFE_LIMIT,
+    applyOp: WriteBatch.(T) -> Unit
+) {
+    chunkBatchOperations(items, chunkSize).forEach { chunk ->
+        val batch = batch()
+        chunk.forEach { item -> batch.applyOp(item) }
+        batch.commit()
+    }
+}
+
+/** Converte [FirebaseFunctionsException] no formato padronizado [CallableException]. */
+internal fun FirebaseFunctionsException.toCallableException(): CallableException {
+    val normalizedCode = code.name.lowercase().replace('_', '-')
+    return CallableException.fromFunctionsError(
+        code = normalizedCode,
+        message = message,
+        exception = this,
+        details = details
+    )
 }

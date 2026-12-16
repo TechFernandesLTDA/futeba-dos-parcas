@@ -83,10 +83,10 @@ class WaitlistRepositoryImpl constructor(
                 return Result.success(Unit)
             }
 
-            // Remover todas as entradas do usuario
-            for (doc in docs) {
-                doc.reference.delete().await()
-            }
+            // Remover todas as entradas do usuario em lote único
+            firestore.batch().apply {
+                docs.forEach { delete(it.reference) }
+            }.commit().await()
 
             AppLogger.i(TAG) { "Usuario $userId removido da lista de espera do jogo $gameId" }
 

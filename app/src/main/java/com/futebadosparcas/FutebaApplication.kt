@@ -76,12 +76,6 @@ class FutebaApplication : Application(), Configuration.Provider {
             )
         }
 
-        // Monetização: passa a ouvir a primeira vitória e a conferir a assinatura (loja).
-        // Não inicializa o SDK de anúncios: isso só acontece depois da primeira vitória.
-        org.koin.java.KoinJavaComponent.get<com.futebadosparcas.monetization.AdsController>(
-            com.futebadosparcas.monetization.AdsController::class.java
-        ).start()
-
         // Registrar a fábrica do Coil 3 (KMP). O ImageLoader é criado sob demanda
         // na primeira imagem, fora do caminho crítico do cold start.
         CoilConfig.setupCoil(this)
@@ -95,10 +89,12 @@ class FutebaApplication : Application(), Configuration.Provider {
         }
         ThemeHelper(this).setThemeMode(themeMode)
 
-        // PERF: WorkManager é inicializado sob demanda (initializer removido no
-        // manifesto); o primeiro getInstance monta banco e schedulers. Fazer isso
-        // fora da main thread tira esse custo da janela do primeiro frame.
+        // PERF: Inicializa WorkManager e AdsController fora da main thread para
+        // retirar leitura de SharedPreferences e setup de Billing/WorkManager do cold start.
         appScope.launch {
+            org.koin.java.KoinJavaComponent.get<com.futebadosparcas.monetization.AdsController>(
+                com.futebadosparcas.monetization.AdsController::class.java
+            ).start()
             CacheCleanupWorker.schedule(applicationContext)
         }
     }

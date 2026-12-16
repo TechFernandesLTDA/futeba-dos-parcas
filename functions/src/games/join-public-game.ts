@@ -4,7 +4,7 @@ import {FieldValue} from "firebase-admin/firestore";
 import {randomUUID} from "node:crypto";
 import {FUNCTION_REGION} from "../constants";
 import {db} from "../_db";
-import {isRecord} from "../validation/guards";
+import {isRecord, isSafeDocId} from "../validation/guards";
 import {checkRateLimit} from "../middleware/rate-limiter";
 import {VERIFICATION_GRACE_END_MS} from "../auth/verification-grace";
 import {toMillis} from "../utils/timestamp";
@@ -231,16 +231,6 @@ function isGenuinelyPublic(game: Record<string, unknown>): boolean {
 }
 
 /**
- * Garante que um valor pode ser usado como segmento de documento.
- * @param {unknown} value Valor bruto.
- * @return {boolean} Se e um ID simples.
- */
-function isSafeId(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0 &&
-    value.length <= 128 && !value.includes("/");
-}
-
-/**
  * Reserva capacidade e confirma presenca na mesma transaction. A escrita em
  * games serializa tentativas concorrentes no mesmo jogo; a query e reexecutada
  * depois de conflitos, evitando phantom overbooking entre confirmation IDs.
@@ -309,7 +299,7 @@ async function confirmGamePresenceTransactional(input: {
     const existingPosition = normalizePosition(existing.position);
 
     const rawGroupId = game.group_id ?? game.groupId;
-    const groupId = isSafeId(rawGroupId) ? rawGroupId : "";
+    const groupId = isSafeDocId(rawGroupId) ? rawGroupId : "";
     let isActiveMember = false;
     if (groupId) {
       const [memberSnap, blockedSnap] = await Promise.all([

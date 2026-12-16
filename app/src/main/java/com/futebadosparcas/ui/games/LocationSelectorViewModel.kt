@@ -18,6 +18,7 @@ import com.futebadosparcas.ui.games.venue.VenueSearch
 import com.futebadosparcas.ui.games.venue.VenueSelectionController
 import com.futebadosparcas.ui.games.venue.VenueSelectionState
 import com.futebadosparcas.util.AppLogger
+import com.futebadosparcas.util.GeoUtils
 import kotlinx.coroutines.CancellationException
 import com.futebadosparcas.util.toAndroidLocation
 import com.futebadosparcas.util.toAndroidField
@@ -35,6 +36,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,6 +76,7 @@ class LocationSelectorViewModel(
     companion object {
         private const val TAG = "LocationSelectorVM"
         private const val MAX_RECENT_LOCATIONS = 5
+        private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 
     // Estados principais
@@ -146,6 +149,7 @@ class LocationSelectorViewModel(
     private var allLocations: List<Location> = emptyList()
     private var otherCityPool: List<Location> = emptyList()
     private var venueJob: Job? = null
+    private var availabilityJob: Job? = null
 
     init {
         observeVenueSelection()
@@ -226,7 +230,7 @@ class LocationSelectorViewModel(
             val lat = location.latitude
             val lng = location.longitude
             val distance = if (userLoc != null && lat != null && lng != null) {
-                calculateDistance(userLoc.latitude, userLoc.longitude, lat, lng)
+                GeoUtils.distanceKm(userLoc.latitude, userLoc.longitude, lat, lng)
             } else {
                 null
             }
@@ -264,17 +268,6 @@ class LocationSelectorViewModel(
     fun setUserLocation(latitude: Double, longitude: Double) {
         _userLocation.value = UserGeoLocation(latitude, longitude)
         applyFiltersAndSort()
-    }
-
-    private fun calculateDistance(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val r = 6371.0 // Raio da Terra em km
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = sin(dLat / 2).pow(2) +
-                cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) *
-                sin(dLon / 2).pow(2)
-        val c = 2 * asin(sqrt(a))
-        return r * c
     }
 
     // ==================== FAVORITOS ====================
@@ -377,23 +370,26 @@ class LocationSelectorViewModel(
         val date = _selectedDate.value ?: return
         val startTime = _selectedTime.value ?: return
         val endTime = _selectedEndTime.value ?: return
+        val locationsSnapshot = allLocations
 
-        viewModelScope.launch {
-            val availabilityMap = mutableMapOf<String, Boolean>()
+        availabilityJob?.cancel()
+        availabilityJob = viewModelScope.launch {
+            val availabilityMap = coroutineScope {
+                val fieldsByLocation = locationsSnapshot.map { location ->
+                    async { locationRepository.getFieldsByLocation(location.id).getOrNull().orEmpty() }
+                }.awaitAll().flatten()
 
-            // Para cada local, verificar disponibilidade de suas quadras
-            allLocations.forEach { location ->
-                val fieldsResult = locationRepository.getFieldsByLocation(location.id)
-                fieldsResult.getOrNull()?.forEach { kmpField ->
+                fieldsByLocation.map { kmpField ->
                     val field = kmpField.toAndroidField()
-                    val isAvailable = checkFieldAvailability(
-                        field.id,
-                        date,
-                        startTime,
-                        endTime
-                    )
-                    availabilityMap[field.id] = isAvailable
-                }
+                    async {
+                        field.id to checkFieldAvailability(
+                            field.id,
+                            date,
+                            startTime,
+                            endTime
+                        )
+                    }
+                }.awaitAll().toMap()
             }
 
             _fieldAvailability.value = availabilityMap
@@ -408,8 +404,8 @@ class LocationSelectorViewModel(
     ): Boolean {
         return try {
             val dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val startTimeStr = startTime.format(DateTimeFormatter.ofPattern("HH:mm"))
-            val endTimeStr = endTime.format(DateTimeFormatter.ofPattern("HH:mm"))
+            val startTimeStr = startTime.format(TIME_FORMATTER)
+            val endTimeStr = endTime.format(TIME_FORMATTER)
 
             val result = gameRepository.checkTimeConflict(
                 fieldId = fieldId,
@@ -423,6 +419,8 @@ class LocationSelectorViewModel(
                 onSuccess = { conflicts -> conflicts.isEmpty() },
                 onFailure = { true } // Assumir disponível se erro
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Erro ao verificar disponibilidade", e)
             true
@@ -546,6 +544,7 @@ class LocationSelectorViewModel(
     override fun onCleared() {
         super.onCleared()
         venueJob?.cancel()
+        availabilityJob?.cancel()
     }
 }
 

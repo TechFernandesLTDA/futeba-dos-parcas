@@ -3,6 +3,7 @@ package com.futebadosparcas.domain.service
 import com.futebadosparcas.domain.model.Game
 import com.futebadosparcas.data.repository.GameRepository
 import com.futebadosparcas.util.AppLogger
+import com.futebadosparcas.util.LocationTimeFormatter
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -81,8 +82,8 @@ class FieldAvailabilityService constructor(
         }
 
         val slots = DEFAULT_SLOTS.map { (start, end) ->
-            val slotStartMinutes = timeToMinutes(start)
-            var slotEndMinutes = timeToMinutes(end)
+            val slotStartMinutes = LocationTimeFormatter.timeToMinutes(start)
+            var slotEndMinutes = LocationTimeFormatter.timeToMinutes(end)
             if (slotEndMinutes <= slotStartMinutes) slotEndMinutes += 1440
 
             val busy = busySlots.any { slot ->
@@ -106,13 +107,6 @@ class FieldAvailabilityService constructor(
             slots = slots,
             hasAvailableSlots = slots.any { it.isAvailable }
         )
-    }
-
-    private fun timeToMinutes(time: String): Int {
-        val parts = time.split(":")
-        val hours = parts.getOrNull(0)?.toIntOrNull() ?: 0
-        val minutes = parts.getOrNull(1)?.toIntOrNull() ?: 0
-        return hours * 60 + minutes
     }
 
     /**

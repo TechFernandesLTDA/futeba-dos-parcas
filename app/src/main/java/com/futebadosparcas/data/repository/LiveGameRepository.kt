@@ -6,7 +6,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
@@ -357,6 +359,7 @@ class LiveGameRepository constructor(
             .whereEqualTo("game_id", gameId)
             // Removed orderBy to avoid needing a composite index (game_id + created_at)
             // .orderBy("created_at", Query.Direction.DESCENDING)
+            .limit(200)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     AppLogger.e(TAG, "Erro ao observar eventos", error)
@@ -381,6 +384,7 @@ class LiveGameRepository constructor(
     fun observeLivePlayerStats(gameId: String): Flow<List<LivePlayerStats>> = callbackFlow {
         val listener = liveStatsCollection
             .whereEqualTo("game_id", gameId)
+            .limit(100)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     AppLogger.e(TAG, "Erro ao observar estatisticas", error)
@@ -436,9 +440,16 @@ class LiveGameRepository constructor(
 
     suspend fun clearAll(): Result<Unit> {
         return try {
-            val scoresSnapshot = scoresCollection.limit(500).get().await()
-            val eventsSnapshot = eventsCollection.limit(500).get().await()
-            val liveStatsSnapshot = liveStatsCollection.limit(500).get().await()
+            val (scoresSnapshot, eventsSnapshot, liveStatsSnapshot) = coroutineScope {
+                val scoresDeferred = async { scoresCollection.limit(500).get().await() }
+                val eventsDeferred = async { eventsCollection.limit(500).get().await() }
+                val liveStatsDeferred = async { liveStatsCollection.limit(500).get().await() }
+                Triple(
+                    scoresDeferred.await(),
+                    eventsDeferred.await(),
+                    liveStatsDeferred.await()
+                )
+            }
 
             firestore.runBatch {
                 scoresSnapshot.documents.forEach { doc -> it.delete(doc.reference) }

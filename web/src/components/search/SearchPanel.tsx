@@ -302,7 +302,7 @@ export const SearchPanel: React.FC<SearchPanelProps> = ({
     location: theme.palette.warning.main,
     quick: theme.palette.info.main,
     history: theme.palette.text.secondary,
-  }[t] ?? theme.palette.grey[500]);
+  }[t] ?? theme.palette.text.secondary);
 
   const typeIcon = (t: string): React.ReactElement => {
     const map: Record<string, React.ReactElement> = {

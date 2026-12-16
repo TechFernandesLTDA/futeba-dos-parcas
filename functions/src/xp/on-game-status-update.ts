@@ -269,6 +269,7 @@ export async function handleGameStatusUpdate(
     );
 
     const streakNotificationPromises: Promise<void>[] = [];
+    const dlqPromises: Promise<unknown>[] = [];
     const permanentFailedUserIds: string[] = [];
     let firstTransientError: unknown = null;
 
@@ -304,20 +305,26 @@ export async function handleGameStatusUpdate(
           `[XP_DLQ] Permanent player failure for game=${gameId}, uid=${uid}`,
           reason
         );
-        await db().collection("dead_letter_queue")
-          .doc(`xp_${gameId}_${uid}`)
-          .set({
-            type: "XP_PLAYER_PROCESSING",
-            game_id: gameId,
-            user_id: uid,
-            reason: errMsg,
-            resolved: false,
-            created_at: FieldValue.serverTimestamp(),
-          }, {merge: true})
-          .catch((dlqErr) => logger.error("[XP_DLQ] Failed writing DLQ", dlqErr));
+        dlqPromises.push(
+          db().collection("dead_letter_queue")
+            .doc(`xp_${gameId}_${uid}`)
+            .set({
+              type: "XP_PLAYER_PROCESSING",
+              game_id: gameId,
+              user_id: uid,
+              reason: errMsg,
+              resolved: false,
+              created_at: FieldValue.serverTimestamp(),
+            }, {merge: true})
+            .catch((dlqErr) => logger.error("[XP_DLQ] Failed writing DLQ", dlqErr))
+        );
       } else if (!firstTransientError) {
         firstTransientError = reason;
       }
+    }
+
+    if (dlqPromises.length > 0) {
+      await Promise.all(dlqPromises);
     }
 
     if (firstTransientError) {

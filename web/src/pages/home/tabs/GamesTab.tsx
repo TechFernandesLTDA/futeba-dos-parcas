@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -37,7 +37,7 @@ import {
   Wc as GenderIcon,
   Public as PublicIcon,
 } from '@mui/icons-material';
-import { FIELD_TYPE_LABELS, GameStatus, GameGender, getStatusChipColors } from '../../../types/game';
+import { FIELD_TYPE_LABELS, Game, GameStatus, GameGender, getStatusChipColors } from '../../../types/game';
 import { pageSpacing } from '../../../theme/pageTokens';
 import { useGames } from '../../../hooks/useGames';
 import { useGroups } from '../../../hooks/useGroups';
@@ -85,6 +85,161 @@ function isExpiredActiveGame(game: { status: GameStatus; dateTime?: Date; date: 
   return startTime + ACTIVE_GAME_DISPLAY_GRACE_MS < Date.now();
 }
 
+interface GamesTabCardProps {
+  game: Game;
+  onSelect: (gameId: string) => void;
+}
+
+const GamesTabCard = React.memo(function GamesTabCard({ game, onSelect }: GamesTabCardProps) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const progress = game.maxPlayers > 0 ? Math.min((game.playersCount / game.maxPlayers) * 100, 100) : 0;
+  const isFull = game.maxPlayers > 0 && game.playersCount >= game.maxPlayers;
+  const isLive = game.status === 'LIVE';
+  const expectedPayment = resolveExpectedPayment(game);
+  const sc = getStatusChipColors(theme, game.status);
+
+  return (
+    <Grid xs={12} md={6} lg={4} xl={3}>
+      <Card
+        sx={{
+          height: '100%',
+          borderRadius: 3.5,
+          display: 'flex',
+          flexDirection: 'column',
+          ...(isLive ? { borderLeft: `3.5px solid ${theme.palette.error.main}` } : {}),
+        }}
+      >
+        <CardActionArea
+          onClick={() => onSelect(game.id)}
+          sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
+        >
+          <CardContent sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column', '&:last-child': { pb: 2 } }}>
+            {/* Topo: Status + Campo + Preço */}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
+              <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
+                <Chip
+                  label={sc.label || game.status}
+                  size="small"
+                  sx={{
+                    bgcolor: alpha(sc.color, 0.15),
+                    color: sc.color,
+                    fontWeight: 700,
+                    fontSize: '0.73rem',
+                    height: 22,
+                  }}
+                />
+                {isLive && (
+                  <Box
+                    aria-hidden="true"
+                    sx={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      bgcolor: theme.palette.error.main,
+                      animation: 'livePulse 1.5s ease-in-out infinite',
+                      ...livePulseKeyframes,
+                    }}
+                  />
+                )}
+                {game.fieldType && (
+                  <Chip
+                    label={FIELD_TYPE_LABELS[game.fieldType] || game.fieldType}
+                    size="small"
+                    variant="outlined"
+                    sx={{ fontSize: '0.72rem', height: 20 }}
+                  />
+                )}
+              </Box>
+
+              {game.status === 'SCHEDULED' && expectedPayment > 0 && (
+                <Typography
+                  variant="body2"
+                  fontWeight={800}
+                  color="primary.main"
+                  sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {formatBRL(expectedPayment)}
+                </Typography>
+              )}
+              {(game.status === 'LIVE' || game.status === 'FINISHED') && (
+                <Typography variant="subtitle1" fontWeight={800} sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+                  {game.team1Score ?? 0} - {game.team2Score ?? 0}
+                </Typography>
+              )}
+            </Box>
+
+            <Typography variant="subtitle1" fontWeight={800} noWrap sx={{ letterSpacing: '-0.01em', mb: 0.75 }}>
+              {game.locationName || 'Local não definido'}
+            </Typography>
+
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.4, mb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <CalendarMonth fontSize="small" color="action" sx={{ fontSize: 16 }} />
+                <Typography variant="body2" color="text.secondary" fontWeight={500}>
+                  {formatGameDate(game.date)}{game.time ? ` às ${game.time}` : ''}
+                </Typography>
+              </Box>
+              {game.locationAddress && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <LocationOn fontSize="small" color="action" sx={{ fontSize: 16, flexShrink: 0 }} />
+                  <Typography variant="caption" color="text.secondary" noWrap>
+                    {game.locationAddress}
+                  </Typography>
+                </Box>
+              )}
+            </Box>
+
+            <Box sx={{ mt: 'auto' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <People fontSize="small" color={isFull ? 'error' : 'primary'} sx={{ fontSize: 16 }} />
+                  <Typography
+                    variant="body2"
+                    fontWeight={600}
+                    color={isFull ? 'error.main' : 'text.primary'}
+                    sx={{ fontVariantNumeric: 'tabular-nums' }}
+                  >
+                    {game.playersCount}/{game.maxPlayers} jogadores
+                  </Typography>
+                </Box>
+                {(game.gender === 'MALE' || game.gender === 'FEMALE') && (
+                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                    {game.gender === 'MALE' ? t('games.genderFilter.male') : t('games.genderFilter.female')}
+                  </Typography>
+                )}
+              </Box>
+
+              {game.status === 'SCHEDULED' && (
+                <LinearProgress
+                  variant="determinate"
+                  value={progress}
+                  aria-label={`${game.playersCount} de ${game.maxPlayers} jogadores`}
+                  sx={{
+                    height: 6,
+                    borderRadius: 3,
+                    bgcolor: alpha(theme.palette.primary.main, 0.1),
+                    '& .MuiLinearProgress-bar': {
+                      borderRadius: 3,
+                      bgcolor: isFull ? theme.palette.error.main : theme.palette.primary.main,
+                    },
+                  }}
+                />
+              )}
+
+              {game.groupName && (
+                <Typography variant="caption" color="text.secondary" noWrap sx={{ mt: 1, display: 'block', fontWeight: 500 }}>
+                  {game.groupName}
+                </Typography>
+              )}
+            </Box>
+          </CardContent>
+        </CardActionArea>
+      </Card>
+    </Grid>
+  );
+});
+
 export function GamesTab() {
   const navigate = useNavigate();
   const theme = useTheme();
@@ -100,7 +255,10 @@ export function GamesTab() {
   const activeGamesThreshold = useMemo(() => getActiveGamesThreshold(), []);
   const { groups, loading: groupsLoading } = useGroups();
 
-  const memberGroupIdsKey = groups.map((group) => group.id).filter(Boolean).sort().join(',');
+  const memberGroupIdsKey = useMemo(
+    () => groups.map((group) => group.id).filter(Boolean).sort().join(','),
+    [groups],
+  );
   const gamesQueryFilters = useMemo(() => ({
     ...(statusFilter === 'all'
       ? { statuses: ACTIVE_STATUSES, startDateTime: activeGamesThreshold }
@@ -115,8 +273,10 @@ export function GamesTab() {
 
   const { games, loading, error, refetch } = useGames(gamesQueryFilters, { enabled: !groupsLoading });
   const hasGroups = groups.length > 0;
-  const ownerGroups = groups.filter((group) => group.role === 'OWNER');
-  const hasQualifiedOwnerGroup = ownerGroups.some((group) => (group.memberCount ?? 0) >= 5);
+  const hasQualifiedOwnerGroup = useMemo(
+    () => groups.some((group) => group.role === 'OWNER' && (group.memberCount ?? 0) >= 5),
+    [groups],
+  );
 
   const hasActiveFilters = searchQuery !== '' || statusFilter !== 'all' || genderFilter !== 'all' || onlyOpenSpots;
 
@@ -406,152 +566,13 @@ export function GamesTab() {
           ) : (
             <Box sx={{ px: isLg ? 0.5 : 0 }}>
               <Grid container spacing={{ xs: 2, md: 1.75, xl: 2 }} className="stagger-fade-in">
-                {filteredGames.map((game) => {
-                  const progress = game.maxPlayers > 0 ? Math.min((game.playersCount / game.maxPlayers) * 100, 100) : 0;
-                  const isFull = game.maxPlayers > 0 && game.playersCount >= game.maxPlayers;
-                  const isLive = game.status === 'LIVE';
-                  const expectedPayment = resolveExpectedPayment(game);
-                  const sc = getStatusChipColors(theme, game.status);
-
-                  return (
-                    <Grid xs={12} md={6} lg={4} xl={3} key={game.id}>
-                      <Card
-                        sx={{
-                          height: '100%',
-                          borderRadius: 3.5,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          ...(isLive ? { borderLeft: `3.5px solid ${theme.palette.error.main}` } : {}),
-                        }}
-                      >
-                        <CardActionArea
-                          onClick={() => handleCardClick(game.id)}
-                          sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
-                        >
-                          <CardContent sx={{ p: 2, flex: 1, display: 'flex', flexDirection: 'column', '&:last-child': { pb: 2 } }}>
-                            {/* Topo: Status + Campo + Preço */}
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1 }}>
-                              <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
-                                <Chip
-                                  label={sc.label || game.status}
-                                  size="small"
-                                  sx={{
-                                    bgcolor: alpha(sc.color, 0.15),
-                                    color: sc.color,
-                                    fontWeight: 700,
-                                    fontSize: '0.73rem',
-                                    height: 22,
-                                  }}
-                                />
-                                {isLive && (
-                                  <Box
-                                    aria-hidden="true"
-                                    sx={{
-                                      width: 8,
-                                      height: 8,
-                                      borderRadius: '50%',
-                                      bgcolor: theme.palette.error.main,
-                                      animation: 'livePulse 1.5s ease-in-out infinite',
-                                      ...livePulseKeyframes,
-                                    }}
-                                  />
-                                )}
-                                {game.fieldType && (
-                                  <Chip
-                                    label={FIELD_TYPE_LABELS[game.fieldType] || game.fieldType}
-                                    size="small"
-                                    variant="outlined"
-                                    sx={{ fontSize: '0.72rem', height: 20 }}
-                                  />
-                                )}
-                              </Box>
-
-                              {game.status === 'SCHEDULED' && expectedPayment > 0 && (
-                                <Typography
-                                  variant="body2"
-                                  fontWeight={800}
-                                  color="primary.main"
-                                  sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
-                                >
-                                  {formatBRL(expectedPayment)}
-                                </Typography>
-                              )}
-                              {(game.status === 'LIVE' || game.status === 'FINISHED') && (
-                                <Typography variant="subtitle1" fontWeight={800} sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-                                  {game.team1Score ?? 0} - {game.team2Score ?? 0}
-                                </Typography>
-                              )}
-                            </Box>
-
-                            <Typography variant="subtitle1" fontWeight={800} noWrap sx={{ letterSpacing: '-0.01em', mb: 0.75 }}>
-                              {game.locationName || 'Local não definido'}
-                            </Typography>
-
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.4, mb: 1.5 }}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                <CalendarMonth fontSize="small" color="action" sx={{ fontSize: 16 }} />
-                                <Typography variant="body2" color="text.secondary" fontWeight={500}>
-                                  {formatGameDate(game.date)}{game.time ? ` às ${game.time}` : ''}
-                                </Typography>
-                              </Box>
-                              {game.locationAddress && (
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                  <LocationOn fontSize="small" color="action" sx={{ fontSize: 16, flexShrink: 0 }} />
-                                  <Typography variant="caption" color="text.secondary" noWrap>
-                                    {game.locationAddress}
-                                  </Typography>
-                                </Box>
-                              )}
-                            </Box>
-
-                            <Box sx={{ mt: 'auto' }}>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                  <People fontSize="small" color={isFull ? 'error' : 'primary'} sx={{ fontSize: 16 }} />
-                                  <Typography
-                                    variant="body2"
-                                    fontWeight={600}
-                                    color={isFull ? 'error.main' : 'text.primary'}
-                                    sx={{ fontVariantNumeric: 'tabular-nums' }}
-                                  >
-                                    {game.playersCount}/{game.maxPlayers} jogadores
-                                  </Typography>
-                                </Box>
-                                {(game.gender === 'MALE' || game.gender === 'FEMALE') && (
-                                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                                    {game.gender === 'MALE' ? t('games.genderFilter.male') : t('games.genderFilter.female')}
-                                  </Typography>
-                                )}
-                              </Box>
-
-                              {game.status === 'SCHEDULED' && (
-                                <LinearProgress
-                                  variant="determinate"
-                                  value={progress}
-                                  sx={{
-                                    height: 6,
-                                    borderRadius: 3,
-                                    bgcolor: alpha(theme.palette.primary.main, 0.1),
-                                    '& .MuiLinearProgress-bar': {
-                                      borderRadius: 3,
-                                      bgcolor: isFull ? theme.palette.error.main : theme.palette.primary.main,
-                                    },
-                                  }}
-                                />
-                              )}
-
-                              {game.groupName && (
-                                <Typography variant="caption" color="text.secondary" noWrap sx={{ mt: 1, display: 'block', fontWeight: 500 }}>
-                                  {game.groupName}
-                                </Typography>
-                              )}
-                            </Box>
-                          </CardContent>
-                        </CardActionArea>
-                      </Card>
-                    </Grid>
-                  );
-                })}
+                {filteredGames.map((game) => (
+                  <GamesTabCard
+                    key={game.id}
+                    game={game}
+                    onSelect={handleCardClick}
+                  />
+                ))}
               </Grid>
             </Box>
           )}

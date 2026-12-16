@@ -2,6 +2,8 @@ import * as functions from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {logger} from "firebase-functions/v2";
 import {db} from "../_db";
+import {FUNCTION_REGION} from "../constants";
+import {isSafeDocId} from "../validation/guards";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
 import {RATE_LIMITS, checkRateLimit} from "../middleware/rate-limiter";
 import {VERIFICATION_GRACE_END_MS} from "../auth/verification-grace";
@@ -78,15 +80,6 @@ interface VoidCashboxEntryData {
 
 interface ReconcileCashboxSummaryData {
   groupId: string;
-}
-
-/**
- * Retorna true para IDs simples aceitos como segmento Firestore.
- * @param {string} value ID recebido.
- * @return {boolean} Se o valor e um segmento seguro.
- */
-function isSafeDocumentId(value: string): boolean {
-  return value.length > 0 && value.length <= 128 && !value.includes("/");
 }
 
 /**
@@ -173,7 +166,7 @@ function isSameCreateIntent(
 }
 
 export const createCashboxEntry = functions.https.onCall<CreateCashboxEntryData>({
-  region: "southamerica-east1",
+  region: FUNCTION_REGION,
   enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== "true",
   consumeAppCheckToken: false,
 }, async (request) => {
@@ -226,7 +219,7 @@ export const createCashboxEntry = functions.https.onCall<CreateCashboxEntryData>
     );
   }
 
-  if (!isSafeDocumentId(groupId)) {
+  if (!isSafeDocId(groupId)) {
     throw new functions.https.HttpsError(
       "invalid-argument",
       "groupId é obrigatório"
@@ -260,8 +253,8 @@ export const createCashboxEntry = functions.https.onCall<CreateCashboxEntryData>
       "requestId inválido"
     );
   }
-  if ((playerId && !isSafeDocumentId(playerId)) ||
-      (gameId && !isSafeDocumentId(gameId))) {
+  if ((playerId && !isSafeDocId(playerId)) ||
+      (gameId && !isSafeDocId(gameId))) {
     throw new functions.https.HttpsError(
       "invalid-argument",
       "playerId ou gameId inválido"
@@ -474,7 +467,7 @@ export const createCashboxEntry = functions.https.onCall<CreateCashboxEntryData>
 });
 
 export const voidCashboxEntry = functions.https.onCall<VoidCashboxEntryData>({
-  region: "southamerica-east1",
+  region: FUNCTION_REGION,
   enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== "true",
   consumeAppCheckToken: false,
 }, async (request) => {
@@ -493,7 +486,7 @@ export const voidCashboxEntry = functions.https.onCall<VoidCashboxEntryData>({
       "Muitas tentativas. Tente novamente em alguns segundos."
     );
   }
-  if (!isSafeDocumentId(groupId) || !isSafeDocumentId(entryId)) {
+  if (!isSafeDocId(groupId) || !isSafeDocId(entryId)) {
     throw new functions.https.HttpsError("invalid-argument", "groupId e entryId são obrigatórios");
   }
 
@@ -589,7 +582,7 @@ export const voidCashboxEntry = functions.https.onCall<VoidCashboxEntryData>({
           entry.request_id : "";
         if (entry.category !== "MONTHLY_FEE" || entry.type !== "INCOME" ||
             !MONTHLY_PERIOD_PATTERN.test(periodKey) ||
-            !isSafeDocumentId(payerId) || !isSafeDocumentId(requestId)) {
+            !isSafeDocId(payerId) || !isSafeDocId(requestId)) {
           throw new functions.https.HttpsError(
             "failed-precondition",
             "Vínculo da mensalidade precisa ser reconciliado"
@@ -844,7 +837,7 @@ export const reconcileCashboxSummary =
     if (!userId) {
       throw new functions.https.HttpsError("unauthenticated", "Usuário precisa estar autenticado");
     }
-    if (!isSafeDocumentId(groupId)) {
+    if (!isSafeDocId(groupId)) {
       throw new functions.https.HttpsError("invalid-argument", "groupId é obrigatório");
     }
 

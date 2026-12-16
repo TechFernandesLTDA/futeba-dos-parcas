@@ -316,4 +316,57 @@ describe('useNotifications', () => {
       expect(result.current.loading).toBe(false);
     });
   });
+
+  it('limpa estado ao perder userId e markAllAsRead usa notificações mais recentes via ref', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let pushDocs: ((docs: any[]) => void) | null = null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    mockOnSnapshot.mockImplementation((_q: any, onNext: any) => {
+      pushDocs = (docs) => onNext({ docs });
+      onNext({
+        docs: [
+          { id: 'n1', data: () => ({ read: false, title: 'N1', created_at: { toDate: () => new Date() } }) },
+        ],
+      });
+      return vi.fn();
+    });
+
+    const { result, rerender } = renderHook(
+      ({ uid }: { uid?: string }) => useNotifications(uid),
+      { initialProps: { uid: 'user-1' as string | undefined }, wrapper: createTestWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.notifications).toHaveLength(1);
+      expect(result.current.unreadCount).toBe(1);
+    });
+
+    const capturedMarkAllAsRead = result.current.markAllAsRead;
+
+    act(() => {
+      pushDocs?.([
+        { id: 'n1', data: () => ({ read: false, title: 'N1', created_at: { toDate: () => new Date() } }) },
+        { id: 'n2', data: () => ({ read: false, title: 'N2', created_at: { toDate: () => new Date() } }) },
+      ]);
+    });
+
+    await waitFor(() => {
+      expect(result.current.notifications).toHaveLength(2);
+    });
+
+    await act(async () => {
+      await capturedMarkAllAsRead();
+    });
+    expect(mockBatchUpdate).toHaveBeenCalledTimes(2);
+    expect(mockBatchCommit).toHaveBeenCalledTimes(1);
+
+    rerender({ uid: undefined });
+
+    await waitFor(() => {
+      expect(result.current.notifications).toEqual([]);
+      expect(result.current.unreadCount).toBe(0);
+      expect(result.current.error).toBeNull();
+      expect(result.current.loading).toBe(false);
+    });
+  });
 });

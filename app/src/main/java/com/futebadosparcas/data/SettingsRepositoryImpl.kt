@@ -4,6 +4,7 @@ import com.futebadosparcas.domain.model.GamificationSettings
 import com.futebadosparcas.domain.repository.SettingsRepository
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -32,6 +33,8 @@ class SettingsRepositoryImpl constructor(
             val settings = snapshot.data?.let { AndroidEscritoresFirestore.lerConfiguracoesGamificacao(it) }
                 ?: GamificationSettings()
             Result.success(settings)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Retorna configurações default se falhar (graceful degradation)
             AppLogger.w(TAG) { "Erro ao carregar configurações de gamificação, usando defaults: ${e.message}" }
@@ -45,6 +48,8 @@ class SettingsRepositoryImpl constructor(
             // #4645: em camelCase, as functions não viam a edição do admin.
             gamificationDoc.set(AndroidEscritoresFirestore.configuracoesGamificacao(settings)).await()
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AppLogger.e(TAG, "Erro ao atualizar configurações de gamificação", e)
             Result.failure(e)

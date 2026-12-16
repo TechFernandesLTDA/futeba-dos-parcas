@@ -332,6 +332,7 @@ export const GameCard: React.FC<GameCardProps> = React.memo(({
             <LinearProgress
               variant="determinate"
               value={progress}
+              aria-label={`${game.playersCount} de ${game.maxPlayers} jogadores`}
               sx={{
                 height: 6,
                 borderRadius: 3,
@@ -462,12 +463,12 @@ export const StatusChip: React.FC<{
 
   if (!entry) {
     label = status;
-    color = theme.palette.text.disabled;
-    bgColor = theme.palette.action.disabledBackground;
+    color = theme.palette.text.secondary;
+    bgColor = theme.palette.action.hover;
   } else if (entry.paletteKey) {
     label = entry.label;
     if (entry.paletteKey === 'default') {
-      color = theme.palette.text.disabled;
+      color = theme.palette.text.secondary;
       bgColor = theme.palette.action.hover;
     } else {
       const paletteEntry = theme.palette[entry.paletteKey];
@@ -477,7 +478,7 @@ export const StatusChip: React.FC<{
     }
   } else {
     label = entry.label;
-    color = entry.color ?? theme.palette.text.disabled;
+    color = entry.color ?? theme.palette.text.secondary;
     bgColor = entry.bgColor ?? alpha(color, 0.1);
   }
 

@@ -7,7 +7,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.auth.FirebaseAuth.AuthStateListener
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -86,12 +88,27 @@ class InviteRepositoryImpl constructor(
                 return Result.failure(Exception("Só o dono do grupo pode enviar convites"))
             }
 
-            // Verificar se o usuário já é membro
-            val existingMember = groupsCollection.document(groupId)
-                .collection("members")
-                .document(invitedUserId)
-                .get()
-                .await()
+            // Verificar se o usuário já é membro e se já existe convite pendente em paralelo
+            val (existingMember, existingInvite) = coroutineScope {
+                val memberDeferred = async {
+                    groupsCollection.document(groupId)
+                        .collection("members")
+                        .document(invitedUserId)
+                        .get()
+                        .await()
+                }
+                // P1 #12: Adicionar .limit() para evitar fetchar convites excessivos
+                val inviteDeferred = async {
+                    invitesCollection
+                        .whereEqualTo("group_id", groupId)
+                        .whereEqualTo("invited_user_id", invitedUserId)
+                        .whereEqualTo("status", InviteStatus.PENDING.name)
+                        .limit(1)
+                        .get()
+                        .await()
+                }
+                Pair(memberDeferred.await(), inviteDeferred.await())
+            }
 
             if (existingMember.exists()) {
                 val status = existingMember.getString("status")
@@ -99,16 +116,6 @@ class InviteRepositoryImpl constructor(
                     return Result.failure(Exception("Este jogador já é membro do grupo"))
                 }
             }
-
-            // Verificar se já existe convite pendente
-            // P1 #12: Adicionar .limit() para evitar fetchar convites excessivos
-            val existingInvite = invitesCollection
-                .whereEqualTo("group_id", groupId)
-                .whereEqualTo("invited_user_id", invitedUserId)
-                .whereEqualTo("status", InviteStatus.PENDING.name)
-                .limit(1)
-                .get()
-                .await()
 
             if (!existingInvite.isEmpty) {
                 return Result.failure(Exception("Já existe um convite pendente para este jogador"))
@@ -118,15 +125,17 @@ class InviteRepositoryImpl constructor(
             val groupName = groupDoc.getString("name") ?: ""
             val groupPhoto = groupDoc.getString("photo_url")
 
-            // Nome do convidado: vem de quem chamou (a busca de jogadores já traz o nome). As regras
-            // de `users` negam a leitura do perfil alheio que tenha e-mail gravado, então ler
-            // `users/{convidado}` aqui derrubava o convite com PERMISSION_DENIED. Sem o nome, tenta
-            // a leitura e segue sem ele se for negada. O e-mail do convidado não é copiado.
-            val nomeDoConvidado = invitedUserName?.takeIf { it.isNotBlank() }
-                ?: readInvitedUserName(invitedUserId)
-
-            // Buscar dados do remetente
-            val currentUserDoc = usersCollection.document(currentUserId).get().await()
+            // Nome do convidado e dados do remetente em paralelo
+            val (nomeDoConvidado, currentUserDoc) = coroutineScope {
+                val nameDeferred = async {
+                    invitedUserName?.takeIf { it.isNotBlank() }
+                        ?: readInvitedUserName(invitedUserId)
+                }
+                val senderDeferred = async {
+                    usersCollection.document(currentUserId).get().await()
+                }
+                Pair(nameDeferred.await(), senderDeferred.await())
+            }
             val currentUser = currentUserDoc.toObjectTolerant(User::class.java) ?: User(id = currentUserId, name = currentUserDoc.getString("name") ?: "")
             val currentUserName = currentUser.getDisplayName()
 
@@ -244,39 +253,6 @@ class InviteRepositoryImpl constructor(
                 }
             }
         }
-    }
-
-    @Suppress("unused")
-    private fun legacyGetMyPendingInvitesFlow(): Flow<List<GroupInvite>> = callbackFlow {
-        val userId = auth.currentUser?.uid
-        if (userId == null) {
-            trySend(emptyList())
-            close()
-            return@callbackFlow
-        }
-
-        // P1 #12: Adicionar .limit() para real-time listener
-        val listener = invitesCollection
-            .whereEqualTo("invited_user_id", userId)
-            .whereEqualTo("status", InviteStatus.PENDING.name)
-            .limit(50)
-            .addSnapshotListener { snapshot, e ->
-                if (e != null) {
-                    close(e)
-                    return@addSnapshotListener
-                }
-
-                if (snapshot != null) {
-                    val invites = snapshot.toObjectsTolerant(FirestoreGroupInvite::class.java).toKmpGroupInvites()
-                        .filter { it.hasExpired().not() }
-                        .sortedByDescending { it.createdAt }
-                    trySend(invites)
-                } else {
-                    trySend(emptyList())
-                }
-            }
-
-        awaitClose { listener.remove() }
     }
 
     override suspend fun getGroupPendingInvites(groupId: String): Result<List<GroupInvite>> {

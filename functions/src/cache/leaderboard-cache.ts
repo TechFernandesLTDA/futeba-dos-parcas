@@ -50,6 +50,7 @@ import {
 import {ERROR_MSGS} from "../error-messages";
 import {chunkArray} from "../utils/array";
 import {withSelect} from "../utils/firestore-batch";
+import {stripUndefinedValues} from "../utils/strip-undefined";
 import {getLevelForXp} from "../xp/pipeline";
 
 const getDb = () => admin.firestore();
@@ -365,28 +366,6 @@ function resolveGenderKey(raw: unknown): string {
 }
 
 /**
- * Remove campos undefined antes de persistir objetos no Firestore.
- *
- * @param {unknown} value Valor a limpar.
- * @return {unknown} Valor sem propriedades undefined.
- */
-function removeUndefinedDeep(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(removeUndefinedDeep);
-  }
-
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .filter(([, child]) => child !== undefined)
-        .map(([key, child]) => [key, removeUndefinedDeep(child)])
-    );
-  }
-
-  return value;
-}
-
-/**
  * Retorna a lista publica de jogadores da Liga/XP.
  *
  * Esta callable existe porque Firestore Rules nao conseguem mascarar campos:
@@ -607,7 +586,7 @@ async function writeLeaguePlayersDirectoryCache(
         .doc(String(index).padStart(4, "0")),
       {
         index,
-        players: removeUndefinedDeep(chunk),
+        players: stripUndefinedValues(chunk),
         updated_at: cachedAt,
       }
     );

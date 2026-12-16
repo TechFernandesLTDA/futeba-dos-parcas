@@ -10,7 +10,6 @@ import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.domain.repository.GamificationRepository
 import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +26,7 @@ import kotlinx.coroutines.launch
  */
 class BadgesViewModel(
     private val gamificationRepository: GamificationRepository,
-    private val authRepository: AuthRepository,
-    // TODO: dependência não usada; remover junto com o `firestore = get()` em ViewModelKoinModule.kt
-    @Suppress("UNUSED_PARAMETER") firestore: FirebaseFirestore
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     companion object {

@@ -23,6 +23,8 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.functions.functions
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -416,22 +418,35 @@ class GameRepositoryImpl constructor(
             val mvpVotesCollection = firestore.collection("mvp_votes")
             val liveScoresCollection = firestore.collection("live_scores")
 
-            // 1. Buscar todos os documentos relacionados
-            val confirmations = confirmationsCollection
-                .whereEqualTo("game_id", gameId)
-                .get().await()
-
-            val teams = teamsCollection
-                .whereEqualTo("game_id", gameId)
-                .get().await()
-
-            val mvpVotes = mvpVotesCollection
-                .whereEqualTo("game_id", gameId)
-                .get().await()
-
-            val gameEvents = gamesCollection.document(gameId)
-                .collection("game_events")
-                .get().await()
+            // 1. Buscar todos os documentos relacionados em paralelo
+            val (confirmations, teams, mvpVotes, gameEvents) = coroutineScope {
+                val confirmationsDeferred = async {
+                    confirmationsCollection
+                        .whereEqualTo("game_id", gameId)
+                        .get().await()
+                }
+                val teamsDeferred = async {
+                    teamsCollection
+                        .whereEqualTo("game_id", gameId)
+                        .get().await()
+                }
+                val mvpVotesDeferred = async {
+                    mvpVotesCollection
+                        .whereEqualTo("game_id", gameId)
+                        .get().await()
+                }
+                val gameEventsDeferred = async {
+                    gamesCollection.document(gameId)
+                        .collection("game_events")
+                        .get().await()
+                }
+                listOf(
+                    confirmationsDeferred.await(),
+                    teamsDeferred.await(),
+                    mvpVotesDeferred.await(),
+                    gameEventsDeferred.await()
+                )
+            }
 
             // 2. Deletar em batch (limite de 500 operações por batch)
             val batch = firestore.batch()
@@ -489,12 +504,19 @@ class GameRepositoryImpl constructor(
             // Limpa o banco de dados local
             gameDao.clearAll()
 
-            // Limpa as coleções do Firestore
-            val gamesSnapshot = gamesCollection.limit(500).get().await()
+            // Limpa as coleções do Firestore em paralelo
             val confirmationsCollection = firestore.collection("confirmations")
             val teamsCollection = firestore.collection("teams")
-            val confirmationsSnapshot = confirmationsCollection.limit(500).get().await()
-            val teamsSnapshot = teamsCollection.limit(500).get().await()
+            val (gamesSnapshot, confirmationsSnapshot, teamsSnapshot) = coroutineScope {
+                val gamesDeferred = async { gamesCollection.limit(500).get().await() }
+                val confirmationsDeferred = async { confirmationsCollection.limit(500).get().await() }
+                val teamsDeferred = async { teamsCollection.limit(500).get().await() }
+                Triple(
+                    gamesDeferred.await(),
+                    confirmationsDeferred.await(),
+                    teamsDeferred.await()
+                )
+            }
 
             firestore.runBatch {
                 gamesSnapshot.documents.forEach { doc -> it.delete(doc.reference) }

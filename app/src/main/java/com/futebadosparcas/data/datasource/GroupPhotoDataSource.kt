@@ -2,9 +2,7 @@ package com.futebadosparcas.data.datasource
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.core.graphics.scale
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.StorageException
@@ -19,7 +17,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 
 /**
  * DataSource para gerenciar upload e processamento de fotos de grupos.
@@ -51,23 +48,10 @@ class GroupPhotoDataSource constructor(
         private const val GROUP_PHOTO_SIZE = 600  // 600x600 para logo
         private const val THUMBNAIL_SIZE = 200     // Para listagens
 
-        // Qualidade de compressão
-        private const val HIGH_QUALITY = 90
-        private const val MEDIUM_QUALITY = 85
-        private const val LOW_QUALITY = 75
-
         // Paths padronizados
         private const val GROUPS_PATH = "groups"
         private const val LOGO_NAME = "logo.jpg"
         private const val THUMBNAIL_NAME = "thumb.jpg"
-
-        // Cache control (30 dias)
-        private const val CACHE_CONTROL_HEADER = "public, max-age=2592000"
-
-        // Magic bytes para validação de imagens reais
-        private val JPEG_MAGIC = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
-        private val PNG_MAGIC = byteArrayOf(0x89.toByte(), 0x50.toByte(), 0x4E.toByte(), 0x47.toByte())
-        private val WEBP_MAGIC = byteArrayOf(0x52.toByte(), 0x49.toByte(), 0x46.toByte(), 0x46.toByte())
     }
 
     /**
@@ -278,23 +262,13 @@ class GroupPhotoDataSource constructor(
      * - Magic bytes (conteúdo real, não só extensão)
      */
     private fun validateImageFile(uri: Uri): UploadResult? {
-        // Validar tamanho
-        val fileSize = getFileSize(uri)
+        val fileSize = PhotoUploadUtils.getFileSize(context, uri, TAG)
         if (fileSize > MAX_FILE_SIZE_BYTES) {
             AppLogger.w(TAG) { "File too large: ${fileSize / 1024 / 1024}MB (max: $MAX_FILE_SIZE_MB MB)" }
             return UploadResult.FileTooLarge
         }
 
-        // Validar magic bytes (conteúdo real)
-        val magicBytes = readMagicBytes(uri)
-        val isValidImage = when {
-            magicBytes.startsWith(JPEG_MAGIC) -> true
-            magicBytes.startsWith(PNG_MAGIC) -> true
-            magicBytes.startsWith(WEBP_MAGIC) -> true
-            else -> false
-        }
-
-        if (!isValidImage) {
+        if (!PhotoUploadUtils.hasValidImageMagicBytes(context, uri, TAG)) {
             AppLogger.w(TAG) { "Invalid image file (magic bytes mismatch)" }
             return UploadResult.InvalidImage
         }
@@ -303,62 +277,26 @@ class GroupPhotoDataSource constructor(
     }
 
     /**
-     * Verifica se um ByteArray começa com outro ByteArray.
-     */
-    private fun ByteArray.startsWith(prefix: ByteArray): Boolean {
-        if (this.size < prefix.size) return false
-        for (i in prefix.indices) {
-            if (this[i] != prefix[i]) return false
-        }
-        return true
-    }
-
-    /**
-     * Lê os primeiros bytes do arquivo para validar magic bytes.
-     */
-    private fun readMagicBytes(uri: Uri): ByteArray {
-        return try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                val header = ByteArray(12)
-                stream.read(header)
-                header
-            } ?: byteArrayOf()
-        } catch (e: Exception) {
-            AppLogger.w(TAG) { "Error reading magic bytes: ${e.message}" }
-            byteArrayOf()
-        }
-    }
-
-    /**
      * Processa a imagem: redimensiona, comprime e otimiza.
      */
-    private fun processImage(uri: Uri): ProcessedImageData {
-        val (originalSize, originalBitmap) = context.contentResolver.openInputStream(uri)?.use { stream ->
-            val size = stream.available()
-            val bitmap = BitmapFactory.decodeStream(stream)
-                ?: throw IllegalStateException("Não foi possível decodificar a imagem")
-            size to bitmap
-        } ?: throw IllegalStateException("Não foi possível abrir a imagem")
-
+    private fun processImage(uri: Uri): PhotoUploadUtils.ProcessedImageData {
+        val (originalSize, originalBitmap) = PhotoUploadUtils.decodeImage(context, uri)
         AppLogger.d(TAG) { "Original: ${originalBitmap.width}x${originalBitmap.height}, ${originalSize / 1024}KB" }
 
-        // Redimensionar para tamanho otimizado mantendo aspect ratio (não forçar quadrado)
-        val resizedBitmap = resizeToMaxDimension(originalBitmap, GROUP_PHOTO_SIZE)
-
-        // Comprimir com qualidade adaptativa baseada no tamanho original
+        val resizedBitmap = PhotoUploadUtils.resizeToMaxDimensions(originalBitmap, GROUP_PHOTO_SIZE, GROUP_PHOTO_SIZE)
         val compressFormat = Bitmap.CompressFormat.JPEG
-        val quality = getAdaptiveQuality(originalSize)
-        val compressedBytes = compressImage(resizedBitmap, compressFormat, quality)
+        val quality = PhotoUploadUtils.getAdaptiveQuality(originalSize)
+        val compressedBytes = PhotoUploadUtils.compressImage(resizedBitmap, compressFormat, quality)
 
-        AppLogger.d(TAG) { "Compressed: ${resizedBitmap.width}x${resizedBitmap.height}, " +
-                "${compressedBytes.size / 1024}KB (${quality}% quality)" }
+        AppLogger.d(TAG) {
+            "Compressed: ${resizedBitmap.width}x${resizedBitmap.height}, ${compressedBytes.size / 1024}KB ($quality% quality)"
+        }
 
-        // Reciclar bitmap original para liberar memória
         if (originalBitmap != resizedBitmap) {
             originalBitmap.recycle()
         }
 
-        return ProcessedImageData(
+        return PhotoUploadUtils.ProcessedImageData(
             bitmap = resizedBitmap,
             bytes = compressedBytes,
             format = compressFormat.name,
@@ -367,59 +305,10 @@ class GroupPhotoDataSource constructor(
     }
 
     /**
-     * Redimensiona a imagem mantendo aspect ratio para que a maior dimensão seja maxDimension.
-     */
-    private fun resizeToMaxDimension(bitmap: Bitmap, maxDimension: Int): Bitmap {
-        val width = bitmap.width
-        val height = bitmap.height
-
-        if (width <= maxDimension && height <= maxDimension) {
-            return bitmap
-        }
-
-        val ratio = minOf(maxDimension.toFloat() / width, maxDimension.toFloat() / height)
-        val newWidth = (width * ratio).toInt()
-        val newHeight = (height * ratio).toInt()
-
-        return bitmap.scale(newWidth, newHeight, true)
-    }
-
-    /**
-     * Determina a qualidade de compressão baseada no tamanho original.
-     * Arquivos maiores → compressão mais agressiva.
-     */
-    private fun getAdaptiveQuality(originalSizeBytes: Int): Int {
-        val sizeKB = originalSizeBytes / 1024
-        return when {
-            sizeKB < 500 -> HIGH_QUALITY      // < 500KB → 90%
-            sizeKB < 1500 -> MEDIUM_QUALITY   // 500KB-1.5MB → 85%
-            else -> LOW_QUALITY               // > 1.5MB → 75%
-        }
-    }
-
-    /**
-     * Comprime a imagem com o formato e qualidade especificados.
-     */
-    private fun compressImage(bitmap: Bitmap, format: Bitmap.CompressFormat, quality: Int): ByteArray {
-        val stream = ByteArrayOutputStream()
-        bitmap.compress(format, quality, stream)
-        return stream.toByteArray()
-    }
-
-    /**
      * Cria um thumbnail da imagem.
      */
-    private fun createThumbnail(bitmap: Bitmap): ByteArray {
-        val ratio = minOf(THUMBNAIL_SIZE.toFloat() / bitmap.width, THUMBNAIL_SIZE.toFloat() / bitmap.height)
-        val newWidth = (bitmap.width * ratio).toInt()
-        val newHeight = (bitmap.height * ratio).toInt()
-
-        val thumbBitmap = bitmap.scale(newWidth, newHeight, true)
-        val stream = ByteArrayOutputStream()
-        thumbBitmap.compress(Bitmap.CompressFormat.JPEG, MEDIUM_QUALITY, stream)
-        thumbBitmap.recycle()
-        return stream.toByteArray()
-    }
+    private fun createThumbnail(bitmap: Bitmap): ByteArray =
+        PhotoUploadUtils.createAspectThumbnailBytes(bitmap, THUMBNAIL_SIZE, THUMBNAIL_SIZE)
 
     /**
      * Faz upload do thumbnail.
@@ -433,7 +322,7 @@ class GroupPhotoDataSource constructor(
                 contentType = "image/jpeg"
                 setCustomMetadata("type", "thumbnail")
                 setCustomMetadata("size", THUMBNAIL_SIZE.toString())
-                cacheControl = CACHE_CONTROL_HEADER
+                cacheControl = PhotoUploadUtils.CACHE_CONTROL_HEADER
             }
 
             thumbRef.putBytes(bytes, metadata).await()
@@ -453,46 +342,13 @@ class GroupPhotoDataSource constructor(
         width: Int,
         height: Int,
         format: String
-    ): StorageMetadata {
-        return storageMetadata {
-            contentType = "image/jpeg"
-            cacheControl = CACHE_CONTROL_HEADER
-            setCustomMetadata("uploader_id", getCurrentUserId())
-            setCustomMetadata("upload_timestamp", System.currentTimeMillis().toString())
-            setCustomMetadata("original_size_kb", (originalSize / 1024).toString())
-            setCustomMetadata("compressed_size_kb", (compressedSize / 1024).toString())
-            setCustomMetadata("width", width.toString())
-            setCustomMetadata("height", height.toString())
-            setCustomMetadata("format", format)
-            setCustomMetadata("compression_ratio", "${((1 - compressedSize.toFloat() / originalSize) * 100).toInt()}%")
-        }
-    }
-
-    /**
-     * Obtém o ID do usuário atual.
-     */
-    private fun getCurrentUserId(): String {
-        return try {
-            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                ?: "unknown"
-        } catch (e: Exception) {
-            "unknown"
-        }
-    }
-
-    /**
-     * Obtém o tamanho do arquivo em bytes.
-     */
-    private fun getFileSize(uri: Uri): Long {
-        return try {
-            context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
-                pfd.statSize
-            } ?: 0
-        } catch (e: Exception) {
-            AppLogger.w(TAG) { "Error getting file size: ${e.message}" }
-            0
-        }
-    }
+    ): StorageMetadata = PhotoUploadUtils.createUploadMetadata(
+        originalSize = originalSize,
+        compressedSize = compressedSize,
+        width = width,
+        height = height,
+        format = format
+    )
 
     /**
      * Converte erros do Firebase Storage em mensagens amigáveis.
@@ -595,14 +451,4 @@ class GroupPhotoDataSource constructor(
             AppLogger.w(TAG) { "Failed to delete group $label photo: ${e.message}" }
         }
     }
-
-    /**
-     * Dados processados da imagem.
-     */
-    private data class ProcessedImageData(
-        val bitmap: Bitmap,
-        val bytes: ByteArray,
-        val format: String,
-        val originalSize: Int
-    )
 }

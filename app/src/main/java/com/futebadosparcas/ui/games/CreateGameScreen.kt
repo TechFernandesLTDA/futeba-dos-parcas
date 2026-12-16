@@ -53,6 +53,8 @@ import com.futebadosparcas.ui.theme.imePadding
 
 /** Teto de datas exibidas no preview de recorrencia (spec #2398, CA1). */
 private const val RECURRENCE_PREVIEW_CAP = 12
+private val CREATE_GAME_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+private val CREATE_GAME_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 /**
  * Tela moderna de criação/edição de jogos em Jetpack Compose
@@ -694,7 +696,7 @@ private fun CreateGameContent(
 
         PickerFieldButton(
             label = stringResource(R.string.create_game_hint_date),
-            value = selectedDate?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) ?: "",
+            value = selectedDate?.format(CREATE_GAME_DATE_FORMATTER) ?: "",
             placeholder = stringResource(R.string.cd_select_date),
             icon = Icons.Default.DateRange,
             onClick = onDateClick,
@@ -707,7 +709,7 @@ private fun CreateGameContent(
         ) {
             PickerFieldButton(
                 label = stringResource(R.string.create_game_hint_start),
-                value = selectedTime?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "",
+                value = selectedTime?.format(CREATE_GAME_TIME_FORMATTER) ?: "",
                 placeholder = stringResource(R.string.cd_select_start_time),
                 icon = Icons.Default.Schedule,
                 onClick = onStartTimeClick,
@@ -716,7 +718,7 @@ private fun CreateGameContent(
 
             PickerFieldButton(
                 label = stringResource(R.string.create_game_hint_end),
-                value = selectedEndTime?.format(DateTimeFormatter.ofPattern("HH:mm")) ?: "",
+                value = selectedEndTime?.format(CREATE_GAME_TIME_FORMATTER) ?: "",
                 placeholder = stringResource(R.string.cd_select_end_time),
                 icon = Icons.Default.Schedule,
                 onClick = onEndTimeClick,

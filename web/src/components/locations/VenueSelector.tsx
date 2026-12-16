@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import {
   Autocomplete,
   Box,
@@ -13,7 +13,9 @@ import { useTranslation } from 'react-i18next';
 import { Location } from '../../types/location';
 import { CitySource, CityRef, formatCityLabel } from '../../utils/venueCity';
 import { isVenueUnverified } from '../../utils/venueSelector';
-import { CityPickerDialog } from './CityPickerDialog';
+const CityPickerDialog = lazy(() =>
+  import('./CityPickerDialog').then((m) => ({ default: m.CityPickerDialog }))
+);
 
 type VenueGroup = 'recent' | 'city' | 'other' | 'custom';
 
@@ -256,12 +258,16 @@ export const VenueSelector: React.FC<VenueSelectorProps> = ({
         fullWidth
       />
 
-      <CityPickerDialog
-        open={pickerOpen}
-        current={city}
-        onClose={() => setPickerOpen(false)}
-        onSelect={onChangeCity}
-      />
+      {pickerOpen && (
+        <Suspense fallback={null}>
+          <CityPickerDialog
+            open={pickerOpen}
+            current={city}
+            onClose={() => setPickerOpen(false)}
+            onSelect={onChangeCity}
+          />
+        </Suspense>
+      )}
     </Box>
   );
 };

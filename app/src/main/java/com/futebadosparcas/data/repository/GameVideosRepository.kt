@@ -43,6 +43,7 @@ class GameVideosRepository(
         val listener = firestore.collection("game_videos")
             .whereEqualTo("game_id", gameId)
             .orderBy("created_at", Query.Direction.DESCENDING)
+            .limit(MAX_VIDEOS_LIMIT)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     AppLogger.e(TAG, "Erro ao observar vídeos do jogo $gameId", error)
@@ -159,5 +160,6 @@ class GameVideosRepository(
 
     companion object {
         private const val TAG = "GameVideosRepository"
+        private const val MAX_VIDEOS_LIMIT = 50L
     }
 }

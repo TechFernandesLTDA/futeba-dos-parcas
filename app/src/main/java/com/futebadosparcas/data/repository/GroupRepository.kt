@@ -430,6 +430,7 @@ class GroupRepository constructor(
     fun getPublicGroupsFlow(): Flow<Result<List<PublicGroup>>> = callbackFlow {
         val listener = groupsCollection
             .whereEqualTo("is_public", true)
+            .limit(100)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     trySend(Result.failure(error))

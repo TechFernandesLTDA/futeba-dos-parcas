@@ -132,8 +132,8 @@ internal class FirebaseLocationsDataSource(
                     LocationSortField.NAME -> lastDoc.tryGet<String>("name")
                     LocationSortField.CITY -> lastDoc.tryGet<String>("city")
                     LocationSortField.RATING -> lastDoc.safeDouble("rating")?.toString()
-                    LocationSortField.CREATED_AT -> (lastDoc.safeLongLocation("created_at")
-                        ?: lastDoc.safeLongLocation("createdAt"))?.toString()
+                    LocationSortField.CREATED_AT -> (lastDoc.safeLong("created_at")
+                        ?: lastDoc.safeLong("createdAt"))?.toString()
                 }
                 encodeCursor(lastDoc.reference.path, sortBy, lastValue)
             } else null
@@ -187,21 +187,12 @@ internal class FirebaseLocationsDataSource(
             if (!locationDoc.exists) return Result.failure(Exception("Local não encontrado: $locationId"))
             val fieldsSnapshot = firestore.collection("fields").where { "location_id" equalTo locationId }.get()
             val fieldIds = fieldsSnapshot.documents.map { it.id }
-            val totalDocsToDelete = 1 + fieldIds.size
-            if (fieldIds.size <= 499) {
-                val batch = firestore.batch()
-                batch.delete(firestore.collection("locations").document(locationId))
-                fieldIds.forEach { batch.delete(firestore.collection("fields").document(it)) }
-                batch.commit()
-            } else {
-                fieldIds.chunked(499).forEachIndexed { index, chunk ->
-                    val batch = firestore.batch()
-                    if (index == 0) batch.delete(firestore.collection("locations").document(locationId))
-                    chunk.forEach { batch.delete(firestore.collection("fields").document(it)) }
-                    batch.commit()
-                }
+            val locationRef = firestore.collection("locations").document(locationId)
+            val refsToDelete = listOf(locationRef) + fieldIds.map {
+                firestore.collection("fields").document(it)
             }
-            Result.success(totalDocsToDelete)
+            firestore.commitInBatches(refsToDelete) { delete(it) }
+            Result.success(refsToDelete.size)
         } catch (e: Exception) { logLocationUpdateError(locationId, "deleteWithFields", e); Result.failure(e) }
     }
 
@@ -263,39 +254,10 @@ internal class FirebaseLocationsDataSource(
 
     suspend fun updateLocation(location: Location): Result<Unit> {
         return try {
-            val updates = buildMap<String, Any> {
-                put("name", location.name)
-                put("address", location.address)
-                put("owner_id", location.ownerId)
-                put("cep", location.cep)
-                put("street", location.street)
-                put("number", location.number)
-                put("complement", location.complement)
-                put("district", location.district)
-                put("city", location.city)
-                put("state", location.state)
-                put("country", location.country)
-                put("neighborhood", location.neighborhood)
-                put("region", location.region)
-                location.latitude?.let { put("latitude", it) }
-                location.longitude?.let { put("longitude", it) }
-                location.placeId?.let { put("place_id", it) }
-                put("description", location.description)
-                location.photoUrl?.let { put("photo_url", it) }
-                put("amenities", location.amenities)
-                location.phone?.let { put("phone", it) }
-                location.website?.let { put("website", it) }
-                location.instagram?.let { put("instagram", it) }
-                put("opening_time", location.openingTime)
-                put("closing_time", location.closingTime)
-                put("operating_days", location.operatingDays)
-                put("min_game_duration_minutes", location.minGameDurationMinutes)
-                put("is_active", location.isActive)
-                put("managers", location.managers)
-                // Preserva/aplica fuso: nunca envia null; fallback legado se vazio.
-                put("time_zone", location.effectiveTimeZone())
-                put("updated_at", FieldValue.serverTimestamp)
-            }
+            val updates = FirestoreWritePayloads.buildLocationUpdatePayload(
+                location = location,
+                updatedAtValue = FieldValue.serverTimestamp
+            )
             firestore.collection("locations").document(location.id).updateLoose(updates)
             Result.success(Unit)
         } catch (e: Exception) { logLocationUpdateError(location.id, "update", e); Result.failure(e) }
@@ -472,12 +434,13 @@ internal class FirebaseLocationsDataSource(
 
     private suspend fun deleteDuplicateLocation(location: Location): Boolean {
         return try {
-            firestore.collection("locations").document(location.id).delete()
-            firestore.collection("fields")
+            val fieldDocs = firestore.collection("fields")
                 .where { "location_id" equalTo location.id }
                 .get()
                 .documents
-                .forEach { it.reference.delete() }
+            val refsToDelete = listOf(firestore.collection("locations").document(location.id)) +
+                fieldDocs.map { it.reference }
+            firestore.commitInBatches(refsToDelete) { delete(it) }
             true
         } catch (e: Exception) {
             PlatformLogger.e(TAG, "Erro ao deletar duplicata id=${location.id}", e)
@@ -491,13 +454,19 @@ internal class FirebaseLocationsDataSource(
         return try {
             if (locationId.isBlank()) return Result.failure(Exception("ID do local inválido"))
 
-            // Query 1: sub-coleção locations/{id}/fields (formato recomendado)
-            val subFields = firestore.collection("locations").document(locationId).collection("fields")
-                .orderBy("name").get().documents.mapNotNull { it.toFieldOrNull() }
-
-            // Query 2: coleção root fields (legado)
-            val rootFields = firestore.collection("fields").where { "location_id" equalTo locationId }
-                .orderBy("type").orderBy("name").get().documents.mapNotNull { it.toFieldOrNull() }
+            val (subFields, rootFields) = coroutineScope {
+                // Query 1: sub-coleção locations/{id}/fields (formato recomendado)
+                val subDeferred = async {
+                    firestore.collection("locations").document(locationId).collection("fields")
+                        .orderBy("name").get().documents.mapNotNull { it.toFieldOrNull() }
+                }
+                // Query 2: coleção root fields (legado)
+                val rootDeferred = async {
+                    firestore.collection("fields").where { "location_id" equalTo locationId }
+                        .orderBy("type").orderBy("name").get().documents.mapNotNull { it.toFieldOrNull() }
+                }
+                subDeferred.await() to rootDeferred.await()
+            }
 
             // Merge deduplicando por ID
             val merged = mutableMapOf<String, Field>()

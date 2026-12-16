@@ -67,6 +67,7 @@ import {
   formatCashboxAmountInput,
   parseCashboxAmountToCents,
 } from '../../utils/cashboxAmount';
+import { formatBRL } from '../../utils/formatCurrency';
 import {
   createCashboxEntry,
   reconcileCashboxSummary,
@@ -495,9 +496,8 @@ export const CashboxScreen: React.FC = () => {
     }
   }, [canEditMonthlyGames, groupId, monthlyPeriodKey, showError, showSuccess]);
 
-  const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat(navigator.language || 'pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-  };
+  const formatCurrency = (value: number) =>
+    formatBRL(value, (typeof navigator !== 'undefined' && navigator.language) || 'pt-BR');
 
   return (
     <Box sx={{ pb: 4 }}>

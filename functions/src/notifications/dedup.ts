@@ -1,6 +1,7 @@
 import {FieldValue} from "firebase-admin/firestore";
 import {logger} from "firebase-functions/v2";
 import {db} from "../_db";
+import {isSafeDocId} from "../validation/guards";
 
 const NOTIFICATION_PENDING_LEASE_MS = 10 * 60 * 1000;
 const NOTIFICATION_COMPLETED_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -26,7 +27,11 @@ function expiresIn(ms: number): Date {
 export async function claimNotificationEventOnce(
   claimId: string
 ): Promise<boolean> {
-  const ref = db().collection("notif_dedup").doc(claimId);
+  if (!isSafeDocId(claimId, 256)) {
+    logger.warn("[NOTIF_DEDUP] claimId invalido ignorado antes de criar lease");
+    return false;
+  }
+  const ref = db().collection("notif_dedup").doc(claimId.trim());
   try {
     await ref.create({
       status: "pending",
@@ -89,7 +94,8 @@ export async function claimNotificationEventOnce(
 export async function completeNotificationEvent(
   claimId: string
 ): Promise<void> {
-  await db().collection("notif_dedup").doc(claimId).update({
+  if (!isSafeDocId(claimId, 256)) return;
+  await db().collection("notif_dedup").doc(claimId.trim()).update({
     status: "completed",
     completed_at: FieldValue.serverTimestamp(),
     expires_at: expiresIn(NOTIFICATION_COMPLETED_TTL_MS),
@@ -103,8 +109,9 @@ export async function completeNotificationEvent(
 export async function releaseNotificationEvent(
   claimId: string
 ): Promise<void> {
+  if (!isSafeDocId(claimId, 256)) return;
   try {
-    await db().collection("notif_dedup").doc(claimId).delete();
+    await db().collection("notif_dedup").doc(claimId.trim()).delete();
   } catch (error) {
     logger.error("[NOTIF_DEDUP] Falha ao liberar claim:", claimId, error);
   }

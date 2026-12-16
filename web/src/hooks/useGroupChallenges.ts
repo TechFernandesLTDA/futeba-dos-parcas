@@ -4,6 +4,7 @@ import {
   collection,
   doc,
   getDocs,
+  limit as fsLimit,
   orderBy as fsOrderBy,
   query as fsQuery,
   serverTimestamp,
@@ -81,14 +82,16 @@ export function useGroupChallenges(groupId?: string) {
       if (!groupId || !uid) return [];
       const ref = collection(db, "group-challenges");
       const [incomingSnap, outgoingSnap] = await Promise.all([
-        getDocs(fsQuery(ref, where("challenged_group_id", "==", groupId), fsOrderBy("created_at", "desc"))),
-        getDocs(fsQuery(ref, where("challenger_group_id", "==", groupId), fsOrderBy("created_at", "desc"))),
+        getDocs(fsQuery(ref, where("challenged_group_id", "==", groupId), fsOrderBy("created_at", "desc"), fsLimit(50))),
+        getDocs(fsQuery(ref, where("challenger_group_id", "==", groupId), fsOrderBy("created_at", "desc"), fsLimit(50))),
       ]);
       const byId = new Map<string, GroupChallenge>();
       [...incomingSnap.docs, ...outgoingSnap.docs].forEach((d) => byId.set(d.id, parseChallenge(d.id, d.data())));
       return [...byId.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     },
     staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
     enabled: !!groupId && !!uid,
   });
 

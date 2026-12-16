@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { Suspense, lazy, useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { getPositionBadgeStyle } from '../../utils/gamificationStyle';
 import { useNavigate } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
@@ -72,7 +72,9 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { PlayerAvatar, LoadingState } from '../../components/common/GameCard';
-import { PlayerCard } from '../../components/player/PlayerCard';
+const PlayerCard = lazy(() =>
+  import('../../components/player/PlayerCard').then((m) => ({ default: m.PlayerCard }))
+);
 import { TeamBadge } from '../../components/team/TeamBadge';
 import { PageContainer } from '../../components/common/PageContainer';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -807,9 +809,9 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
           </Alert>
         ) : filteredAndSorted.length === 0 && search.trim() ? (
           <Box sx={{ textAlign: 'center', py: 8 }}>
-            <SearchIcon sx={{ fontSize: 64, color: 'text.disabled', mb: 2 }} />
+            <SearchIcon aria-hidden="true" sx={{ fontSize: 64, color: 'text.disabled', mb: 2 }} />
             <Typography variant="h6" color="text.secondary">{t('league.emptyTitle')}</Typography>
-            <Typography variant="body2" color="text.disabled" sx={{ mb: 2 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               {t('league.emptyMessage')}
             </Typography>
             <Button variant="outlined" onClick={() => setSearch('')}>{t('league.clearSearch')}</Button>
@@ -909,6 +911,7 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
                   <LinearProgress
                     variant="determinate"
                     value={divisionProgress.progress * 100}
+                    aria-label={`${divisionProgress.currentLabel} para ${divisionProgress.nextLabel}`}
                     sx={{
                       height: 8,
                       borderRadius: 4,
@@ -1182,10 +1185,14 @@ export const LeagueScreen: React.FC<LeagueScreenProps> = ({ embedded = false, ac
         message={t('league.positionCopied', 'Posição copiada!')}
       />
 
-      <PlayerCard
-        userId={selectedPlayerCardId}
-        onClose={() => setSelectedPlayerCardId(null)}
-      />
+      {selectedPlayerCardId && (
+        <Suspense fallback={null}>
+          <PlayerCard
+            userId={selectedPlayerCardId}
+            onClose={() => setSelectedPlayerCardId(null)}
+          />
+        </Suspense>
+      )}
 
       <Dialog
         open={!!actionTarget}

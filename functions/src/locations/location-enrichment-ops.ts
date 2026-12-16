@@ -275,19 +275,20 @@ export const findDuplicateLocations = secureCallable<{
         DUPLICATE_RADIUS_METERS_DEFAULT;
 
     const docsById = new Map<string, FirebaseFirestore.DocumentData>();
-    if (placeId) {
-      const byPlaceId = await db()
-        .collection("locations")
-        .where("place_id", "==", placeId)
-        .limit(5)
-        .get();
-      byPlaceId.docs.forEach((doc) => docsById.set(doc.id, doc.data()));
-    }
-
     const baseQuery = city ?
       db().collection("locations").where("city", "==", city).limit(200) :
       db().collection("locations").limit(200);
-    const snap = await baseQuery.get();
+    const [byPlaceId, snap] = await Promise.all([
+      placeId ?
+        db()
+          .collection("locations")
+          .where("place_id", "==", placeId)
+          .limit(5)
+          .get() :
+        Promise.resolve(null),
+      baseQuery.get(),
+    ]);
+    byPlaceId?.docs.forEach((doc) => docsById.set(doc.id, doc.data()));
     snap.docs.forEach((doc) => {
       if (!docsById.has(doc.id)) {
         docsById.set(doc.id, doc.data());
@@ -353,15 +354,16 @@ export const submitLocationCorrection = secureCallable<{
     ).slice(0, 500);
     const notes = optionalTrimmed(request.data.notes, 500);
 
-    const {locRef} = await getExistingLocation(locationId);
-
-    // Verifica evidencia real de check-in ou jogo presencial do usuario neste local.
-    const confirmationsSnap = await db()
-      .collection("confirmations")
-      .where("user_id", "==", request.auth.uid)
-      .where("location_id", "==", locationId)
-      .limit(5)
-      .get();
+    // Verifica existencia do local e evidencia de check-in em paralelo.
+    const [{locRef}, confirmationsSnap] = await Promise.all([
+      getExistingLocation(locationId),
+      db()
+        .collection("confirmations")
+        .where("user_id", "==", request.auth.uid)
+        .where("location_id", "==", locationId)
+        .limit(5)
+        .get(),
+    ]);
     const hasCheckinEvidence = confirmationsSnap.docs.some((doc) => {
       const data = doc.data();
       return data.was_present === true || data.checked_in === true || data.checkedIn === true;

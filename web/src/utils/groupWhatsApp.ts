@@ -1,3 +1,5 @@
+import { formatBRL } from './formatCurrency';
+
 const DEFAULT_APP_ORIGIN = 'https://futebadosparcas.com.br';
 
 function resolveOrigin(appOrigin?: string): string {
@@ -11,10 +13,7 @@ function resolveOrigin(appOrigin?: string): string {
 }
 
 export function formatBrl(amount: number): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(amount);
+  return formatBRL(amount);
 }
 
 export function normalizeBrWhatsAppDigits(rawPhone?: string | null): string | null {

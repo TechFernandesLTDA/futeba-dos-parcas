@@ -68,11 +68,13 @@ class PlayBillingManager(context: Context) {
         }
     }
 
-    private val client: BillingClient = BillingClient.newBuilder(appContext)
-        .setListener(purchasesListener)
-        .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
-        .enableAutoServiceReconnection()
-        .build()
+    private val client: BillingClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        BillingClient.newBuilder(appContext)
+            .setListener(purchasesListener)
+            .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+            .enableAutoServiceReconnection()
+            .build()
+    }
 
     private suspend fun ensureConnected(): Boolean = connectMutex.withLock {
         if (client.isReady) return@withLock true

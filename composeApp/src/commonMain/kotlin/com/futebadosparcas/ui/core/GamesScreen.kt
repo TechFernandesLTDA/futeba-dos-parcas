@@ -178,6 +178,8 @@ fun GamesScreen(
 // Componentes internos da tela
 // =============================================================================
 
+private val OPEN_GAME_STATUSES = setOf("SCHEDULED", "OPEN")
+
 /**
  * Lista de cards de jogos com busca e filtros 2027
  */
@@ -196,7 +198,7 @@ private fun GamesList(
         val q = searchQuery.trim().lowercase()
         games.filter { item ->
             val filterOk = when (selectedFilter) {
-                "OPEN" -> item.game.status.uppercase() in setOf("SCHEDULED", "OPEN") &&
+                "OPEN" -> item.game.status.uppercase() in OPEN_GAME_STATUSES &&
                     (item.game.maxPlayers <= 0 || item.game.playersCount < item.game.maxPlayers)
                 "CONFIRMED" -> item.isUserConfirmed
                 "LIVE" -> item.game.status.uppercase() == "LIVE"

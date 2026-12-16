@@ -304,6 +304,8 @@ import com.futebadosparcas.ui.theme.TeamVestPalette
 import com.futebadosparcas.ui.theme.rememberReduceMotion
 import com.futebadosparcas.ui.whatsnew.WhatsNewPopupHost
 import com.futebadosparcas.ui.whatsnew.WhatsNewScreen
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -344,7 +346,11 @@ internal fun MvpVotingRoute(
             gameState = RealtimeRouteState.Error(getString(Res.string.route_game_unavailable_env))
             return@LaunchedEffect
         }
-        val gameResult = dataSource.getGameById(gameId)
+        val (gameResult, confirmationsResult) = coroutineScope {
+            val gameDeferred = async { dataSource.getGameById(gameId) }
+            val confirmationsDeferred = async { dataSource.getGameConfirmations(gameId) }
+            gameDeferred.await() to confirmationsDeferred.await()
+        }
         val game = gameResult.getOrNull() ?: run {
             gameState = RealtimeRouteState.Error(
                 FirestoreErrorMapper.toUserMessage(
@@ -354,7 +360,6 @@ internal fun MvpVotingRoute(
             )
             return@LaunchedEffect
         }
-        val confirmationsResult = dataSource.getGameConfirmations(gameId)
         if (confirmationsResult.isFailure) {
             gameState = RealtimeRouteState.Error(
                 FirestoreErrorMapper.toUserMessage(
@@ -381,8 +386,10 @@ internal fun MvpVotingRoute(
         )
         is RealtimeRouteState.Success -> {
             val (game, confirmations) = current.data
-            val confirmedPlayers = confirmations.filter {
-                it.status == ConfirmationStatus.CONFIRMED.name
+            val confirmedPlayers = remember(confirmations) {
+                confirmations.filter {
+                    it.status == ConfirmationStatus.CONFIRMED.name
+                }
             }
             val isFinished = game.status == GameStatus.FINISHED.name
 

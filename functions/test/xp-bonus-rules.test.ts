@@ -501,4 +501,37 @@ describe("xp bonus rules", () => {
       .toBe(10);
     expect(reconciled.xp_participation).toBe(15);
   });
+
+  it("sanitizes non-finite targetXp and breakdown values without propagating NaN", () => {
+    const reconciled = reconcileXpLogBreakdown({
+      xp_participation: Number.NaN,
+      xp_goals: Number.POSITIVE_INFINITY,
+      xp_assists: 20,
+      xp_saves: 0,
+      xp_result: 0,
+      xp_mvp: 0,
+      xp_clean_sheet: 0,
+      xp_milestones: 0,
+      xp_streak: 0,
+      xp_penalty: 0,
+      xp_top_scorer: 0,
+      xp_hat_trick: 0,
+      xp_first_goal: 0,
+      xp_goalkeeper_goal: 0,
+      xp_fair_play: 0,
+      xp_recorder: 0,
+      xp_early_confirmation: 0,
+      xp_on_time_checkin: 0,
+      xp_last_minute_saver: 0,
+      xp_waitlist_promoted: 0,
+      xp_comeback: 0,
+      xp_first_game_month: 0,
+      xp_monthly_streak: 0,
+    }, Number.NaN);
+
+    for (const val of Object.values(reconciled)) {
+      expect(Number.isFinite(val)).toBe(true);
+    }
+    expect(Object.values(reconciled).reduce((sum, value) => sum + value, 0)).toBe(0);
+  });
 });

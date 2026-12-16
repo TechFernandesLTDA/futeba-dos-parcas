@@ -149,8 +149,7 @@ val viewModelKoinModule = module {
     viewModel {
         BadgesViewModel(
             gamificationRepository = get(),
-            authRepository = get(),
-            firestore = get()
+            authRepository = get()
         )
     }
 

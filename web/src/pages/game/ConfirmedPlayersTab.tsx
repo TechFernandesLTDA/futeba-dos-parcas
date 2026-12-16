@@ -18,7 +18,7 @@ interface ConfirmedPlayersTabProps {
   players: GameConfirmation[];
 }
 
-const ConfirmedPlayersTab: React.FC<ConfirmedPlayersTabProps> = ({ players }) => {
+const ConfirmedPlayersTab: React.FC<ConfirmedPlayersTabProps> = React.memo(({ players }) => {
   const { t } = useTranslation();
   if (players.length === 0) {
     return (
@@ -64,6 +64,8 @@ const ConfirmedPlayersTab: React.FC<ConfirmedPlayersTabProps> = ({ players }) =>
       ))}
     </List>
   );
-};
+});
+
+ConfirmedPlayersTab.displayName = 'ConfirmedPlayersTab';
 
 export default ConfirmedPlayersTab;

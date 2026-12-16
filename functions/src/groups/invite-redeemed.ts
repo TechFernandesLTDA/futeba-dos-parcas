@@ -30,7 +30,7 @@ import {logger} from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {FUNCTION_REGION} from "../constants";
-import {isRecord} from "../validation/guards";
+import {isRecord, isSafeDocId} from "../validation/guards";
 
 const db = () => admin.firestore();
 
@@ -60,18 +60,6 @@ function hasToMillis(value: unknown): value is {toMillis: () => number} {
  */
 function isInviteShape(data: unknown): data is InviteData {
   return isRecord(data) && typeof data.used === "boolean";
-}
-
-/**
- * Valida um único segmento de documento antes de usar o Admin SDK.
- * @param {unknown} value ID recebido.
- * @return {boolean} Se o valor e um segmento seguro.
- */
-function isSafeDocumentId(value: unknown): value is string {
-  return typeof value === "string" &&
-    value.trim().length > 0 &&
-    value.trim().length <= 128 &&
-    !value.includes("/");
 }
 
 export const onInviteRedeemed = onDocumentUpdated(
@@ -107,11 +95,11 @@ export const onInviteRedeemed = onDocumentUpdated(
     // A rule de update de invites já garante used_by == auth.uid e que o
     // convite não estava usado nem expirado, mas re-validamos por defesa em
     // profundidade (triggers rodam fora do contexto de auth do cliente).
-    if (!isSafeDocumentId(userId)) {
+    if (!isSafeDocId(userId)) {
       logger.warn("invite redeemed sem used_by válido", {code});
       return;
     }
-    if (!isSafeDocumentId(groupId)) {
+    if (!isSafeDocId(groupId)) {
       logger.warn("invite redeemed sem group_id", {code, userId});
       return;
     }

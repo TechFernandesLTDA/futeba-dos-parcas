@@ -18,7 +18,8 @@ import type {
   MonthlyFinancePayerRecord,
   MonthlyFinancePeriodRecord,
 } from '../../hooks/useMonthlyFinance';
-import { shiftMonthlyPeriod } from '../../utils/monthlyFinance';
+import { formatBrlCents } from '../../utils/formatCurrency';
+import { formatMonthlyPeriod, shiftMonthlyPeriod } from '../../utils/monthlyFinance';
 
 export interface MonthlyFinanceMemberSummaryProps {
   period: MonthlyFinancePeriodRecord;
@@ -29,18 +30,8 @@ export interface MonthlyFinanceMemberSummaryProps {
   onPeriodChange: (periodKey: string) => void;
 }
 
-function formatCurrency(cents: number, locale: string) {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'BRL' }).format(cents / 100);
-}
-
-function formatPeriod(periodKey: string, locale: string) {
-  const [year, month] = periodKey.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, 1)));
-}
+const formatCurrency = formatBrlCents;
+const formatPeriod = formatMonthlyPeriod;
 
 export function MonthlyFinanceMemberSummary({
   period,
@@ -86,6 +77,7 @@ export function MonthlyFinanceMemberSummary({
               size="small"
               onClick={() => onPeriodChange(previousPeriod)}
               aria-label={`Ver ${formatPeriod(previousPeriod, locale)}`}
+              sx={{ minWidth: 44, minHeight: 44 }}
             >
               <ChevronLeftIcon />
             </IconButton>
@@ -93,6 +85,7 @@ export function MonthlyFinanceMemberSummary({
               size="small"
               onClick={() => onPeriodChange(nextPeriod)}
               aria-label={`Ver ${formatPeriod(nextPeriod, locale)}`}
+              sx={{ minWidth: 44, minHeight: 44 }}
             >
               <ChevronRightIcon />
             </IconButton>

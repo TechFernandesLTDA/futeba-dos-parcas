@@ -28,6 +28,7 @@ const OFFICIAL_GROUPS_QUERY_LIMIT = 500;
 const ACTIVE_SEASONS_QUERY_LIMIT = 2000;
 const ACTIVE_SEASONS_PAGE_SIZE = 500;
 const GROUP_ACTIVE_SEASONS_QUERY_LIMIT = 50;
+const GROUP_STANDINGS_QUERY_LIMIT = 500;
 
 /**
  * FIX #3896: os crons varriam o catalogo `official-groups` (11 entradas
@@ -478,13 +479,24 @@ async function processArchiveSeasonForGroup(
     // pois league_standings acumula histórico de todas as temporadas
     // (doc id = `${seasonId}_${userId}`, campo season_id).
     // Sem o filtro, MVP/lanterninha misturavam temporadas anteriores.
-    const standingsSnap = await db()
+    const nextMonthKey = getNextMonthKey(monthKey);
+    const nextSeasonRef = db()
       .collection("groups")
       .doc(groupId)
-      .collection("league_standings")
-      .where("season_id", "==", monthKey)
-      .orderBy("points", "desc")
-      .get();
+      .collection("league_seasons")
+      .doc(nextMonthKey);
+
+    const [standingsSnap, nextSeasonDoc] = await Promise.all([
+      db()
+        .collection("groups")
+        .doc(groupId)
+        .collection("league_standings")
+        .where("season_id", "==", monthKey)
+        .orderBy("points", "desc")
+        .limit(GROUP_STANDINGS_QUERY_LIMIT)
+        .get(),
+      nextSeasonRef.get(),
+    ]);
 
     const standings = standingsSnap.docs.map((d) => d.data());
     const mvp = standings[0] ?? null;
@@ -502,13 +514,6 @@ async function processArchiveSeasonForGroup(
 
     // FIX #3882: virada atômica — cria/ativa a próxima temporada NO
     // MESMO batch que desativa a atual.
-    const nextMonthKey = getNextMonthKey(monthKey);
-    const nextSeasonRef = db()
-      .collection("groups")
-      .doc(groupId)
-      .collection("league_seasons")
-      .doc(nextMonthKey);
-    const nextSeasonDoc = await nextSeasonRef.get();
 
     const turnoverBatch = db().batch();
     turnoverBatch.update(seasonRef, {
@@ -533,31 +538,33 @@ async function processArchiveSeasonForGroup(
 
     if (mvp?.user_id) {
       const mvpBadgeId = `mvp_liga_${groupId}_${monthKey}`;
+      const badgeName = `MVP da Liga - ${getMonthName(monthKey)}`;
       const badgesRef = db()
         .collection("users")
         .doc(mvp.user_id)
         .collection("badges");
-      await badgesRef.doc(mvpBadgeId).set({
-        badge_id: mvpBadgeId,
-        group_id: groupId,
-        name: `MVP da Liga - ${getMonthName(monthKey)}`,
-        icon: "🏆",
-        type: "MVP_LIGA",
-        earned_at: FieldValue.serverTimestamp(),
-        earned: true,
-      });
-
       // FIX #4138: espelha para user_badges raiz (único lugar lido
-      // pelos clientes) — antes o MVP da Liga era invisível nas telas.
-      await mirrorBadgeToRoot(mvp.user_id, {
-        badgeId: mvpBadgeId,
-        name: `MVP da Liga - ${getMonthName(monthKey)}`,
-        icon: "🏆",
-        type: "MVP_LIGA",
-        earnedAt: FieldValue.serverTimestamp(),
-        earned: true,
-        count: 1,
-      });
+      // pelos clientes) em paralelo com a subcoleção legada.
+      await Promise.all([
+        badgesRef.doc(mvpBadgeId).set({
+          badge_id: mvpBadgeId,
+          group_id: groupId,
+          name: badgeName,
+          icon: "🏆",
+          type: "MVP_LIGA",
+          earned_at: FieldValue.serverTimestamp(),
+          earned: true,
+        }),
+        mirrorBadgeToRoot(mvp.user_id, {
+          badgeId: mvpBadgeId,
+          name: badgeName,
+          icon: "🏆",
+          type: "MVP_LIGA",
+          earnedAt: FieldValue.serverTimestamp(),
+          earned: true,
+          count: 1,
+        }),
+      ]);
     } else if (mvp) {
       logger.warn("Season archived without MVP badge due to missing user_id", {
         groupId,

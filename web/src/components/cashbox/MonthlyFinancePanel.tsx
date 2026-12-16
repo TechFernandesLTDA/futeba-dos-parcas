@@ -42,9 +42,11 @@ import {
   buildMonthlySummaryMessage,
   buildWhatsAppShareUrl,
 } from '../../utils/groupWhatsApp';
+import { formatBrlCents } from '../../utils/formatCurrency';
 import { parseCashboxAmountToCents } from '../../utils/cashboxAmount';
 import {
   calculateMonthlyFinance,
+  formatMonthlyPeriod,
   shiftMonthlyPeriod,
   type MonthlyCourtPricingMode,
   type MonthlyFinanceExclusionReason,
@@ -113,21 +115,8 @@ const EXCLUSION_LABELS: Record<MonthlyFinanceExclusionReason, string> = {
   OTHER: 'Fora do rateio',
 };
 
-function formatCurrency(cents: number, locale: string) {
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(cents / 100);
-}
-
-function formatPeriod(periodKey: string, locale: string) {
-  const [year, month] = periodKey.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, 1)));
-}
+const formatCurrency = formatBrlCents;
+const formatPeriod = formatMonthlyPeriod;
 
 function formatGameDateLong(date: string, locale: string) {
   return new Intl.DateTimeFormat(locale, {
@@ -468,6 +457,7 @@ export function MonthlyFinancePanel({
               disabled={!onPeriodChange}
               onClick={() => onPeriodChange?.(previousPeriod)}
               aria-label={`Ver ${formatPeriod(previousPeriod, locale)}`}
+              sx={{ minWidth: 44, minHeight: 44 }}
             >
               <ChevronLeftIcon />
             </IconButton>
@@ -476,6 +466,7 @@ export function MonthlyFinancePanel({
               disabled={!onPeriodChange}
               onClick={() => onPeriodChange?.(nextPeriod)}
               aria-label={`Ver ${formatPeriod(nextPeriod, locale)}`}
+              sx={{ minWidth: 44, minHeight: 44 }}
             >
               <ChevronRightIcon />
             </IconButton>
@@ -652,6 +643,7 @@ export function MonthlyFinancePanel({
                 <LinearProgress
                   variant="determinate"
                   value={completionPct}
+                  aria-label={`Arrecadação mensal: ${completionPct}%`}
                   color={completionPct === 100 ? 'success' : 'primary'}
                   sx={{ height: 6, borderRadius: 3 }}
                 />

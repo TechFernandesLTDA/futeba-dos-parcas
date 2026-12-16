@@ -45,7 +45,6 @@ class IOSImagePicker(private val viewControllerProvider: () -> UIViewController)
     private var activePickerDelegate: PHPickerViewControllerDelegateProtocol? = null
     private var activeCameraDelegate: UIImagePickerControllerDelegateProtocol? = null
 
-    @Throws(Exception::class)
     override suspend fun pickImage(
         allowMultiple: Boolean,
         maxImages: Int
@@ -138,7 +137,6 @@ class IOSImagePicker(private val viewControllerProvider: () -> UIViewController)
         }
     }
 
-    @Throws(Exception::class)
     override suspend fun captureImage(): ImagePickerResult? = suspendCancellableCoroutine { continuation ->
         val viewController = viewControllerProvider()
 

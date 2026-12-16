@@ -6,6 +6,7 @@ import {logger} from "firebase-functions/v2";
 import {HttpsError} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {db} from "../_db";
+import {FUNCTION_REGION} from "../constants";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
 import {chunkArray} from "../utils/array";
 
@@ -582,7 +583,7 @@ export const unregisterPushToken = secureCallable<UnregisterPushTokenData, {
 export const cleanupExpiredPushTokens = onSchedule({
   schedule: "every day 03:15",
   timeZone: "America/Sao_Paulo",
-  region: "southamerica-east1",
+  region: FUNCTION_REGION,
   timeoutSeconds: 300,
 }, async () => {
   await cleanupExpiredPushTokenRecords();

@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
@@ -189,7 +190,9 @@ fun AdminGameReviewQueueScreen(
                 is AdminGameReviewQueueUiState.Success -> {
                     val content = current.content
                     val summary = content.summary
-                    val filtered = filteredGames(content, filter, searchQuery)
+                    val filtered = remember(content, filter, searchQuery) {
+                        filteredGames(content, filter, searchQuery)
+                    }
 
                     Column(
                         modifier = Modifier

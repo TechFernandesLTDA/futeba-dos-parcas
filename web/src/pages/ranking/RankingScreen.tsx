@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useMemo, useCallback } from 'react';
 import { getPositionBadgeStyle } from '../../utils/gamificationStyle';
 import { useNavigate } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
@@ -29,7 +29,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { PlayerAvatar, LoadingState } from '../../components/common/GameCard';
 import { VirtualList } from '../../components/common/VirtualList';
 import { PageContainer } from '../../components/common/PageContainer';
-import { PlayerCard } from '../../components/player/PlayerCard';
+const PlayerCard = lazy(() =>
+  import('../../components/player/PlayerCard').then((m) => ({ default: m.PlayerCard }))
+);
 import { TeamBadge } from '../../components/team/TeamBadge';
 import { DemoDataChip } from '../../components/common/DemoDataChip';
 import { useLeague, LeaguePlayer, LeagueFilters } from '../../hooks/useLeague';
@@ -243,10 +245,12 @@ export const RankingScreen: React.FC = () => {
         )}
 
         {selectedPlayerId && (
-          <PlayerCard
-            userId={selectedPlayerId}
-            onClose={() => setSelectedPlayerId(null)}
-          />
+          <Suspense fallback={null}>
+            <PlayerCard
+              userId={selectedPlayerId}
+              onClose={() => setSelectedPlayerId(null)}
+            />
+          </Suspense>
         )}
       </PageContainer>
 

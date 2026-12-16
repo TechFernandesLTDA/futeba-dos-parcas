@@ -1,7 +1,25 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-15T04:34:20.062Z",
+  "generatedAt": "2026-12-16T01:54:34.855Z",
   "notes": [
+    {
+      "version": "1.70.5",
+      "buildNumber": null,
+      "releaseDate": "2026-12-15",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Site mais leve e responsivo, com carregamento sob demanda de gráficos e diálogos pesados e melhor acessibilidade.",
+      "highlights": [],
+      "added": [],
+      "improved": [
+        "**Carregamento inicial mais rápido**: gráficos, cartões de jogador, fotos, vídeos e diálogos de feedback ou exclusão agora carregam apenas quando abertos.",
+        "**Menos consumo de dados e re-renderizações**: consultas em enquetes, desafios, solicitações, caronas, grupos oficiais e notificações passaram a usar limites seguros e memoização nas listas.",
+        "**Tema e acessibilidade**: ajustes de contraste, cores do tema e rótulos acessíveis internacionalizados."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.70.4",
       "buildNumber": null,

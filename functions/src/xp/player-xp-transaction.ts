@@ -360,18 +360,6 @@ export async function processSinglePlayerXp(params: {
       canonicalStreakRef,
     ]);
 
-    let streakDoc: FirebaseFirestore.DocumentSnapshot | undefined =
-      canonicalStreakSnap.exists ? canonicalStreakSnap : undefined;
-    if (!streakDoc) {
-      const legacyStreakSnap = await tx.get(
-        db()
-          .collection("user_streaks")
-          .where("user_id", "==", uid)
-          .limit(1)
-      );
-      streakDoc = legacyStreakSnap.docs[0];
-    }
-
     if (logSnap.exists) {
       return {
         alreadyProcessed: true,
@@ -386,6 +374,18 @@ export async function processSinglePlayerXp(params: {
       throw new Error(
         `Usuário ${uid} não encontrado`
       );
+    }
+
+    let streakDoc: FirebaseFirestore.DocumentSnapshot | undefined =
+      canonicalStreakSnap.exists ? canonicalStreakSnap : undefined;
+    if (!streakDoc) {
+      const legacyStreakSnap = await tx.get(
+        db()
+          .collection("user_streaks")
+          .where("user_id", "==", uid)
+          .limit(1)
+      );
+      streakDoc = legacyStreakSnap.docs[0];
     }
 
     const userEntry = userSnap.data() || {};
@@ -404,14 +404,15 @@ export async function processSinglePlayerXp(params: {
       previousLastPlayedMonthKey == null ||
       previousLastPlayedMonthKey <= monthKey;
     const streakRef = streakDoc?.ref || canonicalStreakRef;
+    const streakData = streakDoc?.data();
     const streakTemporalMarkersAhead =
       hasNewerParticipationStreakMarker(
-        streakDoc?.data(),
+        streakData,
         gameDateKey
       );
     const streakState =
       calculateNextParticipationStreak(
-        streakDoc?.data(),
+        streakData,
         gameDateKey
       );
     const streakXp =
@@ -782,7 +783,7 @@ export async function processSinglePlayerXp(params: {
           opScore >= 0 ? opScore : undefined,
       });
 
-    for (const badge of badgesToAward) {
+    for (const badge of new Set(badgesToAward)) {
       const docId = `${uid}_${badge}`;
       const badgeRef = db()
         .collection("user_badges")

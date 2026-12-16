@@ -768,23 +768,24 @@ export const onGameFinishedCheckBadges = onDocumentUpdated(
     try {
       // FIX #2196: confirmations vivem na coleção RAIZ filtrada por game_id,
       // não em games/{gameId}/confirmations. Path canônico igual a index.ts.
-      const confSnap = await db()
-        .collection("confirmations")
-        .where("game_id", "==", gameId)
-        .where("was_present", "==", true)
-        .limit(GAME_CONFIRMATIONS_QUERY_LIMIT)
-        .get();
-      const [currentTeamsSnap, currentLiveScoreDoc] = await Promise.all([
-        db()
-          .collection("teams")
-          .where("game_id", "==", gameId)
-          .limit(GAME_TEAMS_QUERY_LIMIT)
-          .get(),
-        db()
-          .collection("live_scores")
-          .doc(gameId)
-          .get(),
-      ]);
+      const [confSnap, currentTeamsSnap, currentLiveScoreDoc] =
+        await Promise.all([
+          db()
+            .collection("confirmations")
+            .where("game_id", "==", gameId)
+            .where("was_present", "==", true)
+            .limit(GAME_CONFIRMATIONS_QUERY_LIMIT)
+            .get(),
+          db()
+            .collection("teams")
+            .where("game_id", "==", gameId)
+            .limit(GAME_TEAMS_QUERY_LIMIT)
+            .get(),
+          db()
+            .collection("live_scores")
+            .doc(gameId)
+            .get(),
+        ]);
       const currentTeams = buildBadgeGameTeams(
         currentTeamsSnap,
         after,
@@ -874,18 +875,22 @@ export const onGameFinishedCheckBadges = onDocumentUpdated(
             }
           }
           if (earnedBadges.length > 0) {
-            for (const trigger of earnedBadges) {
-              try {
-                await sendNotificationToUser(userId, {
+            await Promise.all(
+              earnedBadges.map((trigger) =>
+                sendNotificationToUser(userId, {
                   title: `🏆 ${trigger.name}`,
                   body: trigger.description,
                   type: NotificationType.ACHIEVEMENT,
                   data: {badgeId: trigger.badgeId},
-                });
-              } catch (notifErr) {
-                logger.error("Failed to send badge notification", {userId, badgeId: trigger.badgeId, notifErr});
-              }
-            }
+                }).catch((notifErr) => {
+                  logger.error("Failed to send badge notification", {
+                    userId,
+                    badgeId: trigger.badgeId,
+                    notifErr,
+                  });
+                })
+              )
+            );
           }
         }
       );

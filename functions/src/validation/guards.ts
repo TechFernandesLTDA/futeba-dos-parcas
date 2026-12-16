@@ -28,6 +28,29 @@ export function isRecord(
 }
 
 /**
+ * Verifica se `value` é um segmento seguro de ID de documento Firestore
+ * (string não-vazia até `maxLength`, sem `/`, `\`, `.` isolado ou `..`).
+ * @param {unknown} value valor cru recebido
+ * @param {number} [maxLength=128] comprimento máximo permitido
+ * @return {boolean} true se o valor é um segmento seguro
+ */
+export function isSafeDocId(
+  value: unknown,
+  maxLength = 128
+): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= maxLength &&
+    !trimmed.includes("/") &&
+    !trimmed.includes("\\") &&
+    trimmed !== "." &&
+    !trimmed.includes("..")
+  );
+}
+
+/**
  * Valida e normaliza um ID seguro de documento Firestore.
  * Rejeita não-strings, IDs vazios ou > 128 chars, e caracteres `/`, `\`, `.`, `..`.
  *

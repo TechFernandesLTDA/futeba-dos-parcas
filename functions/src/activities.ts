@@ -4,6 +4,7 @@ import {
   onDocumentUpdated,
 } from "firebase-functions/v2/firestore";
 import {logger} from "firebase-functions/v2";
+import {FUNCTION_REGION} from "./constants";
 import {db} from "./_db";
 
 /**
@@ -154,7 +155,7 @@ export const generateActivityOnGameFinish =
   onDocumentUpdated(
     {
       document: "games/{gameId}",
-      region: "southamerica-east1",
+      region: FUNCTION_REGION,
     },
     async (event) => {
       if (!event.data) return;

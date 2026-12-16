@@ -28,6 +28,8 @@ import com.futebadosparcas.domain.util.chunkDistinctIds
 import com.futebadosparcas.domain.util.deduplicateSortAndLimit
 import com.futebadosparcas.domain.util.mergeAndDeduplicate
 import com.futebadosparcas.util.AppLogger
+import com.futebadosparcas.util.GeoUtils
+import com.futebadosparcas.util.LocationTimeFormatter
 import com.futebadosparcas.util.toKmpGame
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldPath
@@ -1487,20 +1489,15 @@ class GameQueryRepositoryImpl constructor(
             val publicGamesResult = getPublicGames(100) // Buscar mais jogos para filtrar por distância
             val allPublicGames = publicGamesResult.getOrElse { emptyList() }
 
-            // Filtrar por distância usando fórmula de Haversine
-            val nearbyGames = allPublicGames.filter { game ->
-                val lat = game.locationLat ?: return@filter false
-                val lng = game.locationLng ?: return@filter false
-                val distance = calculateDistance(userLat, userLng, lat, lng)
-                distance <= radiusKm
-            }.sortedBy { game ->
-                // Ordenar por distância
-                calculateDistance(
-                    userLat, userLng,
-                    game.locationLat ?: 0.0,
-                    game.locationLng ?: 0.0
-                )
-            }.take(limit)
+            // Filtrar e ordenar por distância usando Haversine sem recalcular duas vezes
+            val nearbyGames = allPublicGames.mapNotNull { game ->
+                val lat = game.locationLat ?: return@mapNotNull null
+                val lng = game.locationLng ?: return@mapNotNull null
+                val distance = GeoUtils.distanceKm(userLat, userLng, lat, lng)
+                if (distance <= radiusKm) game to distance else null
+            }.sortedBy { it.second }
+                .take(limit)
+                .map { it.first }
 
             AppLogger.d(TAG) { "Encontrados ${nearbyGames.size} jogos próximos em ${radiusKm}km" }
             Result.success(nearbyGames)
@@ -1618,8 +1615,8 @@ class GameQueryRepositoryImpl constructor(
             }
             val busySlots = slotsResult.getOrNull() ?: emptyList()
 
-            val newStart = timeToMinutes(startTime)
-            var newEnd = timeToMinutes(endTime)
+            val newStart = LocationTimeFormatter.timeToMinutes(startTime)
+            var newEnd = LocationTimeFormatter.timeToMinutes(endTime)
             if (newEnd <= newStart && endTime.isNotEmpty()) {
                 newEnd += 1440
             }
@@ -1660,31 +1657,5 @@ class GameQueryRepositoryImpl constructor(
         val hours = normalized / 60
         val minutes = normalized % 60
         return "%02d:%02d".format(hours, minutes)
-    }
-
-    private fun timeToMinutes(time: String): Int {
-        return try {
-            val parts = time.split(":")
-            val hours = parts[0].toInt()
-            val minutes = if (parts.size > 1) parts[1].toInt() else 0
-            hours * 60 + minutes
-        } catch (e: Exception) {
-            0
-        }
-    }
-
-    /**
-     * Calcula distância entre duas coordenadas usando fórmula de Haversine
-     * @return Distância em quilômetros
-     */
-    private fun calculateDistance(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val R = 6371.0 // Raio da Terra em km
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
-                Math.sin(dLon / 2) * Math.sin(dLon / 2)
-        val c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-        return R * c
     }
 }

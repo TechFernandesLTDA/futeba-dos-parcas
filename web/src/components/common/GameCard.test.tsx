@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ThemeProvider, createTheme } from '@mui/material';
-import { GameCard } from './GameCard';
+import { GameCard, StatusChip } from './GameCard';
 import { Game } from '../../types/game';
 
 vi.mock('../../services/firebase', () => ({
@@ -123,5 +123,24 @@ describe('GameCard', () => {
   it('renderiza nome do grupo quando disponível', () => {
     renderWithTheme(<GameCard game={mockGame} />);
     expect(screen.getByText('Pelada de Terça')).toBeInTheDocument();
+  });
+
+  it('expõe aria-label na barra de progresso de vagas', () => {
+    renderWithTheme(<GameCard game={mockGame} />);
+    expect(screen.getByRole('progressbar', { name: '14 de 20 jogadores' })).toBeInTheDocument();
+  });
+
+  it('StatusChip usa text.secondary em vez de text.disabled para status neutro ou desconhecido', () => {
+    renderWithTheme(
+      <StatusChip
+        status="CUSTOM_UNKNOWN"
+        config={{
+          NEUTRAL: { label: 'Neutro', paletteKey: 'default' },
+        }}
+      />,
+    );
+    const chipText = screen.getByText('CUSTOM_UNKNOWN');
+    const chipRoot = chipText.closest('.MuiChip-root');
+    expect(chipRoot).toHaveStyle({ color: theme.palette.text.secondary });
   });
 });

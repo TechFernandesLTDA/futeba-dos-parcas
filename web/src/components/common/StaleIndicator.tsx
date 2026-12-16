@@ -2,27 +2,12 @@ import React from 'react';
 import { Box, Tooltip, Typography, useTheme } from '@mui/material';
 import { AccessTime as TimeIcon } from '@mui/icons-material';
 import { iconSizes } from '../../theme/iconSizes';
+import { formatRelativeTime } from '../../utils/dateUtils';
 
 interface StaleIndicatorProps {
   updatedAt: number | Date | null | undefined;
   staleThresholdMs?: number;
   onRefresh?: () => void;
-}
-
-function formatRelativeTime(date: Date): string {
-  const now = Date.now();
-  const diffMs = now - date.getTime();
-  const diffSec = Math.floor(diffMs / 1000);
-  const diffMin = Math.floor(diffSec / 60);
-  const diffHr = Math.floor(diffMin / 60);
-  const diffDay = Math.floor(diffHr / 24);
-
-  if (diffSec < 60) return 'agora';
-  if (diffMin < 60) return `${diffMin} min`;
-  if (diffHr < 24) return `${diffHr}h`;
-  if (diffDay < 7) return `${diffDay}d`;
-
-  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 }
 
 export const StaleIndicator: React.FC<StaleIndicatorProps> = ({

@@ -68,6 +68,7 @@ import {
   submitLocationSubscriptionReceipt,
 } from '../../services/cloudFunctions';
 import { snakeToCamel } from '../../utils/firestoreHelpers';
+import { formatBrlCents } from '../../utils/formatCurrency';
 import { LoadingState } from '../../components/common/GameCard';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -555,12 +556,7 @@ export const ManageLocationsScreen: React.FC = () => {
     return formatCurrency(monthlyFeeCents);
   };
 
-  const formatCurrency = (amountCents = 0) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(amountCents / 100);
-  };
+  const formatCurrency = (amountCents = 0) => formatBrlCents(amountCents);
 
   const getFieldTypeLabel = (fieldType?: FieldType | null) =>
     fieldType ? FIELD_TYPE_CONFIG[fieldType]?.label || fieldType : 'Quadra';

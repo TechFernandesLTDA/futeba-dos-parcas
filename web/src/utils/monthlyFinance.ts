@@ -315,6 +315,23 @@ export function calculateMonthlyFinance(input: MonthlyFinanceInput): MonthlyFina
   };
 }
 
+const monthPeriodFormatters = new Map<string, Intl.DateTimeFormat>();
+
+export function formatMonthlyPeriod(periodKey: string, locale = 'pt-BR'): string {
+  const key = locale || 'pt-BR';
+  let formatter = monthPeriodFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(key, {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    monthPeriodFormatters.set(key, formatter);
+  }
+  const [year, month] = periodKey.split('-').map(Number);
+  return formatter.format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
 export function shiftMonthlyPeriod(periodKey: string, offset: number): string {
   const match = PERIOD_KEY_PATTERN.exec(periodKey);
   if (!match || !Number.isInteger(offset)) {
