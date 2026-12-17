@@ -1,5 +1,6 @@
 package com.futebadosparcas.ui.about
 
+import android.app.Activity
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -77,6 +78,11 @@ class DeleteAccountViewModel(
     /** Reautentica com a senha e, se der certo, repete a exclusão. */
     fun reauthenticateWithPassword(password: String) = reauthenticate {
         authRepository.reauthenticateWithPassword(password)
+    }
+
+    /** Reautentica com Conta Apple e, se der certo, repete a exclusão. */
+    fun reauthenticateWithApple(activity: Activity) = reauthenticate {
+        authRepository.reauthenticateWithApple(activity)
     }
 
     /** Falha ao obter o token do Google (não cancelamento). */

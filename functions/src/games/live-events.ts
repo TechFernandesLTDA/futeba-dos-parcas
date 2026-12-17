@@ -15,12 +15,16 @@ import {
 
 const MAX_YELLOW_CARDS_PER_GAME = 2;
 const MAX_RED_CARDS_PER_GAME = 1;
+export const MAX_EVENTS_PER_USER_GAME = 50;
+export const MAX_EVENTS_PER_MANAGER_GAME = 200;
 import {ERROR_MSGS} from "../error-messages";
 import {checkRateLimit} from "../middleware/rate-limiter";
 import {requireProfileComplete} from "../middleware/require-profile-complete";
+import {toMillis} from "../utils/timestamp";
 
 const SUPPORTED_EVENT_TYPES = [
   "GOAL",
+  "OWN_GOAL",
   "SAVE",
   "YELLOW_CARD",
   "RED_CARD",
@@ -36,6 +40,7 @@ interface SubmitLiveGameEventRequest {
   playerId: string;
   playerName: string;
   teamId: string;
+  beneficiaryTeamId?: string | null;
   minute?: number | null;
   assistedById?: string | null;
   assistedByName?: string | null;
@@ -62,6 +67,7 @@ interface DeleteLiveGameEventRequest {
 
 interface EventDelta {
   goals?: number;
+  own_goals?: number;
   assists?: number;
   saves?: number;
   yellow_cards?: number;
@@ -238,8 +244,9 @@ function applyDelta(
   currentData: FirebaseFirestore.DocumentData | undefined,
   delta: EventDelta,
   base?: Record<string, unknown>,
+  extraFields?: Record<string, unknown>,
 ): void {
-  const next: Record<string, number> = {};
+  const next: Record<string, unknown> = {};
 
   for (const [field, change] of Object.entries(delta)) {
     if (!change) continue;
@@ -257,14 +264,44 @@ function applyDelta(
   }
 
   if (currentData) {
+    if (extraFields) {
+      for (const [key, value] of Object.entries(extraFields)) {
+        if (value !== undefined && currentData[key] !== value) {
+          next[key] = value;
+        }
+      }
+    }
     tx.update(ref, next);
     return;
   }
 
   tx.set(ref, {
     ...(base ?? {}),
+    ...(extraFields ?? {}),
     ...next,
   }, {merge: true});
+}
+
+function resolveServerEventMinute(
+  requestedMinute: number | null | undefined,
+  liveScoreData: FirebaseFirestore.DocumentData | undefined,
+  gameData: FirebaseFirestore.DocumentData | undefined,
+): number {
+  if (typeof requestedMinute === "number" && Number.isFinite(requestedMinute)) {
+    return Math.max(0, Math.min(300, Math.floor(requestedMinute)));
+  }
+  const accumulated = readCounter(liveScoreData, "accumulated_seconds");
+  const isPaused = liveScoreData?.clock_status === "PAUSED";
+  const periodStartedMs = toMillis(
+    liveScoreData?.period_started_at ??
+    liveScoreData?.started_at ??
+    gameData?.live_started_at
+  );
+  const runningSeconds = !isPaused && periodStartedMs !== null ?
+    Math.max(0, Math.floor((Date.now() - periodStartedMs) / 1000)) :
+    0;
+  const computedMinute = Math.floor((accumulated + runningSeconds) / 60);
+  return Math.max(0, Math.min(300, computedMinute));
 }
 
 function isSameIdempotentEvent(
@@ -282,11 +319,21 @@ function isSameIdempotentEvent(
     typeof existing.assisted_by_id === "string" ?
       existing.assisted_by_id :
       null;
+  const existingBeneficiaryTeamId =
+    typeof existing.beneficiary_team_id === "string" ?
+      existing.beneficiary_team_id :
+      null;
   const payloadMinute = payload.minute ?? null;
   const minutesMatch =
     payloadMinute == null ?
-      (existingMinute == null || existingMinute === 0) :
+      (existingMinute == null ||
+        (existingMinute >= 0 && existingMinute <= 300)) :
       existingMinute === payloadMinute;
+  const beneficiaryMatches =
+    payload.beneficiaryTeamId == null ?
+      true :
+      (existingBeneficiaryTeamId ?? existing.score_team_id ?? null) ===
+        payload.beneficiaryTeamId;
 
   return existing.game_id === payload.gameId &&
     existing.request_id === payload.requestId &&
@@ -295,6 +342,7 @@ function isSameIdempotentEvent(
     existing.player_id === payload.playerId &&
     existing.team_id === payload.teamId &&
     minutesMatch &&
+    beneficiaryMatches &&
     existingAssistedById === (payload.assistedById ?? null);
 }
 
@@ -305,6 +353,11 @@ function validateSubmitPayload(
     (data ?? {}) as Partial<SubmitLiveGameEventRequest>;
   const eventType = validateEventType(payload.eventType);
   const playerId = validateId(payload.playerId, "playerId");
+  const teamId = validateId(payload.teamId, "teamId");
+  const beneficiaryTeamId =
+    payload.beneficiaryTeamId == null ?
+      null :
+      validateId(payload.beneficiaryTeamId, "beneficiaryTeamId");
   const assistedById =
     payload.assistedById == null ?
       null :
@@ -327,6 +380,18 @@ function validateSubmitPayload(
       "O autor do gol não pode assistir a si próprio.",
     );
   }
+  if (eventType !== "OWN_GOAL" && beneficiaryTeamId !== null) {
+    throw new HttpsError(
+      "invalid-argument",
+      "beneficiaryTeamId só pode ser informado em eventos OWN_GOAL.",
+    );
+  }
+  if (eventType === "OWN_GOAL" && beneficiaryTeamId === teamId) {
+    throw new HttpsError(
+      "invalid-argument",
+      "O time beneficiado pelo gol contra deve ser distinto do time do autor.",
+    );
+  }
 
   return {
     gameId: validateId(payload.gameId, "gameId"),
@@ -334,7 +399,8 @@ function validateSubmitPayload(
     eventType,
     playerId,
     playerName: validatePlayerName(payload.playerName),
-    teamId: validateId(payload.teamId, "teamId"),
+    teamId,
+    beneficiaryTeamId,
     minute: validateMinute(payload.minute),
     assistedById,
     assistedByName,
@@ -358,6 +424,7 @@ function buildEventPayload(
   createdBy: string,
   playerPosition: string | null,
   scoreTeamId: string | null,
+  resolvedMinute: number,
 ): Record<string, unknown> {
   return {
     id: eventId,
@@ -367,11 +434,14 @@ function buildEventPayload(
     player_id: request.playerId,
     player_name: request.playerName,
     team_id: request.teamId,
+    ...(request.eventType === "OWN_GOAL" ?
+      {beneficiary_team_id: scoreTeamId} :
+      {}),
     assisted_by_id:
       request.assistedById ?? null,
     assisted_by_name:
       request.assistedByName ?? null,
-    ...(request.minute == null ? {} : {minute: request.minute}),
+    minute: resolvedMinute,
     created_by: createdBy,
     recorded_by: createdBy,
     player_position: playerPosition,
@@ -550,13 +620,18 @@ export function isScoreConsistentFromEventStream(
   for (const doc of docs) {
     const raw = doc.data() ?? {};
     const type = raw.event_type ?? raw.type;
-    const teamId = raw.team_id ?? raw.teamId;
-
-    if (type !== "GOAL" || typeof teamId !== "string") {
+    if (type !== "GOAL" && type !== "OWN_GOAL") {
       continue;
     }
 
-    derived.set(teamId, (derived.get(teamId) ?? 0) + 1);
+    const creditedTeamId = type === "OWN_GOAL" ?
+      (raw.score_team_id ?? raw.beneficiary_team_id ?? raw.beneficiaryTeamId) :
+      (raw.score_team_id ?? raw.team_id ?? raw.teamId);
+    if (typeof creditedTeamId !== "string" || !creditedTeamId) {
+      continue;
+    }
+
+    derived.set(creditedTeamId, (derived.get(creditedTeamId) ?? 0) + 1);
   }
 
   // Times com placar esperado devem bater com a contagem derivada do stream.
@@ -817,6 +892,86 @@ export const submitLiveGameEvent = onCall<
           };
         }
 
+        // Rate-limit síncrono por usuário nesta partida (200 gestor / 50 comum)
+        // avaliado ANTES de mutar game_events, live_scores ou confirmations.
+        const userEventLimit = callerIsManager ?
+          MAX_EVENTS_PER_MANAGER_GAME :
+          MAX_EVENTS_PER_USER_GAME;
+        const rawEventsByUser = liveScoreData.events_by_user;
+        const hasStoredUserCounter =
+          liveScoreSnap.exists &&
+          rawEventsByUser &&
+          typeof rawEventsByUser === "object" &&
+          !Array.isArray(rawEventsByUser) &&
+          typeof (rawEventsByUser as Record<string, unknown>)[uid] ===
+            "number" &&
+          Number.isFinite(
+            (rawEventsByUser as Record<string, number>)[uid]
+          ) &&
+          (rawEventsByUser as Record<string, number>)[uid] >= 0;
+        let currentUserEventCount: number;
+        if (hasStoredUserCounter) {
+          currentUserEventCount = Math.floor(
+            (rawEventsByUser as Record<string, number>)[uid]
+          );
+        } else if (hasEventCounter && currentEventCount === 0) {
+          currentUserEventCount = 0;
+        } else {
+          const userEventsSnap = await tx.get(
+            db().collection("game_events")
+              .where("game_id", "==", payload.gameId)
+              .where("created_by", "==", uid)
+              .limit(userEventLimit + 1)
+          );
+          currentUserEventCount = userEventsSnap?.size ?? 0;
+        }
+        if (currentUserEventCount >= userEventLimit) {
+          throw new HttpsError(
+            "resource-exhausted",
+            `Limite de ${userEventLimit} eventos por usuário nesta ` +
+              "partida atingido.",
+          );
+        }
+
+        let ownGoalBeneficiaryTeamId: string | null = null;
+        if (payload.eventType === "OWN_GOAL") {
+          const gameTeamsSnap = await tx.get(
+            db().collection("teams")
+              .where("game_id", "==", payload.gameId)
+          );
+          const knownTeamIds = new Set<string>();
+          for (const teamDoc of gameTeamsSnap?.docs ?? []) {
+            if (teamDoc.id) knownTeamIds.add(teamDoc.id);
+          }
+          for (const mapTeamId of scoresMap.keys()) {
+            if (mapTeamId) knownTeamIds.add(mapTeamId);
+          }
+          if (team1Id) knownTeamIds.add(team1Id);
+          if (team2Id) knownTeamIds.add(team2Id);
+          knownTeamIds.add(payload.teamId);
+
+          const otherTeamIds = [...knownTeamIds].filter(
+            (candidateId) => candidateId !== payload.teamId
+          );
+          if (payload.beneficiaryTeamId) {
+            if (!otherTeamIds.includes(payload.beneficiaryTeamId)) {
+              throw new HttpsError(
+                "invalid-argument",
+                "Time beneficiado inválido para este jogo.",
+              );
+            }
+            ownGoalBeneficiaryTeamId = payload.beneficiaryTeamId;
+          } else if (otherTeamIds.length === 1) {
+            ownGoalBeneficiaryTeamId = otherTeamIds[0];
+          } else {
+            throw new HttpsError(
+              "invalid-argument",
+              "beneficiaryTeamId é obrigatório em gol contra quando o " +
+                "jogo não possui exatamente 2 times.",
+            );
+          }
+        }
+
         confirmedPayload(playerConfirmationSnap);
         if (assistedConfirmationSnap) {
           confirmedPayload(assistedConfirmationSnap);
@@ -827,6 +982,10 @@ export const submitLiveGameEvent = onCall<
         const currentPlayerGoals = Math.max(
           readCounter(playerStatsSnap.data(), "goals"),
           readCounter(playerConfirmationSnap.data(), "goals"),
+        );
+        const currentPlayerOwnGoals = Math.max(
+          readCounter(playerStatsSnap.data(), "own_goals"),
+          readCounter(playerConfirmationSnap.data(), "own_goals"),
         );
         const currentPlayerSaves = Math.max(
           readCounter(playerStatsSnap.data(), "saves"),
@@ -848,6 +1007,15 @@ export const submitLiveGameEvent = onCall<
           throw new HttpsError(
             "failed-precondition",
             `Limite máximo de ${MAX_GOALS_PER_GAME} gols por jogador nesta partida atingido.`,
+          );
+        }
+        if (
+          payload.eventType === "OWN_GOAL" &&
+          currentPlayerOwnGoals >= MAX_GOALS_PER_GAME
+        ) {
+          throw new HttpsError(
+            "failed-precondition",
+            `Limite máximo de ${MAX_GOALS_PER_GAME} gols contra por jogador nesta partida atingido.`,
           );
         }
         if (
@@ -892,7 +1060,22 @@ export const submitLiveGameEvent = onCall<
 
         const scoreTeamId = payload.eventType === "GOAL" ?
           resolveScoreTeamId(payload.teamId) :
-          null;
+          payload.eventType === "OWN_GOAL" ?
+            ownGoalBeneficiaryTeamId :
+            null;
+        const playerPosition =
+          typeof playerConfirmationSnap.data()?.position === "string" ?
+            playerConfirmationSnap.data()?.position :
+            null;
+        const assistedPosition =
+          typeof assistedConfirmationSnap?.data()?.position === "string" ?
+            assistedConfirmationSnap?.data()?.position :
+            null;
+        const resolvedMinute = resolveServerEventMinute(
+          payload.minute,
+          liveScoreData,
+          game,
+        );
 
         tx.set(
           eventRef,
@@ -900,22 +1083,30 @@ export const submitLiveGameEvent = onCall<
             eventRef.id,
             payload,
             uid,
-            typeof playerConfirmationSnap.data()?.position === "string" ?
-              playerConfirmationSnap.data()?.position :
-              null,
+            playerPosition,
             scoreTeamId,
+            resolvedMinute,
           ),
         );
         // Contador denormalizado atualizado na MESMA transação: incremento
         // atômico quando já existe; semeia com o total escaneado + 1 quando
-        // ausente (fallback seguro).
+        // ausente (fallback seguro), além de rastrear events_by_user[uid].
         const eventCountWrite = {
           live_events_count: hasEventCounter ?
             FieldValue.increment(1) :
             (Number.isFinite(currentEventCount) ? currentEventCount : 0) + 1,
+          events_by_user: {
+            [uid]: hasStoredUserCounter ?
+              FieldValue.increment(1) :
+              currentUserEventCount + 1,
+          },
         };
 
-        if (payload.eventType === "GOAL" && scoreTeamId) {
+        if (
+          (payload.eventType === "GOAL" ||
+            payload.eventType === "OWN_GOAL") &&
+          scoreTeamId
+        ) {
           scoresMap.set(
             scoreTeamId,
             (scoresMap.get(scoreTeamId) ?? 0) + 1,
@@ -940,6 +1131,8 @@ export const submitLiveGameEvent = onCall<
         const playerDelta: EventDelta = {
           goals:
             payload.eventType === "GOAL" ? 1 : 0,
+          own_goals:
+            payload.eventType === "OWN_GOAL" ? 1 : 0,
           saves:
             payload.eventType === "SAVE" ? 1 : 0,
           yellow_cards:
@@ -963,6 +1156,7 @@ export const submitLiveGameEvent = onCall<
             team_id: payload.teamId,
             is_playing: true,
           },
+          playerPosition ? {position: playerPosition} : undefined,
         );
 
         applyDelta(
@@ -996,6 +1190,7 @@ export const submitLiveGameEvent = onCall<
               team_id: payload.teamId,
               is_playing: true,
             },
+            assistedPosition ? {position: assistedPosition} : undefined,
           );
 
           applyDelta(
@@ -1159,11 +1354,6 @@ export const deleteLiveGameEvent = onCall<
             null;
 
         const liveScoreData = liveScoreSnap.data() ?? {};
-        // #3942: resolve o time creditado pelo novo campo score_team_id,
-        // com fallback legado (score_field ou team_id) para eventos antigos.
-        const scoreTeamId = eventType === "GOAL" ?
-          resolveScoreTeamIdFromEvent(eventData, liveScoreData, teamId) :
-          null;
         // Mapa canônico (com fallback legado) para decrementar/reler.
         const scoresMap = readScoresMap(liveScoreData);
         const team1Id =
@@ -1172,6 +1362,31 @@ export const deleteLiveGameEvent = onCall<
         const team2Id =
           typeof liveScoreData.team2_id === "string" ?
             liveScoreData.team2_id : "";
+        // #3942: resolve o time creditado pelo novo campo score_team_id,
+        // com fallback legado para GOAL e beneficiary_team_id para OWN_GOAL.
+        let scoreTeamId: string | null = null;
+        if (eventType === "GOAL") {
+          scoreTeamId = resolveScoreTeamIdFromEvent(
+            eventData,
+            liveScoreData,
+            teamId
+          );
+        } else if (eventType === "OWN_GOAL") {
+          const explicitBeneficiary =
+            typeof eventData.score_team_id === "string" &&
+            eventData.score_team_id ?
+              eventData.score_team_id :
+              typeof eventData.beneficiary_team_id === "string" &&
+                  eventData.beneficiary_team_id ?
+                eventData.beneficiary_team_id :
+                "";
+          if (explicitBeneficiary) {
+            scoreTeamId = explicitBeneficiary;
+          } else if (scoresMap.size === 2) {
+            scoreTeamId = [...scoresMap.keys()].find((id) => id !== teamId) ??
+              null;
+          }
+        }
 
         const playerConfirmationRef = db()
           .collection("confirmations")
@@ -1215,6 +1430,8 @@ export const deleteLiveGameEvent = onCall<
         const playerDelta: EventDelta = {
           goals:
             eventType === "GOAL" ? -1 : 0,
+          own_goals:
+            eventType === "OWN_GOAL" ? -1 : 0,
           saves:
             eventType === "SAVE" ? -1 : 0,
           yellow_cards:
@@ -1280,14 +1497,39 @@ export const deleteLiveGameEvent = onCall<
         // Contador denormalizado (ver submitLiveGameEvent): só decrementa se
         // já existir e for > 0; ausente => o próximo submit reescaneia.
         const storedEventCount = liveScoreData.live_events_count;
+        const storedEventsByUser = liveScoreData.events_by_user;
+        const storedCreatorCount =
+          createdBy &&
+          storedEventsByUser &&
+          typeof storedEventsByUser === "object" &&
+          !Array.isArray(storedEventsByUser) ?
+            (storedEventsByUser as Record<string, unknown>)[createdBy] :
+            undefined;
+        const counterDecrementPatch: Record<string, unknown> = {};
+        if (
+          typeof storedEventCount === "number" &&
+          Number.isFinite(storedEventCount) &&
+          storedEventCount > 0
+        ) {
+          counterDecrementPatch.live_events_count = FieldValue.increment(-1);
+        }
+        if (
+          createdBy &&
+          typeof storedCreatorCount === "number" &&
+          Number.isFinite(storedCreatorCount) &&
+          storedCreatorCount > 0
+        ) {
+          counterDecrementPatch.events_by_user = {
+            [createdBy]: FieldValue.increment(-1),
+          };
+        }
         if (
           liveScoreSnap.exists &&
-          typeof storedEventCount === "number" &&
-          storedEventCount > 0
+          Object.keys(counterDecrementPatch).length > 0
         ) {
           tx.set(
             liveScoreRef,
-            {live_events_count: FieldValue.increment(-1)},
+            counterDecrementPatch,
             {merge: true},
           );
         }

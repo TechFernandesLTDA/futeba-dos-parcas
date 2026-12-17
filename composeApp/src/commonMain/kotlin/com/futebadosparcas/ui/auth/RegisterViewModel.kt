@@ -1,10 +1,10 @@
 package com.futebadosparcas.ui.auth
 
-import com.futebadosparcas.ui.core.friendlyAuthError
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.repository.AuthRepository
+import com.futebadosparcas.ui.core.friendlyAuthError
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,13 +23,23 @@ class RegisterViewModel(
         registerJob?.cancel()
         registerJob = viewModelScope.launch {
             _registerState.value = RegisterState.Loading
-            // Cria a conta de autenticação; o documento do usuário (incl. nome) é
-            // criado pela Cloud Function onUserCreated. Atualização de nome/perfil
-            // é fluxo de profile separado.
+            val trimmedName = name.trim()
             authRepository.signUp(email, password).fold(
                 onSuccess = {
+                    if (trimmedName.isNotEmpty()) {
+                        // Persiste displayName no Firebase Auth e name em users/{uid},
+                        // evitando que o nome informado no cadastro seja perdido.
+                        authRepository.updateAuthAndProfileName(trimmedName)
+                    }
                     authRepository.getCurrentUser().fold(
-                        onSuccess = { user -> _registerState.value = RegisterState.Success(user) },
+                        onSuccess = { user ->
+                            val resolvedUser = if (user.name.isBlank() && trimmedName.isNotEmpty()) {
+                                user.copy(name = trimmedName)
+                            } else {
+                                user
+                            }
+                            _registerState.value = RegisterState.Success(resolvedUser)
+                        },
                         onFailure = { error ->
                             _registerState.value = RegisterState.Error(
                                 friendlyAuthError(error.message, "Conta criada, mas falha ao carregar perfil")

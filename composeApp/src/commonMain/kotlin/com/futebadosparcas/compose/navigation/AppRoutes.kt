@@ -30,6 +30,7 @@ object AppRoutes {
     const val GAMES = "games"
     const val CREATE_GAME = "create_game"
     const val GAME_DETAIL = "game/{gameId}"
+    const val LIVE_GAME = "game/{gameId}/live"
     const val GROUPS = "groups"
     const val GROUP_DETAIL = "group/{groupId}"
     const val PROFILE = "profile"
@@ -66,6 +67,12 @@ object AppRoutes {
     /** Tema (Claro / Escuro / Sistema + alto contraste) — paridade com Android/Web (#4097). */
     const val THEME_SETTINGS = "theme_settings"
 
+    /** Gerenciamento de contas conectadas (Apple, Google, Senha, Telefone e Unificação). */
+    const val CONNECTED_ACCOUNTS = "connected_accounts"
+
+    /** Verificação de CPF antifraude e conclusão de unificação de contas. */
+    const val VERIFICATION = "verification"
+
     /** Exclusão de conta (#4391/#4401, App Store 5.1.1(v)). Acesso pelo hub de Perfil. */
     const val DELETE_ACCOUNT = "delete_account"
 
@@ -94,6 +101,12 @@ object AppRoutes {
      */
     fun gameDetail(gameId: String): String =
         "game/${requireRouteId(gameId, "gameId")}"
+
+    /**
+     * Rota concreta para acompanhamento e marcação de jogo ao vivo (padrão 2027).
+     */
+    fun liveGame(gameId: String): String =
+        "game/${requireRouteId(gameId, "gameId")}/live"
 
     /**
      * Rota concreta para o detalhe de um grupo (B12).
@@ -136,7 +149,7 @@ object AppRoutes {
             when (val parsed = DeepLinkRoute.parse(trimmed)) {
                 is DeepLinkRoute.GameDetail -> gameDetail(parsed.gameId)
                 is DeepLinkRoute.GameInvite -> gameDetail(parsed.gameId)
-                is DeepLinkRoute.LiveGame -> gameDetail(parsed.gameId)
+                is DeepLinkRoute.LiveGame -> liveGame(parsed.gameId)
                 is DeepLinkRoute.InviteByCode -> joinByInvite(parsed.inviteCode)
                 is DeepLinkRoute.GroupInvite -> groupDetail(parsed.groupId)
                 is DeepLinkRoute.GroupDetail -> groupDetail(parsed.groupId)

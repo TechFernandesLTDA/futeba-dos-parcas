@@ -397,12 +397,14 @@ describe("checkInToGame", () => {
   });
 
   it("aceita qr_token legado quando GPS tambem e enviado", async () => {
-    mockDbDocGet.mockResolvedValueOnce(makeGameSnap({
-      checkin_qr_token: "qr-test",
-      checkin_qr_token_expires_at: {
-        toDate: () => new Date(Date.now() + 60 * 60 * 1000),
-      },
-    }));
+    mockDbDocGet
+      .mockResolvedValueOnce(makeGameSnap({
+        checkin_qr_token: "qr-test",
+        checkin_qr_token_expires_at: {
+          toDate: () => new Date(Date.now() + 60 * 60 * 1000),
+        },
+      }))
+      .mockResolvedValueOnce({ exists: false, data: () => undefined });
     mockDbRunTransaction.mockImplementationOnce(async (cb: any) => {
       const tx = { get: jest.fn().mockResolvedValue(makeConfSnap()), set: jest.fn() };
       return cb(tx);
@@ -419,6 +421,68 @@ describe("checkInToGame", () => {
 
     expect(result.success).toBe(true);
     expect(result.method).toBe("qr");
+  });
+
+  it("prioriza game_checkin_secrets, coordenadas autoritativas de locations/{id} e MAX_RADIUS_METERS=300", async () => {
+    // 1) QR secret em game_checkin_secrets + coordenadas autoritativas em locations/loc1
+    mockDbDocGet
+      .mockResolvedValueOnce(makeGameSnap({
+        location_id: "loc1",
+        location_lat: -22.0, // coordenada adulterada no doc do jogo
+        location_lng: -43.0,
+        checkin_qr_token: undefined,
+      }))
+      .mockResolvedValueOnce({
+        exists: true,
+        data: () => ({
+          checkin_qr_token: "secret-qr-123",
+          checkin_qr_token_expires_at: {
+            toDate: () => new Date(Date.now() + 60 * 60 * 1000),
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        exists: true,
+        data: () => ({
+          latitude: -23.5505,
+          longitude: -46.6333,
+        }),
+      });
+    mockDbRunTransaction.mockImplementationOnce(async (cb: any) => {
+      const tx = { get: jest.fn().mockResolvedValue(makeConfSnap()), set: jest.fn() };
+      return cb(tx);
+    });
+
+    const okResult = await checkInToGame(makeRequest({
+      data: {
+        gameId: "game1",
+        lat: -23.5505,
+        lng: -46.6333,
+        qrToken: "secret-qr-123",
+      },
+    }));
+    expect(okResult.success).toBe(true);
+    expect(okResult.method).toBe("qr");
+
+    // 2) Raio GPS configurado > 300m é limitado a MAX_RADIUS_METERS = 300m
+    mockDbDocGet.mockResolvedValueOnce(makeGameSnap({
+      checkin_radius_meters: 1500,
+      location_lat: -23.5505,
+      location_lng: -46.6333,
+    }));
+    await expect(
+      checkInToGame(makeRequest({
+        data: {
+          gameId: "game1",
+          lat: -23.5540, // ~390m de distância (> 300m)
+          lng: -46.6333,
+          accuracy: 10,
+        },
+      }))
+    ).rejects.toMatchObject({
+      code: "permission-denied",
+      message: expect.stringContaining("limite 300m"),
+    });
   });
 
   it("notifica outros jogadores confirmados apos check-in bem sucedido", async () => {
@@ -537,12 +601,18 @@ describe("generateCheckinToken", () => {
     expect(mockDbRunTransaction).not.toHaveBeenCalled();
   });
 
-  it("gera token dentro de transação para fechar a corrida de dupla geração", async () => {
+  it("gera token em game_checkin_secrets e remove checkin_qr_token de games", async () => {
     const updateMock = jest.fn();
+    const setMock = jest.fn();
 
     mockDbRunTransaction.mockImplementationOnce(async (cb: any) => {
       const tx = {
-        get: jest.fn().mockResolvedValue(makeGameSnap()),
+        get: jest.fn((ref: {path: string}) =>
+          ref.path === "games/game1" ?
+            Promise.resolve(makeGameSnap()) :
+            Promise.resolve({exists: false, data: () => undefined})
+        ),
+        set: setMock,
         update: updateMock,
       };
       return cb(tx);
@@ -553,26 +623,43 @@ describe("generateCheckinToken", () => {
     expect(result.success).toBe(true);
     expect(result.token).toHaveLength(24);
     expect(mockDbRunTransaction).toHaveBeenCalledTimes(1);
+    expect(setMock).toHaveBeenCalledWith(
+      expect.objectContaining({path: "game_checkin_secrets/game1"}),
+      expect.objectContaining({
+        checkin_qr_token: expect.any(String),
+        checkin_qr_token_expires_at: expect.anything(),
+      }),
+      {merge: true},
+    );
     expect(updateMock).toHaveBeenCalledWith(
       expect.objectContaining({path: "games/game1"}),
       expect.objectContaining({
-        checkin_qr_token: expect.any(String),
+        checkin_qr_token: expect.anything(),
         checkin_qr_token_expires_at: expect.anything(),
       }),
     );
   });
 
-  it("reusa token válido já persistido sem sobrescrever o documento", async () => {
+  it("reusa token válido já persistido em game_checkin_secrets sem sobrescrever", async () => {
     const updateMock = jest.fn();
+    const setMock = jest.fn();
 
     mockDbRunTransaction.mockImplementationOnce(async (cb: any) => {
       const tx = {
-        get: jest.fn().mockResolvedValue(makeGameSnap({
-          checkin_qr_token: "existing-token-1234567890",
-          checkin_qr_token_expires_at: {
-            toDate: () => new Date(Date.now() + 60 * 60 * 1000),
-          },
-        })),
+        get: jest.fn((ref: {path: string}) =>
+          ref.path === "games/game1" ?
+            Promise.resolve(makeGameSnap()) :
+            Promise.resolve({
+              exists: true,
+              data: () => ({
+                checkin_qr_token: "existing-token-1234567890",
+                checkin_qr_token_expires_at: {
+                  toDate: () => new Date(Date.now() + 60 * 60 * 1000),
+                },
+              }),
+            })
+        ),
+        set: setMock,
         update: updateMock,
       };
       return cb(tx);
@@ -585,6 +672,7 @@ describe("generateCheckinToken", () => {
       token: "existing-token-1234567890",
     });
     expect(updateMock).not.toHaveBeenCalled();
+    expect(setMock).not.toHaveBeenCalled();
   });
 });
 

@@ -453,6 +453,8 @@ async function confirmGamePresenceTransactional(input: {
       });
     }
     if (!existingSnap.exists) {
+      confirmationData.checked_in = false;
+      confirmationData.was_present = false;
       confirmationData.payment_status = "PENDING";
       confirmationData.partial_payment = 0;
       confirmationData.expected_payment = payment.amount;
@@ -460,6 +462,9 @@ async function confirmGamePresenceTransactional(input: {
       confirmationData.confirmation_order = capacitySnap.size + 1;
       confirmationData.created_at = serverTs;
     } else {
+      const alreadyCheckedIn = existing.checked_in === true;
+      confirmationData.checked_in = alreadyCheckedIn;
+      confirmationData.was_present = alreadyCheckedIn;
       if (typeof existing.expected_payment !== "number") {
         confirmationData.expected_payment = payment.amount;
       }

@@ -135,9 +135,6 @@ class ConfirmationUseCase constructor(
                 val confirmations = gameRepository.getGameConfirmations(gameId).getOrNull() ?: emptyList()
                 val order = confirmations.count { it.status == ConfirmationStatus.CONFIRMED.name }
 
-                // Atualizar ordem
-                updateConfirmationOrder(gameId, confirmation.userId, order)
-
                 Result.success(
                     ConfirmationResult(
                         success = true,
@@ -210,10 +207,7 @@ class ConfirmationUseCase constructor(
             }
 
             // A promoção/notificação é disparada pela Cloud Function de vaga.
-            // O cliente não pode atualizar waitlist: isso evita duas promoções.
-
-            // Atualizar taxa de presenca (Issue #37)
-            updateAttendanceRate(user.id)
+            // O cliente não pode atualizar waitlist nem attendance_rate direto no Firestore.
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -396,87 +390,18 @@ class ConfirmationUseCase constructor(
     }
 
     /**
-     * Atualiza a taxa de presenca de um usuario.
+     * Marca ou desmarca presença manual de um jogador pela callable autoritativa
+     * `setManualPlayerPresence` (substitui escrita direta em `confirmations.was_present`).
      */
-    private suspend fun updateAttendanceRate(userId: String) {
-        try {
-            // Buscar ultimos 90 dias de confirmacoes
-            val threeMonthsAgo = Date(System.currentTimeMillis() - 90L * 24 * 60 * 60 * 1000)
-
-            // Buscar confirmacoes
-            val confirmations = firestore.collectionGroup("confirmations")
-                .whereEqualTo("user_id", userId)
-                .whereGreaterThan("confirmed_at", threeMonthsAgo)
-                .get()
-                .await()
-                .documents
-                .mapNotNull { it.toObjectTolerant(GameConfirmation::class.java) }
-
-            // Buscar cancelamentos
-            val cancellations = firestore.collectionGroup("cancellations")
-                .whereEqualTo("user_id", userId)
-                .whereGreaterThan("cancelled_at", threeMonthsAgo)
-                .get()
-                .await()
-                .documents
-                .mapNotNull { it.toObjectTolerant(GameCancellation::class.java) }
-
-            // STUB(#2294): PlayerAttendance.calculate() não existe no modelo KMP.
-            // Cálculo feito manualmente a partir das confirmações e cancelamentos do Firestore.
-            val totalConfirmed = confirmations.size
-            val totalAttended = confirmations.count { it.wasPresent == true }
-            val totalCancelled = cancellations.size
-            val lastMinuteCancellations = cancellations.count { it.hoursBeforeGame <= 24.0 }
-            val attendanceRate = if (totalConfirmed > 0) {
-                totalAttended.toDouble() / totalConfirmed.toDouble()
-            } else 1.0
-
-            val attendance = PlayerAttendance(
-                userId = userId,
-                totalConfirmed = totalConfirmed,
-                totalAttended = totalAttended,
-                totalCancelled = totalCancelled,
-                lastMinuteCancellations = lastMinuteCancellations,
-                attendanceRate = attendanceRate,
-                lastUpdated = System.currentTimeMillis()
-            )
-
-            // Salvar no documento do usuario
-            firestore.collection("users")
-                .document(userId)
-                .update(
-                    mapOf(
-                        "attendance_rate" to attendance.attendanceRate,
-                        "total_confirmed" to attendance.totalConfirmed,
-                        "total_attended" to attendance.totalAttended,
-                        "total_cancelled" to attendance.totalCancelled,
-                        "last_minute_cancellations" to attendance.lastMinuteCancellations
-                    )
-                )
-                .await()
-
-            AppLogger.i(TAG) { "Taxa de presenca atualizada para usuario $userId: ${attendance.attendanceRate}" }
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Erro ao atualizar taxa de presenca", e)
+    suspend fun setManualPlayerPresence(
+        gameId: String,
+        userId: String,
+        wasPresent: Boolean
+    ): Result<Unit> {
+        if (gameId.isBlank() || userId.isBlank()) {
+            return Result.failure(IllegalArgumentException("gameId e userId são obrigatórios"))
         }
-    }
-
-    // ========== ISSUE #40 - Order by Confirmation Time ==========
-
-    /**
-     * Atualiza a ordem de confirmacao de um jogador.
-     */
-    private suspend fun updateConfirmationOrder(gameId: String, userId: String, order: Int) {
-        try {
-            firestore.collection("confirmations")
-                .document("${gameId}_${userId}")
-                .update("confirmation_order", order)
-                .await()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "Erro ao atualizar ordem de confirmacao", e)
-        }
+        return gameRepository.setManualPlayerPresence(gameId, userId, wasPresent)
     }
 
     /**

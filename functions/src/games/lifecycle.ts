@@ -3,7 +3,7 @@ import {
   HttpsError,
   onCall,
 } from "firebase-functions/v2/https";
-import {FieldValue} from "firebase-admin/firestore";
+import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {randomUUID} from "node:crypto";
 import {
   FUNCTION_REGION,
@@ -17,12 +17,68 @@ import {db} from "../_db";
 import {checkRateLimit} from "../middleware/rate-limiter";
 import {requireProfileComplete} from "../middleware/require-profile-complete";
 import {toMillis} from "../utils/timestamp";
+import {isRecord} from "../validation/guards";
 import {
   isScoreConsistentFromEventStream,
   readScoresMap,
 } from "./live-events";
 
 const MAX_EARLY_START_WINDOW_MS = 2 * 60 * 60 * 1000;
+const MAX_YELLOW_CARDS_PER_GAME = 2;
+const MAX_RED_CARDS_PER_GAME = 1;
+
+export const VALID_LIVE_CLOCK_ACTIONS = [
+  "PAUSE",
+  "RESUME",
+  "SET_PERIOD",
+  "ADD_STOPPAGE",
+  "RESET_ROUND",
+] as const;
+
+export const VALID_LIVE_CLOCK_PERIODS = [
+  "1ST_HALF",
+  "HALFTIME",
+  "2ND_HALF",
+  "EXTRA",
+] as const;
+
+export type LiveClockAction = typeof VALID_LIVE_CLOCK_ACTIONS[number];
+export type LiveClockPeriod = typeof VALID_LIVE_CLOCK_PERIODS[number];
+
+export interface ControlLiveGameClockRequest {
+  gameId: string;
+  action: LiveClockAction;
+  period?: LiveClockPeriod;
+  stoppageMinutes?: number;
+}
+
+export interface ControlLiveGameClockResult {
+  success: true;
+  clockStatus: "RUNNING" | "PAUSED";
+  period: LiveClockPeriod;
+  accumulatedSeconds: number;
+  stoppageMinutes: number;
+  roundNumber: number;
+  serverNowMs: number;
+}
+
+interface AggregatedPlayerStats {
+  goals: number;
+  assists: number;
+  saves: number;
+  yellow_cards: number;
+  red_cards: number;
+  own_goals: number;
+}
+
+const ZERO_PLAYER_STATS: AggregatedPlayerStats = {
+  goals: 0,
+  assists: 0,
+  saves: 0,
+  yellow_cards: 0,
+  red_cards: 0,
+  own_goals: 0,
+};
 
 interface GameLifecycleRequest {
   gameId: string;
@@ -202,9 +258,8 @@ export function finalTeamScores(
  */
 function aggregateEvents(
   docs: FirebaseFirestore.QueryDocumentSnapshot[]
-): Map<string, {goals: number; assists: number; saves: number}> {
-  const aggregated =
-    new Map<string, {goals: number; assists: number; saves: number}>();
+): Map<string, AggregatedPlayerStats> {
+  const aggregated = new Map<string, AggregatedPlayerStats>();
 
   for (const eventDoc of docs) {
     const raw = eventDoc.data();
@@ -215,12 +270,14 @@ function aggregateEvents(
     const type = (raw.type ?? raw.event_type ?? raw.eventType) as
       string | undefined;
     const current =
-      aggregated.get(playerId) ??
-      {goals: 0, assists: 0, saves: 0};
+      aggregated.get(playerId) ?? {...ZERO_PLAYER_STATS};
 
     if (type === "GOAL") current.goals += 1;
     else if (type === "ASSIST") current.assists += 1;
     else if (type === "SAVE") current.saves += 1;
+    else if (type === "YELLOW_CARD") current.yellow_cards += 1;
+    else if (type === "RED_CARD") current.red_cards += 1;
+    else if (type === "OWN_GOAL") current.own_goals += 1;
 
     aggregated.set(playerId, current);
 
@@ -234,8 +291,8 @@ function aggregateEvents(
           raw.assistedById :
           "";
     if (type === "GOAL" && assistedById && assistedById !== playerId) {
-      const assisted = aggregated.get(assistedById) ??
-        {goals: 0, assists: 0, saves: 0};
+      const assisted =
+        aggregated.get(assistedById) ?? {...ZERO_PLAYER_STATS};
       assisted.assists += 1;
       aggregated.set(assistedById, assisted);
     }
@@ -246,6 +303,12 @@ function aggregateEvents(
       goals: clampStat(stats.goals, MAX_GOALS_PER_GAME),
       assists: clampStat(stats.assists, MAX_ASSISTS_PER_GAME),
       saves: clampStat(stats.saves, MAX_SAVES_PER_GAME),
+      yellow_cards: clampStat(
+        stats.yellow_cards,
+        MAX_YELLOW_CARDS_PER_GAME
+      ),
+      red_cards: clampStat(stats.red_cards, MAX_RED_CARDS_PER_GAME),
+      own_goals: clampStat(stats.own_goals, MAX_GOALS_PER_GAME),
     });
   }
 
@@ -253,19 +316,40 @@ function aggregateEvents(
 }
 
 /**
- * Deriva placar canônico por time a partir do ledger de eventos GOAL quando
- * todos os eventos GOAL possuem identificação explícita de time.
+ * Conta gols e gols contra no stream de eventos oficiais.
  *
  * @param {FirebaseFirestore.QueryDocumentSnapshot[]} docs Eventos do jogo.
- * @param {Map<string, number>} baseScores Mapa de times inicializado em live_scores.
- * @return {Map<string, number> | null} Mapa reconciliado ou null se eventos não têm time.
+ * @return {{goalCount: number, ownGoalCount: number}} Contadores de gols.
+ */
+function countScoringEvents(
+  docs: FirebaseFirestore.QueryDocumentSnapshot[]
+): {goalCount: number; ownGoalCount: number} {
+  let goalCount = 0;
+  let ownGoalCount = 0;
+  for (const eventDoc of docs) {
+    const raw = eventDoc.data() ?? {};
+    const type = raw.event_type ?? raw.type;
+    if (type === "GOAL") goalCount += 1;
+    else if (type === "OWN_GOAL") ownGoalCount += 1;
+  }
+  return {goalCount, ownGoalCount};
+}
+
+/**
+ * Deriva placar canônico por time a partir do ledger de eventos GOAL e OWN_GOAL
+ * quando todos os eventos de placar possuem identificação explícita de time, ou
+ * zera todos os times quando não há nenhum gol nem gol contra registrado.
+ *
+ * @param {FirebaseFirestore.QueryDocumentSnapshot[]} docs Eventos do jogo.
+ * @param {Map<string, number>} baseScores Mapa de times em live_scores.
+ * @return {Map<string, number> | null} Mapa reconciliado ou null se sem time.
  */
 function deriveCanonicalScoresFromGoalEvents(
   docs: FirebaseFirestore.QueryDocumentSnapshot[],
   baseScores: Map<string, number>,
 ): Map<string, number> | null {
   if (baseScores.size === 0) return null;
-  let goalCount = 0;
+  let scoringEventCount = 0;
   const derived = new Map<string, number>();
   for (const teamId of baseScores.keys()) {
     derived.set(teamId, 0);
@@ -273,22 +357,28 @@ function deriveCanonicalScoresFromGoalEvents(
   for (const eventDoc of docs) {
     const raw = eventDoc.data() ?? {};
     const type = raw.event_type ?? raw.type;
-    if (type !== "GOAL") continue;
-    goalCount += 1;
-    const teamId =
-      typeof raw.score_team_id === "string" && raw.score_team_id ?
+    if (type !== "GOAL" && type !== "OWN_GOAL") continue;
+    scoringEventCount += 1;
+    const teamId = type === "OWN_GOAL" ?
+      (typeof raw.score_team_id === "string" && raw.score_team_id ?
+        raw.score_team_id :
+        typeof raw.beneficiary_team_id === "string" &&
+            raw.beneficiary_team_id ?
+          raw.beneficiary_team_id :
+          "") :
+      (typeof raw.score_team_id === "string" && raw.score_team_id ?
         raw.score_team_id :
         typeof raw.team_id === "string" && raw.team_id ?
           raw.team_id :
           typeof raw.teamId === "string" && raw.teamId ?
             raw.teamId :
-            "";
+            "");
     if (!teamId || !derived.has(teamId)) {
       return null;
     }
     derived.set(teamId, (derived.get(teamId) ?? 0) + 1);
   }
-  return goalCount > 0 ? derived : null;
+  return scoringEventCount >= 0 ? derived : null;
 }
 
 /**
@@ -421,6 +511,16 @@ export const startGameLifecycle = onCall<GameLifecycleRequest>(
           "O jogo precisa ter pelo menos dois times para iniciar."
         );
       }
+      if (teamsSnap.docs.length > 0) {
+        for (const existingTeamDoc of teamsSnap.docs) {
+          const teamRef = existingTeamDoc.ref ??
+            db().collection("teams").doc(existingTeamDoc.id);
+          tx.update(teamRef, {
+            score: 0,
+            updated_at: FieldValue.serverTimestamp(),
+          });
+        }
+      }
 
       const team1 = teams[0];
       const team2 = teams[1];
@@ -448,6 +548,7 @@ export const startGameLifecycle = onCall<GameLifecycleRequest>(
       }
       const liveScoreRef =
         db().collection("live_scores").doc(gameId);
+      const startedAtTs = FieldValue.serverTimestamp();
       tx.set(liveScoreRef, {
         game_id: gameId,
         owner_id: game.owner_id ?? game.ownerId ?? null,
@@ -456,8 +557,14 @@ export const startGameLifecycle = onCall<GameLifecycleRequest>(
         team1_score: 0,
         team2_id: team2?.id ?? "team2",
         team2_score: 0,
-        started_at: FieldValue.serverTimestamp(),
-        updated_at: FieldValue.serverTimestamp(),
+        clock_status: "RUNNING",
+        period: "1ST_HALF",
+        accumulated_seconds: 0,
+        period_started_at: startedAtTs,
+        stoppage_minutes: 0,
+        round_number: 1,
+        started_at: startedAtTs,
+        updated_at: startedAtTs,
       });
 
       return {
@@ -550,16 +657,21 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
     };
 
     try {
-      const [eventsSnap, liveScoreSnap, teamsSnap] = await Promise.all([
-        db().collection("game_events")
-          .where("game_id", "==", gameId)
-          .limit(501)
-          .get(),
-        liveScoreRef.get(),
-        db().collection("teams")
-          .where("game_id", "==", gameId)
-          .get(),
-      ]);
+      const [eventsSnap, liveScoreSnap, teamsSnap, confirmedSnap] =
+        await Promise.all([
+          db().collection("game_events")
+            .where("game_id", "==", gameId)
+            .limit(501)
+            .get(),
+          liveScoreRef.get(),
+          db().collection("teams")
+            .where("game_id", "==", gameId)
+            .get(),
+          db().collection("confirmations")
+            .where("game_id", "==", gameId)
+            .where("status", "==", "CONFIRMED")
+            .get(),
+        ]);
       if (eventsSnap.size > 500) {
         throw new HttpsError(
           "resource-exhausted",
@@ -568,6 +680,8 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
       }
 
       const aggregated = aggregateEvents(eventsSnap.docs);
+      const {goalCount, ownGoalCount} = countScoringEvents(eventsSnap.docs);
+      const hasZeroScoringEvents = goalCount === 0 && ownGoalCount === 0;
       const liveScore = liveScoreSnap.exists ?
         liveScoreSnap.data() :
         undefined;
@@ -581,8 +695,9 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
         typeof liveScore?.team2_id === "string" ? liveScore.team2_id : "";
 
       // Auditoria e reconciliação anti-manipulação: quando o stream contém
-      // eventos GOAL com identificação de time e diverge de live_scores, o
-      // ledger imutável de game_events prevalece como fonte de verdade do placar.
+      // eventos GOAL/OWN_GOAL com identificação de time e diverge de
+      // live_scores, ou quando não há nenhum gol no stream e live_scores tinha
+      // placar adulterado, o ledger imutável de game_events prevalece.
       let effectiveScoresMap = scoresMap;
       if (liveScore && scoresMap.size > 0) {
         const consistent = isScoreConsistentFromEventStream(
@@ -609,20 +724,30 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
             });
           }
         }
+      } else if (liveScoreSnap.exists && hasZeroScoringEvents) {
+        const zeroed = new Map<string, number>();
+        for (const doc of teamsSnap.docs) {
+          zeroed.set(doc.id, 0);
+        }
+        effectiveScoresMap = zeroed;
       }
 
-      const team1Score = team1Id ?
-        (effectiveScoresMap.get(team1Id) ??
+      const team1Score = (liveScoreSnap.exists && hasZeroScoringEvents) ?
+        0 :
+        (team1Id ?
+          (effectiveScoresMap.get(team1Id) ??
+            (typeof liveScore?.team1_score === "number" ?
+              liveScore.team1_score : 0)) :
           (typeof liveScore?.team1_score === "number" ?
-            liveScore.team1_score : 0)) :
-        (typeof liveScore?.team1_score === "number" ?
-          liveScore.team1_score : 0);
-      const team2Score = team2Id ?
-        (effectiveScoresMap.get(team2Id) ??
+            liveScore.team1_score : 0));
+      const team2Score = (liveScoreSnap.exists && hasZeroScoringEvents) ?
+        0 :
+        (team2Id ?
+          (effectiveScoresMap.get(team2Id) ??
+            (typeof liveScore?.team2_score === "number" ?
+              liveScore.team2_score : 0)) :
           (typeof liveScore?.team2_score === "number" ?
-            liveScore.team2_score : 0)) :
-        (typeof liveScore?.team2_score === "number" ?
-          liveScore.team2_score : 0);
+            liveScore.team2_score : 0));
 
       // Placar também nos documentos de `teams`: ranking semanal, confronto
       // direto e o card do time no app leem `teams.score`.
@@ -637,13 +762,45 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
           ref: db().collection("teams").doc(teamId),
         })
       );
-      const aggregatedEntries = [...aggregated.entries()].map(
-        ([playerId, stats]) => ({
-          stats,
-          ref: db().collection("confirmations")
-            .doc(`${gameId}_${playerId}`),
-        })
-      );
+
+      const confirmationReconcileByPath = new Map<
+        string,
+        {
+          stats: AggregatedPlayerStats;
+          ref: FirebaseFirestore.DocumentReference;
+        }
+      >();
+      for (const [playerId, stats] of aggregated.entries()) {
+        const ref = db()
+          .collection("confirmations")
+          .doc(`${gameId}_${playerId}`);
+        confirmationReconcileByPath.set(ref.path, {stats, ref});
+      }
+      for (const confDoc of confirmedSnap?.docs ?? []) {
+        const confData = confDoc.data() ?? {};
+        if (confData.status !== "CONFIRMED") continue;
+        const rawUserId =
+          typeof confData.user_id === "string" && confData.user_id ?
+            confData.user_id :
+            typeof confData.userId === "string" && confData.userId ?
+              confData.userId :
+              "";
+        if (rawUserId && aggregated.has(rawUserId)) continue;
+        const resolvedConfId =
+          typeof confDoc.id === "string" && confDoc.id ?
+            confDoc.id :
+            (rawUserId ? `${gameId}_${rawUserId}` : "");
+        if (!resolvedConfId) continue;
+        const ref = confDoc.ref ??
+          db().collection("confirmations").doc(resolvedConfId);
+        if (!confirmationReconcileByPath.has(ref.path)) {
+          confirmationReconcileByPath.set(ref.path, {
+            stats: {...ZERO_PLAYER_STATS},
+            ref,
+          });
+        }
+      }
+      const aggregatedEntries = [...confirmationReconcileByPath.values()];
 
       result = await db().runTransaction(async (tx) => {
         const [gameSnap, ...otherSnaps] = await Promise.all([
@@ -695,6 +852,9 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
 
         tx.update(gameRef, {
           status: "FINISHED",
+          ...(game?.xp_reward_status == null ?
+            {xp_reward_status: "PENDING_VALIDATION"} :
+            {}),
           voting_status: "OPEN",
           voting_concluded: false,
           voting_submitted_count: 0,
@@ -762,5 +922,226 @@ export const finishGameLifecycle = onCall<GameLifecycleRequest>(
       aggregatedPlayers: result.aggregatedPlayers,
     });
     return {success: true, ...result};
+  }
+);
+
+/**
+ * Controla o cronômetro autoritativo de uma partida LIVE sem drift
+ * (`PAUSE`, `RESUME`, `SET_PERIOD`, `ADD_STOPPAGE`, `RESET_ROUND`).
+ */
+export const controlLiveGameClock = onCall<ControlLiveGameClockRequest>(
+  {
+    region: FUNCTION_REGION,
+    memory: "256MiB",
+    enforceAppCheck:
+      process.env.FUNCTIONS_EMULATOR !== "true",
+    consumeAppCheckToken: true,
+  },
+  async (request): Promise<ControlLiveGameClockResult> => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
+    }
+    requireProfileComplete(request);
+
+    const uid = request.auth.uid;
+    const isAdmin = request.auth.token?.role === "ADMIN";
+    const clockLimit = await checkRateLimit(uid, {
+      maxRequests: 30,
+      windowMs: 60 * 1000,
+      keyPrefix: "game_lifecycle_clock",
+    });
+    if (!clockLimit.allowed) {
+      const resetInSeconds = Math.max(
+        1,
+        Math.ceil((clockLimit.resetAt.getTime() - Date.now()) / 1000)
+      );
+      throw new HttpsError(
+        "resource-exhausted",
+        ERROR_MSGS.RATE_LIMIT_RETRY(resetInSeconds),
+        {retryAfter: resetInSeconds}
+      );
+    }
+
+    if (!isRecord(request.data)) {
+      throw new HttpsError("invalid-argument", "Payload inválido.");
+    }
+    const gameId = validateGameId(request.data.gameId);
+    const rawAction = request.data.action;
+    if (
+      typeof rawAction !== "string" ||
+      !VALID_LIVE_CLOCK_ACTIONS.includes(rawAction as LiveClockAction)
+    ) {
+      throw new HttpsError(
+        "invalid-argument",
+        ERROR_MSGS.ALLOWED_VALUES("action", VALID_LIVE_CLOCK_ACTIONS)
+      );
+    }
+    const action = rawAction as LiveClockAction;
+
+    let targetPeriod: LiveClockPeriod | undefined;
+    if (action === "SET_PERIOD") {
+      const rawPeriod = request.data.period;
+      if (
+        typeof rawPeriod !== "string" ||
+        !VALID_LIVE_CLOCK_PERIODS.includes(rawPeriod as LiveClockPeriod)
+      ) {
+        throw new HttpsError(
+          "invalid-argument",
+          ERROR_MSGS.ALLOWED_VALUES("period", VALID_LIVE_CLOCK_PERIODS)
+        );
+      }
+      targetPeriod = rawPeriod as LiveClockPeriod;
+    }
+
+    let clampedStoppage: number | undefined;
+    if (action === "ADD_STOPPAGE") {
+      const rawStoppage = request.data.stoppageMinutes;
+      if (typeof rawStoppage !== "number" || !Number.isFinite(rawStoppage)) {
+        throw new HttpsError(
+          "invalid-argument",
+          "stoppageMinutes deve ser numérico."
+        );
+      }
+      clampedStoppage = Math.max(0, Math.min(30, Math.trunc(rawStoppage)));
+    }
+
+    const gameRef = db().collection("games").doc(gameId);
+    const liveScoreRef = db().collection("live_scores").doc(gameId);
+
+    return db().runTransaction(async (tx) => {
+      const [gameSnap, liveScoreSnap] = await Promise.all([
+        tx.get(gameRef),
+        tx.get(liveScoreRef),
+      ]);
+
+      if (!gameSnap.exists) {
+        throw new HttpsError("not-found", ERROR_MSGS.GAME_NOT_FOUND);
+      }
+      const game = gameSnap.data()!;
+      if (!isGameManager(game, uid, isAdmin)) {
+        throw new HttpsError(
+          "permission-denied",
+          ERROR_MSGS.OWNER_OR_ADMIN_ONLY
+        );
+      }
+      if (game.status !== "LIVE" || typeof game.finalization_id === "string") {
+        throw new HttpsError(
+          "failed-precondition",
+          "O cronômetro só pode ser controlado em jogos LIVE."
+        );
+      }
+
+      const nowMs = Date.now();
+      const existing = liveScoreSnap.exists ? (liveScoreSnap.data() ?? {}) : {};
+      const prevAccumulated =
+        typeof existing.accumulated_seconds === "number" &&
+        Number.isFinite(existing.accumulated_seconds) &&
+        existing.accumulated_seconds >= 0 ?
+          Math.floor(existing.accumulated_seconds) :
+          0;
+      const prevClockStatus: "RUNNING" | "PAUSED" =
+        existing.clock_status === "PAUSED" ? "PAUSED" : "RUNNING";
+      const prevPeriod: LiveClockPeriod =
+        typeof existing.period === "string" &&
+        VALID_LIVE_CLOCK_PERIODS.includes(existing.period as LiveClockPeriod) ?
+          (existing.period as LiveClockPeriod) :
+          "1ST_HALF";
+      const prevStoppage =
+        typeof existing.stoppage_minutes === "number" &&
+        Number.isFinite(existing.stoppage_minutes) ?
+          Math.max(0, Math.min(30, Math.trunc(existing.stoppage_minutes))) :
+          0;
+      const prevRound =
+        typeof existing.round_number === "number" &&
+        Number.isFinite(existing.round_number) &&
+        existing.round_number >= 1 ?
+          Math.floor(existing.round_number) :
+          1;
+
+      const periodStartedAtMs = toMillis(
+        existing.period_started_at ??
+        existing.started_at ??
+        game.live_started_at
+      );
+      const currentElapsed =
+        prevAccumulated +
+        (prevClockStatus !== "PAUSED" && periodStartedAtMs !== null ?
+          Math.max(0, Math.floor((nowMs - periodStartedAtMs) / 1000)) :
+          0);
+
+      let clockStatus: "RUNNING" | "PAUSED" = prevClockStatus;
+      let period: LiveClockPeriod = prevPeriod;
+      let accumulatedSeconds = currentElapsed;
+      let stoppageMinutes = prevStoppage;
+      let roundNumber = prevRound;
+      let periodStartedAt: Timestamp | null =
+        prevClockStatus === "RUNNING" ? Timestamp.fromMillis(nowMs) : null;
+
+      if (action === "PAUSE") {
+        clockStatus = "PAUSED";
+        accumulatedSeconds = currentElapsed;
+        periodStartedAt = null;
+      } else if (action === "RESUME") {
+        clockStatus = "RUNNING";
+        accumulatedSeconds = currentElapsed;
+        periodStartedAt = Timestamp.fromMillis(nowMs);
+        if (period === "HALFTIME") {
+          period = "2ND_HALF";
+        }
+      } else if (action === "SET_PERIOD") {
+        period = targetPeriod!;
+        if (period === "HALFTIME") {
+          clockStatus = "PAUSED";
+          accumulatedSeconds = currentElapsed;
+          periodStartedAt = null;
+        } else {
+          clockStatus = prevClockStatus;
+          accumulatedSeconds = currentElapsed;
+          periodStartedAt = clockStatus === "RUNNING" ?
+            Timestamp.fromMillis(nowMs) :
+            null;
+        }
+      } else if (action === "ADD_STOPPAGE") {
+        stoppageMinutes = clampedStoppage!;
+        clockStatus = prevClockStatus;
+        period = prevPeriod;
+        accumulatedSeconds = currentElapsed;
+        periodStartedAt = clockStatus === "RUNNING" ?
+          Timestamp.fromMillis(nowMs) :
+          null;
+      } else if (action === "RESET_ROUND") {
+        accumulatedSeconds = 0;
+        stoppageMinutes = 0;
+        period = "1ST_HALF";
+        clockStatus = "RUNNING";
+        periodStartedAt = Timestamp.fromMillis(nowMs);
+        roundNumber = prevRound + 1;
+      }
+
+      tx.set(
+        liveScoreRef,
+        {
+          game_id: gameId,
+          clock_status: clockStatus,
+          period,
+          accumulated_seconds: accumulatedSeconds,
+          period_started_at: periodStartedAt,
+          stoppage_minutes: stoppageMinutes,
+          round_number: roundNumber,
+          updated_at: FieldValue.serverTimestamp(),
+        },
+        {merge: true}
+      );
+
+      return {
+        success: true,
+        clockStatus,
+        period,
+        accumulatedSeconds,
+        stoppageMinutes,
+        roundNumber,
+        serverNowMs: nowMs,
+      };
+    });
   }
 );

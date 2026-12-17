@@ -504,8 +504,8 @@ fun GameDetailContent(
         FinishGameDialog(
             state = state,
             onDismiss = { showFinishGameDialog = false },
-            onFinish = { scoreA, scoreB, mvpId ->
-                viewModel.finishGame(gameId, scoreA, scoreB, mvpId)
+            onFinish = {
+                viewModel.finishGame(gameId)
                 showFinishGameDialog = false
             }
         )
@@ -1398,58 +1398,100 @@ fun MovePlayerDialog(
 fun FinishGameDialog(
     state: GameDetailUiState.Success,
     onDismiss: () -> Unit,
-    onFinish: (Int, Int, String?) -> Unit
+    onFinish: () -> Unit
 ) {
-    val teamA = state.teams.getOrNull(0)
-    val teamB = state.teams.getOrNull(1)
+    val elapsedSeconds = remember(state.liveScore) {
+        com.futebadosparcas.domain.model.LiveClockCalculator.elapsedSeconds(
+            score = state.liveScore,
+            nowEpochMs = System.currentTimeMillis()
+        )
+    }
+    val hasLiveClockAnchor = state.liveScore?.let {
+        (it.periodStartedAt ?: it.startedAt ?: 0L) > 0L || it.accumulatedSeconds > 0L
+    } == true
+    val isShortMatch = hasLiveClockAnchor && elapsedSeconds < 600L
 
-    var scoreA by remember { mutableStateOf(teamA?.score?.toString() ?: "0") }
-    var scoreB by remember { mutableStateOf(teamB?.score?.toString() ?: "0") }
-    var selectedMvp by remember { mutableStateOf<String?>(null) }
-    var expandedMvp by remember { mutableStateOf(false) }
-
-    val candidates = remember(state.confirmations) {
-        state.confirmations.filter { it.status == "CONFIRMED" }
+    val scoresSummary = remember(state.teams, state.liveScore, state.game) {
+        val canonicalScores = state.liveScore?.scores.orEmpty()
+        if (canonicalScores.isNotEmpty() && state.teams.isNotEmpty()) {
+            state.teams.mapIndexedNotNull { idx, team ->
+                val scoreValue = canonicalScores[team.id] ?: return@mapIndexedNotNull null
+                val name = team.name.ifBlank { "Time ${idx + 1}" }
+                "$name $scoreValue"
+            }.joinToString(" × ")
+        } else {
+            val teamAName = state.teams.getOrNull(0)?.name?.takeIf { it.isNotBlank() } ?: state.game.team1Name.ifBlank { "Time 1" }
+            val teamBName = state.teams.getOrNull(1)?.name?.takeIf { it.isNotBlank() } ?: state.game.team2Name.ifBlank { "Time 2" }
+            "$teamAName ${state.game.team1Score} × ${state.game.team2Score} $teamBName"
+        }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = if (isShortMatch) Icons.Default.Warning else Icons.Default.SportsScore,
+                contentDescription = null,
+                tint = if (isShortMatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            )
+        },
         title = { Text(stringResource(R.string.finish_game)) },
         text = {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(teamA?.name ?: stringResource(R.string.team_a), modifier = Modifier.weight(1f))
-                    OutlinedTextField(
-                        value = scoreA,
-                        onValueChange = { scoreA = it },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.width(60.dp)
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(teamB?.name ?: stringResource(R.string.team_b), modifier = Modifier.weight(1f))
-                    OutlinedTextField(
-                        value = scoreB,
-                        onValueChange = { scoreB = it },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.width(60.dp)
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                Text(stringResource(R.string.match_mvp))
-                Box {
-                    OutlinedButton(onClick = { expandedMvp = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(candidates.find { it.userId == selectedMvp }?.userName ?: stringResource(R.string.choose_mvp))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(R.string.live_game_official_score_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = scoresSummary,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                    DropdownMenu(expanded = expandedMvp, onDismissRequest = { expandedMvp = false }) {
-                        candidates.forEach { player ->
-                            DropdownMenuItem(
-                                text = { Text(player.userName) },
-                                onClick = {
-                                    selectedMvp = player.userId
-                                    expandedMvp = false
-                                }
+                }
+
+                Text(
+                    text = stringResource(R.string.live_game_finish_official_info),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (isShortMatch) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.live_game_short_match_warning,
+                                    com.futebadosparcas.domain.model.LiveClockCalculator.formatMmSs(elapsedSeconds)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
                             )
                         }
                     }
@@ -1457,16 +1499,21 @@ fun FinishGameDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val sA = scoreA.toIntOrNull() ?: 0
-                val sB = scoreB.toIntOrNull() ?: 0
-                onFinish(sA, sB, selectedMvp)
-            }) {
+            Button(
+                onClick = onFinish,
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isShortMatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                )
+            ) {
                 Text(stringResource(R.string.confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
                 Text(stringResource(R.string.action_cancel))
             }
         }

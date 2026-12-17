@@ -90,6 +90,22 @@ class AuthErrorMapperTest {
     }
 
     @Test
+    fun mapAuthError_accountExistsWithDifferentCredential_returnsMappedString() {
+        val result = AuthErrorMapper.mapAuthError(
+            FirebaseAuthException("ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL", "different credential")
+        )
+        assertEquals(R.string.auth_error_account_exists_different_credential, result)
+    }
+
+    @Test
+    fun mapAuthError_requiresRecentLogin_returnsRequiresRecentLogin() {
+        val result = AuthErrorMapper.mapAuthError(
+            FirebaseAuthException("ERROR_REQUIRES_RECENT_LOGIN", "requires recent login")
+        )
+        assertEquals(R.string.auth_error_requires_recent_login, result)
+    }
+
+    @Test
     fun mapAuthError_tooManyRequests_returnsTooManyRequests() {
         val result = AuthErrorMapper.mapAuthError(
             FirebaseAuthException("ERROR_TOO_MANY_REQUESTS", "too many requests")

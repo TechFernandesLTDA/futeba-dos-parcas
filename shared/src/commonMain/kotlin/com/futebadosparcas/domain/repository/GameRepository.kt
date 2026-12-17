@@ -102,6 +102,17 @@ interface GameRepository {
     suspend fun updateGame(game: Game): Result<Unit>
 
     /**
+     * Reagenda data e horário de um jogo pela callable autoritativa `rescheduleGame`.
+     */
+    suspend fun rescheduleGame(
+        gameId: String,
+        date: String,
+        time: String,
+        endTime: String? = null,
+        durationMinutes: Int? = null
+    ): Result<Unit> = Result.failure(UnsupportedOperationException("rescheduleGame não implementado"))
+
+    /**
      * Atualiza o status do jogo.
      */
     suspend fun updateGameStatus(gameId: String, status: String): Result<Unit>
@@ -181,6 +192,12 @@ interface GameRepository {
      * Atualiza status de pagamento de um jogador.
      */
     suspend fun updatePaymentStatus(gameId: String, userId: String, isPaid: Boolean): Result<Unit>
+
+    /**
+     * Marca/desmarca presença manual de um jogador pela callable `setManualPlayerPresence`.
+     */
+    suspend fun updatePlayerPresence(gameId: String, userId: String, present: Boolean): Result<Unit> =
+        Result.failure(UnsupportedOperationException("updatePlayerPresence não implementado"))
 
     // ========== TEAMS ==========
 

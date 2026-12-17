@@ -60,6 +60,11 @@ interface GamePlayersSectionProps {
   confirmations: GameConfirmation[];
   tabValue: number;
   onTabChange: (value: number) => void;
+  canManage?: boolean;
+  currentUserId?: string;
+  isAdmin?: boolean;
+  manualPresenceLoadingUserId?: string | null;
+  onToggleManualPresence?: (player: GameConfirmation) => void;
 }
 
 export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
@@ -73,9 +78,66 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
   confirmations,
   tabValue,
   onTabChange,
+  canManage = false,
+  currentUserId,
+  isAdmin = false,
+  manualPresenceLoadingUserId = null,
+  onToggleManualPresence,
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
+  const canToggleManualPresenceInGame =
+    canManage &&
+    Boolean(onToggleManualPresence) &&
+    (game.status === 'CONFIRMED' || game.status === 'LIVE');
+
+  const renderPlayerSecondaryActions = (player: GameConfirmation) => {
+    const canTogglePlayerPresence =
+      canToggleManualPresenceInGame &&
+      !player.checkedIn &&
+      (isAdmin || player.userId !== currentUserId);
+    const isUpdatingPresence = manualPresenceLoadingUserId === player.userId;
+
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+        {player.checkedIn ? (
+          <Chip
+            size="small"
+            color="success"
+            variant="outlined"
+            label={t('games.detail.checkedInBadge')}
+            sx={{ fontWeight: 700 }}
+          />
+        ) : canTogglePlayerPresence ? (
+          <Chip
+            size="small"
+            clickable
+            onClick={() => onToggleManualPresence?.(player)}
+            disabled={Boolean(manualPresenceLoadingUserId)}
+            aria-label={t('a11y.toggleManualPresence', { name: player.userName })}
+            color={player.wasPresent ? 'success' : 'default'}
+            variant={player.wasPresent ? 'filled' : 'outlined'}
+            icon={isUpdatingPresence ? <CircularProgress size={12} color="inherit" /> : undefined}
+            label={
+              player.wasPresent
+                ? t('games.detail.manualPresenceMarked')
+                : t('games.detail.manualPresenceMark')
+            }
+            sx={{ fontWeight: 600 }}
+          />
+        ) : player.wasPresent ? (
+          <Chip
+            size="small"
+            color="success"
+            variant="outlined"
+            label={t('games.detail.manualPresenceMarked')}
+            sx={{ fontWeight: 600 }}
+          />
+        ) : null}
+        <StatusChip status={player.paymentStatus} config={PAYMENT_STATUS_CONFIG} />
+      </Box>
+    );
+  };
 
   return (
     <>
@@ -108,9 +170,7 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
                 <ListItem
                   key={player.id}
                   divider={index < confirmedPlayers.length - 1}
-                  secondaryAction={
-                    <StatusChip status={player.paymentStatus} config={PAYMENT_STATUS_CONFIG} />
-                  }
+                  secondaryAction={renderPlayerSecondaryActions(player)}
                 >
                   <ListItemAvatar>
                     <PlayerAvatar
@@ -151,9 +211,7 @@ export const GamePlayersSection: React.FC<GamePlayersSectionProps> = ({
                 <ListItem
                   key={player.id}
                   divider={index < goalkeepers.length - 1}
-                  secondaryAction={
-                    <StatusChip status={player.paymentStatus} config={PAYMENT_STATUS_CONFIG} />
-                  }
+                  secondaryAction={renderPlayerSecondaryActions(player)}
                 >
                   <ListItemAvatar>
                     <PlayerAvatar name={player.userName} photoUrl={player.userPhoto} size={44} />

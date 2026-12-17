@@ -65,7 +65,7 @@ function getScheduledDurationMinutes(game: object): number {
       let endMs = Date.parse(`${startDateKey}T${hh}:${mm}:00.000-03:00`);
       if (Number.isNaN(endMs)) return DEFAULT_GAME_DURATION_MINUTES;
       if (endMs <= start) endMs += 24 * 60 * 60 * 1000;
-      return Math.max(1, Math.round((endMs - start) / 60000));
+      return Math.max(30, Math.round((endMs - start) / 60000));
     }
   }
 

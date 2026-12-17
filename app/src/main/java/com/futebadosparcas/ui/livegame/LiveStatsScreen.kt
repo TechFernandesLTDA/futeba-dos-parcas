@@ -243,11 +243,20 @@ private fun PlayerStatsCard(
                         modifier = Modifier.weight(1f)
                     )
 
-                    // Defesas (só para goleiros)
-                    if (stats.position.lowercase() == "goleiro" || stats.position.lowercase() == "goalkeeper") {
+                    // Defesas (exibe sempre que houver defesas > 0 ou posição for goleiro)
+                    if (stats.saves > 0 || stats.position.lowercase() in listOf("goleiro", "goalkeeper")) {
                         StatBadge(
                             label = "🧤",
                             value = stats.saves.toString(),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // Gols contra (quando houver)
+                    if (stats.ownGoals > 0) {
+                        StatBadge(
+                            label = "🥅",
+                            value = stats.ownGoals.toString(),
                             modifier = Modifier.weight(1f)
                         )
                     }

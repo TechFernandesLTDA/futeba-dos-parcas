@@ -109,7 +109,8 @@ fun GroupsHubScreen(
     userGroups: List<UserGroup>,
     onGroupClick: (String) -> Unit,
     onCreateGameClick: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onOpenVerification: (() -> Unit)? = null
 ) {
     val isCupertino = platformChromeKind == PlatformChromeKind.Cupertino
     val scope = rememberCoroutineScope()
@@ -428,6 +429,13 @@ fun GroupsHubScreen(
         CreateGroupDialogCmp(
             isSaving = isCreating,
             errorMessage = createError,
+            onOpenVerification = if (onOpenVerification != null) {
+                {
+                    showCreateDialog = false
+                    createError = null
+                    onOpenVerification()
+                }
+            } else null,
             onDismiss = {
                 if (!isCreating) {
                     showCreateDialog = false
@@ -619,6 +627,7 @@ private fun PublicGroupCard(
 private fun CreateGroupDialogCmp(
     isSaving: Boolean,
     errorMessage: String?,
+    onOpenVerification: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onCreate: (name: String, description: String, defaultGender: String?, isPublic: Boolean) -> Unit
 ) {
@@ -709,6 +718,17 @@ private fun CreateGroupDialogCmp(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
+                    if (onOpenVerification != null &&
+                        (errorMessage.contains("CPF", ignoreCase = true) ||
+                            errorMessage.contains("perfil", ignoreCase = true))
+                    ) {
+                        FilledTonalButton(
+                            onClick = onOpenVerification,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) {
+                            Text("Completar Verificação de CPF")
+                        }
+                    }
                 }
             }
         },

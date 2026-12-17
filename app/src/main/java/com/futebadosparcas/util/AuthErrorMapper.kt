@@ -43,8 +43,10 @@ object AuthErrorMapper {
             "ERROR_INVALID_LOGIN_CREDENTIALS" -> R.string.auth_error_invalid_credentials
 
             "ERROR_EMAIL_ALREADY_IN_USE" -> R.string.auth_error_email_in_use
-            // #3190: Google já vinculado a outra conta — recovery pelo perfil
+            // #3190: Provedor já vinculado a outra conta — recovery / unificação
             "ERROR_CREDENTIAL_ALREADY_IN_USE" -> R.string.auth_error_credential_in_use
+            "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" -> R.string.auth_error_account_exists_different_credential
+            "ERROR_REQUIRES_RECENT_LOGIN" -> R.string.auth_error_requires_recent_login
             "ERROR_TOO_MANY_REQUESTS" -> R.string.auth_error_too_many_requests
             "ERROR_USER_DISABLED" -> R.string.auth_error_user_disabled
             "ERROR_WEAK_PASSWORD" -> R.string.auth_error_weak_password

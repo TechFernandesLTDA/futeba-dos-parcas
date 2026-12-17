@@ -24,12 +24,14 @@ import com.futebadosparcas.ui.theme.FutebaTheme
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.util.AuthErrorMapper
 import com.futebadosparcas.util.GoogleCredentialErrorMapper
+import com.futebadosparcas.data.repository.AuthRepository as AndroidAuthRepository
 import com.futebadosparcas.util.BiometricHelper
 import com.futebadosparcas.util.PreferencesManager
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import com.google.firebase.auth.AuthResult
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.OAuthProvider
@@ -57,6 +59,7 @@ class LoginActivityCompose : AppCompatActivity() {
     private lateinit var credentialManager: CredentialManager
 
     private val preferencesManager: PreferencesManager by inject()
+    private val androidAuthRepository: AndroidAuthRepository by inject()
 
     private var hasNavigatedToMain = false
 
@@ -152,13 +155,14 @@ class LoginActivityCompose : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         // Recupera resultado pendente do fluxo OAuth da Apple caso a Activity tenha sido recriada.
-        auth.pendingAuthResult?.addOnSuccessListener {
-            viewModel.onGoogleSignInSuccess()
-        }?.addOnFailureListener { error ->
-            AppLogger.e(TAG, "Apple pendingAuthResult failed: ${error.message}", error)
-            val errorResId = AuthErrorMapper.mapAuthError(error)
-            showToast(getString(errorResId))
-            viewModel.onGoogleSignInError(errorResId)
+        val pending = auth.pendingAuthResult
+        if (pending != null) {
+            pending.addOnSuccessListener { authResult ->
+                handleAppleSignInSuccess(authResult)
+            }.addOnFailureListener { error ->
+                handleAppleAuthError(error)
+            }
+            return
         }
         // Check if user is already signed in
         val currentUser = auth.currentUser
@@ -175,7 +179,7 @@ class LoginActivityCompose : AppCompatActivity() {
         val pendingTask = auth.pendingAuthResult
         if (pendingTask != null) {
             pendingTask
-                .addOnSuccessListener { viewModel.onGoogleSignInSuccess() }
+                .addOnSuccessListener { handleAppleSignInSuccess(it) }
                 .addOnFailureListener { handleAppleAuthError(it) }
             return
         }
@@ -186,12 +190,48 @@ class LoginActivityCompose : AppCompatActivity() {
             .build()
 
         auth.startActivityForSignInWithProvider(this, provider)
-            .addOnSuccessListener {
-                viewModel.onGoogleSignInSuccess()
+            .addOnSuccessListener { authResult ->
+                handleAppleSignInSuccess(authResult)
             }
             .addOnFailureListener { error ->
                 handleAppleAuthError(error)
             }
+    }
+
+    private fun handleAppleSignInSuccess(authResult: AuthResult?) {
+        val extractedName = extractAppleFullName(authResult?.additionalUserInfo?.profile)
+        val missingDisplayName = authResult?.user?.displayName.isNullOrBlank()
+        if (missingDisplayName && !extractedName.isNullOrBlank()) {
+            lifecycleScope.launch {
+                androidAuthRepository.syncAppleDisplayNameIfNeeded(extractedName)
+                viewModel.onGoogleSignInSuccess()
+            }
+        } else {
+            viewModel.onGoogleSignInSuccess()
+        }
+    }
+
+    private fun extractAppleFullName(profile: Map<String, Any>?): String? {
+        if (profile == null) return null
+        val directName = (profile["name"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        if (directName != null) return directName
+
+        val nestedNameMap = profile["name"] as? Map<*, *>
+        val firstName = (
+            (nestedNameMap?.get("firstName") as? String)
+                ?: (profile["firstName"] as? String)
+                ?: (profile["given_name"] as? String)
+            )?.trim().orEmpty()
+        val lastName = (
+            (nestedNameMap?.get("lastName") as? String)
+                ?: (profile["lastName"] as? String)
+                ?: (profile["family_name"] as? String)
+            )?.trim().orEmpty()
+
+        return listOf(firstName, lastName)
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
+            .takeIf { it.isNotEmpty() }
     }
 
     private fun handleAppleAuthError(error: Exception) {

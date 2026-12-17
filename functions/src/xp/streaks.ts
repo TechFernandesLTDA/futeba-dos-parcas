@@ -163,15 +163,51 @@ export function hasNewerParticipationStreakMarker(
 }
 
 /**
+ * Verifica se o streak de participação avançou para um novo dia BRT
+ * (`gapDays >= 1` ou 1º jogo registrado sem `last_game_date` anterior).
+ *
+ * Impede pagamento duplicado de `xp_streak_*` em múltiplos jogos na mesma
+ * data `brtDateKey` (`gapDays === 0`).
+ *
+ * @param {admin.firestore.DocumentData | undefined} raw Doc de streak atual.
+ * @param {string} gameDateKey Data do jogo em yyyy-MM-dd (BRT).
+ * @return {boolean} true somente quando avançou de dia ou é o 1º registro.
+ */
+export function didParticipationStreakAdvanceDay(
+  raw: admin.firestore.DocumentData | undefined,
+  gameDateKey: string
+): boolean {
+  const lastGameDate =
+    typeof raw?.last_game_date === "string" ?
+      raw.last_game_date :
+      typeof raw?.lastGameDate === "string" ?
+        raw.lastGameDate :
+        undefined;
+  if (!lastGameDate) return true;
+
+  const lastDate = parseDateKeyAsUtc(lastGameDate);
+  const currentDate = parseDateKeyAsUtc(gameDateKey);
+  if (!lastDate || !currentDate) return true;
+
+  const gapDays = Math.round(
+    (currentDate.getTime() - lastDate.getTime()) / DAY_MS
+  );
+  return gapDays >= 1;
+}
+
+/**
  * Calcula o bônus de XP pelo streak atual.
  * @param {number} streak Streak de participação atualizado.
  * @param {GamificationSettings} settings Configuração de XP.
+ * @param {boolean} didAdvanceDay Se o streak avançou para um novo dia BRT.
  * @return {number} XP de streak aplicável.
  */
 export function calculateStreakXp(
   streak: number,
-  settings: GamificationSettings
+  settings: GamificationSettings,
+  didAdvanceDay = true
 ): number {
+  if (!didAdvanceDay) return 0;
   if (!Number.isFinite(streak) || streak < 3) return 0;
   let bonus = 0;
   if (streak >= 10) bonus = settings.xp_streak_10;

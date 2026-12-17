@@ -12,6 +12,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -29,6 +30,7 @@ class ConfirmationUseCaseEtaTest {
     private lateinit var firestore: FirebaseFirestore
     private lateinit var confirmationsCol: CollectionReference
     private lateinit var confirmationDoc: DocumentReference
+    private lateinit var gameRepository: GameRepository
     private lateinit var userRepository: UserRepository
     private lateinit var useCase: ConfirmationUseCase
 
@@ -46,8 +48,9 @@ class ConfirmationUseCaseEtaTest {
         every { confirmationsCol.document("game-1_user-1") } returns confirmationDoc
         every { confirmationDoc.update(any<Map<String, Any?>>()) } returns Tasks.forResult(null)
 
+        gameRepository = mockk(relaxed = true)
         useCase = ConfirmationUseCase(
-            gameRepository = mockk<GameRepository>(relaxed = true),
+            gameRepository = gameRepository,
             waitlistRepository = mockk<WaitlistRepository>(relaxed = true),
             notificationRepository = mockk<NotificationRepository>(relaxed = true),
             userRepository = userRepository,
@@ -74,5 +77,15 @@ class ConfirmationUseCaseEtaTest {
         assertTrue(useCase.updateEta("game-1", 300).isFailure)
 
         verify(exactly = 0) { confirmationDoc.update(any<Map<String, Any?>>()) }
+    }
+
+    @Test
+    fun `setManualPlayerPresence delega para callable via gameRepository`() = runTest {
+        coEvery { gameRepository.setManualPlayerPresence("game-1", "user-2", true) } returns Result.success(Unit)
+
+        val result = useCase.setManualPlayerPresence("game-1", "user-2", true)
+
+        assertTrue(result.isSuccess)
+        coVerify(exactly = 1) { gameRepository.setManualPlayerPresence("game-1", "user-2", true) }
     }
 }

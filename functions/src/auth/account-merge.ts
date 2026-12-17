@@ -29,9 +29,11 @@ import {
   SEASON_PARTICIPATION,
   STATISTICS,
   USER_BADGES,
+  USER_STREAKS,
   XP_LOGS,
   sumNumericCounters,
 } from "./uid-owned-collections";
+import {toMillis} from "../utils/timestamp";
 
 export {resolveLegacyIdentityHash} from "./identity-index";
 
@@ -57,7 +59,21 @@ const RELINKABLE_OAUTH_PROVIDER_IDS = new Set([
   GOOGLE_PROVIDER_ID,
   APPLE_PROVIDER_ID,
 ]);
+const PRIMARY_SELF_SERVICE_PROVIDERS = new Set([
+  "phone",
+  GOOGLE_PROVIDER_ID,
+  APPLE_PROVIDER_ID,
+  "password",
+]);
 const PROOF_TTL_MS = 15 * 60 * 1000;
+
+export type CanonicalUserRole = "ADMIN" | "FIELD_OWNER" | "PLAYER";
+
+const USER_ROLE_PRIORITY: Record<CanonicalUserRole, number> = {
+  ADMIN: 3,
+  FIELD_OWNER: 2,
+  PLAYER: 1,
+};
 const PROCESSING_LEASE_MS = 2 * 60 * 1000;
 const MAX_DOCS_PER_QUERY = 500;
 
@@ -287,14 +303,41 @@ export function mergeSeasonParticipationRecords(
   return merged;
 }
 
-const PROFILE_FALLBACK_FIELDS = [
+export const PROFILE_FALLBACK_FIELDS = [
   "display_name",
   "name",
   "username",
   "photo_url",
   "position",
   "bio",
+  "nickname",
+  "preferred_position",
+  "preferred_field_types",
+  "favorite_team",
+  "striker_rating",
+  "mid_rating",
+  "defender_rating",
+  "gk_rating",
+  "dominant_foot",
+  "primary_position",
+  "secondary_position",
+  "play_style",
 ] as const;
+
+/**
+ * Verifica se um valor de perfil está ausente/vazio (null, string vazia,
+ * array vazio ou rating numérico igual a 0).
+ *
+ * @param {unknown} value Valor do campo no perfil.
+ * @return {boolean} true quando o campo pode receber fallback da origem.
+ */
+function isMissingProfileValue(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value === "string") return value.trim().length === 0;
+  if (typeof value === "number") return !Number.isFinite(value) || value === 0;
+  if (Array.isArray(value)) return value.length === 0;
+  return !value;
+}
 
 /**
  * Copia da origem apenas campos ainda vazios no perfil canônico. Esta função é
@@ -311,11 +354,172 @@ export function missingCanonicalProfileFields(
 ): Record<string, unknown> {
   const fallback: Record<string, unknown> = {};
   for (const field of PROFILE_FALLBACK_FIELDS) {
-    if (!target[field] && source[field]) {
+    if (
+      isMissingProfileValue(target[field]) &&
+      !isMissingProfileValue(source[field])
+    ) {
       fallback[field] = source[field];
     }
   }
   return fallback;
+}
+
+/**
+ * Preserva a maior role de sistema (`ADMIN > FIELD_OWNER > PLAYER`) entre
+ * documentos `users` e `customClaims` das contas origem e destino.
+ *
+ * @param {unknown[]} roles Roles candidatos de Auth e Firestore.
+ * @return {CanonicalUserRole} Maior role válida (default PLAYER).
+ */
+export function strongestUserRole(...roles: unknown[]): CanonicalUserRole {
+  let best: CanonicalUserRole = "PLAYER";
+  for (const rawRole of roles) {
+    if (typeof rawRole !== "string") continue;
+    const normalized = rawRole.trim().toUpperCase();
+    if (
+      normalized === "ADMIN" ||
+      normalized === "FIELD_OWNER" ||
+      normalized === "PLAYER"
+    ) {
+      if (USER_ROLE_PRIORITY[normalized] > USER_ROLE_PRIORITY[best]) {
+        best = normalized;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Lê o primeiro inteiro finito não-negativo de um documento de streak.
+ *
+ * @param {FirebaseFirestore.DocumentData} data Documento bruto.
+ * @param {string[]} keys Chaves candidatas.
+ * @return {number} Valor inteiro não-negativo.
+ */
+function readStreakCounter(
+  data: FirebaseFirestore.DocumentData,
+  keys: string[]
+): number {
+  for (const key of keys) {
+    const raw = data[key];
+    if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) {
+      return Math.trunc(raw);
+    }
+  }
+  return 0;
+}
+
+/**
+ * Extrai chave YYYY-MM-DD válida de `last_game_date` / `lastGameDate`.
+ *
+ * @param {FirebaseFirestore.DocumentData} data Documento de streak.
+ * @return {string | null} Data normalizada ou null.
+ */
+function readValidStreakDate(
+  data: FirebaseFirestore.DocumentData
+): string | null {
+  const raw =
+    typeof data.last_game_date === "string" ?
+      data.last_game_date.trim() :
+      typeof data.lastGameDate === "string" ?
+        data.lastGameDate.trim() :
+        "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+}
+
+/**
+ * Funde `user_streaks/{sourceUid}` em `user_streaks/{targetUid}` preservando
+ * `best_streak`/`longest_streak` máximo e o `current_streak` válido mais
+ * recente por `last_game_date` (ou `updated_at` quando sem data).
+ *
+ * @param {FirebaseFirestore.DocumentData} source Streak da conta de origem.
+ * @param {FirebaseFirestore.DocumentData} target Streak da conta canônica.
+ * @param {string} targetUid Identidade canônica.
+ * @return {FirebaseFirestore.DocumentData} Documento consolidado.
+ */
+export function mergeUserStreakRecords(
+  source: FirebaseFirestore.DocumentData,
+  target: FirebaseFirestore.DocumentData,
+  targetUid: string
+): FirebaseFirestore.DocumentData {
+  const sourceCurrent = readStreakCounter(source, [
+    "current_streak",
+    "currentStreak",
+  ]);
+  const targetCurrent = readStreakCounter(target, [
+    "current_streak",
+    "currentStreak",
+  ]);
+  const sourceBest = Math.max(
+    sourceCurrent,
+    readStreakCounter(source, [
+      "best_streak",
+      "longest_streak",
+      "bestStreak",
+      "longestStreak",
+    ])
+  );
+  const targetBest = Math.max(
+    targetCurrent,
+    readStreakCounter(target, [
+      "best_streak",
+      "longest_streak",
+      "bestStreak",
+      "longestStreak",
+    ])
+  );
+
+  const sourceDate = readValidStreakDate(source);
+  const targetDate = readValidStreakDate(target);
+
+  let preferSource = false;
+  if (sourceDate && targetDate) {
+    if (sourceDate > targetDate && sourceCurrent > 0) {
+      preferSource = true;
+    } else if (sourceDate === targetDate && sourceCurrent > targetCurrent) {
+      preferSource = true;
+    } else if (targetCurrent === 0 && sourceCurrent > 0) {
+      preferSource = true;
+    }
+  } else if (sourceDate && !targetDate && sourceCurrent > 0) {
+    preferSource = true;
+  } else if (!sourceDate && !targetDate) {
+    const sourceUpdatedMs = toMillis(source.updated_at) ?? 0;
+    const targetUpdatedMs = toMillis(target.updated_at) ?? 0;
+    if (
+      sourceCurrent > 0 &&
+      (targetCurrent === 0 || sourceUpdatedMs > targetUpdatedMs)
+    ) {
+      preferSource = true;
+    }
+  }
+
+  const activeDoc = preferSource ? source : target;
+  const mergedCurrent = preferSource ? sourceCurrent : targetCurrent;
+  const mergedDate =
+    readValidStreakDate(activeDoc) ?? targetDate ?? sourceDate;
+  const rawStartedAt =
+    activeDoc.streak_started_at ??
+    activeDoc.streakStartedAt ??
+    target.streak_started_at ??
+    source.streak_started_at;
+  const mergedStartedAt =
+    typeof rawStartedAt === "string" && rawStartedAt.trim() ?
+      rawStartedAt.trim() :
+      mergedDate;
+  const mergedBest = Math.max(sourceBest, targetBest, mergedCurrent);
+
+  return {
+    ...source,
+    ...target,
+    [USER_STREAKS.uidField]: targetUid,
+    current_streak: mergedCurrent,
+    longest_streak: mergedBest,
+    best_streak: mergedBest,
+    ...(mergedDate ? {last_game_date: mergedDate} : {}),
+    ...(mergedStartedAt ? {streak_started_at: mergedStartedAt} : {}),
+    merged_from_alias: true,
+  };
 }
 
 /**
@@ -502,25 +706,40 @@ async function migrateFreshOwnership(
   });
 }
 
+export interface TargetPhoneProofOptions {
+  targetHasVerifiedPhone?: boolean;
+  targetHasVerifiedCpf?: boolean;
+}
+
 /**
- * Exige autenticação recente feita pelo provedor Phone Auth no destino.
- * Renovar um token Google antigo não constitui prova de posse do telefone.
+ * Exige autenticação recente (`auth_time <= 15 min`) no destino via:
+ * - Modo A: provedor `phone` (Phone Auth direto na sessão atual); ou
+ * - Modo B Self-Service: conta destino já possui telefone verificado no Auth
+ *   E CPF verificado em `users_private/{targetUid}`, com login recente em um
+ *   provedor primário (`phone`, `google.com`, `apple.com`, `password`).
  *
  * @param {Record<string, unknown>} token Claims do ID token do destino.
  * @param {number} nowSeconds Epoch atual em segundos.
+ * @param {TargetPhoneProofOptions} options Estado pré-verificado do destino.
  */
 export function assertRecentTargetPhoneProof(
   token: Record<string, unknown>,
   nowSeconds = Math.floor(Date.now() / 1000),
+  options?: TargetPhoneProofOptions,
 ): void {
   const authTime = Number(token.auth_time ?? 0);
   const firebase = token.firebase as {sign_in_provider?: unknown} | undefined;
   const provider = firebase?.sign_in_provider;
-  if (
-    authTime <= 0 ||
-    nowSeconds - authTime > PROOF_TTL_MS / 1000 ||
-    provider !== "phone"
-  ) {
+  const isRecentAuth =
+    authTime > 0 && nowSeconds - authTime <= PROOF_TTL_MS / 1000;
+  const isModeAPhoneAuth = provider === "phone";
+  const isModeBVerifiedTargetSession =
+    options?.targetHasVerifiedPhone === true &&
+    options?.targetHasVerifiedCpf === true &&
+    typeof provider === "string" &&
+    PRIMARY_SELF_SERVICE_PROVIDERS.has(provider);
+
+  if (!isRecentAuth || (!isModeAPhoneAuth && !isModeBVerifiedTargetSession)) {
     throw new HttpsError(
       "permission-denied",
       "Confirme novamente o telefone antes de unir as contas.",
@@ -561,8 +780,14 @@ export function assertMergeProofUsable(
 export function buildVerifiedClaims(
   currentClaims: Record<string, unknown>,
   profileComplete: boolean,
+  role?: CanonicalUserRole,
 ): Record<string, unknown> {
-  return {...currentClaims, verified: true, profileComplete};
+  return {
+    ...currentClaims,
+    ...(role ? {role} : {}),
+    verified: true,
+    profileComplete,
+  };
 }
 
 /**
@@ -728,10 +953,18 @@ export const requestAccountMerge = onCall(
 
       const nowSeconds = Math.floor(Date.now() / 1000);
       const targetTokenIssuedAt = Number(request.auth.token.iat ?? 0);
-      assertRecentTargetPhoneProof(
-        request.auth.token as Record<string, unknown>,
-        nowSeconds,
-      );
+      const targetTokenRecord = request.auth.token as Record<string, unknown>;
+      const targetSignInProvider = (
+        targetTokenRecord.firebase as {sign_in_provider?: unknown} | undefined
+      )?.sign_in_provider;
+
+      // Fast-path para Modo A (`phone`): valida imediatamente antes de leituras
+      // externas. Para provedores primários candidatos ao Modo B, carrega o
+      // estado verificado do destino antes de decidir.
+      if (targetSignInProvider === "phone") {
+        assertRecentTargetPhoneProof(targetTokenRecord, nowSeconds);
+      }
+
       if (
         sourceTokenIssuedAt <= 0 ||
         targetTokenIssuedAt <= 0 ||
@@ -787,6 +1020,22 @@ export const requestAccountMerge = onCall(
           targetPrivateSnap.data() ?? {},
         ),
       ]);
+
+      const targetPrivateRaw = targetPrivateSnap.data() ?? {};
+      const targetHasVerifiedPhone = Boolean(
+        targetAuth.phoneNumber && isValidPhoneBR(targetAuth.phoneNumber)
+      );
+      const targetHasVerifiedCpf = Boolean(
+        typeof targetIdentity.cpfHash === "string" &&
+        targetIdentity.cpfHash.length > 0 &&
+        (targetPrivateRaw.cpfVerifiedAt != null ||
+          targetIdentity.cpfVerifiedAt != null)
+      );
+      assertRecentTargetPhoneProof(targetTokenRecord, nowSeconds, {
+        targetHasVerifiedPhone,
+        targetHasVerifiedCpf,
+      });
+
       const relation = cpfRelation(sourceIdentity, targetIdentity);
       const requestId = opaqueRequestId(sourceUid, targetUid);
       const requestRef = database.doc(`account_merge_requests/${requestId}`);
@@ -819,7 +1068,11 @@ export const requestAccountMerge = onCall(
             targetHasPhone: !!targetAuth.phoneNumber,
             proofs: {
               sourceIdTokenVerified: true,
-              targetPhoneAuthVerified: true,
+              targetPhoneAuthVerified: targetSignInProvider === "phone",
+              targetProofMode:
+                targetSignInProvider === "phone" ?
+                  "phone_auth" :
+                  "verified_target_session",
               sourceTokenIssuedAt,
               targetTokenIssuedAt,
             },
@@ -1026,6 +1279,8 @@ export const completeAccountMerge = onCall(
         sourceMvpVotesCast,
         sourceMvpVotesReceived,
         sourceActivities,
+        sourceUserStreakDoc,
+        sourceUserStreaksByField,
       ] = await Promise.all([
         sourceUserRef.get(),
         sourceUserRef.collection("groups").limit(MAX_DOCS_PER_QUERY).get(),
@@ -1062,6 +1317,14 @@ export const completeAccountMerge = onCall(
         drainDocsByField(database, MVP_VOTES.collection, MVP_VOTES.voterField, sourceUid),
         drainDocsByField(database, MVP_VOTES.collection, MVP_VOTES.votedPlayerField, sourceUid),
         drainDocsByField(database, ACTIVITIES.collection, ACTIVITIES.uidField, sourceUid),
+        database
+          .doc(`${USER_STREAKS.collection}/${USER_STREAKS.docId(sourceUid)}`)
+          .get(),
+        database
+          .collection(USER_STREAKS.collection)
+          .where(USER_STREAKS.uidField, "==", sourceUid)
+          .limit(MAX_DOCS_PER_QUERY)
+          .get(),
       ]);
 
       // FIX #4015/#4039: Detectar saturação antes do estágio irreversível.
@@ -1092,6 +1355,10 @@ export const completeAccountMerge = onCall(
         [
           `${SEASON_PARTICIPATION.collection} (${SEASON_PARTICIPATION.uidField})`,
           sourceSeasonParticipation,
+        ],
+        [
+          `${USER_STREAKS.collection} (${USER_STREAKS.uidField})`,
+          sourceUserStreaksByField,
         ],
       ];
       const saturated = saturationChecks
@@ -1267,9 +1534,16 @@ export const completeAccountMerge = onCall(
           freshSourceUser.data() ?? {},
           freshTargetUser.data() ?? {},
         );
+        const mergedProfileRole = strongestUserRole(
+          freshSourceUser.data()?.role,
+          freshTargetUser.data()?.role,
+          sourceAuth.customClaims?.role,
+          targetAuth.customClaims?.role,
+        );
         const verifiedAt = FieldValue.serverTimestamp();
         tx.set(targetUserRef, {
           ...fallbackProfile,
+          role: mergedProfileRole,
           cpfVerifiedAt: verifiedAt,
           // #3935: NÃO gravar `phone` em users/{uid} — torna o usuário
           // verificado ilegível para pares (guard público de PII nas rules).
@@ -1663,6 +1937,70 @@ export const completeAccountMerge = onCall(
         });
       }
 
+      // user_streaks/{uid}: consolida best_streak/longest_streak máximo e o
+      // current_streak mais recente no destino, removendo os docs da origem.
+      const sourceStreakRefsByPath = new Map<
+        string,
+        FirebaseFirestore.DocumentReference
+      >();
+      if (sourceUserStreakDoc.exists) {
+        sourceStreakRefsByPath.set(
+          sourceUserStreakDoc.ref.path,
+          sourceUserStreakDoc.ref
+        );
+      }
+      for (const streakDoc of sourceUserStreaksByField.docs) {
+        sourceStreakRefsByPath.set(streakDoc.ref.path, streakDoc.ref);
+      }
+      let userStreaksMerged = 0;
+      if (sourceStreakRefsByPath.size > 0) {
+        userStreaksMerged = await database.runTransaction(async (tx) => {
+          const targetStreakRef = database.doc(
+            `${USER_STREAKS.collection}/${USER_STREAKS.docId(targetUid)}`
+          );
+          const candidateRefs = [
+            ...sourceStreakRefsByPath.values(),
+          ].filter((ref) => ref.path !== targetStreakRef.path);
+          if (candidateRefs.length === 0) return 0;
+
+          const [freshTarget, ...freshSources] = await tx.getAll(
+            targetStreakRef,
+            ...candidateRefs
+          );
+          const validSources = freshSources.filter(
+            (snap) =>
+              snap.exists &&
+              (snap.id === sourceUid ||
+                snap.data()?.[USER_STREAKS.uidField] === sourceUid)
+          );
+          if (validSources.length === 0) return 0;
+
+          let consolidated = freshTarget.exists ?
+            (freshTarget.data() ?? {}) :
+            {};
+          for (const sourceSnap of validSources) {
+            consolidated = mergeUserStreakRecords(
+              sourceSnap.data() ?? {},
+              consolidated,
+              targetUid
+            );
+          }
+
+          tx.set(
+            targetStreakRef,
+            {
+              ...consolidated,
+              updated_at: FieldValue.serverTimestamp(),
+            },
+            {merge: true}
+          );
+          for (const sourceSnap of validSources) {
+            tx.delete(sourceSnap.ref);
+          }
+          return validSources.length;
+        });
+      }
+
       // season_participation/{seasonId}_{uid}: funde por temporada e apaga a
       // origem — sem isso o jogador aparece duas vezes no ranking.
       let seasonParticipationMerged = 0;
@@ -1918,21 +2256,50 @@ export const completeAccountMerge = onCall(
 
       // Releitura tardia evita restaurar role/claims obsoletos capturados antes
       // das migrações e de uma promoção/revogação concorrente.
-      const freshTargetAuth = await auth.getUser(targetUid);
+      const [
+        freshTargetAuth,
+        freshSourceUserFinal,
+        freshTargetUserFinal,
+      ] = await Promise.all([
+        auth.getUser(targetUid),
+        sourceUserRef.get(),
+        targetUserRef.get(),
+      ]);
       assertCanonicalPhoneUnchanged(
         freshTargetAuth.phoneNumber,
         canonicalPhoneHash,
         identitySalt,
       );
       const targetClaims = freshTargetAuth.customClaims ?? {};
+      const finalCanonicalRole = strongestUserRole(
+        freshSourceUserFinal.data()?.role,
+        freshTargetUserFinal.data()?.role,
+        sourceAuth.customClaims?.role,
+        targetAuth.customClaims?.role,
+        targetClaims.role,
+      );
+      if (freshTargetUserFinal.data()?.role !== finalCanonicalRole) {
+        await targetUserRef.set(
+          {
+            role: finalCanonicalRole,
+            updated_at: FieldValue.serverTimestamp(),
+          },
+          {merge: true}
+        );
+      }
       const targetProfileComplete = isValidPhoneBR(freshTargetAuth.phoneNumber);
       if (
         targetClaims.verified !== true ||
-        targetClaims.profileComplete !== targetProfileComplete
+        targetClaims.profileComplete !== targetProfileComplete ||
+        targetClaims.role !== finalCanonicalRole
       ) {
         await auth.setCustomUserClaims(
           targetUid,
-          buildVerifiedClaims(targetClaims, targetProfileComplete),
+          buildVerifiedClaims(
+            targetClaims,
+            targetProfileComplete,
+            finalCanonicalRole
+          ),
         );
       }
 
@@ -1980,6 +2347,7 @@ export const completeAccountMerge = onCall(
             sourceProfilePreserved: sourceUser.exists,
             // #4112: gamificação auditável por coleção.
             statisticsMerged,
+            userStreaksMerged,
             seasonParticipationMerged,
             userBadgesCopied,
             userBadgesSkipped,

@@ -1,5 +1,6 @@
 package com.futebadosparcas.ui.about
 
+import android.app.Activity
 import com.futebadosparcas.R
 import com.futebadosparcas.data.repository.AuthRepository
 import com.futebadosparcas.data.repository.BlockingGroup
@@ -219,6 +220,50 @@ class DeleteAccountViewModelTest {
         advanceUntilIdle()
 
         assertTrue(vm.uiState.value.reauthProviders != null)
+        assertFalse(vm.uiState.value.deleted)
+    }
+
+    @Test
+    fun reauthenticateWithApple_success_retriesDeletionAndMarksDeleted() = runTest {
+        val activity = mockk<Activity>(relaxed = true)
+        every { authRepository.getReauthProviders() } returns listOf("apple.com")
+        coEvery { authRepository.deleteAccount() } returnsMany listOf(
+            Result.failure(DeleteAccountError.RequiresRecentLogin()),
+            Result.success(Unit)
+        )
+        coEvery { authRepository.reauthenticateWithApple(activity) } returns Result.success(Unit)
+        val vm = DeleteAccountViewModel(authRepository)
+
+        vm.deleteAccount()
+        advanceUntilIdle()
+        assertEquals(listOf("apple.com"), vm.uiState.value.reauthProviders)
+
+        vm.reauthenticateWithApple(activity)
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.deleted)
+        assertNull(vm.uiState.value.reauthProviders)
+        coVerify(exactly = 1) { authRepository.reauthenticateWithApple(activity) }
+        coVerify(exactly = 2) { authRepository.deleteAccount() }
+    }
+
+    @Test
+    fun reauthenticateWithApple_failure_keepsReauthDialogAndShowsError() = runTest {
+        val activity = mockk<Activity>(relaxed = true)
+        every { authRepository.getReauthProviders() } returns listOf("apple.com")
+        coEvery { authRepository.deleteAccount() } returns
+            Result.failure(DeleteAccountError.RequiresRecentLogin())
+        coEvery { authRepository.reauthenticateWithApple(activity) } returns
+            Result.failure(RuntimeException("apple reauth error"))
+        val vm = DeleteAccountViewModel(authRepository)
+
+        vm.deleteAccount()
+        advanceUntilIdle()
+        vm.reauthenticateWithApple(activity)
+        advanceUntilIdle()
+
+        assertEquals(R.string.delete_account_reauth_error, vm.uiState.value.reauthErrorRes)
+        assertEquals(listOf("apple.com"), vm.uiState.value.reauthProviders)
         assertFalse(vm.uiState.value.deleted)
     }
 }

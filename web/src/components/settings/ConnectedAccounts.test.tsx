@@ -6,17 +6,37 @@ import { ThemeProvider, createTheme } from '@mui/material';
 import { MemoryRouter } from 'react-router-dom';
 import { ConnectedAccounts } from './ConnectedAccounts';
 
+const mockNavigate = vi.hoisted(() => vi.fn());
 const mockLinkGoogle = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockUnlinkGoogle = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockLinkApple = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockUnlinkApple = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const mockLinkEmailPassword = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockShowSuccess = vi.hoisted(() => vi.fn());
 const mockShowError = vi.hoisted(() => vi.fn());
+const mockRequestAccountMerge = vi.hoisted(() => vi.fn());
+const mockCompleteAccountMerge = vi.hoisted(() => vi.fn());
+const mockSignInWithCredential = vi.hoisted(() => vi.fn());
+const mockDeleteApp = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
-// Holder mutável: controla o providerData do firebaseUser por teste.
 const authState = vi.hoisted(() => ({
-  providers: [] as Array<{ providerId: string; email?: string; phoneNumber?: string }>,
+  email: 'u@t.com' as string | null,
+  phoneNumber: null as string | null,
+  verifiedClaim: false,
+  providers: [] as Array<{
+    providerId: string;
+    uid?: string;
+    displayName?: string | null;
+    email?: string | null;
+    phoneNumber?: string | null;
+    photoURL?: string | null;
+  }>,
 }));
+
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return { ...actual, useNavigate: () => mockNavigate };
+});
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'pt-BR' } }),
@@ -24,11 +44,24 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({
-    firebaseUser: { providerData: authState.providers },
+    firebaseUser: {
+      email: authState.email,
+      phoneNumber: authState.phoneNumber,
+      providerData: authState.providers,
+      getIdToken: vi.fn().mockResolvedValue('target-fresh-token'),
+      getIdTokenResult: vi.fn().mockResolvedValue({
+        claims: { verified: authState.verifiedClaim },
+      }),
+    },
+    user: { email: authState.email, isVerified: authState.verifiedClaim },
+    linkedProviders: authState.providers,
     linkGoogleAccount: (...args: any[]) => mockLinkGoogle(...args),
     unlinkGoogleAccount: (...args: any[]) => mockUnlinkGoogle(...args),
     linkAppleAccount: (...args: any[]) => mockLinkApple(...args),
     unlinkAppleAccount: (...args: any[]) => mockUnlinkApple(...args),
+    linkEmailPassword: (...args: any[]) => mockLinkEmailPassword(...args),
+    refreshUser: vi.fn().mockResolvedValue(undefined),
+    refreshClaims: vi.fn().mockResolvedValue(undefined),
   }),
 }));
 
@@ -45,6 +78,38 @@ vi.mock('../../utils/logger', () => ({
 
 vi.mock('../../utils/firebaseErrors', () => ({
   getAuthErrorMessage: (_err: unknown, fallback?: string) => fallback ?? 'error',
+  resolveFunctionsErrorMessage: (_err: unknown, _fn: string, fallback?: string) =>
+    fallback ?? 'functions-error',
+}));
+
+vi.mock('firebase/app', () => ({
+  initializeApp: vi.fn(() => ({ name: 'merge-source-temp' })),
+  deleteApp: (...args: any[]) => mockDeleteApp(...args),
+}));
+
+vi.mock('firebase/auth', () => ({
+  inMemoryPersistence: {},
+  browserPopupRedirectResolver: {},
+  initializeAuth: vi.fn(() => ({ name: 'temp-auth' })),
+  signInWithCredential: (...args: any[]) => mockSignInWithCredential(...args),
+  signInWithPopup: vi.fn(),
+  GoogleAuthProvider: {
+    credentialFromError: vi.fn(() => ({ providerId: 'google.com', signInMethod: 'google.com' })),
+  },
+  OAuthProvider: {
+    credentialFromError: vi.fn(() => null),
+  },
+}));
+
+vi.mock('../../services/firebase', () => ({
+  app: { options: { apiKey: 'test' } },
+  googleProvider: {},
+  appleProvider: {},
+}));
+
+vi.mock('../../services/cloudFunctions', () => ({
+  requestAccountMerge: (...args: any[]) => mockRequestAccountMerge(...args),
+  completeAccountMerge: (...args: any[]) => mockCompleteAccountMerge(...args),
 }));
 
 const theme = createTheme();
@@ -66,6 +131,10 @@ describe('ConnectedAccounts', () => {
     mockUnlinkGoogle.mockResolvedValue(undefined);
     mockLinkApple.mockResolvedValue(undefined);
     mockUnlinkApple.mockResolvedValue(undefined);
+    mockLinkEmailPassword.mockResolvedValue(undefined);
+    authState.email = 'u@t.com';
+    authState.phoneNumber = null;
+    authState.verifiedClaim = false;
     authState.providers = [];
   });
 
@@ -102,13 +171,120 @@ describe('ConnectedAccounts', () => {
     expect(mockShowSuccess).toHaveBeenCalledWith('settings.connectedAccounts.linkSuccess');
   });
 
-  it('mostra erro quando linkGoogleAccount falha', async () => {
+  it('mostra erro quando linkGoogleAccount falha com erro não relacionado a colisão', async () => {
     const user = userEvent.setup();
-    mockLinkGoogle.mockRejectedValueOnce(new Error('auth/credential-already-in-use'));
+    mockLinkGoogle.mockRejectedValueOnce(
+      Object.assign(new Error('Network error'), { code: 'auth/network-request-failed' }),
+    );
     authState.providers = [{ providerId: 'password', email: 'u@t.com' }];
     renderWithProviders();
     await user.click(screen.getByRole('button', { name: 'settings.connectedAccounts.linkGoogle' }));
     await waitFor(() => expect(mockShowError).toHaveBeenCalledTimes(1));
+  });
+
+  it('abre modal para definir senha em conta social, exibe aviso Apple Private Relay e chama linkEmailPassword', async () => {
+    const user = userEvent.setup();
+    authState.email = 'relay@privaterelay.appleid.com';
+    authState.providers = [{ providerId: 'apple.com', email: 'relay@privaterelay.appleid.com' }];
+    renderWithProviders();
+
+    expect(screen.getByText('settings.connectedAccounts.passwordNotSet')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'settings.connectedAccounts.setPassword' }));
+
+    expect(
+      await screen.findByText('settings.connectedAccounts.appleRelayPasswordNotice'),
+    ).toBeInTheDocument();
+
+    await user.type(
+      screen.getByLabelText('settings.connectedAccounts.newPasswordLabel'),
+      'SenhaSegura2027!',
+    );
+    await user.type(
+      screen.getByLabelText('settings.connectedAccounts.confirmPasswordLabel'),
+      'SenhaSegura2027!',
+    );
+
+    const submitButtons = screen.getAllByRole('button', {
+      name: 'settings.connectedAccounts.setPassword',
+    });
+    await user.click(submitButtons[submitButtons.length - 1]);
+
+    await waitFor(() => expect(mockLinkEmailPassword).toHaveBeenCalledWith('SenhaSegura2027!'));
+    expect(mockShowSuccess).toHaveBeenCalledWith('settings.connectedAccounts.setPasswordSuccess');
+  });
+
+  it('abre modal de unificação em auth/credential-already-in-use e direciona para verificação se perfil não verificado', async () => {
+    const user = userEvent.setup();
+    mockLinkGoogle.mockRejectedValueOnce(
+      Object.assign(new Error('Credential in use'), { code: 'auth/credential-already-in-use' }),
+    );
+    authState.providers = [{ providerId: 'apple.com', email: 'u@t.com' }];
+    authState.phoneNumber = null;
+    authState.verifiedClaim = false;
+
+    renderWithProviders();
+    await user.click(screen.getByRole('button', { name: 'settings.connectedAccounts.linkGoogle' }));
+
+    expect(
+      await screen.findByText('settings.connectedAccounts.duplicateDialogTitleGoogle'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('settings.connectedAccounts.duplicateUnverifiedDesc'),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'settings.connectedAccounts.completeVerificationToMerge' }),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith('/onboarding/phone');
+  });
+
+  it('executa unificação self-service contínua (requestAccountMerge -> completeAccountMerge -> linkGoogleAccount) quando perfil já é verificado', async () => {
+    const user = userEvent.setup();
+    mockLinkGoogle
+      .mockRejectedValueOnce(
+        Object.assign(new Error('Credential in use'), { code: 'auth/credential-already-in-use' }),
+      )
+      .mockResolvedValueOnce(undefined);
+    mockSignInWithCredential.mockResolvedValueOnce({
+      user: { getIdToken: vi.fn().mockResolvedValue('source-id-token-valid') },
+    });
+    mockRequestAccountMerge.mockResolvedValueOnce({
+      data: { success: true, requestId: 'req-123', status: 'ready' },
+    });
+    mockCompleteAccountMerge.mockResolvedValueOnce({
+      data: {
+        success: true,
+        status: 'completed',
+        alreadyCompleted: false,
+        providersToRelink: ['google.com'],
+      },
+    });
+
+    authState.providers = [{ providerId: 'apple.com', email: 'u@t.com' }];
+    authState.phoneNumber = '+5511999999999';
+    authState.verifiedClaim = true;
+
+    renderWithProviders();
+    await user.click(screen.getByRole('button', { name: 'settings.connectedAccounts.linkGoogle' }));
+
+    expect(
+      await screen.findByText('settings.connectedAccounts.duplicateDialogTitleGoogle'),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'settings.connectedAccounts.mergeAccountsNow' }),
+    );
+
+    await waitFor(() =>
+      expect(mockRequestAccountMerge).toHaveBeenCalledWith({
+        sourceIdToken: 'source-id-token-valid',
+      }),
+    );
+    expect(mockCompleteAccountMerge).toHaveBeenCalledWith({ requestId: 'req-123' });
+    expect(mockDeleteApp).toHaveBeenCalledTimes(1);
+    expect(mockLinkGoogle).toHaveBeenCalledTimes(2);
+    expect(mockShowSuccess).toHaveBeenCalledWith(
+      'settings.connectedAccounts.mergeAndLinkSuccess',
+    );
   });
 
   it('mostra botão de desvincular Google habilitado quando há senha + Google', () => {
@@ -135,10 +311,8 @@ describe('ConnectedAccounts', () => {
       { providerId: 'google.com', email: 'u@t.com' },
     ];
     renderWithProviders();
-    // Botão na lista (card)
     await user.click(screen.getByRole('button', { name: /unlinkGoogle/i }));
     expect(await screen.findByText('settings.connectedAccounts.unlinkConfirmTitle')).toBeInTheDocument();
-    // Dialog aberto: há agora 2 botões "unlinkGoogle" — clicar o do dialog (último)
     const unlinkButtons = screen.getAllByRole('button', { name: /unlinkGoogle/i });
     await user.click(unlinkButtons[unlinkButtons.length - 1]);
     await waitFor(() => expect(mockUnlinkGoogle).toHaveBeenCalledTimes(1));

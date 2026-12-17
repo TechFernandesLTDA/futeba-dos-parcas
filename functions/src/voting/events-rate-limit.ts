@@ -68,8 +68,9 @@ export const onGameEventCreated = onDocumentCreated(
         {gameId, createdBy, count, limit},
       );
 
-      // Delete o evento atual + audit log (atomic)
-      txn.delete(eventRef);
+      // O bloqueio síncrono ocorre dentro de submitLiveGameEvent; este trigger
+      // mantém apenas telemetria/alerta em audit_logs sem deletar eventos já
+      // consolidados (evitando dessincronizar live_scores e confirmations).
       const auditLogRef = db()
         .collection("audit_logs")
         .doc(`game_event_rate_limit_${event.params.eventId}`);
@@ -81,7 +82,8 @@ export const onGameEventCreated = onDocumentCreated(
           target_game_id: gameId,
           event_count: count,
           limit,
-          deleted_event_id: event.params.eventId,
+          flagged_event_id: event.params.eventId,
+          action: "TELEMETRY_ONLY",
           timestamp: FieldValue.serverTimestamp(),
         }
       );

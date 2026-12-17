@@ -76,6 +76,18 @@ interface GameRepository {
     suspend fun clearGameTeams(gameId: String): Result<Unit>
     suspend fun updateTeams(teams: List<Team>): Result<Unit>
     suspend fun updateGame(game: Game): Result<Unit>
+    suspend fun rescheduleGame(
+        gameId: String,
+        date: String,
+        time: String,
+        endTime: String? = null,
+        durationMinutes: Int? = null
+    ): Result<Unit> = Result.failure(UnsupportedOperationException("rescheduleGame não implementado"))
+    suspend fun setManualPlayerPresence(
+        gameId: String,
+        userId: String,
+        wasPresent: Boolean
+    ): Result<Unit> = Result.failure(UnsupportedOperationException("setManualPlayerPresence não implementado"))
     suspend fun deleteGame(gameId: String): Result<Unit>
     suspend fun clearAll(): Result<Unit>
 

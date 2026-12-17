@@ -1,5 +1,7 @@
 package com.futebadosparcas.di.koin
 
+import android.content.Context
+import com.futebadosparcas.data.auth.PendingAccountMergeStore
 import com.futebadosparcas.data.repository.AuthRepository as AndroidAuthRepository
 import com.futebadosparcas.data.repository.GroupRepository as AndroidGroupRepository
 import com.futebadosparcas.ui.admin.AdminGameReviewQueueViewModel
@@ -208,7 +210,8 @@ val viewModelKoinModule = module {
             gameRepository = get(),
             authRepository = get(),
             addGameEventUseCase = get(),
-            finishLiveGameUseCase = get()
+            finishLiveGameUseCase = get(),
+            permissionManager = get()
         )
     }
 
@@ -439,12 +442,23 @@ val viewModelKoinModule = module {
         )
     }
 
+    // Store compartilhado para fluxo de unificação de contas (Phone -> CPF, TTL 15 min)
+    single {
+        PendingAccountMergeStore(
+            sharedPreferences = androidContext().getSharedPreferences(
+                PendingAccountMergeStore.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+        )
+    }
+
     // Phone+CPF onboarding (Anti-Bot, spec SPEC_FEATURE_PHONE_CPF_VERIFICATION.md)
     viewModel {
         PhoneVerificationViewModel(
             auth = get(),
             functions = get(),
             resourceManager = get(),
+            pendingMergeStore = get(),
         )
     }
 
@@ -452,6 +466,8 @@ val viewModelKoinModule = module {
         CpfVerificationViewModel(
             functions = get(),
             auth = get(),
+            pendingMergeStore = get(),
+            androidAuthRepository = get<AndroidAuthRepository>(),
         )
     }
 

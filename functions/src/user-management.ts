@@ -64,11 +64,13 @@ export const onUserCreate = auth
         }
 
         // Initialize user document with
-        // all required fields
+        // all required fields.
+        // LGPD / firestore.rules: NUNCA gravar email preenchido no doc público
+        // users/{uid} (as rules bloqueiam leitura por terceiros se houver PII).
         const newUserDoc = {
           // Basic fields (from Firebase Auth)
           id: userId,
-          email: user.email || "",
+          email: null,
           name: user.displayName || "",
           photo_url: user.photoURL || null,
 
@@ -142,6 +144,17 @@ export const onUserCreate = auth
           }
           throw createError;
         }
+
+        await db()
+          .collection("users_private")
+          .doc(userId)
+          .set(
+            {
+              email: user.email || null,
+              piiSyncedAt: FieldValue.serverTimestamp(),
+            },
+            {merge: true}
+          );
 
         // PERF_001: Setar Custom Claim padrao
         // para o JWT token

@@ -262,9 +262,12 @@ export const confirmPlayerAsManager = onCall<ConfirmPlayerAsManagerRequest>(
 
         const payment = resolveConfirmationPayment(game);
         const serverTs = FieldValue.serverTimestamp();
+        const alreadyCheckedIn = existing.checked_in === true;
         const updateData: Record<string, unknown> = {
           status: "CONFIRMED",
           position: targetPosition,
+          checked_in: alreadyCheckedIn,
+          was_present: alreadyCheckedIn,
           confirmed_at: serverTs,
           updated_at: serverTs,
           confirmed_by_manager: managerUid,

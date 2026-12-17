@@ -73,9 +73,9 @@ afterAll(async () => {
 });
 
 describe("player_stats — create", () => {
-  it("Game owner pode criar player_stats no seu jogo", async () => {
+  it("Game owner NAO pode criar player_stats direto pelo cliente (exclusivo Cloud Functions/Admin)", async () => {
     const db = asPlayerA(testEnv);
-    await assertSucceeds(
+    await assertFails(
       db.doc(`player_stats/ps-create-owner`).set({
         game_id: GAME_ID,
         player_id: UID_PLAYER_C,
@@ -157,9 +157,9 @@ describe("player_stats — read", () => {
 });
 
 describe("player_stats — update", () => {
-  it("Game owner pode atualizar player_stats do seu jogo", async () => {
+  it("Game owner NAO pode atualizar player_stats direto pelo cliente", async () => {
     const db = asPlayerA(testEnv);
-    await assertSucceeds(
+    await assertFails(
       db.doc(`player_stats/${STAT_PLAYER_B}`).update({
         goals: 3,
       })
@@ -214,7 +214,7 @@ describe("player_stats — update", () => {
 });
 
 describe("player_stats — delete", () => {
-  it("Game owner pode deletar player_stats do seu jogo", async () => {
+  it("Game owner NAO pode deletar player_stats direto pelo cliente", async () => {
     await seedDoc(testEnv, `player_stats/ps-del-owner`, {
       game_id: GAME_ID,
       player_id: UID_PLAYER_C,
@@ -222,7 +222,7 @@ describe("player_stats — delete", () => {
       assists: 0,
     });
     const db = asPlayerA(testEnv);
-    await assertSucceeds(db.doc(`player_stats/ps-del-owner`).delete());
+    await assertFails(db.doc(`player_stats/ps-del-owner`).delete());
   });
 
   it("Admin pode deletar qualquer player_stats", async () => {

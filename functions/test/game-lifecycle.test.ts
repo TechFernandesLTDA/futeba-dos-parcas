@@ -2,6 +2,7 @@ const mockRunTransaction = jest.fn();
 const mockCollection = jest.fn();
 const mockTeamsGet = jest.fn();
 const mockEventsGet = jest.fn();
+const mockConfirmationsGet = jest.fn();
 const mockLiveScoreGet = jest.fn();
 
 jest.mock("firebase-admin", () => {
@@ -61,7 +62,9 @@ const makeQuery = (collectionName: string) => ({
   get:
     collectionName === "teams" ?
       mockTeamsGet :
-      mockEventsGet,
+      collectionName === "confirmations" ?
+        mockConfirmationsGet :
+        mockEventsGet,
 });
 
 beforeEach(() => {
@@ -70,6 +73,7 @@ beforeEach(() => {
 
   // Sem times por padrão; os testes de placar dos times definem os seus.
   mockTeamsGet.mockResolvedValue({docs: []});
+  mockConfirmationsGet.mockResolvedValue({docs: []});
   mockCollection.mockImplementation((collectionName: string) => ({
     doc: jest.fn((id: string) => makeDocRef(collectionName, id)),
     where: jest.fn(() => makeQuery(collectionName)),
@@ -406,18 +410,33 @@ describe("game lifecycle callables", () => {
     });
     expect(txSet).toHaveBeenCalledWith(
       expect.objectContaining({path: "confirmations/game1_p1"}),
-      {goals: 1, assists: 0, saves: 0},
+      {
+        goals: 1,
+        assists: 0,
+        saves: 0,
+        yellow_cards: 0,
+        red_cards: 0,
+        own_goals: 0,
+      },
       {merge: true}
     );
     expect(txSet).toHaveBeenCalledWith(
       expect.objectContaining({path: "confirmations/game1_p2"}),
-      {goals: 0, assists: 1, saves: 1},
+      {
+        goals: 0,
+        assists: 1,
+        saves: 1,
+        yellow_cards: 0,
+        red_cards: 0,
+        own_goals: 0,
+      },
       {merge: true}
     );
     expect(txUpdate).toHaveBeenCalledWith(
       expect.objectContaining({path: "games/game1"}),
       expect.objectContaining({
         status: "FINISHED",
+        xp_reward_status: "PENDING_VALIDATION",
         team1_score: 2,
         team2_score: 1,
         lifecycle_update_source: "callable",
@@ -429,7 +448,21 @@ describe("game lifecycle callables", () => {
     function setupFinish(liveScore: Record<string, unknown>, teamIds: string[]) {
       const txUpdate = jest.fn();
       const gameState: Record<string, unknown> = {owner_id: "owner1", status: "LIVE"};
-      mockEventsGet.mockResolvedValue({size: 0, docs: []});
+      const goalEvents: Array<{data: () => Record<string, unknown>}> = [];
+      const rawScores = (liveScore.scores ?? {}) as Record<string, number>;
+      for (const [teamId, count] of Object.entries(rawScores)) {
+        for (let idx = 0; idx < count; idx += 1) {
+          goalEvents.push({
+            data: () => ({
+              player_id: `p_${teamId}`,
+              event_type: "GOAL",
+              team_id: teamId,
+              score_team_id: teamId,
+            }),
+          });
+        }
+      }
+      mockEventsGet.mockResolvedValue({size: goalEvents.length, docs: goalEvents});
       mockLiveScoreGet.mockResolvedValue({exists: true, data: () => liveScore});
       mockTeamsGet.mockResolvedValue({
         docs: teamIds.map((id) => ({id, data: () => ({game_id: "game1"})})),

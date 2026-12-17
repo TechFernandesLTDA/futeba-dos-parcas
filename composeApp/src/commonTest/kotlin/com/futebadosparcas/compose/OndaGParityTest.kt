@@ -3,6 +3,8 @@ package com.futebadosparcas.compose
 import com.futebadosparcas.compose.navigation.AppRoutes
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.repository.AuthRepository
+import com.futebadosparcas.ui.auth.RegisterState
+import com.futebadosparcas.ui.auth.RegisterViewModel
 import com.futebadosparcas.ui.core.BlockedPlayerData
 import com.futebadosparcas.ui.core.LoginState
 import com.futebadosparcas.ui.core.LoginViewModel
@@ -47,9 +49,12 @@ class OndaGParityTest {
     @Test
     fun appRoutes_buildersGenerateExpectedRoutes() {
         assertEquals("game/game_123", AppRoutes.gameDetail("game_123"))
+        assertEquals("game/game_123/live", AppRoutes.liveGame("game_123"))
         assertEquals("group/group_456", AppRoutes.groupDetail("group_456"))
         assertEquals("join_invite/PARCA10", AppRoutes.joinByInvite("PARCA10"))
         assertEquals("create_game", AppRoutes.CREATE_GAME)
+        assertEquals("connected_accounts", AppRoutes.CONNECTED_ACCOUNTS)
+        assertEquals("verification", AppRoutes.VERIFICATION)
         assertEquals("mvp_voting/{gameId}", AppRoutes.MVP_VOTING)
     }
 
@@ -65,6 +70,10 @@ class OndaGParityTest {
             AppRoutes.resolveDeepLink("https://www.futebadosparcas.com.br/game/abc99")
         )
         assertEquals(
+            "game/abc99/live",
+            AppRoutes.resolveDeepLink("https://futebadosparcas.com.br/game/abc99/live")
+        )
+        assertEquals(
             "group/grp77",
             AppRoutes.resolveDeepLink("https://futebadosparcas.com.br/group/grp77")
         )
@@ -77,6 +86,10 @@ class OndaGParityTest {
         assertEquals(
             "game/jogo42",
             AppRoutes.resolveDeepLink("futeba://game/jogo42")
+        )
+        assertEquals(
+            "game/jogo42/live",
+            AppRoutes.resolveDeepLink("futeba://game/jogo42/live")
         )
         assertEquals(
             "join_invite/PARCA10",
@@ -177,21 +190,39 @@ class OndaGParityTest {
         assertTrue(errorState.message.contains("iOS", ignoreCase = true))
     }
 
+    @Test
+    fun registerViewModel_persistsTrimmedNameAfterSignUp() = runTest {
+        val fakeAuth = FakeAuthRepository()
+        val viewModel = RegisterViewModel(fakeAuth)
+
+        viewModel.registerWithEmailAndPassword("novo@futeba.com", "senha123", "  Renan Parça  ")
+
+        assertEquals("Renan Parça", fakeAuth.lastUpdatedName)
+        val success = assertIs<RegisterState.Success>(viewModel.registerState.value)
+        assertEquals("Renan Parça", success.user.name)
+    }
+
     private class FakeAuthRepository : AuthRepository {
         override val authStateFlow: Flow<String?> = MutableStateFlow(null)
         var lastResetEmail: String? = null
+        var lastUpdatedName: String? = null
         var resetResult: Result<Unit> = Result.success(Unit)
 
         override fun isLoggedIn(): Boolean = false
         override fun getCurrentUserId(): String? = null
         override suspend fun getCurrentUser(): Result<User> =
-            Result.success(User(id = "u1", name = "Craque", email = "craque@futeba.com"))
+            Result.success(User(id = "u1", name = lastUpdatedName ?: "", email = "craque@futeba.com"))
 
         override suspend fun signIn(email: String, password: String): Result<String> =
             Result.success("u1")
 
         override suspend fun signUp(email: String, password: String): Result<String> =
             Result.success("u1")
+
+        override suspend fun updateAuthAndProfileName(name: String): Result<Unit> {
+            lastUpdatedName = name
+            return Result.success(Unit)
+        }
 
         override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
             lastResetEmail = email

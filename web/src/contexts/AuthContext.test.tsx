@@ -13,6 +13,15 @@ const mockGetAdditionalUserInfo = vi.fn((..._args: unknown[]) => ({ isNewUser: f
 const mockSignOut = vi.fn();
 const mockSendPasswordResetEmail = vi.fn();
 const mockUpdateProfile = vi.fn();
+const mockLinkWithPopup = vi.fn();
+const mockLinkWithRedirect = vi.fn();
+const mockLinkWithCredential = vi.fn();
+const mockUnlink = vi.fn();
+const mockEmailCredential = vi.fn((email: string, password: string) => ({
+  providerId: 'password',
+  email,
+  password,
+}));
 const mockClearWallMediaOutboxOwner = vi.fn();
 const mockUnregisterBrowserFcmToken = vi.fn();
 const mockTrackEvent = vi.fn();
@@ -46,8 +55,17 @@ vi.mock('firebase/auth', () => ({
   getAdditionalUserInfo: (...args: unknown[]) => mockGetAdditionalUserInfo(...args),
   GoogleAuthProvider: vi.fn(),
   OAuthProvider: vi.fn(),
-  linkWithPopup: vi.fn(),
-  unlink: vi.fn(),
+  EmailAuthProvider: {
+    credential: (...args: [string, string]) => mockEmailCredential(...args),
+  },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  linkWithPopup: (...args: any[]) => mockLinkWithPopup(...args),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  linkWithRedirect: (...args: any[]) => mockLinkWithRedirect(...args),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  linkWithCredential: (...args: any[]) => mockLinkWithCredential(...args),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  unlink: (...args: any[]) => mockUnlink(...args),
 }));
 
 const mockGetDoc = vi.fn();
@@ -831,5 +849,234 @@ describe('AuthContext', () => {
         'Perfil pode estar inconsistente. Recarregue o app e tente novamente.',
       );
     });
+  });
+
+  it('preserva o protótipo de FirebaseUser (getIdToken, reload, delete) e atualiza linkedProviders após link e unlink', async () => {
+    class PrototypeFirebaseUser {
+      uid = 'proto-uid';
+      email = 'proto@test.com';
+      displayName = 'Proto User';
+      photoURL: string | null = null;
+      providerData: Array<{
+        providerId: string;
+        uid: string;
+        displayName: string | null;
+        email: string | null;
+        phoneNumber: string | null;
+        photoURL: string | null;
+      }> = [
+        {
+          providerId: 'password',
+          uid: 'proto@test.com',
+          displayName: 'Proto User',
+          email: 'proto@test.com',
+          phoneNumber: null,
+          photoURL: null,
+        },
+      ];
+
+      async getIdToken() {
+        return 'proto-token';
+      }
+      async getIdTokenResult() {
+        return { claims: {} };
+      }
+      async reload() {
+        return undefined;
+      }
+      async delete() {
+        return undefined;
+      }
+    }
+
+    const realInstance = new PrototypeFirebaseUser();
+    mockOnAuthStateChanged.mockImplementation((_auth: unknown, callback: (u: unknown) => void) => {
+      setTimeout(() => callback(realInstance), 0);
+      return vi.fn();
+    });
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      id: 'proto-uid',
+      data: () => ({ id: 'proto-uid', name: 'Proto User', email: 'proto@test.com' }),
+    });
+    mockLinkWithPopup.mockImplementation(async () => {
+      realInstance.providerData = [
+        ...realInstance.providerData,
+        {
+          providerId: 'google.com',
+          uid: 'g-1',
+          displayName: 'Proto Google',
+          email: 'proto@test.com',
+          phoneNumber: null,
+          photoURL: null,
+        },
+      ];
+      return { user: realInstance };
+    });
+    mockUnlink.mockImplementation(async () => {
+      realInstance.providerData = realInstance.providerData.filter(
+        (p) => p.providerId !== 'google.com',
+      );
+      return realInstance;
+    });
+
+    let capturedCtx: ReturnType<typeof useAuth> | undefined;
+    function Extractor() {
+      const ctx = useAuth();
+      capturedCtx = ctx;
+      return <span data-testid="providers">{ctx.linkedProviders.map((p) => p.providerId).join(',')}</span>;
+    }
+
+    render(
+      <AuthProvider>
+        <Extractor />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('providers').textContent).toBe('password'));
+
+    await act(async () => {
+      await capturedCtx!.linkGoogleAccount();
+    });
+
+    expect(screen.getByTestId('providers').textContent).toBe('password,google.com');
+    expect(capturedCtx!.firebaseUser).toBe(realInstance);
+    expect(typeof capturedCtx!.firebaseUser?.getIdToken).toBe('function');
+    expect(typeof capturedCtx!.firebaseUser?.reload).toBe('function');
+    expect(typeof capturedCtx!.firebaseUser?.delete).toBe('function');
+    await expect(capturedCtx!.firebaseUser!.getIdToken()).resolves.toBe('proto-token');
+
+    await act(async () => {
+      await capturedCtx!.unlinkGoogleAccount();
+    });
+
+    expect(screen.getByTestId('providers').textContent).toBe('password');
+    expect(capturedCtx!.firebaseUser).toBe(realInstance);
+    expect(typeof capturedCtx!.firebaseUser?.getIdToken).toBe('function');
+    expect(typeof capturedCtx!.firebaseUser?.reload).toBe('function');
+  });
+
+  it('linkEmailPassword valida tamanho mínimo e vincula EmailAuthProvider atualizando linkedProviders', async () => {
+    const socialUser = {
+      uid: 'social-uid',
+      email: 'appleuser@privaterelay.appleid.com',
+      displayName: 'Apple User',
+      photoURL: null,
+      providerData: [
+        {
+          providerId: 'apple.com',
+          uid: 'apple-1',
+          displayName: 'Apple User',
+          email: 'appleuser@privaterelay.appleid.com',
+          phoneNumber: null,
+          photoURL: null,
+        },
+      ],
+      getIdToken: vi.fn().mockResolvedValue('tok'),
+      getIdTokenResult: vi.fn().mockResolvedValue({ claims: {} }),
+      reload: vi.fn().mockResolvedValue(undefined),
+    };
+
+    mockOnAuthStateChanged.mockImplementation((_auth: unknown, callback: (u: unknown) => void) => {
+      setTimeout(() => callback(socialUser), 0);
+      return vi.fn();
+    });
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      id: 'social-uid',
+      data: () => ({ id: 'social-uid', name: 'Apple User', email: socialUser.email }),
+    });
+    mockLinkWithCredential.mockImplementation(async () => {
+      socialUser.providerData = [
+        ...socialUser.providerData,
+        {
+          providerId: 'password',
+          uid: socialUser.email,
+          displayName: 'Apple User',
+          email: socialUser.email,
+          phoneNumber: null,
+          photoURL: null,
+        },
+      ];
+      return { user: socialUser };
+    });
+
+    let capturedCtx: ReturnType<typeof useAuth> | undefined;
+    function Extractor() {
+      const ctx = useAuth();
+      capturedCtx = ctx;
+      return <span data-testid="providers">{ctx.linkedProviders.map((p) => p.providerId).join(',')}</span>;
+    }
+
+    render(
+      <AuthProvider>
+        <Extractor />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('providers').textContent).toBe('apple.com'));
+
+    await expect(capturedCtx!.linkEmailPassword('curta')).rejects.toMatchObject({
+      code: 'app/weak-password',
+    });
+    expect(mockLinkWithCredential).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await capturedCtx!.linkEmailPassword('SenhaForte2027!');
+    });
+
+    expect(mockEmailCredential).toHaveBeenCalledWith(
+      'appleuser@privaterelay.appleid.com',
+      'SenhaForte2027!',
+    );
+    expect(mockLinkWithCredential).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('providers').textContent).toBe('apple.com,password');
+    expect(capturedCtx!.firebaseUser).toBe(socialUser);
+  });
+
+  it('faz fallback de linkWithPopup para linkWithRedirect quando popup é bloqueado no mobile', async () => {
+    const mobileUser = {
+      uid: 'mob-uid',
+      email: 'mob@test.com',
+      providerData: [{ providerId: 'password', uid: 'mob@test.com', displayName: null, email: 'mob@test.com', phoneNumber: null, photoURL: null }],
+      getIdToken: vi.fn().mockResolvedValue('tok'),
+      getIdTokenResult: vi.fn().mockResolvedValue({ claims: {} }),
+      reload: vi.fn().mockResolvedValue(undefined),
+    };
+    mockOnAuthStateChanged.mockImplementation((_auth: unknown, callback: (u: unknown) => void) => {
+      setTimeout(() => callback(mobileUser), 0);
+      return vi.fn();
+    });
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      id: 'mob-uid',
+      data: () => ({ id: 'mob-uid', name: 'Mobile', email: 'mob@test.com' }),
+    });
+    mockLinkWithPopup.mockRejectedValueOnce(
+      Object.assign(new Error('Popup blocked'), { code: 'auth/popup-blocked' }),
+    );
+    mockLinkWithRedirect.mockResolvedValueOnce(undefined);
+
+    let linkGoogleFn: (() => Promise<void>) | undefined;
+    function Extractor() {
+      const ctx = useAuth();
+      linkGoogleFn = ctx.linkGoogleAccount;
+      return <span data-testid="uid">{ctx.firebaseUser?.uid ?? 'none'}</span>;
+    }
+
+    render(
+      <AuthProvider>
+        <Extractor />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('uid').textContent).toBe('mob-uid'));
+
+    await act(async () => {
+      await linkGoogleFn!();
+    });
+
+    expect(mockLinkWithPopup).toHaveBeenCalledTimes(1);
+    expect(mockLinkWithRedirect).toHaveBeenCalledTimes(1);
   });
 });

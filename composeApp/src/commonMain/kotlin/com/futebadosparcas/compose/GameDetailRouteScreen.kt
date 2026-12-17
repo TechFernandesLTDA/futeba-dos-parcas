@@ -319,6 +319,8 @@ internal fun GameDetailRoute(
     dataSource: FirebaseDataSource?,
     currentUserId: String?,
     onNavigateBack: () -> Unit,
+    onOpenLiveGame: (Game) -> Unit = {},
+    onOpenVerification: (() -> Unit)? = null,
     onOpenPostGameReport: (Game) -> Unit,
     onOpenOwnerStats: (Game) -> Unit,
     onOpenTeamFormation: (Game) -> Unit,
@@ -337,10 +339,19 @@ internal fun GameDetailRoute(
     var waitlistEntries by remember(gameId, dataSource, retryKey) {
         mutableStateOf<List<GameWaitlist>>(emptyList())
     }
+    var isCurrentUserAdmin by remember(currentUserId, dataSource) { mutableStateOf(false) }
     var actionInProgress by remember(gameId, retryKey) { mutableStateOf(false) }
     var actionFeedback by remember(gameId, retryKey) { mutableStateOf<String?>(null) }
     var actionFeedbackIsError by remember(gameId, retryKey) { mutableStateOf(false) }
     val actionScope = rememberCoroutineScope()
+
+    LaunchedEffect(currentUserId, dataSource) {
+        isCurrentUserAdmin = if (dataSource != null && !currentUserId.isNullOrBlank()) {
+            dataSource.getCurrentUser().getOrNull()?.isAdmin() == true
+        } else {
+            false
+        }
+    }
     // Muda a cada presença confirmada ou cancelada. Em pelada pública, quem não é do
     // grupo não lê a lista antes de confirmar: o listener recebe PERMISSION_DENIED e
     // termina. Reabrir os listeners da lista depois da mudança faz a contagem e o botão
@@ -419,9 +430,42 @@ internal fun GameDetailRoute(
             confirmations = confirmations,
             waitlistEntries = waitlistEntries,
             currentUserId = currentUserId,
+            isCurrentUserAdmin = isCurrentUserAdmin,
             actionInProgress = actionInProgress,
             actionFeedback = actionFeedback,
             actionFeedbackIsError = actionFeedbackIsError,
+            onStartLiveGame = onStart@{
+                if (actionInProgress) return@onStart
+                if (dataSource == null) {
+                    actionFeedbackIsError = true
+                    actionFeedback = "Serviço indisponível neste ambiente."
+                    return@onStart
+                }
+                actionInProgress = true
+                actionFeedback = null
+                actionFeedbackIsError = false
+                actionScope.launch {
+                    try {
+                        val result = dataSource.startGameLifecycleViaCallable(current.data.id)
+                        result.fold(
+                            onSuccess = {
+                                onOpenLiveGame(current.data)
+                            },
+                            onFailure = { err ->
+                                actionFeedbackIsError = true
+                                actionFeedback = FirestoreErrorMapper.toUserMessage(
+                                    err.message,
+                                    "iniciar a partida ao vivo"
+                                )
+                            }
+                        )
+                    } finally {
+                        actionInProgress = false
+                    }
+                }
+            },
+            onOpenLiveGame = { onOpenLiveGame(current.data) },
+            onOpenVerification = onOpenVerification,
             onConfirmPresence = onConfirm@{ position ->
                 if (actionInProgress) return@onConfirm
                 val uid = currentUserId ?: dataSource?.getCurrentUserId()
@@ -655,9 +699,13 @@ private fun GameDetailHub(
     confirmations: List<GameConfirmation>,
     waitlistEntries: List<GameWaitlist>,
     currentUserId: String?,
+    isCurrentUserAdmin: Boolean = false,
     actionInProgress: Boolean,
     actionFeedback: String?,
     actionFeedbackIsError: Boolean = false,
+    onStartLiveGame: () -> Unit = {},
+    onOpenLiveGame: () -> Unit = {},
+    onOpenVerification: (() -> Unit)? = null,
     onConfirmPresence: (String) -> Unit,
     onCancelPresence: () -> Unit,
     onJoinWaitlist: (String) -> Unit,
@@ -683,6 +731,11 @@ private fun GameDetailHub(
         confirmedPlayers.any { it.userId == currentUserId }
     val isOwner = !currentUserId.isNullOrBlank() &&
         (game.ownerId == currentUserId || currentUserId in game.coOrganizers)
+    val isGameManager = isOwner || (!currentUserId.isNullOrBlank() && isCurrentUserAdmin)
+    val normalizedStatus = game.status.trim().uppercase()
+    val isLiveStatus = normalizedStatus == GameStatus.LIVE.name
+    val isFinishedStatus = normalizedStatus == GameStatus.FINISHED.name
+    val isConfirmedStatus = normalizedStatus == GameStatus.CONFIRMED.name
     val userWaitlistEntry = remember(waitlistEntries, currentUserId) {
         if (currentUserId.isNullOrBlank()) null
         else waitlistEntries.firstOrNull {
@@ -833,6 +886,103 @@ private fun GameDetailHub(
                     )
                 }
 
+                // Card de destaque para Partida Ao Vivo (LIVE) ou Iniciar Partida Ao Vivo (CONFIRMED para gestor)
+                if (isLiveStatus) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.SportsSoccer,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = "Partida Ao Vivo",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Text(
+                                text = "Acompanhe o placar, cronômetro em tempo real, reações e registre gols e lances da partida.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Button(
+                                onClick = onOpenLiveGame,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                            ) {
+                                Icon(Icons.Filled.SportsSoccer, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Acompanhar / Marcar Ao Vivo")
+                            }
+                        }
+                    }
+                } else if (isConfirmedStatus && isGameManager) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "Lista fechada e pronta para começar",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = "Inicie a partida ao vivo para liberar o cronômetro oficial, placar de 2 a 4 times e estatísticas em tempo real.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Button(
+                                onClick = onStartLiveGame,
+                                enabled = !actionInProgress,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                            ) {
+                                if (actionInProgress) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                } else {
+                                    Icon(Icons.Filled.SportsSoccer, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                }
+                                Text("Iniciar Partida Ao Vivo")
+                            }
+                        }
+                    }
+                }
+
                 // Card de Confirmação de Presença e Lista de Espera (#4434 / #4435 — G2 & G3)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -865,7 +1015,7 @@ private fun GameDetailHub(
                             }
                         }
 
-                        if (!isUserConfirmed && userWaitlistEntry == null && !game.isFinished() && !game.isCancelled()) {
+                        if (!isUserConfirmed && userWaitlistEntry == null && !isFinishedStatus && !isLiveStatus && !game.isCancelled()) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -888,7 +1038,7 @@ private fun GameDetailHub(
                         }
 
                         when {
-                            game.isFinished() -> {
+                            isFinishedStatus -> {
                                 Text(
                                     text = "Partida encerrada. Vote no Craque da Partida (MVP) e Bola Murcha!",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -896,10 +1046,21 @@ private fun GameDetailHub(
                                 )
                                 Button(
                                     onClick = onOpenVoting,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 ) {
                                     Text("Votar MVP e Bola Murcha")
                                 }
+                            }
+                            isLiveStatus -> {
+                                Text(
+                                    text = if (isUserConfirmed) {
+                                        "Sua presença está confirmada e a partida está acontecendo agora."
+                                    } else {
+                                        "A partida já começou e a lista de presenças foi encerrada."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                             }
                             isUserConfirmed -> {
                                 Text(
@@ -983,6 +1144,18 @@ private fun GameDetailHub(
                                 color = if (actionFeedbackIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                             )
+                            if (actionFeedbackIsError &&
+                                onOpenVerification != null &&
+                                (actionFeedback.contains("CPF", ignoreCase = true) ||
+                                    actionFeedback.contains("perfil", ignoreCase = true))
+                            ) {
+                                FilledTonalButton(
+                                    onClick = onOpenVerification,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                ) {
+                                    Text("Completar Verificação de CPF")
+                                }
+                            }
                         }
                     }
                 }

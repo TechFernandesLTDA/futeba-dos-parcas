@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate, useInRouterContext } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import {
   Alert,
@@ -36,6 +36,7 @@ import {
   TrendingUp as TrendingIcon,
   Person as PersonIcon,
   DeleteOutline as DeleteIcon,
+  BarChart as StatsIcon,
 } from '@mui/icons-material';
 import {
   collection,
@@ -81,13 +82,14 @@ function createEventRequestId(): string {
 
 interface GameEvent {
   id: string;
-  type: 'GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'SAVE';
+  type: 'GOAL' | 'OWN_GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'SAVE';
   playerId: string;
   playerName: string;
   playerPhoto?: string;
   assistedById?: string;
   assistedByName?: string;
   teamId?: string;
+  beneficiaryTeamId?: string;
   createdBy?: string;
   minute: number;
   createdAt: Date;
@@ -128,6 +130,9 @@ function mapGameEvent(eventDoc: QueryDocumentSnapshot<DocumentData>): GameEvent 
     teamId: typeof (converted.teamId ?? raw.team_id) === 'string'
       ? String(converted.teamId ?? raw.team_id)
       : undefined,
+    beneficiaryTeamId: typeof (converted.beneficiaryTeamId ?? raw.beneficiary_team_id ?? raw.score_team_id) === 'string'
+      ? String(converted.beneficiaryTeamId ?? raw.beneficiary_team_id ?? raw.score_team_id)
+      : undefined,
     createdBy: typeof (converted.createdBy ?? raw.created_by) === 'string'
       ? String(converted.createdBy ?? raw.created_by)
       : undefined,
@@ -135,6 +140,67 @@ function mapGameEvent(eventDoc: QueryDocumentSnapshot<DocumentData>): GameEvent 
     createdAt: (raw.created_at || raw.createdAt)?.toDate?.() || new Date(),
   };
 }
+
+const EventsRouterNavButtons: React.FC<{ gameId?: string }> = ({ gameId }) => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  if (!gameId) return null;
+  return (
+    <Box role="navigation" aria-label={t('a11y.liveNavigation')} sx={{ display: 'flex', gap: 0.75, mr: 0.5 }}>
+      <Button
+        size="small"
+        variant="outlined"
+        startIcon={<SoccerIcon fontSize="small" />}
+        onClick={() => navigate(`/game/${gameId}/live`)}
+        sx={{ borderRadius: 999, minHeight: 34 }}
+      >
+        {t('games.live.navLiveScore')}
+      </Button>
+      <Button
+        size="small"
+        variant="outlined"
+        startIcon={<StatsIcon fontSize="small" />}
+        onClick={() => navigate(`/game/${gameId}/stats`)}
+        sx={{ borderRadius: 999, minHeight: 34 }}
+      >
+        {t('games.live.navLiveStats')}
+      </Button>
+    </Box>
+  );
+};
+
+const SafeEventsNavButtons: React.FC<{ gameId?: string }> = ({ gameId }) => {
+  const inRouter = useInRouterContext();
+  const { t } = useTranslation();
+  if (!gameId) return null;
+  if (inRouter) {
+    return <EventsRouterNavButtons gameId={gameId} />;
+  }
+  return (
+    <Box role="navigation" aria-label={t('a11y.liveNavigation')} sx={{ display: 'flex', gap: 0.75, mr: 0.5 }}>
+      <Button
+        size="small"
+        variant="outlined"
+        component="a"
+        href={`/game/${gameId}/live`}
+        startIcon={<SoccerIcon fontSize="small" />}
+        sx={{ borderRadius: 999, minHeight: 34 }}
+      >
+        {t('games.live.navLiveScore')}
+      </Button>
+      <Button
+        size="small"
+        variant="outlined"
+        component="a"
+        href={`/game/${gameId}/stats`}
+        startIcon={<StatsIcon fontSize="small" />}
+        sx={{ borderRadius: 999, minHeight: 34 }}
+      >
+        {t('games.live.navLiveStats')}
+      </Button>
+    </Box>
+  );
+};
 
 export const LiveEventsScreen: React.FC = () => {
   useHideMobileTopBar();
@@ -156,9 +222,10 @@ export const LiveEventsScreen: React.FC = () => {
   const [isLive, setIsLive] = useState(true);
   const [liveStartedAtMs, setLiveStartedAtMs] = useState<number | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [eventType, setEventType] = useState<'GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'SAVE'>('GOAL');
+  const [eventType, setEventType] = useState<'GOAL' | 'OWN_GOAL' | 'YELLOW_CARD' | 'RED_CARD' | 'SAVE'>('GOAL');
   const [selectedPlayerId, setSelectedPlayerId] = useState('');
   const [selectedAssistId, setSelectedAssistId] = useState('');
+  const [beneficiaryTeamId, setBeneficiaryTeamId] = useState('');
   const [minute, setMinute] = useState('0');
   const [players, setPlayers] = useState<EventPlayerOption[]>([]);
   const [teamsById, setTeamsById] = useState<Record<string, Team>>({});
@@ -190,6 +257,7 @@ export const LiveEventsScreen: React.FC = () => {
     setSelectedPlayerTouched(false);
     setMinuteTouched(false);
     setSelectedAssistId('');
+    setBeneficiaryTeamId('');
   };
   const retryRosterListeners = () => {
     setRosterError(null);
@@ -430,6 +498,25 @@ export const LiveEventsScreen: React.FC = () => {
     };
   }, [gameId, rosterRetryKey]);
 
+  const opposingTeamsForSelectedPlayer = useMemo(() => {
+    const selected = players.find((p) => p.id === selectedPlayerId);
+    const allTeams = Object.values(teamsById);
+    if (!selected?.teamId) return allTeams;
+    return allTeams.filter((team) => team.id !== selected.teamId);
+  }, [players, selectedPlayerId, teamsById]);
+
+  useEffect(() => {
+    if (eventType !== 'OWN_GOAL') return;
+    if (opposingTeamsForSelectedPlayer.length === 1) {
+      setBeneficiaryTeamId(opposingTeamsForSelectedPlayer[0].id);
+    } else if (
+      beneficiaryTeamId &&
+      !opposingTeamsForSelectedPlayer.some((team) => team.id === beneficiaryTeamId)
+    ) {
+      setBeneficiaryTeamId('');
+    }
+  }, [eventType, opposingTeamsForSelectedPlayer, beneficiaryTeamId]);
+
   const handleAddEvent = async () => {
     if (!gameId || !user || !selectedPlayerId || !eventType) return;
     setSubmitting(true);
@@ -444,6 +531,18 @@ export const LiveEventsScreen: React.FC = () => {
         ? players.find((p) => p.id === selectedAssistId && p.teamId === selectedPlayer.teamId && p.id !== selectedPlayer.id)
         : undefined;
 
+      let resolvedBeneficiaryId: string | undefined;
+      if (eventType === 'OWN_GOAL') {
+        if (beneficiaryTeamId && opposingTeamsForSelectedPlayer.some((tItem) => tItem.id === beneficiaryTeamId)) {
+          resolvedBeneficiaryId = beneficiaryTeamId;
+        } else if (opposingTeamsForSelectedPlayer.length === 1) {
+          resolvedBeneficiaryId = opposingTeamsForSelectedPlayer[0].id;
+        } else if (opposingTeamsForSelectedPlayer.length > 1) {
+          showError(t('games.live.selectBeneficiaryRequired'));
+          return;
+        }
+      }
+
       const requestId = pendingEventRequestIdRef.current ?? createEventRequestId();
       pendingEventRequestIdRef.current = requestId;
       await submitLiveGameEvent({
@@ -453,12 +552,16 @@ export const LiveEventsScreen: React.FC = () => {
         playerId: selectedPlayer.id,
         playerName: selectedPlayer.name,
         teamId: selectedPlayer.teamId,
+        ...(eventType === 'OWN_GOAL' && resolvedBeneficiaryId
+          ? { beneficiaryTeamId: resolvedBeneficiaryId }
+          : {}),
         minute: parseInt(minute, 10) || 0,
         ...(assistant ? { assistedById: assistant.id, assistedByName: assistant.name } : {}),
       });
       closeEventDialog();
       setSelectedPlayerId('');
       setSelectedAssistId('');
+      setBeneficiaryTeamId('');
       setMinute('0');
     } catch (err: unknown) {
       showError(getFirestoreErrorMessage(err, 'Erro ao adicionar evento'));
@@ -489,6 +592,8 @@ export const LiveEventsScreen: React.FC = () => {
     switch (type) {
       case 'GOAL':
         return <SoccerIcon color="success" />;
+      case 'OWN_GOAL':
+        return <SoccerIcon color="error" />;
       case 'ASSIST':
         return <TrendingIcon color="info" />;
       case 'YELLOW_CARD':
@@ -508,6 +613,11 @@ export const LiveEventsScreen: React.FC = () => {
         return {
           bgcolor: alpha(theme.palette.success.main, 0.12),
           borderColor: alpha(theme.palette.success.main, 0.3),
+        };
+      case 'OWN_GOAL':
+        return {
+          bgcolor: alpha(theme.palette.error.main, 0.12),
+          borderColor: alpha(theme.palette.error.main, 0.3),
         };
       case 'ASSIST':
         return {
@@ -540,6 +650,7 @@ export const LiveEventsScreen: React.FC = () => {
   const getEventLabel = (type: string) => {
     switch (type) {
       case 'GOAL': return 'Gol';
+      case 'OWN_GOAL': return t('games.events.own_goal');
       case 'ASSIST': return 'Assistência';
       case 'YELLOW_CARD': return 'Cartão Amarelo';
       case 'RED_CARD': return 'Cartão Vermelho';
@@ -566,6 +677,7 @@ export const LiveEventsScreen: React.FC = () => {
           <Typography component="h1" variant="h6" noWrap sx={{ ml: 1, flex: 1, minWidth: 0 }}>
             {t('games.live.gameEvents')}
           </Typography>
+          <SafeEventsNavButtons gameId={gameId} />
           {canManage && isLive && (
             <Button
               variant="contained"
@@ -638,7 +750,13 @@ export const LiveEventsScreen: React.FC = () => {
                           <Chip
                             label={getEventLabel(event.type)}
                             size="small"
-                            color={event.type === 'GOAL' ? 'success' : event.type === 'RED_CARD' ? 'error' : 'default'}
+                            color={
+                              event.type === 'GOAL'
+                                ? 'success'
+                                : event.type === 'RED_CARD' || event.type === 'OWN_GOAL'
+                                  ? 'error'
+                                  : 'default'
+                            }
                           />
                         </Box>
                       }
@@ -646,6 +764,9 @@ export const LiveEventsScreen: React.FC = () => {
                         (event.teamId
                           ? (teamsById[event.teamId]?.name ?? event.teamId)
                           : t('games.live.unknownTeam', { defaultValue: 'Time não identificado' }))
+                        + (event.type === 'OWN_GOAL' && event.beneficiaryTeamId && teamsById[event.beneficiaryTeamId]?.name
+                          ? ` · ${t('games.live.ownGoalForTeam', { team: teamsById[event.beneficiaryTeamId].name })}`
+                          : '')
                         + (event.assistedByName ? ` · ${t('games.events.assist')}: ${event.assistedByName}` : '')
                       }
                       sx={{ minWidth: 0 }}
@@ -726,13 +847,15 @@ export const LiveEventsScreen: React.FC = () => {
                 if (v) {
                   setEventType(v);
                   setSelectedAssistId('');
+                  setBeneficiaryTeamId('');
                 }
               }}
               fullWidth
-              sx={{ mb: 2 }}
+              sx={{ mb: 2, flexWrap: 'wrap' }}
               aria-label={t('a11y.eventType')}
             >
               <ToggleButton value="GOAL">Gol</ToggleButton>
+              <ToggleButton value="OWN_GOAL">{t('games.events.own_goal')}</ToggleButton>
               <ToggleButton value="SAVE">Defesa</ToggleButton>
               <ToggleButton value="YELLOW_CARD">Amarelo</ToggleButton>
               <ToggleButton value="RED_CARD">Vermelho</ToggleButton>
@@ -782,6 +905,23 @@ export const LiveEventsScreen: React.FC = () => {
                       {candidate.name}
                     </MenuItem>
                   ))}
+              </TextField>
+            )}
+
+            {eventType === 'OWN_GOAL' && opposingTeamsForSelectedPlayer.length > 1 && (
+              <TextField
+                select
+                fullWidth
+                label={t('games.live.ownGoalBeneficiaryLabel')}
+                value={beneficiaryTeamId}
+                onChange={(e) => setBeneficiaryTeamId(e.target.value)}
+                sx={{ mb: 2 }}
+              >
+                {opposingTeamsForSelectedPlayer.map((teamItem) => (
+                  <MenuItem key={teamItem.id} value={teamItem.id}>
+                    {teamItem.name}
+                  </MenuItem>
+                ))}
               </TextField>
             )}
 

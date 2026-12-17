@@ -97,11 +97,18 @@ describe("User Management - onUserCreate", () => {
     // Verificar campos do documento criado
     const createdDoc = mockCreate.mock.calls[0][0];
 
-    // Campos básicos do Auth
+    // Campos básicos do Auth (email fica null no doc público e vai para users_private)
     expect(createdDoc.id).toBe("user123");
-    expect(createdDoc.email).toBe("test@example.com");
+    expect(createdDoc.email).toBeNull();
     expect(createdDoc.name).toBe("João Silva");
     expect(createdDoc.photo_url).toBe("https://photo.url/test.jpg");
+    expect(mockCollection).toHaveBeenCalledWith("users_private");
+    expect(mockSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: "test@example.com",
+      }),
+      { merge: true }
+    );
   });
 
   test("deve usar valores padrão para campos de perfil", async () => {
@@ -264,9 +271,15 @@ describe("User Management - onUserCreate", () => {
 
     const createdDoc = mockCreate.mock.calls[0][0];
 
-    expect(createdDoc.email).toBe("");
+    expect(createdDoc.email).toBeNull();
     expect(createdDoc.name).toBe("");
     expect(createdDoc.photo_url).toBeNull();
+    expect(mockSet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: null,
+      }),
+      { merge: true }
+    );
   });
 
   test("deve propagar erros do Firestore", async () => {

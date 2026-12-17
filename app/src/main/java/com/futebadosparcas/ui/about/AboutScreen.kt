@@ -1,5 +1,6 @@
 package com.futebadosparcas.ui.about
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -44,6 +45,7 @@ fun AboutScreen(
     onReauthWithPassword: (String) -> Unit = {},
     onReauthWithGoogleToken: (String) -> Unit = {},
     onReauthGoogleFailed: () -> Unit = {},
+    onReauthWithApple: (Activity) -> Unit = {},
     onDismissReauth: () -> Unit = {},
     onDismissBlockingGroups: () -> Unit = {},
     onDismissDeleteError: () -> Unit = {},
@@ -72,6 +74,7 @@ fun AboutScreen(
         onReauthWithPassword = onReauthWithPassword,
         onReauthWithGoogleToken = onReauthWithGoogleToken,
         onReauthGoogleFailed = onReauthGoogleFailed,
+        onReauthWithApple = onReauthWithApple,
         onDismiss = onDismissReauth
     )
     DeleteAccountBlockingGroupsDialog(

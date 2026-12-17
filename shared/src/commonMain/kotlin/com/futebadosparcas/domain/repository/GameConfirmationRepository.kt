@@ -48,6 +48,12 @@ interface GameConfirmationRepository {
     suspend fun updatePaymentStatus(gameId: String, userId: String, isPaid: Boolean): Result<Unit>
 
     /**
+     * Marca/desmarca presença manual de um jogador pela callable `setManualPlayerPresence`.
+     */
+    suspend fun updatePlayerPresence(gameId: String, userId: String, present: Boolean): Result<Unit> =
+        Result.failure(UnsupportedOperationException("updatePlayerPresence não implementado"))
+
+    /**
      * Convoca jogadores para um jogo.
      */
     suspend fun summonPlayers(gameId: String, confirmations: List<GameConfirmation>): Result<Unit>

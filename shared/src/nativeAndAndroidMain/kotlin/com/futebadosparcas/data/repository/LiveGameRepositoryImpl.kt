@@ -2,6 +2,7 @@ package com.futebadosparcas.data.repository
 
 import com.futebadosparcas.domain.model.GameEvent
 import com.futebadosparcas.domain.model.GameEventType
+import com.futebadosparcas.domain.model.LiveClockControlResult
 import com.futebadosparcas.domain.model.LivePlayerStats
 import com.futebadosparcas.domain.model.LiveScore
 import com.futebadosparcas.domain.repository.LiveGameRepository
@@ -16,6 +17,19 @@ internal interface LiveGameDataSource {
     suspend fun startLiveGame(gameId: String, team1Id: String, team2Id: String): Result<LiveScore>
     fun getLiveScoreFlow(gameId: String): Flow<Result<LiveScore?>>
     suspend fun addGameEvent(gameId: String, event: GameEvent): Result<GameEvent>
+    suspend fun controlLiveGameClock(
+        gameId: String,
+        action: String,
+        period: String? = null,
+        stoppageMinutes: Int? = null
+    ): Result<LiveClockControlResult> =
+        Result.failure(UnsupportedOperationException("controlLiveGameClock não implementado"))
+    suspend fun toggleLiveEventReaction(
+        eventId: String,
+        userId: String,
+        emoji: String
+    ): Result<Unit> =
+        Result.failure(UnsupportedOperationException("toggleLiveEventReaction não implementado"))
     suspend fun deleteGameEvent(gameId: String, eventId: String): Result<Unit>
     fun getGameEventsFlow(gameId: String): Flow<Result<List<GameEvent>>>
     fun getLivePlayerStatsFlow(gameId: String): Flow<Result<List<LivePlayerStats>>>
@@ -39,6 +53,20 @@ private class FirebaseLiveGameDataSource(
 
     override suspend fun addGameEvent(gameId: String, event: GameEvent): Result<GameEvent> =
         delegate.addGameEvent(gameId, event)
+
+    override suspend fun controlLiveGameClock(
+        gameId: String,
+        action: String,
+        period: String?,
+        stoppageMinutes: Int?
+    ): Result<LiveClockControlResult> =
+        delegate.controlLiveGameClock(gameId, action, period, stoppageMinutes)
+
+    override suspend fun toggleLiveEventReaction(
+        eventId: String,
+        userId: String,
+        emoji: String
+    ): Result<Unit> = delegate.toggleLiveEventReaction(eventId, userId, emoji)
 
     override suspend fun deleteGameEvent(gameId: String, eventId: String): Result<Unit> =
         delegate.deleteGameEvent(gameId, eventId)
@@ -94,14 +122,17 @@ class LiveGameRepositoryImpl internal constructor(
         teamId: String,
         assistedById: String?,
         assistedByName: String?,
-        minute: Int
+        minute: Int,
+        beneficiaryTeamId: String?
     ): Result<GameEvent> {
+        val normalizedBeneficiary = beneficiaryTeamId?.trim()?.takeIf { it.isNotEmpty() }
         val eventKey = listOf(
             gameId,
             eventType.name,
             playerId,
             teamId,
             assistedById.orEmpty(),
+            normalizedBeneficiary.orEmpty(),
             minute.toString()
         ).joinToString("|")
         val requestId = requestIdMutex.withLock {
@@ -117,7 +148,8 @@ class LiveGameRepositoryImpl internal constructor(
             assistedById = assistedById,
             assistedByName = assistedByName,
             minute = minute,
-            createdBy = dataSource.getCurrentAuthUserId().orEmpty()
+            createdBy = dataSource.getCurrentAuthUserId().orEmpty(),
+            beneficiaryTeamId = normalizedBeneficiary
         )
         val result = dataSource.addGameEvent(gameId, event)
         if (result.isSuccess) {
@@ -129,6 +161,20 @@ class LiveGameRepositoryImpl internal constructor(
         }
         return result
     }
+
+    override suspend fun controlLiveGameClock(
+        gameId: String,
+        action: String,
+        period: String?,
+        stoppageMinutes: Int?
+    ): Result<LiveClockControlResult> =
+        dataSource.controlLiveGameClock(gameId, action, period, stoppageMinutes)
+
+    override suspend fun toggleLiveEventReaction(
+        eventId: String,
+        userId: String,
+        emoji: String
+    ): Result<Unit> = dataSource.toggleLiveEventReaction(eventId, userId, emoji)
 
     override suspend fun deleteGameEvent(gameId: String, eventId: String): Result<Unit> =
         dataSource.deleteGameEvent(gameId, eventId)

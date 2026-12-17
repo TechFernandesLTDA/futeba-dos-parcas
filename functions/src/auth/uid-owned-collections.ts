@@ -463,7 +463,7 @@ export const UID_OWNED_COLLECTIONS: readonly UidOwnedCollection[] = [
     uidFields: [USER_STREAKS.uidField],
     docIdScheme: "{uid} (legado: auto)",
     writer: "index.ts:1252/1487",
-    merge: "none",
+    merge: "sum",
     cleanup: "delete",
   },
   {

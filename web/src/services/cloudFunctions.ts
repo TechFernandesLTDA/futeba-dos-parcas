@@ -833,14 +833,66 @@ export const finishGameLifecycle = httpsCallable<
   { success: boolean; status: 'FINISHED'; team1Score: number; team2Score: number; aggregatedPlayers: number }
 >(functions, 'finishGameLifecycle');
 
+export const rescheduleGame = httpsCallable<
+  {
+    gameId: string;
+    date: string;
+    time: string;
+    endTime?: string | null;
+    durationMinutes?: number | null;
+  },
+  {
+    success: true;
+    gameId: string;
+    date: string;
+    time: string;
+    endTime: string | null;
+    durationMinutes: number;
+  }
+>(functions, 'rescheduleGame');
+
+export const setManualPlayerPresence = httpsCallable<
+  {
+    gameId: string;
+    userId: string;
+    wasPresent: boolean;
+    notes?: string;
+  },
+  {
+    success: true;
+    gameId: string;
+    userId: string;
+    wasPresent: boolean;
+  }
+>(functions, 'setManualPlayerPresence');
+
+export const controlLiveGameClock = httpsCallable<
+  {
+    gameId: string;
+    action: 'PAUSE' | 'RESUME' | 'SET_PERIOD' | 'ADD_STOPPAGE' | 'RESET_ROUND';
+    period?: '1ST_HALF' | 'HALFTIME' | '2ND_HALF' | 'EXTRA';
+    stoppageMinutes?: number;
+  },
+  {
+    success: true;
+    clockStatus: 'RUNNING' | 'PAUSED';
+    period: '1ST_HALF' | 'HALFTIME' | '2ND_HALF' | 'EXTRA';
+    accumulatedSeconds: number;
+    stoppageMinutes: number;
+    roundNumber: number;
+    serverNowMs: number;
+  }
+>(functions, 'controlLiveGameClock');
+
 export const submitLiveGameEvent = httpsCallable<
   {
     gameId: string;
     requestId?: string | null;
-    eventType: 'GOAL' | 'SAVE' | 'YELLOW_CARD' | 'RED_CARD';
+    eventType: 'GOAL' | 'OWN_GOAL' | 'SAVE' | 'YELLOW_CARD' | 'RED_CARD';
     playerId: string;
     playerName: string;
     teamId: string;
+    beneficiaryTeamId?: string | null;
     minute?: number;
     assistedById?: string | null;
     assistedByName?: string | null;
@@ -848,6 +900,7 @@ export const submitLiveGameEvent = httpsCallable<
   {
     success: boolean;
     eventId: string;
+    scores?: Record<string, number>;
     team1Score: number;
     team2Score: number;
     duplicate: boolean;

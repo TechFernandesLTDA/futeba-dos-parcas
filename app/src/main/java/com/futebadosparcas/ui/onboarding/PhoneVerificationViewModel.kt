@@ -11,6 +11,7 @@ import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
 import com.google.firebase.functions.FirebaseFunctions
 import com.futebadosparcas.R
+import com.futebadosparcas.data.auth.PendingAccountMergeStore
 import com.futebadosparcas.util.AppLogger
 import com.futebadosparcas.util.FirebaseRegions
 import com.futebadosparcas.util.ResourceManager
@@ -37,6 +38,7 @@ class PhoneVerificationViewModel(
     private val auth: FirebaseAuth,
     private val functions: FirebaseFunctions = FirebaseFunctions.getInstance(FirebaseRegions.FUNCTIONS),
     private val resourceManager: ResourceManager,
+    private val pendingMergeStore: PendingAccountMergeStore = PendingAccountMergeStore.Default,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<PhoneVerificationUiState>(
@@ -253,10 +255,27 @@ class PhoneVerificationViewModel(
 
                 if (requestMerge && !sourceIdToken.isNullOrBlank()) {
                     try {
-                        functions
+                        val mergeResult = functions
                             .getHttpsCallable("requestAccountMerge")
                             .call(mapOf("sourceIdToken" to sourceIdToken))
                             .await()
+                        val dataMap = mergeResult.data as? Map<*, *>
+                        val requestId = (dataMap?.get("requestId") as? String)?.trim().orEmpty()
+                        val status = (dataMap?.get("status") as? String)?.trim()
+                            ?.takeIf { it.isNotEmpty() }
+                            ?: "pending_cpf"
+                        val cpfRelation = (dataMap?.get("cpfRelation") as? String)?.trim().orEmpty()
+                        if (requestId.isNotEmpty()) {
+                            pendingMergeStore.save(
+                                requestId = requestId,
+                                status = status,
+                                cpfRelation = cpfRelation
+                            )
+                        } else {
+                            AppLogger.w("PhoneVerification") {
+                                "requestAccountMerge succeeded without requestId in payload"
+                            }
+                        }
                     } catch (mergeErr: Exception) {
                         AppLogger.e(
                             "PhoneVerification",

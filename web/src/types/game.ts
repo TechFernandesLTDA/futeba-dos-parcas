@@ -24,7 +24,11 @@ export type PlayerPosition = 'GOALKEEPER' | 'FIELD';
 
 export type PixKeyType = 'CPF' | 'CNPJ' | 'EMAIL' | 'PHONE' | 'RANDOM';
 
-export type GameEventType = 'GOAL' | 'ASSIST' | 'SAVE' | 'YELLOW_CARD' | 'RED_CARD' | 'SUBSTITUTION';
+export type GameEventType = 'GOAL' | 'OWN_GOAL' | 'ASSIST' | 'SAVE' | 'YELLOW_CARD' | 'RED_CARD' | 'SUBSTITUTION';
+
+export type LiveClockAction = 'PAUSE' | 'RESUME' | 'SET_PERIOD' | 'ADD_STOPPAGE' | 'RESET_ROUND';
+export type LiveClockPeriod = '1ST_HALF' | 'HALFTIME' | '2ND_HALF' | 'EXTRA';
+export type LiveClockStatus = 'RUNNING' | 'PAUSED';
 
 export interface GameTemplate {
   id: string;
@@ -112,11 +116,15 @@ export interface GameEvent {
   playerId: string;
   playerName: string;
   teamId: string;
+  beneficiaryTeamId?: string;
+  scoreTeamId?: string;
   assistedById?: string;
   assistedByName?: string;
   minute: number;
   createdBy: string;
   createdAt: Date;
+  reactions?: Record<string, string[]>;
+  isOptimistic?: boolean;
 }
 
 export interface LiveGameScore {
@@ -133,6 +141,12 @@ export interface LiveGameScore {
    * team1Score/team2Score são usados como fallback.
    */
   scores?: Record<string, number>;
+  clockStatus?: LiveClockStatus;
+  period?: LiveClockPeriod;
+  accumulatedSeconds?: number;
+  periodStartedAt?: Date;
+  stoppageMinutes?: number;
+  roundNumber?: number;
   startedAt?: Date;
   finishedAt?: Date;
 }

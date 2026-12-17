@@ -15,6 +15,9 @@ import {
   updateProfile,
   getAdditionalUserInfo,
   linkWithPopup,
+  linkWithRedirect,
+  linkWithCredential,
+  EmailAuthProvider,
   unlink,
   browserPopupRedirectResolver,
 } from 'firebase/auth';
@@ -196,10 +199,33 @@ function applyClaimRole(userData: User, claimRole: UserRole | null): User {
   return {...userData, role: claimRole};
 }
 
+export interface LinkedProviderInfo {
+  providerId: string;
+  uid: string;
+  displayName: string | null;
+  email: string | null;
+  phoneNumber: string | null;
+  photoURL: string | null;
+}
+
+function extractLinkedProviders(fbUser: FirebaseUser | null | undefined): LinkedProviderInfo[] {
+  const providerData = fbUser?.providerData;
+  if (!Array.isArray(providerData)) return [];
+  return providerData.map((provider) => ({
+    providerId: provider.providerId ?? '',
+    uid: provider.uid ?? '',
+    displayName: provider.displayName ?? null,
+    email: provider.email ?? null,
+    phoneNumber: provider.phoneNumber ?? null,
+    photoURL: provider.photoURL ?? null,
+  }));
+}
+
 interface AuthContextType {
   firebaseUser: FirebaseUser | null;
   user: User | null;
   currentUser: FirebaseUser | null; // Alias for firebaseUser
+  linkedProviders: LinkedProviderInfo[];
   loading: boolean;
   error: string | null;
   
@@ -250,6 +276,12 @@ interface AuthContextType {
    * método primário (password ou google.com) — telefone NÃO conta como primário.
    */
   unlinkAppleAccount: () => Promise<void>;
+
+  /**
+   * Define e vincula credencial de e-mail + senha (>= 8 caracteres) a uma conta
+   * criada inicialmente apenas via login social (Google ou Apple).
+   */
+  linkEmailPassword: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -257,6 +289,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [linkedProviders, setLinkedProviders] = useState<LinkedProviderInfo[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -429,6 +462,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         prevUserRef.current = firebaseUser;
         setFirebaseUser(firebaseUser);
+        setLinkedProviders(extractLinkedProviders(firebaseUser));
 
         if (firebaseUser) {
           let userData = await fetchUserDataRef.current(firebaseUser.uid, { includeStats: true });
@@ -499,6 +533,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               logger.warn('Falha ao encerrar sessão sem convite:', signOutErr);
             });
             setFirebaseUser(null);
+            setLinkedProviders([]);
           }
           setUser(null);
           setLoading(false);
@@ -564,6 +599,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const redirectMethod: FederatedMethod =
           result.providerId === 'apple.com' ? 'apple' : 'google';
         const resolvedName = await ensureFederatedDisplayName(result);
+        setLinkedProviders(extractLinkedProviders(result.user));
         if (!isNewAuthUser) return;
 
         const pendingInvite = pendingInviteRef.current;
@@ -1046,6 +1082,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const currentUser = firebaseUserRef.current;
     if (!currentUser) return;
     try {
+      if (typeof currentUser.reload === 'function') {
+        await currentUser.reload();
+      }
+      setLinkedProviders(extractLinkedProviders(currentUser));
       const userData = await fetchUserDataRef.current(currentUser.uid, { includePrivate: true, includeStats: true });
       if (userData) {
         const claimRole = await getClaimRole(currentUser);
@@ -1155,6 +1195,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, refreshUser, t]);
 
   // #3189 + Multi-provider: Vincular conta federada (Google ou Apple) à conta atual.
+  // IMPORTANTE: Nunca clonar `currentUser` via `{ ...currentUser }` — isso remove o
+  // protótipo de FirebaseUser (`getIdToken`, `getIdTokenResult`, `reload`, `delete`).
   const linkFederatedAccount = useCallback(async (
     provider: FirebaseAuthProvider,
     label: string,
@@ -1163,13 +1205,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!currentUser) return;
     try {
       await linkWithPopup(currentUser, provider, browserPopupRedirectResolver);
-      // Recarrega o FirebaseUser para refletir o novo provider em providerData.
-      await currentUser.reload();
-      await currentUser.getIdToken(true);
-      setFirebaseUser({ ...currentUser } as FirebaseUser);
+      if (typeof currentUser.reload === 'function') {
+        await currentUser.reload();
+      }
+      if (typeof currentUser.getIdToken === 'function') {
+        await currentUser.getIdToken(true);
+      }
+      setFirebaseUser(currentUser);
+      setLinkedProviders(extractLinkedProviders(currentUser));
     } catch (err) {
+      const code = (err as { code?: string })?.code;
       // Popup fechado pelo usuário não é erro — silencioso (padrão do projeto).
-      if (err instanceof FirebaseError && err.code === 'auth/popup-closed-by-user') return;
+      if ((err instanceof FirebaseError && err.code === 'auth/popup-closed-by-user') || code === 'auth/popup-closed-by-user') {
+        return;
+      }
+      // Fallback Mobile Popup -> Redirect quando popups são bloqueados ou não suportados (WebView / mobile browser).
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        logger.info(`Popup unavailable (${code}), falling back to linkWithRedirect for ${label}`);
+        await linkWithRedirect(currentUser, provider, browserPopupRedirectResolver);
+        return;
+      }
       logger.error(`Error linking ${label} account:`, err);
       throw err;
     }
@@ -1180,7 +1238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const unlinkFederatedAccount = useCallback(async (providerId: 'google.com' | 'apple.com') => {
     const currentUser = firebaseUserRef.current;
     if (!currentUser) return;
-    const otherPrimaryProviders = currentUser.providerData.filter(
+    const otherPrimaryProviders = (currentUser.providerData ?? []).filter(
       (p) => PRIMARY_AUTH_PROVIDERS.has(p.providerId) && p.providerId !== providerId,
     );
     if (otherPrimaryProviders.length === 0) {
@@ -1188,11 +1246,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     try {
       await unlink(currentUser, providerId);
-      await currentUser.reload();
-      await currentUser.getIdToken(true);
-      setFirebaseUser({ ...currentUser } as FirebaseUser);
+      if (typeof currentUser.reload === 'function') {
+        await currentUser.reload();
+      }
+      if (typeof currentUser.getIdToken === 'function') {
+        await currentUser.getIdToken(true);
+      }
+      setFirebaseUser(currentUser);
+      setLinkedProviders(extractLinkedProviders(currentUser));
     } catch (err) {
       logger.error(`Error unlinking ${providerId} account:`, err);
+      throw err;
+    }
+  }, []);
+
+  // Definir senha para contas sociais (Google / Apple) sem clonar a instância de FirebaseUser.
+  const linkEmailPassword = useCallback(async (password: string) => {
+    const currentUser = firebaseUserRef.current;
+    if (!currentUser) return;
+    const email = currentUser.email?.trim();
+    if (!email) {
+      throw new AppAuthError(
+        'app/missing-email',
+        tRef.current('settings.connectedAccounts.passwordMissingEmail'),
+      );
+    }
+    if (typeof password !== 'string' || password.length < 8) {
+      throw new AppAuthError(
+        'app/weak-password',
+        tRef.current('settings.connectedAccounts.passwordMinLengthError'),
+      );
+    }
+    try {
+      const credential = EmailAuthProvider.credential(email, password);
+      await linkWithCredential(currentUser, credential);
+      if (typeof currentUser.reload === 'function') {
+        await currentUser.reload();
+      }
+      if (typeof currentUser.getIdToken === 'function') {
+        await currentUser.getIdToken(true);
+      }
+      setFirebaseUser(currentUser);
+      setLinkedProviders(extractLinkedProviders(currentUser));
+    } catch (err) {
+      logger.error('Error linking email/password credential:', err);
       throw err;
     }
   }, []);
@@ -1221,6 +1318,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     firebaseUser,
     user,
     currentUser: firebaseUser,
+    linkedProviders,
     loading,
     error,
     signIn,
@@ -1237,7 +1335,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     unlinkGoogleAccount,
     linkAppleAccount,
     unlinkAppleAccount,
-  }), [firebaseUser, user, loading, error, updatingProfile, signIn, signInWithGoogle, signInWithApple, signUp, logout, resetPassword, updateUserProfile, refreshUser, refreshClaims, linkGoogleAccount, unlinkGoogleAccount, linkAppleAccount, unlinkAppleAccount]);
+    linkEmailPassword,
+  }), [firebaseUser, user, linkedProviders, loading, error, updatingProfile, signIn, signInWithGoogle, signInWithApple, signUp, logout, resetPassword, updateUserProfile, refreshUser, refreshClaims, linkGoogleAccount, unlinkGoogleAccount, linkAppleAccount, unlinkAppleAccount, linkEmailPassword]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

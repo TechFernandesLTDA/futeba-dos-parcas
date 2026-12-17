@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
-import { renderWithProviders, screen, waitFor } from '../../test/renderWithProviders';
+import { renderWithProviders, screen, waitFor, within } from '../../test/renderWithProviders';
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   navigateBack: vi.fn(),
   showError: vi.fn(),
+  showSuccess: vi.fn(),
   submitLiveGameEvent: vi.fn(),
+  deleteLiveGameEvent: vi.fn(),
+  controlLiveGameClock: vi.fn(),
   // Controle dos snapshots do Firestore por stream: 'game' (doc), 'live_scores'
   // (doc), 'game_events' | 'confirmations' | 'teams' (collections).
   snapshot: {
@@ -47,7 +50,7 @@ vi.mock('../../contexts/ToastContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../contexts/ToastContext')>();
   return {
     ...actual,
-    useToast: () => ({ showSuccess: vi.fn(), showError: mocks.showError }),
+    useToast: () => ({ showSuccess: mocks.showSuccess, showError: mocks.showError }),
   };
 });
 
@@ -63,7 +66,8 @@ vi.mock('../../utils/firestoreHelpers', () => ({
 vi.mock('../../services/firebase', () => ({ app: {}, db: {} }));
 
 vi.mock('../../services/cloudFunctions', () => ({
-  deleteLiveGameEvent: vi.fn(),
+  controlLiveGameClock: (...args: unknown[]) => mocks.controlLiveGameClock(...args),
+  deleteLiveGameEvent: (...args: unknown[]) => mocks.deleteLiveGameEvent(...args),
   finishGameLifecycle: vi.fn(),
   startGameLifecycle: vi.fn(),
   submitLiveGameEvent: (...args: unknown[]) => mocks.submitLiveGameEvent(...args),
@@ -79,6 +83,9 @@ vi.mock('firebase/firestore', () => ({
   where: vi.fn(() => ({ kind: 'where' })),
   limit: vi.fn((n: number) => ({ kind: 'limit', n })),
   query: vi.fn((ref: unknown) => ref),
+  updateDoc: vi.fn().mockResolvedValue(undefined),
+  arrayUnion: vi.fn((val: unknown) => ({ op: 'union', val })),
+  arrayRemove: vi.fn((val: unknown) => ({ op: 'remove', val })),
   Timestamp: class Timestamp {
     constructor(public seconds = 0, public nanoseconds = 0) {}
     toMillis() {
@@ -171,7 +178,19 @@ describe('LiveGameScreen', () => {
     mocks.snapshot.gameEvents = [];
     mocks.snapshot.confirmations = [];
     mocks.snapshot.teams = [];
-    mocks.submitLiveGameEvent.mockResolvedValue({ data: {} });
+    mocks.submitLiveGameEvent.mockResolvedValue({ data: { eventId: 'srv-evt-1' } });
+    mocks.deleteLiveGameEvent.mockResolvedValue({ data: { success: true } });
+    mocks.controlLiveGameClock.mockResolvedValue({
+      data: {
+        success: true,
+        clockStatus: 'PAUSED',
+        period: '1ST_HALF',
+        accumulatedSeconds: 120,
+        stoppageMinutes: 2,
+        roundNumber: 1,
+        serverNowMs: Date.now(),
+      },
+    });
     mocks.errorStreams = new Set();
     setLiveGame();
   });
@@ -268,5 +287,159 @@ describe('LiveGameScreen', () => {
     expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Jogo ao Vivo' })).toBeInTheDocument();
     expect(mocks.showError).toHaveBeenCalledWith('Erro ao carregar placar do jogo');
+  });
+
+  it('controla cronômetro ao vivo (Pausar, Período, Acréscimos e Nova Rodada em jogo de 3 times)', async () => {
+    mocks.snapshot.teams = [
+      { id: 't1', data: { name: 'Time Vermelho', player_ids: ['user-2'] } },
+      { id: 't2', data: { name: 'Time Azul', player_ids: ['user-3'] } },
+      { id: 't3', data: { name: 'Time Verde', player_ids: ['user-4'] } },
+    ];
+    mocks.snapshot.liveScores = {
+      exists: true,
+      data: {
+        scores: { t1: 1, t2: 0, t3: 2 },
+        clock_status: 'RUNNING',
+        period: '1ST_HALF',
+        accumulated_seconds: 300,
+        period_started_at: { toDate: () => new Date() },
+        stoppage_minutes: 0,
+        round_number: 2,
+      },
+    };
+
+    const user = userEvent.setup();
+    renderWithProviders(<LiveGameScreen />);
+
+    expect(screen.getByText('Rodada #2')).toBeInTheDocument();
+    expect(screen.getByText('Ao vivo • Sincronizado')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Pausar' }));
+    await waitFor(() =>
+      expect(mocks.controlLiveGameClock).toHaveBeenCalledWith({
+        gameId: 'game-1',
+        action: 'PAUSE',
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: '2º Tempo' }));
+    await waitFor(() =>
+      expect(mocks.controlLiveGameClock).toHaveBeenCalledWith({
+        gameId: 'game-1',
+        action: 'SET_PERIOD',
+        period: '2ND_HALF',
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: "+3'" }));
+    await waitFor(() =>
+      expect(mocks.controlLiveGameClock).toHaveBeenCalledWith({
+        gameId: 'game-1',
+        action: 'ADD_STOPPAGE',
+        stoppageMinutes: 3,
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Nova Rodada' }));
+    await waitFor(() =>
+      expect(mocks.controlLiveGameClock).toHaveBeenCalledWith({
+        gameId: 'game-1',
+        action: 'RESET_ROUND',
+      }),
+    );
+  });
+
+  it('marca gol em 2 toques (Quick-Tap no time -> autor -> Sem assistência) e permite Desfazer em 1 clique', async () => {
+    mocks.snapshot.teams = [
+      { id: 't1', data: { name: 'Time Vermelho', player_ids: ['user-2'] } },
+      { id: 't2', data: { name: 'Time Azul', player_ids: ['user-3'] } },
+    ];
+    mocks.snapshot.liveScores = {
+      exists: true,
+      data: {
+        scores: { t1: 0, t2: 0 },
+        started_at: { toDate: () => new Date() },
+      },
+    };
+    mocks.snapshot.confirmations = [
+      { user_id: 'user-2', user_name: 'Craque Vermelho', status: 'CONFIRMED', team_id: 't1' },
+      { user_id: 'user-3', user_name: 'Zagueiro Azul', status: 'CONFIRMED', team_id: 't2' },
+    ];
+
+    const user = userEvent.setup();
+    renderWithProviders(<LiveGameScreen />);
+
+    // Toque no + Gol do card do Time Vermelho -> filtra apenas jogadores do Time Vermelho
+    await user.click(screen.getByRole('button', { name: '+ Gol Time Vermelho' }));
+    expect(screen.getByRole('button', { name: /Craque Vermelho/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Zagueiro Azul/i })).not.toBeInTheDocument();
+
+    // Toque 1: autor -> Toque 2: Sem assistência (confirma imediatamente!)
+    await user.click(screen.getByRole('button', { name: /Craque Vermelho/i }));
+    await user.click(screen.getByRole('button', { name: 'Sem assistência' }));
+
+    await waitFor(() =>
+      expect(mocks.submitLiveGameEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gameId: 'game-1',
+          eventType: 'GOAL',
+          playerId: 'user-2',
+          teamId: 't1',
+          assistedById: null,
+        }),
+      ),
+    );
+
+    // Barra Desfazer (1 clique, sem modal de confirmação)
+    const undoBtn = await screen.findByRole('button', { name: 'Desfazer' });
+    await user.click(undoBtn);
+
+    await waitFor(() =>
+      expect(mocks.deleteLiveGameEvent).toHaveBeenCalledWith({
+        gameId: 'game-1',
+        eventId: 'srv-evt-1',
+      }),
+    );
+  });
+
+  it('registra OWN_GOAL (Gol Contra) selecionando automaticamente o adversário em 2 times e pedindo beneficiário em 3 times', async () => {
+    mocks.snapshot.teams = [
+      { id: 't1', data: { name: 'Time Vermelho', player_ids: ['user-2'] } },
+      { id: 't2', data: { name: 'Time Azul', player_ids: ['user-3'] } },
+      { id: 't3', data: { name: 'Time Verde', player_ids: ['user-4'] } },
+    ];
+    mocks.snapshot.liveScores = {
+      exists: true,
+      data: {
+        scores: { t1: 0, t2: 0, t3: 0 },
+        started_at: { toDate: () => new Date() },
+      },
+    };
+    mocks.snapshot.confirmations = [
+      { user_id: 'user-2', user_name: 'Zagueiro A', status: 'CONFIRMED', team_id: 't1' },
+    ];
+
+    const user = userEvent.setup();
+    renderWithProviders(<LiveGameScreen />);
+
+    await user.click(screen.getByRole('button', { name: '+ Gol Contra' }));
+    await user.click(screen.getByRole('button', { name: /Zagueiro A/i }));
+    const beneficiaryGroup = screen.getByRole('group', {
+      name: /Selecionar time beneficiado pelo gol contra/i,
+    });
+    await user.click(within(beneficiaryGroup).getByRole('button', { name: 'Time Verde' }));
+    await user.click(screen.getByRole('button', { name: /^Adicionar$/ }));
+
+    await waitFor(() =>
+      expect(mocks.submitLiveGameEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gameId: 'game-1',
+          eventType: 'OWN_GOAL',
+          playerId: 'user-2',
+          teamId: 't1',
+          beneficiaryTeamId: 't3',
+        }),
+      ),
+    );
   });
 });

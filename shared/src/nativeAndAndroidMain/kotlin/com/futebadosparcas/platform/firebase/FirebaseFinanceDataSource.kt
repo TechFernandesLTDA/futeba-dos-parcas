@@ -73,20 +73,7 @@ internal class FirebaseFinanceDataSource(
                 .get()
 
             val stats = snapshot.documents.mapNotNull { doc ->
-                LivePlayerStats(
-                    id = doc.id,
-                    gameId = doc.tryGet<String>("game_id") ?: "",
-                    playerId = doc.tryGet<String>("player_id") ?: "",
-                    playerName = doc.tryGet<String>("player_name") ?: "",
-                    teamId = doc.tryGet<String>("team_id") ?: "",
-                    position = doc.tryGet<String>("position") ?: "LINE",
-                        goals = doc.safeInt("goals") ?: 0,
-                        assists = doc.safeInt("assists") ?: 0,
-                        saves = doc.safeInt("saves") ?: 0,
-                        yellowCards = doc.safeInt("yellow_cards") ?: 0,
-                        redCards = doc.safeInt("red_cards") ?: 0,
-                    isPlaying = doc.tryGet<Boolean>("is_playing") ?: true
-                )
+                doc.toLivePlayerStatsOrNull()
             }
 
             Result.success(stats)
@@ -101,20 +88,7 @@ internal class FirebaseFinanceDataSource(
             .snapshots()
             .map { snapshot ->
                 val stats = snapshot.documents.mapNotNull { doc ->
-                    LivePlayerStats(
-                        id = doc.id,
-                        gameId = doc.tryGet<String>("game_id") ?: "",
-                        playerId = doc.tryGet<String>("player_id") ?: "",
-                        playerName = doc.tryGet<String>("player_name") ?: "",
-                        teamId = doc.tryGet<String>("team_id") ?: "",
-                        position = doc.tryGet<String>("position") ?: "LINE",
-                        goals = doc.safeInt("goals") ?: 0,
-                        assists = doc.safeInt("assists") ?: 0,
-                        saves = doc.safeInt("saves") ?: 0,
-                        yellowCards = doc.safeInt("yellow_cards") ?: 0,
-                        redCards = doc.safeInt("red_cards") ?: 0,
-                        isPlaying = doc.tryGet<Boolean>("is_playing") ?: true
-                    )
+                    doc.toLivePlayerStatsOrNull()
                 }
                 Result.success(stats)
             }

@@ -175,6 +175,7 @@ export interface XpLog {
     /** FIX #1576: placar do adversário */
     opponent_score: number;
     milestones_unlocked: string[];
+    xp_daily_cap_applied?: boolean;
     created_at: FieldValue;
 }
 

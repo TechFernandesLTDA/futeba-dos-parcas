@@ -2,6 +2,7 @@ package com.futebadosparcas.domain.repository
 
 import com.futebadosparcas.domain.model.GameEvent
 import com.futebadosparcas.domain.model.GameEventType
+import com.futebadosparcas.domain.model.LiveClockControlResult
 import com.futebadosparcas.domain.model.LivePlayerStats
 import com.futebadosparcas.domain.model.LiveScore
 import kotlinx.coroutines.flow.Flow
@@ -11,8 +12,8 @@ import kotlinx.coroutines.flow.Flow
  *
  * Responsável por:
  * - Iniciar/finalizar jogos ao vivo
- * - Gerenciar placar em tempo real
- * - Registrar eventos (gols, assistências, cartões, defesas)
+ * - Gerenciar placar e cronômetro sem drift em tempo real
+ * - Registrar eventos (gols, gols contra, assistências, cartões, defesas) e reações
  * - Acompanhar estatísticas dos jogadores
  * - Controlar permissões (apenas owner ou jogadores confirmados podem adicionar eventos)
  */
@@ -37,17 +38,18 @@ interface LiveGameRepository {
     fun observeLiveScore(gameId: String): Flow<LiveScore?>
 
     /**
-     * Adiciona um evento ao jogo (gol, cartão, defesa, etc).
+     * Adiciona um evento ao jogo (gol, gol contra, cartão, defesa, etc).
      * Apenas owner ou jogadores confirmados podem adicionar eventos.
      *
      * @param gameId ID do jogo
-     * @param eventType Tipo do evento (GOAL, ASSIST, SAVE, YELLOW_CARD, RED_CARD)
+     * @param eventType Tipo do evento (GOAL, OWN_GOAL, ASSIST, SAVE, YELLOW_CARD, RED_CARD)
      * @param playerId ID do jogador
      * @param playerName Nome do jogador
-     * @param teamId ID do time
+     * @param teamId ID do time do jogador
      * @param assistedById ID do jogador que fez a assistência (opcional)
      * @param assistedByName Nome do jogador que fez a assistência (opcional)
      * @param minute Minuto do jogo em que o evento ocorreu
+     * @param beneficiaryTeamId ID do time beneficiado (obrigatório em `OWN_GOAL` com 3+ times; opcional em 2 times)
      * @return Result<GameEvent> com o evento criado
      */
     suspend fun addGameEvent(
@@ -58,16 +60,58 @@ interface LiveGameRepository {
         teamId: String,
         assistedById: String? = null,
         assistedByName: String? = null,
-        minute: Int = 0
+        minute: Int = 0,
+        beneficiaryTeamId: String? = null
     ): Result<GameEvent>
 
     /**
+     * Alias explícito para submissão de evento ao vivo via callable `submitLiveGameEvent`.
+     */
+    suspend fun submitLiveGameEvent(
+        gameId: String,
+        eventType: GameEventType,
+        playerId: String,
+        playerName: String,
+        teamId: String,
+        assistedById: String? = null,
+        assistedByName: String? = null,
+        minute: Int = 0,
+        beneficiaryTeamId: String? = null
+    ): Result<GameEvent> = addGameEvent(
+        gameId = gameId,
+        eventType = eventType,
+        playerId = playerId,
+        playerName = playerName,
+        teamId = teamId,
+        assistedById = assistedById,
+        assistedByName = assistedByName,
+        minute = minute,
+        beneficiaryTeamId = beneficiaryTeamId
+    )
+
+    /**
+     * Controla o cronômetro autoritativo do jogo ao vivo via callable `controlLiveGameClock`.
+     */
+    suspend fun controlLiveGameClock(
+        gameId: String,
+        action: String,
+        period: String? = null,
+        stoppageMinutes: Int? = null
+    ): Result<LiveClockControlResult> =
+        Result.failure(UnsupportedOperationException("controlLiveGameClock não implementado"))
+
+    /**
+     * Alterna reação do usuário autenticado em um evento ao vivo (`game_events/{eventId}`).
+     */
+    suspend fun toggleLiveEventReaction(
+        eventId: String,
+        userId: String,
+        emoji: String
+    ): Result<Unit> =
+        Result.failure(UnsupportedOperationException("toggleLiveEventReaction não implementado"))
+
+    /**
      * Deleta um evento do jogo e reverte as estatísticas correspondentes.
-     * Para GOAL: decrementa placar do time e gols do jogador
-     * Para ASSIST: decrementa assistências do assistente
-     * Para YELLOW_CARD/RED_CARD: decrementa cartões do jogador
-     * Para SAVE: decrementa defesas do jogador
-     * Apenas owner ou jogadores confirmados podem deletar eventos.
      *
      * @param gameId ID do jogo
      * @param eventId ID do evento a ser deletado

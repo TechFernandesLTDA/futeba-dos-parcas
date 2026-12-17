@@ -734,6 +734,13 @@ const BADGE_TRIGGERS: BadgeTrigger[] = [
  * Firestore trigger: apos um jogo ser finalizado, verifica badges
  * para todos os jogadores que estiveram presentes.
  */
+const BLOCKED_BADGE_REWARD_STATUSES = new Set([
+  "HELD_FOR_REVIEW",
+  "REJECTED_BY_ADMIN",
+  "INELIGIBLE_MIN_PLAYERS",
+  "PENDING_VALIDATION",
+]);
+
 export const onGameFinishedCheckBadges = onDocumentUpdated(
   {
     document: "games/{gameId}",
@@ -746,19 +753,26 @@ export const onGameFinishedCheckBadges = onDocumentUpdated(
     const after = event.data?.after?.data();
 
     if (!before || !after) return;
-    if (before.status === "FINISHED") return;
     if (after.status !== "FINISHED") return;
 
+    const beforeRewardStatus = before.xp_reward_status as string | undefined;
     const rewardStatus = after.xp_reward_status as string | undefined;
-    if (
-      rewardStatus === "HELD_FOR_REVIEW" ||
-      rewardStatus === "REJECTED_BY_ADMIN" ||
-      rewardStatus === "INELIGIBLE_MIN_PLAYERS"
-    ) {
+    if (rewardStatus && BLOCKED_BADGE_REWARD_STATUSES.has(rewardStatus)) {
       logger.info("[GAME_BADGES] Skipping badges due to xp_reward_status", {
         gameId: event.params.gameId,
         rewardStatus,
       });
+      return;
+    }
+
+    const transitionedToProcessed =
+      before.status === "FINISHED" &&
+      rewardStatus === "PROCESSED" &&
+      beforeRewardStatus !== "PROCESSED";
+    const transitionedDirectlyToFinished =
+      before.status !== "FINISHED" &&
+      rewardStatus !== "ELIGIBLE";
+    if (!transitionedToProcessed && !transitionedDirectlyToFinished) {
       return;
     }
 

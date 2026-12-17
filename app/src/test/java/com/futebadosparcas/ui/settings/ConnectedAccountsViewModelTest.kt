@@ -2,7 +2,9 @@ package com.futebadosparcas.ui.settings
 
 import com.futebadosparcas.R
 import com.futebadosparcas.data.repository.AuthRepository
+import com.futebadosparcas.data.repository.LinkedProviderDetail
 import com.futebadosparcas.util.MockLogExtension
+import com.google.firebase.auth.FirebaseAuthException
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -160,5 +162,53 @@ class ConnectedAccountsViewModelTest {
             R.string.connected_accounts_unlink_error,
             (events[0] as ConnectedAccountsEvent.ShowError).messageRes,
         )
+    }
+
+    @Test
+    fun linkGoogleAccount_credentialAlreadyInUse_exposesDuplicateDialogAndDismissClearsIt() = runTest(testDispatcher) {
+        every { authRepository.getLinkedProviders() } returns listOf("password")
+        coEvery { authRepository.linkGoogleAccount(any()) } returns Result.failure(
+            FirebaseAuthException("ERROR_CREDENTIAL_ALREADY_IN_USE", "already in use")
+        )
+        val vm = ConnectedAccountsViewModel(authRepository)
+
+        vm.linkGoogleAccount("id-token")
+        advanceUntilIdle()
+
+        val state = vm.uiState.value as ConnectedAccountsUiState.Success
+        assertEquals("google.com", state.duplicateCredentialProvider)
+
+        vm.dismissDuplicateCredentialDialog()
+        val dismissed = vm.uiState.value as ConnectedAccountsUiState.Success
+        assertEquals(null, dismissed.duplicateCredentialProvider)
+    }
+
+    @Test
+    fun linkEmailPassword_validPassword_linksAndRefreshesDetails() = runTest(testDispatcher) {
+        every { authRepository.getLinkedProviders() } returnsMany listOf(
+            listOf("google.com"),
+            listOf("google.com", "password"),
+        )
+        every { authRepository.getLinkedProviderDetails() } returns listOf(
+            LinkedProviderDetail(providerId = "google.com", email = "joao@gmail.com"),
+            LinkedProviderDetail(providerId = "apple.com", email = "x@privaterelay.appleid.com"),
+        )
+        coEvery { authRepository.linkEmailPassword("senhaForte123") } returns Result.success(Unit)
+        val vm = ConnectedAccountsViewModel(authRepository)
+        val events = mutableListOf<ConnectedAccountsEvent>()
+        val collector = launch { vm.events.toList(events) }
+
+        vm.linkEmailPassword("senhaForte123")
+        advanceUntilIdle()
+        collector.cancel()
+
+        assertEquals(1, events.size)
+        assertEquals(
+            R.string.connected_accounts_set_password_success,
+            (events[0] as ConnectedAccountsEvent.ShowSuccess).messageRes
+        )
+        val state = vm.uiState.value as ConnectedAccountsUiState.Success
+        assertEquals(listOf("google.com", "password"), state.providers)
+        assertTrue(state.providerDetails[1].isApplePrivateRelay)
     }
 }
