@@ -35,7 +35,8 @@ class GameEventsRepositoryImpl(
             teamId = event.teamId,
             assistedById = event.assistedById,
             assistedByName = event.assistedByName,
-            minute = event.minute
+            minute = event.minute,
+            beneficiaryTeamId = event.beneficiaryTeamId
         )
         return if (result.isSuccess) Result.success(Unit) else Result.failure(result.exceptionOrNull() ?: Exception("Erro desconhecido ao enviar evento"))
     }

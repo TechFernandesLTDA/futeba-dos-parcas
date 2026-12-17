@@ -228,6 +228,36 @@ class FakeGameRepository : GameRepository {
         return Result.success(Unit)
     }
 
+    override suspend fun rescheduleGame(
+        gameId: String,
+        date: String,
+        time: String,
+        endTime: String?,
+        durationMinutes: Int?
+    ): Result<Unit> {
+        val index = games.indexOfFirst { it.id == gameId }
+        if (index != -1) {
+            games[index] = games[index].copy(
+                date = date,
+                time = time,
+                endTime = endTime.orEmpty()
+            )
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun setManualPlayerPresence(
+        gameId: String,
+        userId: String,
+        wasPresent: Boolean
+    ): Result<Unit> {
+        val index = confirmations.indexOfFirst { it.gameId == gameId && it.userId == userId }
+        if (index != -1) {
+            confirmations[index] = confirmations[index].copy(wasPresent = wasPresent)
+        }
+        return Result.success(Unit)
+    }
+
     override suspend fun deleteGame(gameId: String): Result<Unit> {
         games.removeAll { it.id == gameId }
         return Result.success(Unit)

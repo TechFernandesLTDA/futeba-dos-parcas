@@ -18,6 +18,7 @@ import {
 import {db} from "../_db";
 import {batchGetDocs, txGetAll} from "../utils/firestore-batch";
 import {
+  getGameDate,
   getOpponentScore,
   resolveTeamScore,
   updateRankingDeltas,
@@ -45,10 +46,48 @@ import {
   getLevelForXp,
 } from "./pipeline";
 import {
+  brtDateKey,
   calculateNextParticipationStreak,
   calculateStreakXp,
+  didParticipationStreakAdvanceDay,
   hasNewerParticipationStreakMarker,
 } from "./streaks";
+import {toMillis} from "../utils/timestamp";
+
+export const MAX_GAMES_WITH_XP_PER_BRT_DAY = 2;
+const DAILY_XP_LOGS_LOOKBACK_LIMIT = 25;
+
+/**
+ * Resolve a chave BRT (`YYYY-MM-DD`) de um documento de jogo ou timestamp.
+ *
+ * @param {Record<string, unknown>} rawGame Dados brutos do jogo.
+ * @return {string | null} Data BRT normalizada ou null.
+ */
+function resolveGameDocBrtDateKey(
+  rawGame: Record<string, unknown>
+): string | null {
+  const hasDateField =
+    rawGame.date !== undefined ||
+    rawGame.dateTime !== undefined ||
+    (rawGame as {date_time?: unknown}).date_time !== undefined;
+  if (!hasDateField) return null;
+  const parsed = getGameDate(rawGame as unknown as Game);
+  const key = brtDateKey(parsed);
+  return /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : null;
+}
+
+/**
+ * Fallback para derivar a chave BRT a partir de `created_at` de um `xp_log`.
+ *
+ * @param {unknown} createdAt Valor bruto de `created_at`.
+ * @return {string | null} Data BRT normalizada ou null.
+ */
+function resolveTimestampBrtDateKey(createdAt: unknown): string | null {
+  const ms = toMillis(createdAt);
+  if (ms === null) return null;
+  const key = brtDateKey(new Date(ms));
+  return /^\d{4}-\d{2}-\d{2}$/.test(key) ? key : null;
+}
 
 export interface XpIdempotencyState {
   alreadyProcessedUserIds: Set<string>;
@@ -388,6 +427,68 @@ export async function processSinglePlayerXp(params: {
       streakDoc = legacyStreakSnap.docs[0];
     }
 
+    const recentGameXpLogsSnap = await tx.get(
+      db()
+        .collection("xp_logs")
+        .where("user_id", "==", uid)
+        .where("source", "==", "game_finished")
+        .limit(DAILY_XP_LOGS_LOOKBACK_LIMIT)
+    );
+    const otherGameLogs = recentGameXpLogsSnap.docs.filter((doc) => {
+      if (doc.id === logRef.id) return false;
+      const data = doc.data() || {};
+      return data.game_id !== gameId;
+    });
+
+    let sameDayProcessedGames = 0;
+    if (otherGameLogs.length >= MAX_GAMES_WITH_XP_PER_BRT_DAY) {
+      const otherGameIds = Array.from(
+        new Set(
+          otherGameLogs
+            .map((doc) => doc.data()?.game_id)
+            .filter(
+              (gid): gid is string =>
+                typeof gid === "string" &&
+                gid.length > 0 &&
+                !gid.includes("/")
+            )
+        )
+      );
+      const otherGameSnaps = otherGameIds.length > 0 ?
+        await txGetAll(
+          tx,
+          otherGameIds.map((gid) => db().collection("games").doc(gid))
+        ) :
+        [];
+      const dateKeyByGameId = new Map<string, string>();
+      otherGameSnaps.forEach((snap, idx) => {
+        if (!snap?.exists) return;
+        const resolvedKey = resolveGameDocBrtDateKey(snap.data() || {});
+        if (resolvedKey) {
+          dateKeyByGameId.set(otherGameIds[idx], resolvedKey);
+        }
+      });
+
+      for (const logDoc of otherGameLogs) {
+        const logData = logDoc.data() || {};
+        const explicitKey =
+          typeof logData.game_date_key === "string" ?
+            logData.game_date_key :
+            null;
+        const otherGid =
+          typeof logData.game_id === "string" ? logData.game_id : "";
+        const resolvedLogDateKey =
+          explicitKey ??
+          dateKeyByGameId.get(otherGid) ??
+          resolveTimestampBrtDateKey(logData.created_at);
+        if (resolvedLogDateKey === gameDateKey) {
+          sameDayProcessedGames += 1;
+        }
+      }
+    }
+    const dailyXpCapApplied =
+      sameDayProcessedGames >= MAX_GAMES_WITH_XP_PER_BRT_DAY;
+
     const userEntry = userSnap.data() || {};
     const previousLastPlayedDateKey =
       typeof userEntry.last_played_game_date === "string" ?
@@ -410,17 +511,23 @@ export async function processSinglePlayerXp(params: {
         streakData,
         gameDateKey
       );
+    const streakAdvancedDay =
+      didParticipationStreakAdvanceDay(
+        streakData,
+        gameDateKey
+      );
     const streakState =
       calculateNextParticipationStreak(
         streakData,
         gameDateKey
       );
     const streakXp =
-      streakTemporalMarkersAhead ?
+      streakTemporalMarkersAhead || dailyXpCapApplied ?
         0 :
         calculateStreakXp(
           streakState.currentStreak,
-          settings
+          settings,
+          streakAdvancedDay
         );
     const bonusBreakdown =
       calculatePerGameBonusBreakdown(
@@ -515,7 +622,12 @@ export async function processSinglePlayerXp(params: {
       newStats,
       achievedMilestones
     );
-    const cappedMilestones =
+    const cappedMilestones = dailyXpCapApplied ?
+      {
+        appliedMilestones: [] as string[],
+        overflowMilestones: newMilestones,
+        appliedXp: 0,
+      } :
       fitMilestonesWithinGameXpCap(
         baseXp,
         newMilestones
@@ -524,20 +636,27 @@ export async function processSinglePlayerXp(params: {
 
     // D2 + FIX #726: Teto de performance (500). MVP (+50) entra por fora (até 550 total).
     // D4 + FIX #1575: Piso em MIN_XP_PER_GAME (-100).
-    const cappedPerformanceXp = Math.max(
-      0,
-      Math.min(
-        baseXp + milesXp,
-        MAX_XP_PER_GAME
-      )
-    );
-    const playerXp = Math.max(
-      MIN_XP_PER_GAME,
-      Math.min(
-        cappedPerformanceXp + mvpXp + penaltyXp,
-        MAX_XP_PER_GAME + mvpXp
-      )
-    );
+    // Teto diário: a partir do 3º jogo finalizado no mesmo dia BRT, zera XP
+    // positivo extra preservando eventual penalidade negativa.
+    const effectiveMvpXp = dailyXpCapApplied ? 0 : mvpXp;
+    const cappedPerformanceXp = dailyXpCapApplied ?
+      0 :
+      Math.max(
+        0,
+        Math.min(
+          baseXp + milesXp,
+          MAX_XP_PER_GAME
+        )
+      );
+    const playerXp = dailyXpCapApplied ?
+      Math.max(MIN_XP_PER_GAME, Math.min(0, penaltyXp)) :
+      Math.max(
+        MIN_XP_PER_GAME,
+        Math.min(
+          cappedPerformanceXp + effectiveMvpXp + penaltyXp,
+          MAX_XP_PER_GAME + effectiveMvpXp
+        )
+      );
 
     // FIX #1575 + #2111: clamp do incremento atômico para respeitar MIN_XP_PER_GAME
     // sem absorver silenciosamente penalidades quando user tem XP baixo
@@ -715,6 +834,7 @@ export async function processSinglePlayerXp(params: {
       game_status: "FINISHED",
       milestones_unlocked:
         cappedMilestones.appliedMilestones,
+      ...(dailyXpCapApplied ? {xp_daily_cap_applied: true} : {}),
       created_at: now,
     };
     tx.set(logRef, log);

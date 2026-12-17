@@ -52,7 +52,8 @@ class AddGameEventUseCase(
             teamId = params.teamId,
             assistedById = params.assistedById,
             assistedByName = params.assistedByName,
-            minute = params.minute
+            minute = params.minute,
+            beneficiaryTeamId = params.beneficiaryTeamId
         )
     }
 }
@@ -68,5 +69,6 @@ data class AddGameEventParams(
     val teamId: String,
     val assistedById: String? = null,
     val assistedByName: String? = null,
-    val minute: Int = 0
+    val minute: Int = 0,
+    val beneficiaryTeamId: String? = null
 )

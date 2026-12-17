@@ -29,6 +29,13 @@ expect class FirebaseDataSource() {
     suspend fun getPublicGames(limit: Int = 20): Result<List<Game>>
     suspend fun createGame(game: Game): Result<Game>
     suspend fun updateGame(gameId: String, updates: Map<String, Any>): Result<Unit>
+    suspend fun rescheduleGame(
+        gameId: String,
+        date: String,
+        time: String,
+        endTime: String? = null,
+        durationMinutes: Int? = null
+    ): Result<Unit>
     suspend fun deleteGame(gameId: String): Result<Unit>
 
     // ========== ADMIN: FILA DE REVISÃO DE RECOMPENSAS XP (spec FEAT_2026-11-26) ==========
@@ -89,6 +96,16 @@ expect class FirebaseDataSource() {
         gameId: String,
         userId: String,
         isPaid: Boolean
+    ): Result<Unit>
+    suspend fun updatePlayerPresence(
+        gameId: String,
+        userId: String,
+        present: Boolean
+    ): Result<Unit>
+    suspend fun setManualPlayerPresence(
+        gameId: String,
+        userId: String,
+        wasPresent: Boolean
     ): Result<Unit>
     suspend fun summonPlayers(gameId: String, confirmations: List<GameConfirmation>): Result<Unit>
     suspend fun acceptInvitation(
@@ -184,6 +201,28 @@ expect class FirebaseDataSource() {
      */
     suspend fun exportMyData(): Result<ExportMyDataPayload>
 
+    /**
+     * Verifica o CPF do usuário autenticado (`verifyCpf` + `setUserVerified` +
+     * `recomputeMyProfileClaim`) com refresh prévio do ID token.
+     */
+    suspend fun verifyCpfViaCallable(cpf: String): Result<Unit>
+
+    /**
+     * Solicita unificação da conta de origem (`sourceIdToken`) na conta canônica atual
+     * via callable `requestAccountMerge`.
+     */
+    suspend fun requestAccountMergeViaCallable(
+        sourceIdToken: String
+    ): Result<AccountMergeRequestResult>
+
+    /**
+     * Conclui a unificação de contas via callable `completeAccountMerge`.
+     */
+    suspend fun completeAccountMergeViaCallable(
+        requestId: String,
+        cpf: String? = null
+    ): Result<AccountMergeCompleteResult>
+
     /** Registra o token FCM em armazenamento privado por instalação. */
     suspend fun registerPushToken(registration: PushTokenRegistration): Result<Unit>
 
@@ -254,6 +293,34 @@ expect class FirebaseDataSource() {
     suspend fun createLiveGame(gameId: String): Result<Unit>
     suspend fun updateLiveScore(gameId: String, team1Score: Int, team2Score: Int): Result<Unit>
     suspend fun addGameEvent(gameId: String, event: GameEvent): Result<GameEvent>
+    suspend fun addGameEvent(
+        gameId: String,
+        event: GameEvent,
+        beneficiaryTeamId: String?
+    ): Result<GameEvent>
+    suspend fun submitLiveGameEvent(
+        gameId: String,
+        eventType: GameEventType,
+        playerId: String,
+        playerName: String,
+        teamId: String,
+        assistedById: String? = null,
+        assistedByName: String? = null,
+        beneficiaryTeamId: String? = null,
+        minute: Int = 0,
+        requestId: String? = null
+    ): Result<GameEvent>
+    suspend fun controlLiveGameClock(
+        gameId: String,
+        action: String,
+        period: String? = null,
+        stoppageMinutes: Int? = null
+    ): Result<LiveClockControlResult>
+    suspend fun toggleLiveEventReaction(
+        eventId: String,
+        userId: String,
+        emoji: String
+    ): Result<Unit>
     suspend fun getGameEvents(gameId: String): Result<List<GameEvent>>
     fun getGameEventsFlow(gameId: String): Flow<Result<List<GameEvent>>>
     fun getLiveScoreFlow(gameId: String): Flow<Result<LiveScore?>>
@@ -363,6 +430,11 @@ expect class FirebaseDataSource() {
      * Cria conta com email e senha. Retorna o uid em caso de sucesso.
      */
     suspend fun signUpWithEmailPassword(email: String, password: String): Result<String>
+
+    /**
+     * Atualiza `displayName` no Firebase Auth e `name` em `users/{uid}`.
+     */
+    suspend fun updateAuthAndProfileName(name: String): Result<Unit>
 
     /**
      * Envia email de redefinição de senha via Firebase Auth.

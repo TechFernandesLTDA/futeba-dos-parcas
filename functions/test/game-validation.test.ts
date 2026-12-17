@@ -31,15 +31,30 @@ describe("game validation score", () => {
     expect(result.validation_signals_summary.checked_in_ratio).toBe(0.7);
   });
 
-  test("reduz score quando nao ha check-ins", () => {
+  test("reduz score quando nao ha check-ins mas ha presenca manual auditada", () => {
     const result = calculateGameValidationScore({
       confirmedCount: 8,
       checkedInCount: 0,
+      manualPresenceCount: 1,
       eventCount: 1,
       scoreEventConsistent: true,
     });
 
     expect(result.validation_status).toBe("LOW_CONFIDENCE");
+    expect(result.validation_reasons).toContain("NO_CHECKINS");
+  });
+
+  test("bloqueia jogo fantasma (confirmedCount >= 6, zero check-in e zero presenca manual) como REVIEW_REQUIRED", () => {
+    const result = calculateGameValidationScore({
+      confirmedCount: 8,
+      checkedInCount: 0,
+      manualPresenceCount: 0,
+      eventCount: 4,
+      scoreEventConsistent: true,
+    }, "SOFT_GATE");
+
+    expect(result.validation_status).toBe("REVIEW_REQUIRED");
+    expect(result.validation_score).toBeLessThan(50);
     expect(result.validation_reasons).toContain("NO_CHECKINS");
   });
 
@@ -213,11 +228,20 @@ describe("game validation finish timing", () => {
     })).toBe(false);
   });
 
-  test("usa end_time como fallback de duracao agendada", () => {
+  test("usa end_time como fallback de duracao agendada e aplica piso minimo de 30 min", () => {
     expect(didFinishTooEarly({
       dateTime: new Date("2026-07-04T20:00:00.000Z"),
       finished_at: new Date("2026-07-04T20:50:00.000Z"),
       end_time: "22:00",
+    })).toBe(true);
+
+    // 20:00Z = 17:00 BRT; end_time 17:10 produziria 10 min sem piso, mas com
+    // piso de 30 min metade da duracao e 15 min -> encerrar apos 12 min marca
+    // FINISH_TOO_EARLY=true!
+    expect(didFinishTooEarly({
+      dateTime: new Date("2026-07-04T20:00:00.000Z"),
+      finished_at: new Date("2026-07-04T20:12:00.000Z"),
+      end_time: "17:10",
     })).toBe(true);
   });
 

@@ -40,6 +40,10 @@ class AuthRepositoryImpl(
         return firebaseDataSource.signUpWithEmailPassword(email, password)
     }
 
+    override suspend fun updateAuthAndProfileName(name: String): Result<Unit> {
+        return firebaseDataSource.updateAuthAndProfileName(name)
+    }
+
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
         return firebaseDataSource.sendPasswordResetEmail(email)
     }

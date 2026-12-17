@@ -17,6 +17,8 @@ const authState = vi.hoisted(() => ({
     getIdTokenResult: vi.fn().mockResolvedValue({ claims: { verified: false } }),
     getIdToken: vi.fn().mockResolvedValue('fresh-token'),
   },
+  linkGoogleAccount: vi.fn().mockResolvedValue(undefined),
+  linkAppleAccount: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -26,7 +28,7 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => authState }));
 vi.mock('../../contexts/ToastContext', () => ({
-  useToast: () => ({ showSuccess: vi.fn() }),
+  useToast: () => ({ showSuccess: vi.fn(), showError: vi.fn() }),
 }));
 vi.mock('../../hooks/useDocumentTitle', () => ({ useDocumentTitle: vi.fn() }));
 vi.mock('../../services/cloudFunctions', () => ({
@@ -140,5 +142,35 @@ describe('CpfVerificationScreen', () => {
       .toBeLessThan(functionMocks.setUserVerified.mock.invocationCallOrder[0]);
     expect(functionMocks.setUserVerified.mock.invocationCallOrder[0])
       .toBeLessThan(functionMocks.completeAccountMerge.mock.invocationCallOrder[0]);
+  });
+
+  it('exibe botão Revincular Conta Apple e chama linkAppleAccount quando providersToRelink inclui apple.com', async () => {
+    authState.firebaseUser.phoneNumber = '+5511999999999';
+    sessionStorage.setItem('futeba.accountMerge', JSON.stringify({
+      requestId: 'd'.repeat(64),
+      status: 'ready',
+    }));
+    functionMocks.completeAccountMerge.mockResolvedValueOnce({
+      data: {
+        success: true,
+        status: 'completed',
+        alreadyCompleted: false,
+        providersToRelink: ['google.com', 'apple.com'],
+      },
+    });
+
+    render(
+      <ThemeProvider theme={createTheme()}>
+        <CpfVerificationScreen />
+      </ThemeProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Concluir união de contas/i }));
+
+    const relinkAppleBtn = await screen.findByRole('button', { name: /Revincular Conta Apple/i });
+    expect(relinkAppleBtn).toBeEnabled();
+    fireEvent.click(relinkAppleBtn);
+
+    await waitFor(() => expect(authState.linkAppleAccount).toHaveBeenCalledTimes(1));
   });
 });

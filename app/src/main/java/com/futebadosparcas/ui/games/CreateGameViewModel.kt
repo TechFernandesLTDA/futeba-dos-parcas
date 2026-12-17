@@ -183,6 +183,10 @@ class CreateGameViewModel(
     // Indice 1-based da serie carregado de um jogo existente (edicao). Preservado ao
     // salvar para NAO reiniciar a contagem de parada do motor (spec #2398).
     private var _loadedRecurrenceIndex: Int? = null
+    private var _loadedDate: String? = null
+    private var _loadedTime: String? = null
+    private var _loadedEndTime: String? = null
+    private var _loadedStatus: String? = null
 
     // Wizard step (Improvement #8)
     private val _currentStep = MutableStateFlow(CreateGameStep.LOCATION)
@@ -866,6 +870,10 @@ class CreateGameViewModel(
                 }
 
                 _currentGameId = game.id
+                _loadedDate = game.date
+                _loadedTime = game.time
+                _loadedEndTime = game.endTime
+                _loadedStatus = game.status
                 _isEditing.value = true
 
                 try {
@@ -1158,7 +1166,11 @@ class CreateGameViewModel(
                 } else {
                     null
                 },
-                status = "SCHEDULED",
+                status = if (gameId != null || _currentGameId != null) {
+                    _loadedStatus?.takeIf { it.isNotBlank() } ?: "SCHEDULED"
+                } else {
+                    "SCHEDULED"
+                },
                 groupId = group.groupId.ifBlank { group.id },
                 groupName = group.groupName,
                 visibility = visibility.name,
@@ -1167,6 +1179,33 @@ class CreateGameViewModel(
             )
 
             if (game.id.isNotEmpty() && (gameId != null || _currentGameId != null)) {
+                val scheduleChanged = (_loadedDate != null && _loadedDate != game.date) ||
+                    (_loadedTime != null && _loadedTime != game.time) ||
+                    (_loadedEndTime != null && _loadedEndTime != game.endTime)
+                if (scheduleChanged) {
+                    val durationMin = java.time.Duration.between(selectedStartTime, selectedEndTime)
+                        .toMinutes()
+                        .toInt()
+                        .let { if (it <= 0) it + 24 * 60 else it }
+                        .coerceIn(30, 240)
+                    val rescheduleResult = gameRepository.rescheduleGame(
+                        gameId = game.id,
+                        date = game.date,
+                        time = game.time,
+                        endTime = game.endTime.takeIf { it.isNotBlank() },
+                        durationMinutes = durationMin
+                    )
+                    if (rescheduleResult.isFailure) {
+                        val error = rescheduleResult.exceptionOrNull()
+                        _uiState.value = CreateGameUiState.Error(
+                            FirestoreErrorMapper.toUserMessage(error?.message, "reagendar o jogo")
+                        )
+                        return@launch
+                    }
+                    _loadedDate = game.date
+                    _loadedTime = game.time
+                    _loadedEndTime = game.endTime
+                }
                 gameRepository.updateGame(game).fold(
                     onSuccess = {
                         summonGroupMembers(game, confirmCreator = false)

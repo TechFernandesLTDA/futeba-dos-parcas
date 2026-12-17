@@ -3,11 +3,13 @@ package com.futebadosparcas.platform.firebase
 import com.futebadosparcas.domain.auth.UserProfileNotReadyException
 import com.futebadosparcas.domain.firestore.FirestoreWritePayloads
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.domain.util.CpfValidator
 import com.futebadosparcas.domain.util.suspendRunCatching
 import com.futebadosparcas.platform.UuidGenerator
 import com.futebadosparcas.platform.logging.PlatformLogger
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.auth.FirebaseAuth
+import dev.gitlive.firebase.auth.FirebaseUser
 import dev.gitlive.firebase.auth.auth
 import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.FieldValue
@@ -28,6 +30,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.Clock
+import kotlinx.coroutines.delay
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -45,6 +50,9 @@ internal class FirebaseUsersDataSource(
 ) {
     companion object {
         private const val TAG = "FirebaseUsersDS"
+        private const val CPF_VERIFY_TIMEOUT_SECONDS = 30L
+        private const val ACCOUNT_MERGE_REQUEST_TIMEOUT_SECONDS = 30L
+        private const val ACCOUNT_MERGE_COMPLETE_TIMEOUT_SECONDS = 120L
         private val exportJson = Json { prettyPrint = true }
 
         /**
@@ -78,6 +86,35 @@ internal class FirebaseUsersDataSource(
             else -> JsonPrimitive(value.toString())
         }
     }
+
+    @Serializable
+    private data class VerifyCpfResponseDto(
+        val success: Boolean = false,
+        val cpfMasked: String? = null
+    )
+
+    @Serializable
+    private data class RequestAccountMergeResponseDto(
+        val success: Boolean = true,
+        val requestId: String = "",
+        @SerialName("request_id") val requestIdSnake: String? = null,
+        val status: String = "pending_cpf",
+        val cpfRelation: String? = null,
+        @SerialName("cpf_relation") val cpfRelationSnake: String? = null
+    )
+
+    @Serializable
+    private data class CompleteAccountMergeResponseDto(
+        val success: Boolean? = null,
+        val merged: Boolean? = null,
+        val status: String? = null,
+        val targetUid: String? = null,
+        @SerialName("target_uid") val targetUidSnake: String? = null,
+        val alreadyCompleted: Boolean = false,
+        val providersToRelink: List<String> = emptyList(),
+        @SerialName("providers_to_relink") val providersToRelinkSnake: List<String> = emptyList(),
+        val tokenRefreshRequired: Boolean = true
+    )
 
     // ========== MODERATION (BLOCK & REPORT — #4423) ==========
 
@@ -491,6 +528,268 @@ internal class FirebaseUsersDataSource(
         }
     }
 
+    /**
+     * Renova o ID token com retry/backoff (600ms / 1200ms) antes de callables
+     * sensíveis de verificação/merge, evitando rejeição por token stale pós-OTP.
+     */
+    private suspend fun refreshIdTokenWithRetry(user: FirebaseUser) {
+        repeat(3) { attempt ->
+            try {
+                user.getIdToken(true)
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (attempt == 2) throw e
+                delay((attempt + 1) * 600L)
+            }
+        }
+    }
+
+    /**
+     * Recomputa custom claim `profileComplete` e aquece o ID token local em modo best-effort.
+     */
+    private suspend fun recomputeClaimsAndWarmTokenBestEffort(user: FirebaseUser) {
+        try {
+            Firebase.functions(FUNCTIONS_REGION)
+                .httpsCallable("recomputeMyProfileClaim")
+                .invoke(emptyMap<String, String>())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            PlatformLogger.w(TAG, "recomputeMyProfileClaim falhou (não-fatal): ${e.message}")
+        }
+
+        for (attempt in 0 until 3) {
+            try {
+                user.getIdToken(true)
+                break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                PlatformLogger.w(TAG, "Refresh pós-callable tentativa ${attempt + 1}/3 falhou: ${e.message}")
+                if (attempt < 2) delay(500L)
+            }
+        }
+    }
+
+    /**
+     * Executa `verifyCpf` + `setUserVerified` no servidor (pré-requisito validado e token renovado).
+     */
+    private suspend fun executeVerifyCpfAndSetVerified(strippedCpf: String) {
+        val verifyDto = Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("verifyCpf", timeout = CPF_VERIFY_TIMEOUT_SECONDS.seconds)
+            .invoke(mapOf("cpf" to strippedCpf))
+            .data(VerifyCpfResponseDto.serializer())
+        if (!verifyDto.success) {
+            throw CallableException(
+                code = "app/cpf-verification-failed",
+                message = "Não foi possível verificar o CPF."
+            )
+        }
+
+        Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("setUserVerified")
+            .invoke(emptyMap<String, String>())
+    }
+
+    /**
+     * Verifica CPF server-side (`verifyCpf` + `setUserVerified` + `recomputeMyProfileClaim`),
+     * alinhado ao contrato de Web (`CpfVerificationScreen.tsx`) e Android (`CpfVerificationViewModel.kt`).
+     */
+    suspend fun verifyCpfViaCallable(cpf: String): Result<Unit> {
+        return try {
+            if (!CpfValidator.isValid(cpf)) {
+                return Result.failure(
+                    CallableException(
+                        code = "invalid-argument",
+                        message = "CPF inválido. Confira os dígitos."
+                    )
+                )
+            }
+            val currentUser = auth.currentUser
+                ?: return Result.failure(
+                    CallableException(
+                        code = CallableException.UNAUTHENTICATED,
+                        message = "Sessão expirada. Faça login novamente."
+                    )
+                )
+
+            refreshIdTokenWithRetry(currentUser)
+            executeVerifyCpfAndSetVerified(CpfValidator.strip(cpf))
+            recomputeClaimsAndWarmTokenBestEffort(currentUser)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFunctionsException) {
+            Result.failure(e.toCallableException())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Solicita unificação da conta anterior (`sourceIdToken`) na sessão canônica atual
+     * via callable `requestAccountMerge`.
+     */
+    suspend fun requestAccountMergeViaCallable(
+        sourceIdToken: String
+    ): Result<AccountMergeRequestResult> {
+        return try {
+            val trimmedToken = sourceIdToken.trim()
+            if (trimmedToken.length < 32) {
+                return Result.failure(
+                    CallableException(
+                        code = "invalid-argument",
+                        message = "Token da conta anterior inválido."
+                    )
+                )
+            }
+            val currentUser = auth.currentUser
+                ?: return Result.failure(
+                    CallableException(
+                        code = CallableException.UNAUTHENTICATED,
+                        message = "Sessão expirada. Faça login novamente."
+                    )
+                )
+
+            refreshIdTokenWithRetry(currentUser)
+            val dto = Firebase.functions(FUNCTIONS_REGION)
+                .httpsCallable(
+                    "requestAccountMerge",
+                    timeout = ACCOUNT_MERGE_REQUEST_TIMEOUT_SECONDS.seconds
+                )
+                .invoke(mapOf("sourceIdToken" to trimmedToken))
+                .data(RequestAccountMergeResponseDto.serializer())
+
+            val resolvedRequestId = dto.requestId.ifBlank { dto.requestIdSnake.orEmpty() }.trim()
+            if (resolvedRequestId.isEmpty()) {
+                return Result.failure(
+                    CallableException(
+                        code = CallableException.UNKNOWN,
+                        message = "Resposta inválida ao solicitar unificação de contas."
+                    )
+                )
+            }
+            val resolvedStatus = dto.status.trim().ifEmpty { "pending_cpf" }
+            val resolvedRelation = (dto.cpfRelation ?: dto.cpfRelationSnake)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: if (resolvedStatus == "pending_cpf") "missing_both" else ""
+
+            Result.success(
+                AccountMergeRequestResult(
+                    requestId = resolvedRequestId,
+                    status = resolvedStatus,
+                    cpfRelation = resolvedRelation
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFunctionsException) {
+            Result.failure(e.toCallableException())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Conclui uma unificação de contas previamente autorizada via callable `completeAccountMerge`.
+     *
+     * Quando [cpf] é informado e nenhuma das contas possuía CPF verificado (`pending_cpf`),
+     * tenta primeiro concluir a união diretamente (evitando colisão com CPF já pertencente
+     * à conta de origem) e, caso o servidor exija verificação prévia (`failed-precondition`),
+     * executa `verifyCpf` + `setUserVerified` antes de concluir `completeAccountMerge`.
+     */
+    suspend fun completeAccountMergeViaCallable(
+        requestId: String,
+        cpf: String? = null
+    ): Result<AccountMergeCompleteResult> {
+        return try {
+            val trimmedRequestId = requestId.trim()
+            if (trimmedRequestId.isEmpty()) {
+                return Result.failure(
+                    CallableException(
+                        code = "invalid-argument",
+                        message = "Pedido de unificação inválido."
+                    )
+                )
+            }
+            val strippedCpf = cpf?.trim()?.takeIf { it.isNotEmpty() }?.let { rawCpf ->
+                if (!CpfValidator.isValid(rawCpf)) {
+                    return Result.failure(
+                        CallableException(
+                            code = "invalid-argument",
+                            message = "CPF inválido. Confira os dígitos."
+                        )
+                    )
+                }
+                CpfValidator.strip(rawCpf)
+            }
+            val currentUser = auth.currentUser
+                ?: return Result.failure(
+                    CallableException(
+                        code = CallableException.UNAUTHENTICATED,
+                        message = "Sessão expirada. Faça login novamente."
+                    )
+                )
+
+            refreshIdTokenWithRetry(currentUser)
+
+            val payload = buildMap<String, Any> {
+                put("requestId", trimmedRequestId)
+                strippedCpf?.let { put("cpf", it) }
+            }
+
+            val dto = try {
+                Firebase.functions(FUNCTIONS_REGION)
+                    .httpsCallable(
+                        "completeAccountMerge",
+                        timeout = ACCOUNT_MERGE_COMPLETE_TIMEOUT_SECONDS.seconds
+                    )
+                    .invoke(payload)
+                    .data(CompleteAccountMergeResponseDto.serializer())
+            } catch (e: FirebaseFunctionsException) {
+                val callableError = e.toCallableException()
+                if (strippedCpf != null && callableError.code == CallableException.FAILED_PRECONDITION) {
+                    executeVerifyCpfAndSetVerified(strippedCpf)
+                    Firebase.functions(FUNCTIONS_REGION)
+                        .httpsCallable(
+                            "completeAccountMerge",
+                            timeout = ACCOUNT_MERGE_COMPLETE_TIMEOUT_SECONDS.seconds
+                        )
+                        .invoke(payload)
+                        .data(CompleteAccountMergeResponseDto.serializer())
+                } else {
+                    throw e
+                }
+            }
+
+            recomputeClaimsAndWarmTokenBestEffort(currentUser)
+
+            val isMerged = dto.merged ?: (dto.success == true || dto.status == "completed")
+            val resolvedTargetUid = (dto.targetUid ?: dto.targetUidSnake)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: currentUser.uid
+            val resolvedProviders = dto.providersToRelink.ifEmpty { dto.providersToRelinkSnake }
+
+            Result.success(
+                AccountMergeCompleteResult(
+                    merged = isMerged,
+                    targetUid = resolvedTargetUid,
+                    providersToRelink = resolvedProviders
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFunctionsException) {
+            Result.failure(e.toCallableException())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun registerPushToken(registration: PushTokenRegistration): Result<Unit> = suspendRunCatching {
         Firebase.functions(FUNCTIONS_REGION)
             .httpsCallable("registerPushToken")
@@ -736,9 +1035,24 @@ internal class FirebaseUsersDataSource(
         var user = doc.toUserOrNull()
             ?: throw Exception("Erro ao converter usuario")
 
+        val authUser = auth.currentUser
+        // Sincronização defensiva do nome no 1º login (ex.: Apple/Email quando
+        // onUserCreate executou antes de updateProfile concluir no cliente).
+        val authDisplayName = authUser?.displayName?.trim()
+        if (user.name.isBlank() && !authDisplayName.isNullOrBlank()) {
+            suspendRunCatching {
+                firestore.collection(COLLECTION_USERS)
+                    .document(uid)
+                    .update(mapOf("name" to authDisplayName))
+                user = user.copy(name = authDisplayName)
+            }.onFailure {
+                PlatformLogger.w(TAG, "getCurrentAuthUser: falha ao sincronizar nome do Auth (ignorada)")
+            }
+        }
+
         // Foto do Google só preenche perfil sem foto (não sobrescreve a foto
         // escolhida pelo usuário). Melhor esforço: nunca derruba o login.
-        val googlePhotoUrl = auth.currentUser?.photoURL
+        val googlePhotoUrl = authUser?.photoURL
         if (!googlePhotoUrl.isNullOrBlank() && user.photoUrl.isNullOrBlank()) {
             suspendRunCatching {
                 firestore.collection(COLLECTION_USERS)
@@ -754,6 +1068,38 @@ internal class FirebaseUsersDataSource(
         user
     }.onFailure { e ->
         PlatformLogger.e(TAG, "getCurrentAuthUser: falha", e)
+    }
+
+    /**
+     * Atualiza simultaneamente o `displayName` no Firebase Auth e o campo `name`
+     * em `users/{uid}` (com tolerância à criação assíncrona via `onUserCreate`).
+     */
+    suspend fun updateAuthAndProfileName(name: String): Result<Unit> = suspendRunCatching {
+        val trimmedName = name.trim()
+        require(trimmedName.isNotEmpty()) { "Informe seu nome" }
+        val currentUser = auth.currentUser
+            ?: throw Exception("Usuário não autenticado")
+        val uid = currentUser.uid
+
+        currentUser.updateProfile(
+            displayName = trimmedName,
+            photoUrl = currentUser.photoURL
+        )
+
+        val userDocRef = firestore.collection(COLLECTION_USERS).document(uid)
+        var userDoc = userDocRef.get()
+        if (!userDoc.exists) {
+            for (waitMs in listOf(300L, 700L)) {
+                delay(waitMs)
+                userDoc = userDocRef.get()
+                if (userDoc.exists) break
+            }
+        }
+        if (userDoc.exists) {
+            userDocRef.update(mapOf("name" to trimmedName))
+        }
+    }.onFailure { e ->
+        PlatformLogger.e(TAG, "updateAuthAndProfileName falhou", e)
     }
 
     suspend fun signInWithEmailPassword(email: String, password: String): Result<String> = suspendRunCatching {

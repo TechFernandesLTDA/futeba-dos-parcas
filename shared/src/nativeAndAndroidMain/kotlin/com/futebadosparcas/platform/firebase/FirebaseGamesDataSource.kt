@@ -33,6 +33,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 internal class FirebaseGamesDataSource(
     private val firestore: FirebaseFirestore = Firebase.firestore,
@@ -44,7 +46,31 @@ internal class FirebaseGamesDataSource(
         internal val REWARD_REVIEW_TRACKED_STATUSES =
             listOf("HELD_FOR_REVIEW", "ELIGIBLE", "REJECTED_BY_ADMIN")
         internal const val REWARD_REVIEW_QUERY_LIMIT = 100
+        internal const val LIVE_GAME_EVENTS_QUERY_LIMIT = 500
+
+        /**
+         * Ordena eventos ao vivo pelos mais recentes primeiro (`created_at DESC`)
+         * com desempate determinístico por `minute DESC`.
+         */
+        internal val LIVE_EVENT_COMPARATOR: Comparator<GameEvent> =
+            compareByDescending<GameEvent> { it.createdAt ?: Long.MIN_VALUE }
+                .thenByDescending { it.minute }
     }
+
+    @Serializable
+    private data class ControlLiveGameClockResponseDto(
+        val clockStatus: String? = null,
+        @SerialName("clock_status") val clockStatusSnake: String? = null,
+        val period: String? = null,
+        val accumulatedSeconds: Long? = null,
+        @SerialName("accumulated_seconds") val accumulatedSecondsSnake: Long? = null,
+        val stoppageMinutes: Int? = null,
+        @SerialName("stoppage_minutes") val stoppageMinutesSnake: Int? = null,
+        val roundNumber: Int? = null,
+        @SerialName("round_number") val roundNumberSnake: Int? = null,
+        val serverNowMs: Long? = null,
+        @SerialName("server_now_ms") val serverNowMsSnake: Long? = null
+    )
 
     // ========== GAMES ========== (#4596: sem getUpcomingGames/Flow — removidos)
 
@@ -218,6 +244,46 @@ internal class FirebaseGamesDataSource(
         firestore.collection(COLLECTION_GAMES)
             .document(gameId)
             .delete()
+    }
+
+    /**
+     * Reagenda data/horário de uma partida pela callable autoritativa `rescheduleGame`.
+     */
+    suspend fun rescheduleGame(
+        gameId: String,
+        date: String,
+        time: String,
+        endTime: String? = null,
+        durationMinutes: Int? = null
+    ): Result<Unit> {
+        return try {
+            require(gameId.isNotBlank()) { "gameId não pode ser vazio" }
+            val normalizedDate = GameDateTimeParser.normalizeDate(date)
+                ?: throw IllegalArgumentException("Data do jogo inválida: $date")
+            val normalizedTime = GameDateTimeParser.normalizeTime(time)
+                ?: throw IllegalArgumentException("Horário do jogo inválido: $time")
+            val normalizedEndTime = endTime?.trim()?.takeIf { it.isNotEmpty() }?.let { rawEnd ->
+                GameDateTimeParser.normalizeTime(rawEnd)
+                    ?: throw IllegalArgumentException("Horário de término inválido: $rawEnd")
+            }
+            val payload = buildMap<String, Any> {
+                put("gameId", gameId.trim())
+                put("date", normalizedDate)
+                put("time", normalizedTime)
+                normalizedEndTime?.let { put("endTime", it) }
+                durationMinutes?.let { put("durationMinutes", it) }
+            }
+            Firebase.functions(FUNCTIONS_REGION)
+                .httpsCallable("rescheduleGame")
+                .invoke(payload)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFunctionsException) {
+            Result.failure(e.toCallableException())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     // ========== ADMIN: FILA DE REVISÃO DE RECOMPENSAS XP (spec FEAT_2026-11-26) ==========
@@ -405,6 +471,49 @@ internal class FirebaseGamesDataSource(
             "updated_at" to FieldValue.serverTimestamp
         )
         firestore.commitInBatches(snapshot.documents) { doc -> update(doc.reference, updates) }
+    }
+
+    /**
+     * Marca/desmarca presença manual de um jogador pela callable autoritativa
+     * `setManualPlayerPresence` (substitui escrita direta em `confirmations.was_present`,
+     * bloqueada pelas `firestore.rules`).
+     */
+    suspend fun updatePlayerPresence(
+        gameId: String,
+        userId: String,
+        present: Boolean
+    ): Result<Unit> = setManualPlayerPresence(
+        gameId = gameId,
+        userId = userId,
+        wasPresent = present
+    )
+
+    suspend fun setManualPlayerPresence(
+        gameId: String,
+        userId: String,
+        wasPresent: Boolean
+    ): Result<Unit> {
+        return try {
+            require(gameId.isNotBlank() && userId.isNotBlank()) {
+                "gameId e userId são obrigatórios"
+            }
+            Firebase.functions(FUNCTIONS_REGION)
+                .httpsCallable("setManualPlayerPresence")
+                .invoke(
+                    mapOf(
+                        "gameId" to gameId.trim(),
+                        "userId" to userId.trim(),
+                        "wasPresent" to wasPresent
+                    )
+                )
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFunctionsException) {
+            Result.failure(e.toCallableException())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     suspend fun removePlayerFromGame(gameId: String, userId: String): Result<Unit> = suspendRunCatching {
@@ -706,43 +815,191 @@ internal class FirebaseGamesDataSource(
             ))
     }
 
-    suspend fun addGameEvent(gameId: String, event: GameEvent): Result<GameEvent> = suspendRunCatching {
-        // A mesma chave acompanha todo retry interno do callable. O backend
-        // usa esse valor no ID determinístico do evento e devolve o evento
-        // existente quando a resposta anterior se perde na rede.
-        val requestId = event.id.ifBlank { UuidGenerator.generate() }
-        val functions = Firebase.functions(FUNCTIONS_REGION)
-        functions.httpsCallable("submitLiveGameEvent")
-            .invoke(
-                mapOf(
-                    "requestId" to requestId,
-                    "gameId" to gameId,
-                    "eventType" to event.eventType,
-                    "playerId" to event.playerId,
-                    "playerName" to event.playerName,
-                    "teamId" to event.teamId,
-                    "assistedById" to event.assistedById,
-                    "assistedByName" to event.assistedByName,
-                    "minute" to event.minute,
+    suspend fun addGameEvent(gameId: String, event: GameEvent): Result<GameEvent> =
+        addGameEvent(gameId = gameId, event = event, beneficiaryTeamId = event.beneficiaryTeamId)
+
+    suspend fun addGameEvent(
+        gameId: String,
+        event: GameEvent,
+        beneficiaryTeamId: String?
+    ): Result<GameEvent> {
+        return try {
+            // A mesma chave acompanha todo retry interno do callable. O backend
+            // usa esse valor no ID determinístico do evento e devolve o evento
+            // existente quando a resposta anterior se perde na rede.
+            val requestId = event.id.ifBlank { UuidGenerator.generate() }
+            val resolvedBeneficiary = (beneficiaryTeamId ?: event.beneficiaryTeamId)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+            val payload = buildMap<String, Any?> {
+                put("requestId", requestId)
+                put("gameId", gameId)
+                put("eventType", event.eventType)
+                put("playerId", event.playerId)
+                put("playerName", event.playerName)
+                put("teamId", event.teamId)
+                put("assistedById", event.assistedById)
+                put("assistedByName", event.assistedByName)
+                put("minute", event.minute)
+                resolvedBeneficiary?.let { put("beneficiaryTeamId", it) }
+            }
+            val functions = Firebase.functions(FUNCTIONS_REGION)
+            functions.httpsCallable("submitLiveGameEvent")
+                .invoke(payload)
+            Result.success(
+                event.copy(
+                    id = "${gameId}_${requestId}",
+                    beneficiaryTeamId = resolvedBeneficiary
                 )
             )
-        event.copy(id = "${gameId}_${requestId}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFunctionsException) {
+            Result.failure(e.toCallableException())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun submitLiveGameEvent(
+        gameId: String,
+        eventType: GameEventType,
+        playerId: String,
+        playerName: String,
+        teamId: String,
+        assistedById: String? = null,
+        assistedByName: String? = null,
+        beneficiaryTeamId: String? = null,
+        minute: Int = 0,
+        requestId: String? = null
+    ): Result<GameEvent> {
+        val event = GameEvent(
+            id = requestId?.trim().orEmpty(),
+            gameId = gameId,
+            eventType = eventType.name,
+            playerId = playerId,
+            playerName = playerName,
+            teamId = teamId,
+            assistedById = assistedById,
+            assistedByName = assistedByName,
+            minute = minute,
+            createdBy = auth.currentUser?.uid.orEmpty(),
+            beneficiaryTeamId = beneficiaryTeamId
+        )
+        return addGameEvent(gameId = gameId, event = event, beneficiaryTeamId = beneficiaryTeamId)
+    }
+
+    suspend fun controlLiveGameClock(
+        gameId: String,
+        action: String,
+        period: String? = null,
+        stoppageMinutes: Int? = null
+    ): Result<LiveClockControlResult> {
+        return try {
+            require(gameId.isNotBlank() && action.isNotBlank()) {
+                "gameId e action são obrigatórios"
+            }
+            val payload = buildMap<String, Any> {
+                put("gameId", gameId.trim())
+                put("action", action.trim())
+                period?.trim()?.takeIf { it.isNotEmpty() }?.let { put("period", it) }
+                stoppageMinutes?.let { put("stoppageMinutes", it) }
+            }
+            val dto = Firebase.functions(FUNCTIONS_REGION)
+                .httpsCallable("controlLiveGameClock")
+                .invoke(payload)
+                .data(ControlLiveGameClockResponseDto.serializer())
+            Result.success(
+                LiveClockControlResult(
+                    clockStatus = (dto.clockStatus ?: dto.clockStatusSnake)
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: LiveClockStatus.RUNNING,
+                    period = dto.period
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: period?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: LiveGamePeriod.FIRST_HALF,
+                    accumulatedSeconds = (dto.accumulatedSeconds ?: dto.accumulatedSecondsSnake ?: 0L)
+                        .coerceAtLeast(0L),
+                    stoppageMinutes = (dto.stoppageMinutes ?: dto.stoppageMinutesSnake ?: stoppageMinutes ?: 0)
+                        .coerceAtLeast(0),
+                    roundNumber = (dto.roundNumber ?: dto.roundNumberSnake ?: 1)
+                        .coerceAtLeast(1),
+                    serverNowMs = dto.serverNowMs
+                        ?: dto.serverNowMsSnake
+                        ?: Clock.System.now().toEpochMilliseconds()
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FirebaseFunctionsException) {
+            Result.failure(e.toCallableException())
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Alterna reação em um evento ao vivo (`game_events/{eventId}`) atualizando
+     * exclusivamente o mapa `reactions` conforme `isOwnReactionOnlyChange` das rules.
+     */
+    suspend fun toggleLiveEventReaction(
+        eventId: String,
+        userId: String,
+        emoji: String
+    ): Result<Unit> = suspendRunCatching {
+        val trimmedEventId = eventId.trim()
+        require(trimmedEventId.isNotEmpty()) { "eventId não pode ser vazio" }
+        val authUid = auth.currentUser?.uid?.trim()?.takeIf { it.isNotEmpty() }
+        val trimmedUserId = userId.trim()
+        val resolvedUid = authUid ?: trimmedUserId
+        require(resolvedUid.isNotEmpty()) { "Usuário não autenticado" }
+        require(trimmedUserId.isEmpty() || trimmedUserId == resolvedUid) {
+            "Não é permitido alterar reação em nome de outro usuário"
+        }
+        require(emoji in LIVE_REACTION_EMOJIS) { "Reação inválida: $emoji" }
+
+        val docRef = firestore.collection("game_events").document(trimmedEventId)
+        firestore.runTransaction<Unit> {
+            val snapshot = get(docRef)
+            if (!snapshot.exists) {
+                throw NoSuchElementException("Evento ao vivo não encontrado: $trimmedEventId")
+            }
+            val currentReactions = snapshot.readReactionsMap("reactions")
+            val nextReactions = LiveClockCalculator.toggleUserReaction(
+                current = currentReactions,
+                userId = resolvedUid,
+                emoji = emoji
+            )
+            update(docRef, mapOf("reactions" to nextReactions))
+        }
     }
 
     suspend fun getGameEvents(gameId: String): Result<List<GameEvent>> = suspendRunCatching {
         val snapshot = firestore.collection("game_events")
             .where { "game_id" equalTo gameId }
-            .orderBy("minute", Direction.ASCENDING)
+            .orderBy("created_at", Direction.DESCENDING)
+            .limit(LIVE_GAME_EVENTS_QUERY_LIMIT)
             .get()
-        snapshot.documents.mapNotNull { it.toGameEventOrNull() }
+        snapshot.documents
+            .mapNotNull { it.toGameEventOrNull() }
+            .sortedWith(LIVE_EVENT_COMPARATOR)
     }
 
     fun getGameEventsFlow(gameId: String): Flow<Result<List<GameEvent>>> {
         return firestore.collection("game_events")
             .where { "game_id" equalTo gameId }
-            .orderBy("minute", Direction.ASCENDING)
+            .orderBy("created_at", Direction.DESCENDING)
+            .limit(LIVE_GAME_EVENTS_QUERY_LIMIT)
             .snapshots()
-            .map { snapshot -> Result.success(snapshot.documents.mapNotNull { it.toGameEventOrNull() }) }
+            .map { snapshot ->
+                Result.success(
+                    snapshot.documents
+                        .mapNotNull { it.toGameEventOrNull() }
+                        .sortedWith(LIVE_EVENT_COMPARATOR)
+                )
+            }
             .catch { e -> emit(Result.failure(e)) }
     }
 
@@ -895,6 +1152,7 @@ internal class FirebaseGamesDataSource(
                     "player_id" to playerId,
                     "team_id" to teamId,
                     "goals" to if (eventType == GameEventType.GOAL) 1 else 0,
+                    "own_goals" to if (eventType == GameEventType.OWN_GOAL) 1 else 0,
                     "assists" to 0,
                     "saves" to if (eventType == GameEventType.SAVE) 1 else 0,
                     "yellow_cards" to if (eventType == GameEventType.YELLOW_CARD) 1 else 0,
@@ -905,6 +1163,7 @@ internal class FirebaseGamesDataSource(
                 // Atualizar estatística existente
                 when (eventType) {
                     GameEventType.GOAL -> update(statsDocRef, mapOf("goals" to snapshot.getGoals() + 1))
+                    GameEventType.OWN_GOAL -> update(statsDocRef, mapOf("own_goals" to snapshot.getOwnGoals() + 1))
                     GameEventType.SAVE -> update(statsDocRef, mapOf("saves" to snapshot.getSaves() + 1))
                     GameEventType.YELLOW_CARD -> update(statsDocRef, mapOf("yellow_cards" to snapshot.getYellowCards() + 1))
                     GameEventType.RED_CARD -> update(statsDocRef, mapOf("red_cards" to snapshot.getRedCards() + 1))

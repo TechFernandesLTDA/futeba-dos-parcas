@@ -407,11 +407,23 @@ describe("confirmations — update (game owner stats)", () => {
     );
   });
 
-  it("Game owner NAO pode alterar was_present em jogo ja FINISHED", async () => {
+  it("Game owner NAO pode alterar was_present diretamente pelo cliente em nenhum status (usar setManualPlayerPresence)", async () => {
     const db = asPlayerA(testEnv);
     await assertFails(
       db.doc(`confirmations/${GAME_FINISHED}_${UID_PLAYER_B}`).update({
         was_present: false,
+        updated_at: new Date(),
+      })
+    );
+    await assertFails(
+      db.doc(`confirmations/${GAME_SCHEDULED}_${UID_PLAYER_B}`).update({
+        was_present: true,
+        updated_at: new Date(),
+      })
+    );
+    await assertFails(
+      db.doc(`confirmations/${GAME_ACTIVE}_${UID_PLAYER_C}`).update({
+        was_present: true,
         updated_at: new Date(),
       })
     );

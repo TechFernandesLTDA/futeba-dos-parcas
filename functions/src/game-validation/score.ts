@@ -137,15 +137,24 @@ export function calculateGameValidationScore(
 
   const reasons: string[] = [];
   let score = BASE_SCORE;
+  let hasHardAntiFraudAnomaly = false;
 
   if (confirmedCount === 0) {
     score -= 30;
     reasons.push("NO_CONFIRMED_PLAYERS");
   }
 
+  const isGhostGameWithoutPresence =
+    confirmedCount >= 6 &&
+    checkedInCount === 0 &&
+    manualPresenceCount === 0;
+
   if (checkedInCount === 0) {
-    score -= 25;
+    score -= isGhostGameWithoutPresence ? 35 : 25;
     reasons.push("NO_CHECKINS");
+    if (isGhostGameWithoutPresence && eventCount <= 1) {
+      hasHardAntiFraudAnomaly = true;
+    }
   } else if (checkedInRatio >= 0.5) {
     score += 15;
   } else {
@@ -204,8 +213,6 @@ export function calculateGameValidationScore(
     score -= 20;
     reasons.push("FINISH_TOO_EARLY");
   }
-
-  let hasHardAntiFraudAnomaly = false;
 
   if (input.finishedBeforeScheduledStart === true) {
     score -= 35;

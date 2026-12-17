@@ -244,6 +244,13 @@ export function applyConfirmationToWeeklyScore(
   }
 }
 
+const BLOCKED_WEEKLY_REWARD_STATUSES = new Set([
+  "HELD_FOR_REVIEW",
+  "REJECTED_BY_ADMIN",
+  "INELIGIBLE_MIN_PLAYERS",
+  "PENDING_VALIDATION",
+]);
+
 export const processWeeklyRanking = onSchedule(
   {
     schedule: "every sunday 23:57",
@@ -274,6 +281,18 @@ export const processWeeklyRanking = onSchedule(
       return;
     }
 
+    const gameDocs = gamesSnap.docs.filter((gameDoc) => {
+      const rewardStatus = gameDoc.data()?.xp_reward_status;
+      return !(
+        typeof rewardStatus === "string" &&
+        BLOCKED_WEEKLY_REWARD_STATUSES.has(rewardStatus)
+      );
+    });
+    if (gameDocs.length === 0) {
+      logger.info("No eligible games in week", {weekKey});
+      return;
+    }
+
     const scores: WeeklyScores = {};
 
     // FIX #2198: confirmations/teams vivem na coleção RAIZ filtrada por
@@ -284,7 +303,6 @@ export const processWeeklyRanking = onSchedule(
       teamsSnap: admin.firestore.QuerySnapshot;
     }> = [];
     const CHUNK_SIZE = 10;
-    const gameDocs = gamesSnap.docs;
     for (let i = 0; i < gameDocs.length; i += CHUNK_SIZE) {
       const chunk = gameDocs.slice(i, i + CHUNK_SIZE);
       const chunkResults = await Promise.all(
@@ -380,7 +398,7 @@ export const processWeeklyRanking = onSchedule(
       end_date: Timestamp.fromDate(end),
       rankings: topRankings,
       total_players: rankings.length,
-      total_games: gamesSnap.size,
+      total_games: gameDocs.length,
       created_at: FieldValue.serverTimestamp(),
     });
 

@@ -30,10 +30,10 @@ import {
 import {
   calculatePresenceEvidence,
 } from "../game-validation/presence";
-import {requireSafeDocId} from "../validation/guards";
+import {isSafeDocId, requireSafeDocId} from "../validation/guards";
 
 const DEFAULT_RADIUS_METERS = 200;
-const MAX_RADIUS_METERS = 2000;
+export const MAX_RADIUS_METERS = 300;
 const MAX_GPS_ACCURACY_METERS = 100;
 const QR_RADIUS_METERS = 500;
 const CHECKIN_SIGNAL_RECENT_LIMIT = 50;
@@ -534,11 +534,26 @@ export const checkInToGame = onCall(
 
     let qrValid = false;
     if (hasQrToken) {
-      const storedToken = game.checkin_qr_token as string | undefined;
+      const secretSnap = await db()
+        .doc(`game_checkin_secrets/${gameId}`)
+        .get();
+      const secretData = secretSnap?.exists ?
+        (secretSnap.data() as Record<string, unknown> | undefined) :
+        undefined;
+      const hasSecretToken =
+        typeof secretData?.checkin_qr_token === "string" &&
+        secretData.checkin_qr_token.length > 0;
+      const storedToken = hasSecretToken ?
+        (secretData?.checkin_qr_token as string) :
+        (game.checkin_qr_token as string | undefined);
+      const expiresAt = (
+        hasSecretToken ?
+          secretData?.checkin_qr_token_expires_at :
+          game.checkin_qr_token_expires_at
+      ) as Timestamp | undefined;
+
       if (typeof storedToken === "string" && storedToken === qrToken) {
         // FIX #2051: QR token expiration check (24h)
-        const expiresAt = game.checkin_qr_token_expires_at as
-          Timestamp | undefined;
         if (
           expiresAt &&
           typeof expiresAt.toDate === "function" &&
@@ -564,8 +579,38 @@ export const checkInToGame = onCall(
     // FIX #2051: Always validate GPS when coordinates provided.
     // QR uses lenient 500m radius instead of skipping GPS entirely.
     if (hasGps) {
-      const gameLat = game.location_lat as number | undefined;
-      const gameLng = game.location_lng as number | undefined;
+      let gameLat = game.location_lat as number | undefined;
+      let gameLng = game.location_lng as number | undefined;
+      const rawLocationId = game.location_id;
+      if (isSafeDocId(rawLocationId)) {
+        const locSnap = await db()
+          .doc(`locations/${rawLocationId.trim()}`)
+          .get();
+        if (locSnap?.exists) {
+          const locData = (locSnap.data() ?? {}) as Record<string, unknown>;
+          const authLat = typeof locData.latitude === "number" ?
+            locData.latitude :
+            locData.lat;
+          const authLng = typeof locData.longitude === "number" ?
+            locData.longitude :
+            locData.lng;
+          if (
+            typeof authLat === "number" &&
+            typeof authLng === "number" &&
+            Number.isFinite(authLat) &&
+            Number.isFinite(authLng) &&
+            authLat >= -90 &&
+            authLat <= 90 &&
+            authLng >= -180 &&
+            authLng <= 180 &&
+            !(Math.abs(authLat) < 0.01 && Math.abs(authLng) < 0.01)
+          ) {
+            gameLat = authLat;
+            gameLng = authLng;
+          }
+        }
+      }
+
       if (
         typeof gameLat !== "number" ||
         typeof gameLng !== "number" ||
@@ -828,12 +873,19 @@ export const generateCheckinToken = onCall(
     const gameId = requireSafeDocId(rawGameId, "gameId");
 
     const gameRef = db().doc(`games/${gameId}`);
+    const secretRef = db().doc(`game_checkin_secrets/${gameId}`);
     const tokenResult = await db().runTransaction(async (tx) => {
-      const gameSnap = await tx.get(gameRef);
+      const [gameSnap, secretSnap] = await Promise.all([
+        tx.get(gameRef),
+        tx.get(secretRef),
+      ]);
       if (!gameSnap.exists) {
         throw new HttpsError("not-found", "Jogo não encontrado");
       }
       const game = gameSnap.data() as Record<string, unknown>;
+      const secretData = secretSnap?.exists ?
+        (secretSnap.data() as Record<string, unknown> | undefined) :
+        undefined;
 
       const ownerId = game.owner_id as string;
       const coOrganizers = Array.isArray(game.co_organizers) ?
@@ -858,26 +910,76 @@ export const generateCheckinToken = onCall(
         );
       }
 
-      const existingToken = game.checkin_qr_token as string | undefined;
-      const existingExpiresAt = game.checkin_qr_token_expires_at as
+      const secretToken = secretData?.checkin_qr_token as string | undefined;
+      const secretExpiresAt = secretData?.checkin_qr_token_expires_at as
+        Timestamp | undefined;
+      const hasLegacyPublicToken =
+        typeof game.checkin_qr_token === "string" &&
+        game.checkin_qr_token.length > 0;
+
+      if (
+        typeof secretToken === "string" &&
+        secretToken.length > 0 &&
+        secretExpiresAt &&
+        typeof secretExpiresAt.toDate === "function" &&
+        secretExpiresAt.toDate().getTime() > Date.now()
+      ) {
+        if (hasLegacyPublicToken) {
+          tx.update(gameRef, {
+            checkin_qr_token: FieldValue.delete(),
+          });
+        }
+        return {token: secretToken, reused: true};
+      }
+
+      const legacyToken = game.checkin_qr_token as string | undefined;
+      const legacyExpiresAt = game.checkin_qr_token_expires_at as
         Timestamp | undefined;
       if (
-        typeof existingToken === "string" &&
-        existingExpiresAt &&
-        typeof existingExpiresAt.toDate === "function" &&
-        existingExpiresAt.toDate().getTime() > Date.now()
+        typeof legacyToken === "string" &&
+        legacyToken.length > 0 &&
+        legacyExpiresAt &&
+        typeof legacyExpiresAt.toDate === "function" &&
+        legacyExpiresAt.toDate().getTime() > Date.now()
       ) {
-        return {token: existingToken, reused: true};
+        tx.set(
+          secretRef,
+          {
+            game_id: gameId,
+            checkin_qr_token: legacyToken,
+            checkin_qr_token_expires_at: legacyExpiresAt,
+            checkin_qr_token_created_at: FieldValue.serverTimestamp(),
+            created_by: uid,
+          },
+          {merge: true}
+        );
+        tx.update(gameRef, {
+          checkin_qr_token: FieldValue.delete(),
+        });
+        return {token: legacyToken, reused: true};
       }
 
       const token = crypto.randomUUID().replace(/-/g, "").slice(0, 24);
+      const expiresAt = Timestamp.fromMillis(
+        Date.now() + 24 * 60 * 60 * 1000
+      );
+      const createdAt = FieldValue.serverTimestamp();
 
+      tx.set(
+        secretRef,
+        {
+          game_id: gameId,
+          checkin_qr_token: token,
+          checkin_qr_token_expires_at: expiresAt,
+          checkin_qr_token_created_at: createdAt,
+          created_by: uid,
+        },
+        {merge: true}
+      );
       tx.update(gameRef, {
-        checkin_qr_token: token,
-        checkin_qr_token_expires_at: Timestamp.fromMillis(
-          Date.now() + 24 * 60 * 60 * 1000
-        ),
-        checkin_qr_token_created_at: FieldValue.serverTimestamp(),
+        checkin_qr_token: FieldValue.delete(),
+        checkin_qr_token_expires_at: expiresAt,
+        checkin_qr_token_created_at: createdAt,
       });
 
       return {token, reused: false};

@@ -1,7 +1,25 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-16T01:54:34.856Z",
+  "generatedAt": "2026-12-17T04:23:47.140Z",
   "notes": [
+    {
+      "version": "1.19.0",
+      "buildNumber": 48,
+      "releaseDate": "2026-12-17",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Nova tela completa de jogo ao vivo no iOS, integração multi-account com Iniciar sessão com a Apple, Google e senha, e proteção antifraude sincronizada.",
+      "highlights": [],
+      "added": [
+        "**Jogo ao vivo completo no iOS**: acompanhe e marque partidas em tempo real com cronômetro oficial, pausa, períodos, acréscimos, nova rodada para 3 ou 4 times, gol contra, desfazer rápido, reações com emojis e tela sempre ativa para o mesário.",
+        "**Contas conectadas e unificação self-service**: gerencie Apple, Google e senha em uma só tela, preserve seu nome completo no primeiro login com Apple, valide CPF e unifique contas duplicadas em 1 clique.",
+        "**Segurança na conta e nas partidas**: reautenticação nativa com Apple, Google ou senha antes de excluir a conta e bloqueio de cancelamento indevido de presença com bola rolando."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.18.5",
       "buildNumber": 47,

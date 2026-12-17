@@ -1106,10 +1106,11 @@ export {onGameEventCreated} from "./voting/events-rate-limit";
 // SECFIX #426: server-side check-in com validacao GPS + distancia
 export {checkInToGame, generateCheckinToken} from "./voting/check-in";
 
-// #3208: lifecycle server-side para iniciar/finalizar jogos
+// #3208: lifecycle server-side para iniciar/finalizar jogos + cronômetro LIVE
 export {
   startGameLifecycle,
   finishGameLifecycle,
+  controlLiveGameClock,
 } from "./games/lifecycle";
 export {reviewHeldGameRewards} from "./games/reward-review";
 export {
@@ -1260,6 +1261,8 @@ export {
   joinPublicGame,
 } from "./games/join-public-game";
 export {confirmPlayerAsManager} from "./games/confirm-player-as-manager";
+export {setManualPlayerPresence} from "./games/manual-presence";
+export {rescheduleGame} from "./games/reschedule-game";
 export {getFieldAvailability} from "./games/field-availability";
 export {
   findDuplicateLocations,

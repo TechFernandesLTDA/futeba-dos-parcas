@@ -85,6 +85,14 @@ actual class FirebaseDataSource actual constructor() {
     actual suspend fun updateGame(gameId: String, updates: Map<String, Any>): Result<Unit> =
         games.updateGame(gameId, updates)
 
+    actual suspend fun rescheduleGame(
+        gameId: String,
+        date: String,
+        time: String,
+        endTime: String?,
+        durationMinutes: Int?
+    ): Result<Unit> = games.rescheduleGame(gameId, date, time, endTime, durationMinutes)
+
     actual suspend fun deleteGame(gameId: String): Result<Unit> =
         games.deleteGame(gameId)
 
@@ -112,6 +120,12 @@ actual class FirebaseDataSource actual constructor() {
 
     actual suspend fun updatePaymentStatus(gameId: String, userId: String, isPaid: Boolean): Result<Unit> =
         games.updatePaymentStatus(gameId, userId, isPaid)
+
+    actual suspend fun updatePlayerPresence(gameId: String, userId: String, present: Boolean): Result<Unit> =
+        games.updatePlayerPresence(gameId, userId, present)
+
+    actual suspend fun setManualPlayerPresence(gameId: String, userId: String, wasPresent: Boolean): Result<Unit> =
+        games.setManualPlayerPresence(gameId, userId, wasPresent)
 
     actual suspend fun removePlayerFromGame(gameId: String, userId: String): Result<Unit> =
         games.removePlayerFromGame(gameId, userId)
@@ -154,6 +168,50 @@ actual class FirebaseDataSource actual constructor() {
 
     actual suspend fun addGameEvent(gameId: String, event: GameEvent): Result<GameEvent> =
         games.addGameEvent(gameId, event)
+
+    actual suspend fun addGameEvent(
+        gameId: String,
+        event: GameEvent,
+        beneficiaryTeamId: String?
+    ): Result<GameEvent> = games.addGameEvent(gameId, event, beneficiaryTeamId)
+
+    actual suspend fun submitLiveGameEvent(
+        gameId: String,
+        eventType: GameEventType,
+        playerId: String,
+        playerName: String,
+        teamId: String,
+        assistedById: String?,
+        assistedByName: String?,
+        beneficiaryTeamId: String?,
+        minute: Int,
+        requestId: String?
+    ): Result<GameEvent> = games.submitLiveGameEvent(
+        gameId = gameId,
+        eventType = eventType,
+        playerId = playerId,
+        playerName = playerName,
+        teamId = teamId,
+        assistedById = assistedById,
+        assistedByName = assistedByName,
+        beneficiaryTeamId = beneficiaryTeamId,
+        minute = minute,
+        requestId = requestId
+    )
+
+    actual suspend fun controlLiveGameClock(
+        gameId: String,
+        action: String,
+        period: String?,
+        stoppageMinutes: Int?
+    ): Result<LiveClockControlResult> =
+        games.controlLiveGameClock(gameId, action, period, stoppageMinutes)
+
+    actual suspend fun toggleLiveEventReaction(
+        eventId: String,
+        userId: String,
+        emoji: String
+    ): Result<Unit> = games.toggleLiveEventReaction(eventId, userId, emoji)
 
     actual suspend fun getGameEvents(gameId: String): Result<List<GameEvent>> =
         games.getGameEvents(gameId)
@@ -352,6 +410,18 @@ actual class FirebaseDataSource actual constructor() {
     actual suspend fun exportMyData(): Result<ExportMyDataPayload> =
         users.exportMyData()
 
+    actual suspend fun verifyCpfViaCallable(cpf: String): Result<Unit> =
+        users.verifyCpfViaCallable(cpf)
+
+    actual suspend fun requestAccountMergeViaCallable(sourceIdToken: String): Result<AccountMergeRequestResult> =
+        users.requestAccountMergeViaCallable(sourceIdToken)
+
+    actual suspend fun completeAccountMergeViaCallable(
+        requestId: String,
+        cpf: String?
+    ): Result<AccountMergeCompleteResult> =
+        users.completeAccountMergeViaCallable(requestId, cpf)
+
     actual suspend fun registerPushToken(registration: PushTokenRegistration): Result<Unit> =
         users.registerPushToken(registration)
 
@@ -414,6 +484,9 @@ actual class FirebaseDataSource actual constructor() {
 
     actual suspend fun signUpWithEmailPassword(email: String, password: String): Result<String> =
         users.signUpWithEmailPassword(email, password)
+
+    actual suspend fun updateAuthAndProfileName(name: String): Result<Unit> =
+        users.updateAuthAndProfileName(name)
 
     actual suspend fun sendPasswordResetEmail(email: String): Result<Unit> =
         users.sendPasswordResetEmail(email)

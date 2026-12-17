@@ -1155,6 +1155,7 @@ fun AppNavHost(
                     onReauthWithPassword = deleteViewModel::reauthenticateWithPassword,
                     onReauthWithGoogleToken = deleteViewModel::reauthenticateWithGoogle,
                     onReauthGoogleFailed = deleteViewModel::onGoogleCredentialFailed,
+                    onReauthWithApple = deleteViewModel::reauthenticateWithApple,
                     onDismissReauth = deleteViewModel::dismissReauth,
                     onDismissBlockingGroups = deleteViewModel::dismissBlockingGroups,
                     onDismissDeleteError = deleteViewModel::dismissError,

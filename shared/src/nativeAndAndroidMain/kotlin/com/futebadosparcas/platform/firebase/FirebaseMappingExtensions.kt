@@ -319,18 +319,51 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toXpLogOrNull(): Xp
     )
 }
 
+internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.readReactionsMap(
+    field: String = "reactions"
+): Map<String, List<String>> {
+    tryGet<Map<String, List<String>>>(field)?.let { typed ->
+        return buildMap {
+            typed.forEach { (emoji, users) ->
+                if (emoji.isNotBlank()) {
+                    val cleanUsers = users.filter { it.isNotBlank() }
+                    if (cleanUsers.isNotEmpty()) put(emoji, cleanUsers)
+                }
+            }
+        }
+    }
+    val loose = getLooseMap(field) ?: return emptyMap()
+    return buildMap {
+        loose.forEach { (k, v) ->
+            val emoji = (k as? String)?.takeIf { it.isNotBlank() } ?: return@forEach
+            val users = (v as? List<*>)
+                ?.mapNotNull { (it as? String)?.takeIf(String::isNotBlank) }
+                .orEmpty()
+            if (users.isNotEmpty()) put(emoji, users)
+        }
+    }
+}
+
 internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toGameEventOrNull(): GameEvent? {
     if (!exists) return null
+    val rawEventType = tryGet<String>("event_type") ?: tryGet<String>("eventType")
+    val resolvedEventType = rawEventType?.trim()?.takeIf { it.isNotEmpty() } ?: GameEventType.GOAL.name
     return GameEvent(
-        id = id, gameId = tryGet<String>("game_id") ?: tryGet<String>("gameId") ?: "",
-        eventType = tryGet<String>("event_type") ?: tryGet<String>("eventType") ?: GameEventType.GOAL.name,
+        id = id,
+        gameId = tryGet<String>("game_id") ?: tryGet<String>("gameId") ?: "",
+        eventType = resolvedEventType,
         playerId = tryGet<String>("player_id") ?: tryGet<String>("playerId") ?: "",
         playerName = tryGet<String>("player_name") ?: tryGet<String>("playerName") ?: "",
         teamId = tryGet<String>("team_id") ?: tryGet<String>("teamId") ?: "",
         assistedById = tryGet<String>("assisted_by_id") ?: tryGet<String>("assistedById"),
         assistedByName = tryGet<String>("assisted_by_name") ?: tryGet<String>("assistedByName"),
-        minute = safeInt("minute") ?: 0, createdBy = tryGet<String>("created_by") ?: tryGet<String>("createdBy") ?: "",
-        createdAt = safeLong("created_at") ?: safeLong("createdAt")
+        minute = (safeInt("minute") ?: 0).coerceAtLeast(0),
+        createdBy = tryGet<String>("created_by") ?: tryGet<String>("createdBy") ?: "",
+        createdAt = safeEpochMillis("created_at") ?: safeEpochMillis("createdAt"),
+        beneficiaryTeamId = (tryGet<String>("beneficiary_team_id") ?: tryGet<String>("beneficiaryTeamId"))
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() },
+        reactions = readReactionsMap("reactions")
     )
 }
 
@@ -340,16 +373,38 @@ internal fun dev.gitlive.firebase.firestore.DocumentSnapshot.toLiveScoreOrNull()
     val team1Score = safeInt("team1_score") ?: safeInt("team1Score") ?: 0
     val team2Id = tryGet<String>("team2_id") ?: tryGet<String>("team2Id") ?: ""
     val team2Score = safeInt("team2_score") ?: safeInt("team2Score") ?: 0
+    val clockStatus = (tryGet<String>("clock_status") ?: tryGet<String>("clockStatus"))
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: LiveClockStatus.RUNNING
+    val period = tryGet<String>("period")
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: LiveGamePeriod.FIRST_HALF
+    val accumulatedSeconds = (safeLong("accumulated_seconds") ?: safeLong("accumulatedSeconds") ?: 0L)
+        .coerceAtLeast(0L)
+    val periodStartedAt = safeEpochMillis("period_started_at") ?: safeEpochMillis("periodStartedAt")
+    val stoppageMinutes = (safeInt("stoppage_minutes") ?: safeInt("stoppageMinutes") ?: 0)
+        .coerceAtLeast(0)
+    val roundNumber = (safeInt("round_number") ?: safeInt("roundNumber") ?: 1)
+        .coerceAtLeast(1)
     return LiveScore(
-        id = id, gameId = tryGet<String>("game_id") ?: tryGet<String>("gameId") ?: "",
+        id = id,
+        gameId = tryGet<String>("game_id") ?: tryGet<String>("gameId") ?: "",
         // #3942: mapa canônico scores (2-4 times) com fallback legado team1/team2.
         scores = readScoresMap(team1Id, team1Score, team2Id, team2Score),
         team1Id = team1Id,
         team1Score = team1Score,
         team2Id = team2Id,
         team2Score = team2Score,
-        startedAt = safeLong("started_at") ?: safeLong("startedAt"),
-        finishedAt = safeLong("finished_at") ?: safeLong("finishedAt")
+        startedAt = safeEpochMillis("started_at") ?: safeEpochMillis("startedAt"),
+        finishedAt = safeEpochMillis("finished_at") ?: safeEpochMillis("finishedAt"),
+        clockStatus = clockStatus,
+        period = period,
+        accumulatedSeconds = accumulatedSeconds,
+        periodStartedAt = periodStartedAt,
+        stoppageMinutes = stoppageMinutes,
+        roundNumber = roundNumber
     )
 }
 

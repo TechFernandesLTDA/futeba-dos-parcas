@@ -6,11 +6,13 @@ import android.content.ContextWrapper
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,18 +23,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
-import com.futebadosparcas.ui.theme.AppDimensions
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.R
+import com.futebadosparcas.data.repository.LinkedProviderDetail
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.util.AppLogger
+import com.futebadosparcas.util.GoogleCredentialErrorMapper
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import kotlinx.coroutines.launch
@@ -47,8 +56,9 @@ private tailrec fun Context.findActivityOrNull(): Activity? = when (this) {
 }
 
 /**
- * #3190 + Multi-provider: Tela "Contas conectadas" — lista provedores vinculados e
- * permite vincular/desvincular Google e Conta Apple sincronizados entre Android, iOS e Web.
+ * #3190 + Multi-provider: Tela "Contas conectadas" — lista provedores vinculados com detalhes
+ * de e-mail/telefone, permite vincular/desvincular Google e Conta Apple, definir senha de acesso
+ * e orienta unificação caso a conta OAuth já esteja associada a outro cadastro.
  */
 @Composable
 fun ConnectedAccountsScreen(
@@ -73,26 +83,42 @@ fun ConnectedAccountsScreen(
     }
 
     val success = uiState as? ConnectedAccountsUiState.Success
-    val providers = success?.providers ?: emptyList()
-    val hasGoogle = providers.contains("google.com")
-    val hasApple = providers.contains("apple.com")
+    val providers = success?.providers.orEmpty()
+    val providerDetailsByProvider = remember(success?.providerDetails) {
+        success?.providerDetails.orEmpty().associateBy { it.providerId }
+    }
+    val hasGoogle = providers.contains(ConnectedAccountsViewModel.PROVIDER_GOOGLE)
+    val hasApple = providers.contains(ConnectedAccountsViewModel.PROVIDER_APPLE)
+    val hasPassword = providers.contains(ConnectedAccountsViewModel.PROVIDER_PASSWORD)
+    val canSetPassword = !hasPassword && !success?.primaryEmail.isNullOrBlank()
     val primaryCount = providers.count { it in PRIMARY_PROVIDER_IDS }
     val canUnlinkGoogle = hasGoogle && primaryCount > 1
     val canUnlinkApple = hasApple && primaryCount > 1
-    val isBusy = (success?.isLinking == true) || (success?.isUnlinking == true)
+
+    val busyProvider = success?.busyProvider
+    val isAnyBusy = busyProvider != null
+    val isGoogleBusy = busyProvider == ConnectedAccountsViewModel.PROVIDER_GOOGLE
+    val isAppleBusy = busyProvider == ConnectedAccountsViewModel.PROVIDER_APPLE
+    val isPasswordBusy = busyProvider == ConnectedAccountsViewModel.PROVIDER_PASSWORD
 
     var confirmUnlinkProvider by remember { mutableStateOf<String?>(null) }
+    var showSetPasswordDialog by remember { mutableStateOf(false) }
 
-    // Lança o fluxo do Credential Manager para obter o idToken do Google.
-    fun startGoogleLink() {
+    // Lança o fluxo do Credential Manager com fallback GetSignInWithGoogleOption em NoCredentialException.
+    fun startGoogleLink(useSignInWithGoogleFlow: Boolean = false) {
         scope.launch {
+            val serverClientId = resources.getString(R.string.default_web_client_id)
             try {
-                val googleIdOption = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(resources.getString(R.string.default_web_client_id))
-                    .build()
+                val credentialOption = if (useSignInWithGoogleFlow) {
+                    GetSignInWithGoogleOption.Builder(serverClientId).build()
+                } else {
+                    GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(serverClientId)
+                        .build()
+                }
                 val request = GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
+                    .addCredentialOption(credentialOption)
                     .build()
                 val result = credentialManager.getCredential(request = request, context = context)
                 val credential = result.credential
@@ -110,8 +136,21 @@ fun ConnectedAccountsScreen(
                     AppLogger.e(TAG, "Unexpected credential type: ${credential.type}")
                     snackbarHostState.showSnackbar(resources.getString(R.string.connected_accounts_link_error))
                 }
+            } catch (e: GetCredentialCancellationException) {
+                // Cancelamento pelo usuário é silencioso
+                AppLogger.d(TAG) { "Google link cancelled by user" }
+            } catch (e: NoCredentialException) {
+                if (!useSignInWithGoogleFlow) {
+                    AppLogger.d(TAG) { "No credential in sheet; retrying with Sign in with Google flow" }
+                    startGoogleLink(useSignInWithGoogleFlow = true)
+                } else {
+                    val errRes = GoogleCredentialErrorMapper.map(e)
+                    snackbarHostState.showSnackbar(resources.getString(errRes))
+                }
             } catch (e: GetCredentialException) {
-                AppLogger.d(TAG) { "Google link credential cancelled: ${e.message}" }
+                AppLogger.e(TAG, "Google link GetCredentialException: ${e.type}", e)
+                val errRes = GoogleCredentialErrorMapper.map(e)
+                snackbarHostState.showSnackbar(resources.getString(errRes))
             } catch (e: Exception) {
                 AppLogger.e(TAG, "Google link credential failed", e)
                 snackbarHostState.showSnackbar(resources.getString(R.string.connected_accounts_link_error))
@@ -161,7 +200,7 @@ fun ConnectedAccountsScreen(
                 )
             }
 
-            // Lista de provedores vinculados
+            // Lista de provedores vinculados com detalhe de e-mail / relay privado Apple / telefone
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp)
@@ -175,7 +214,11 @@ fun ConnectedAccountsScreen(
                         )
                     } else {
                         providers.forEachIndexed { index, providerId ->
-                            ProviderRow(providerId)
+                            ProviderRow(
+                                providerId = providerId,
+                                detail = providerDetailsByProvider[providerId],
+                                fallbackEmail = success?.primaryEmail
+                            )
                             if (index < providers.lastIndex) HorizontalDivider()
                         }
                     }
@@ -186,12 +229,12 @@ fun ConnectedAccountsScreen(
             if (!hasGoogle) {
                 Button(
                     onClick = { startGoogleLink() },
-                    enabled = !isBusy,
+                    enabled = !isAnyBusy,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = AppDimensions.height_button_large)
                 ) {
-                    if (success?.isLinking == true) {
+                    if (isGoogleBusy) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
@@ -213,8 +256,8 @@ fun ConnectedAccountsScreen(
                 }
             } else {
                 OutlinedButton(
-                    onClick = { confirmUnlinkProvider = "google.com" },
-                    enabled = canUnlinkGoogle && !isBusy,
+                    onClick = { confirmUnlinkProvider = ConnectedAccountsViewModel.PROVIDER_GOOGLE },
+                    enabled = canUnlinkGoogle && !isAnyBusy,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = AppDimensions.height_button_large),
@@ -222,7 +265,7 @@ fun ConnectedAccountsScreen(
                         contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    if (success?.isUnlinking == true) {
+                    if (isGoogleBusy) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp
@@ -243,7 +286,7 @@ fun ConnectedAccountsScreen(
             if (!hasApple) {
                 Button(
                     onClick = { startAppleLink() },
-                    enabled = !isBusy,
+                    enabled = !isAnyBusy,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = AppDimensions.height_button_large),
@@ -252,7 +295,7 @@ fun ConnectedAccountsScreen(
                         contentColor = MaterialTheme.colorScheme.surface
                     )
                 ) {
-                    if (success?.isLinking == true) {
+                    if (isAppleBusy) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
@@ -274,8 +317,8 @@ fun ConnectedAccountsScreen(
                 }
             } else {
                 OutlinedButton(
-                    onClick = { confirmUnlinkProvider = "apple.com" },
-                    enabled = canUnlinkApple && !isBusy,
+                    onClick = { confirmUnlinkProvider = ConnectedAccountsViewModel.PROVIDER_APPLE },
+                    enabled = canUnlinkApple && !isAnyBusy,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = AppDimensions.height_button_large),
@@ -283,7 +326,7 @@ fun ConnectedAccountsScreen(
                         contentColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    if (success?.isUnlinking == true) {
+                    if (isAppleBusy) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp
@@ -293,6 +336,32 @@ fun ConnectedAccountsScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.connected_accounts_unlink_apple),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // Definir senha de acesso quando usuário tem e-mail mas ainda não vinculou "password"
+            if (canSetPassword) {
+                OutlinedButton(
+                    onClick = { showSetPasswordDialog = true },
+                    enabled = !isAnyBusy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AppDimensions.height_button_large)
+                ) {
+                    if (isPasswordBusy) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.Default.Lock, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.connected_accounts_set_password),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -312,7 +381,7 @@ fun ConnectedAccountsScreen(
 
     val pendingProvider = confirmUnlinkProvider
     if (pendingProvider != null) {
-        val isAppleDialog = pendingProvider == "apple.com"
+        val isAppleDialog = pendingProvider == ConnectedAccountsViewModel.PROVIDER_APPLE
         AlertDialog(
             onDismissRequest = { confirmUnlinkProvider = null },
             title = {
@@ -337,7 +406,8 @@ fun ConnectedAccountsScreen(
                         confirmUnlinkProvider = null
                         if (isAppleDialog) viewModel.unlinkAppleAccount()
                         else viewModel.unlinkGoogleAccount()
-                    }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(
                         stringResource(
@@ -349,8 +419,55 @@ fun ConnectedAccountsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmUnlinkProvider = null }) {
+                TextButton(
+                    onClick = { confirmUnlinkProvider = null },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
                     Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
+    if (showSetPasswordDialog) {
+        SetAccessPasswordDialog(
+            email = success?.primaryEmail.orEmpty(),
+            onDismiss = { showSetPasswordDialog = false },
+            onConfirm = { newPassword ->
+                showSetPasswordDialog = false
+                viewModel.linkEmailPassword(newPassword)
+            }
+        )
+    }
+
+    val duplicateProvider = success?.duplicateCredentialProvider
+    if (duplicateProvider != null) {
+        val providerLabel = if (duplicateProvider == ConnectedAccountsViewModel.PROVIDER_APPLE) {
+            stringResource(R.string.connected_accounts_provider_apple)
+        } else {
+            stringResource(R.string.connected_accounts_provider_google)
+        }
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissDuplicateCredentialDialog() },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.MergeType,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = {
+                Text(stringResource(R.string.connected_accounts_duplicate_title, providerLabel))
+            },
+            text = {
+                Text(stringResource(R.string.connected_accounts_duplicate_message, providerLabel))
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.dismissDuplicateCredentialDialog() },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(R.string.confirm))
                 }
             }
         )
@@ -358,7 +475,80 @@ fun ConnectedAccountsScreen(
 }
 
 @Composable
-private fun ProviderRow(providerId: String) {
+private fun SetAccessPasswordDialog(
+    email: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    val passwordsMatch = password.length >= 6 && password == confirmPassword
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        title = { Text(stringResource(R.string.connected_accounts_set_password)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (email.isNotBlank()) {
+                    Text(
+                        text = stringResource(R.string.connected_accounts_set_password_desc, email),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.delete_account_reauth_password)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it },
+                    label = { Text(stringResource(R.string.connected_accounts_confirm_password)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    singleLine = true,
+                    isError = confirmPassword.isNotEmpty() && password != confirmPassword,
+                    supportingText = {
+                        if (confirmPassword.isNotEmpty() && password != confirmPassword) {
+                            Text(stringResource(R.string.connected_accounts_password_mismatch))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(password) },
+                enabled = passwordsMatch,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun ProviderRow(
+    providerId: String,
+    detail: LinkedProviderDetail?,
+    fallbackEmail: String?
+) {
     val labelRes: Int? = when (providerId) {
         "password" -> R.string.connected_accounts_provider_password
         "google.com" -> R.string.connected_accounts_provider_google
@@ -371,6 +561,16 @@ private fun ProviderRow(providerId: String) {
         "phone" -> Icons.Default.Phone
         else -> Icons.Default.AccountCircle
     }
+
+    val isPrivateRelay = detail?.isApplePrivateRelay == true
+    val secondaryIdentifier = when {
+        providerId == "phone" -> detail?.phoneNumber
+        isPrivateRelay -> null
+        !detail?.email.isNullOrBlank() -> detail?.email
+        providerId == "password" && !fallbackEmail.isNullOrBlank() -> fallbackEmail
+        else -> null
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth().padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -396,6 +596,28 @@ private fun ProviderRow(providerId: String) {
                 text = labelRes?.let { stringResource(it) } ?: providerId,
                 fontWeight = FontWeight.Medium
             )
+            if (isPrivateRelay) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.connected_accounts_apple_private_email),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            } else if (!secondaryIdentifier.isNullOrBlank()) {
+                Text(
+                    text = secondaryIdentifier,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         SuggestionChip(
             onClick = {},

@@ -1,73 +1,66 @@
 package com.futebadosparcas.ui.livegame
 
 import android.os.SystemClock
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.EventNote
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.futebadosparcas.R
 import com.futebadosparcas.domain.model.*
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
 import com.futebadosparcas.ui.components.ShimmerBox
-import com.futebadosparcas.ui.theme.GamificationColors
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
-import com.futebadosparcas.R
-import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.design.AppTopBar
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 /**
- * LiveGameScreen - Tela principal de jogo ao vivo em Jetpack Compose
+ * LiveGameScreen - Tela principal de jogo ao vivo padrão 2027 em Jetpack Compose.
  *
- * Features Modernas:
- * - HorizontalPager Material3 para navegação entre tabs
- * - TabRow com indicador animado
- * - Real-time updates via Firestore com collectAsStateWithLifecycle
- * - ExtendedFloatingActionButton com animações
- * - ModalBottomSheet para adicionar eventos
- * - Preparado para KMP (toda lógica no ViewModel)
- * - Swipe gestures para navegação
- * - Performance otimizada com remember e key parameters
- *
- * @param viewModel ViewModel principal do jogo ao vivo
- * @param statsViewModel ViewModel das estatísticas
- * @param eventsViewModel ViewModel dos eventos
- * @param gameId ID do jogo
- * @param onNavigateBack Callback de navegação para voltar
- * @param onNavigateToVote Callback de navegação para votação MVP
+ * Recursos:
+ * - Cronômetro sem drift ancorado em [SystemClock.elapsedRealtime] + [LiveClockCalculator]
+ * - Controles rápidos de relógio para gestores (Pausar/Retomar, Período, Acréscimos, Nova Rodada)
+ * - Marcação Quick-Tap (2 toques) com chips clicáveis (>= 48dp), auto-minuto, Gol Contra,
+ *   filtro anti-auto-farm e Undo 1-toque via Snackbar
+ * - Modo Mesário (`Keep Screen On`) com restauração em `onDispose` e badge de sincronização ao vivo
+ * - Confirmação de encerramento com alerta especial se a partida tiver `< 10 min`
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -80,61 +73,79 @@ fun LiveGameScreen(
     onNavigateToVote: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Estado da UI principal
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // Estado do Pager (2 tabs: Estatísticas e Eventos)
+    val serverOffsetMs by viewModel.serverOffsetMs.collectAsStateWithLifecycle()
+    val isClockBusy by viewModel.isClockBusy.collectAsStateWithLifecycle()
+    val isSubmittingEvent by viewModel.isSubmittingEvent.collectAsStateWithLifecycle()
+
     val pagerState = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Estado do bottom sheet para adicionar eventos
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showAddEventSheet by remember { mutableStateOf(false) }
+    var showFinishConfirmDialog by remember { mutableStateOf(false) }
+    var keepScreenOn by rememberSaveable { mutableStateOf(false) }
 
-    // Observar cada mensagem como evento. Coletar o SharedFlow diretamente
-    // preserva emissões consecutivas com o mesmo texto (#3600).
-    LaunchedEffect(viewModel, snackbarHostState) {
-        collectLiveGameUserMessages(viewModel.userMessage, snackbarHostState)
+    // Modo Mesário: mantém a tela acesa apenas enquanto habilitado e restaura false no onDispose
+    val currentView = LocalView.current
+    DisposableEffect(currentView, keepScreenOn) {
+        currentView.keepScreenOn = keepScreenOn
+        onDispose {
+            currentView.keepScreenOn = false
+        }
     }
 
-    // Observar navegação para votação
+    val undoLabel = stringResource(R.string.live_game_undo_action)
+
+    // Coleta eventos de snackbar com suporte a ação "DESFAZER" em 1 toque
+    LaunchedEffect(viewModel, snackbarHostState, undoLabel) {
+        collectLiveGameSnackbarEvents(
+            events = viewModel.snackbarEvents,
+            snackbarHostState = snackbarHostState,
+            undoLabel = undoLabel,
+            onUndo = { eventId -> viewModel.undoGameEvent(eventId) }
+        )
+    }
+
     LaunchedEffect(Unit) {
         viewModel.navigationEvent.collect { event ->
             when (event) {
-                is LiveGameNavigationEvent.NavigateToVote -> {
-                    onNavigateToVote()
-                }
+                is LiveGameNavigationEvent.NavigateToVote -> onNavigateToVote()
             }
         }
     }
 
-    // Carregar jogo ao iniciar
     LaunchedEffect(gameId) {
         viewModel.loadGame(gameId)
         statsViewModel.observeStats(gameId)
         eventsViewModel.observeEvents(gameId)
     }
 
+    val isSyncing = isClockBusy || isSubmittingEvent
+
     Scaffold(
         topBar = {
             LiveGameTopBar(
                 uiState = uiState,
+                keepScreenOn = keepScreenOn,
+                isSyncing = isSyncing,
+                onToggleKeepScreenOn = { keepScreenOn = !keepScreenOn },
                 onNavigateBack = onNavigateBack
             )
         },
         floatingActionButton = {
-            // FAB animado - só aparece se jogo estiver LIVE
+            // Oculta o FAB para espectadores que não são gestores nem jogadores confirmados
             AnimatedVisibility(
-                visible = uiState is LiveGameUiState.Success &&
-                          (uiState as? LiveGameUiState.Success)?.let { state ->
-                              !state.game.getStatusEnum().let { it == GameStatus.FINISHED } &&
-                              state.game.getStatusEnum() == GameStatus.LIVE
-                          } == true,
+                visible = (uiState as? LiveGameUiState.Success)?.let { state ->
+                    state.canAddEvents && state.game.getStatusEnum() == GameStatus.LIVE
+                } == true,
                 enter = scaleIn() + fadeIn(),
                 exit = scaleOut() + fadeOut()
             ) {
                 LiveGameFAB(
                     pagerState = pagerState,
+                    isSubmitting = isSubmittingEvent,
                     onClick = { showAddEventSheet = true }
                 )
             }
@@ -144,7 +155,8 @@ fun LiveGameScreen(
                 Snackbar(
                     snackbarData = data,
                     containerColor = MaterialTheme.colorScheme.inverseSurface,
-                    contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    actionColor = MaterialTheme.colorScheme.inversePrimary
                 )
             }
         }
@@ -163,18 +175,28 @@ fun LiveGameScreen(
                     Column(
                         modifier = Modifier.fillMaxSize().adaptiveContentWidth()
                     ) {
-                        // Header com placar e informações do jogo
                         LiveGameHeader(
                             state = state,
-                            onFinishGame = { viewModel.finishGame() }
+                            serverOffsetMs = serverOffsetMs,
+                            isClockBusy = isClockBusy,
+                            onTogglePause = { viewModel.togglePauseClock() },
+                            onSelectPeriod = { viewModel.setPeriod(it) },
+                            onAddStoppage = { viewModel.addStoppageMinutes(it) },
+                            onResetRound = { viewModel.resetRound() },
+                            onRequestFinishGame = { showFinishConfirmDialog = true }
                         )
 
-                        // TabRow + HorizontalPager
                         LiveGameTabs(
                             pagerState = pagerState,
                             statsViewModel = statsViewModel,
                             eventsViewModel = eventsViewModel,
                             gameId = gameId,
+                            state = state,
+                            onEventFeedback = { msg ->
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(msg)
+                                }
+                            },
                             onTabSelected = { tabIndex ->
                                 scope.launch {
                                     pagerState.animateScrollToPage(tabIndex)
@@ -183,31 +205,72 @@ fun LiveGameScreen(
                         )
                     }
 
-                    // Bottom Sheet para adicionar eventos
                     if (showAddEventSheet) {
+                        val initialAutoMinute = remember(state.score, serverOffsetMs) {
+                            LiveClockCalculator.currentMinute(
+                                score = state.score,
+                                nowEpochMs = System.currentTimeMillis(),
+                                serverOffsetMs = serverOffsetMs
+                            )
+                        }
                         AddEventBottomSheet(
                             sheetState = sheetState,
                             teamScores = state.teamScores,
-                            gameId = gameId,
+                            initialMinute = initialAutoMinute,
+                            isManager = state.isManager,
+                            currentUserId = state.currentUserId,
+                            isSubmitting = isSubmittingEvent,
                             onDismiss = { showAddEventSheet = false },
-                            onEventAdded = { eventType, playerId, playerName, teamId, assistId, assistName, minute ->
-                                // Adicionar evento via ViewModel
+                            onEventAdded = { eventType, playerId, playerName, teamId, assistId, assistName, beneficiaryTeamId, minute ->
                                 when (eventType) {
                                     GameEventType.GOAL -> viewModel.addGoal(
-                                        playerId, playerName, teamId, assistId, assistName, minute
+                                        playerId = playerId,
+                                        playerName = playerName,
+                                        teamId = teamId,
+                                        assistedById = assistId,
+                                        assistedByName = assistName,
+                                        minute = minute
+                                    )
+                                    GameEventType.OWN_GOAL -> viewModel.addOwnGoal(
+                                        playerId = playerId,
+                                        playerName = playerName,
+                                        teamId = teamId,
+                                        beneficiaryTeamId = beneficiaryTeamId,
+                                        minute = minute
                                     )
                                     GameEventType.SAVE -> viewModel.addSave(
-                                        playerId, playerName, teamId, minute
+                                        playerId = playerId,
+                                        playerName = playerName,
+                                        teamId = teamId,
+                                        minute = minute
                                     )
                                     GameEventType.YELLOW_CARD -> viewModel.addYellowCard(
-                                        playerId, playerName, teamId, minute
+                                        playerId = playerId,
+                                        playerName = playerName,
+                                        teamId = teamId,
+                                        minute = minute
                                     )
                                     GameEventType.RED_CARD -> viewModel.addRedCard(
-                                        playerId, playerName, teamId, minute
+                                        playerId = playerId,
+                                        playerName = playerName,
+                                        teamId = teamId,
+                                        minute = minute
                                     )
-                                    else -> {}
+                                    else -> Unit
                                 }
                                 showAddEventSheet = false
+                            }
+                        )
+                    }
+
+                    if (showFinishConfirmDialog) {
+                        LiveFinishConfirmDialog(
+                            state = state,
+                            serverOffsetMs = serverOffsetMs,
+                            onDismiss = { showFinishConfirmDialog = false },
+                            onConfirm = {
+                                showFinishConfirmDialog = false
+                                viewModel.finishGame()
                             }
                         )
                     }
@@ -234,27 +297,64 @@ internal suspend fun collectLiveGameUserMessages(
     }
 }
 
+internal suspend fun collectLiveGameSnackbarEvents(
+    events: Flow<LiveGameSnackbarEvent>,
+    snackbarHostState: SnackbarHostState,
+    undoLabel: String,
+    onUndo: (String) -> Unit
+) {
+    events.collect { evt ->
+        if (evt.message.isNotBlank()) {
+            val undoId = evt.undoEventId
+            if (!undoId.isNullOrBlank()) {
+                val res = snackbarHostState.showSnackbar(
+                    message = evt.message,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Short
+                )
+                if (res == SnackbarResult.ActionPerformed) {
+                    onUndo(undoId)
+                }
+            } else {
+                snackbarHostState.showSnackbar(evt.message)
+            }
+        }
+    }
+}
+
 /**
- * TopBar com informações do jogo
+ * TopBar com status de sincronização ao vivo e toggle de Modo Mesário (manter tela acesa).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LiveGameTopBar(
     uiState: LiveGameUiState,
+    keepScreenOn: Boolean,
+    isSyncing: Boolean,
+    onToggleKeepScreenOn: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     TopAppBar(
         title = {
             if (uiState is LiveGameUiState.Success) {
                 Column {
-                    Text(
-                        text = stringResource(R.string.live_game_label),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.live_game_label),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        LiveSyncStatusBadge(
+                            isLive = uiState.game.getStatusEnum() == GameStatus.LIVE,
+                            isSyncing = isSyncing
+                        )
+                    }
                     Text(
                         text = "${uiState.game.locationName} - ${uiState.game.fieldName}",
                         style = MaterialTheme.typography.bodySmall,
@@ -275,57 +375,218 @@ private fun LiveGameTopBar(
             }
         },
         navigationIcon = {
-            IconButton(onClick = onNavigateBack) {
+            IconButton(
+                onClick = onNavigateBack,
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = stringResource(R.string.action_back)
                 )
             }
         },
+        actions = {
+            FilterChip(
+                selected = keepScreenOn,
+                onClick = onToggleKeepScreenOn,
+                label = {
+                    Text(
+                        text = stringResource(R.string.live_game_scorer_mode_short),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = if (keepScreenOn) Icons.Default.LightMode else Icons.Default.BrightnessLow,
+                        contentDescription = stringResource(R.string.live_game_scorer_mode_cd),
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .heightIn(min = 48.dp)
+            )
+        },
         colors = AppTopBar.surfaceColors()
     )
 }
 
-/**
- * Cronômetro isolado - reduz recomposições para apenas este componente
- * Atualiza a cada 1 segundo sem causar recomposição de parent components (98% menos recomposições)
- */
 @Composable
-private fun IsolatedGameTimer(
-    startTimeMs: Long?,
-    isFinished: Boolean
+private fun LiveSyncStatusBadge(
+    isLive: Boolean,
+    isSyncing: Boolean
 ) {
-    var elapsedTime by remember { mutableLongStateOf(0L) }
-
-    LaunchedEffect(startTimeMs, isFinished) {
-        if (startTimeMs != null && !isFinished) {
-            while (true) {
-                elapsedTime = System.currentTimeMillis() - startTimeMs
-                kotlinx.coroutines.delay(1000L)
-            }
-        }
+    val containerColor = when {
+        isSyncing -> MaterialTheme.colorScheme.tertiaryContainer
+        isLive -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val contentColor = when {
+        isSyncing -> MaterialTheme.colorScheme.onTertiaryContainer
+        isLive -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val text = when {
+        isSyncing -> stringResource(R.string.live_game_syncing_badge)
+        isLive -> stringResource(R.string.live_game_synced_badge)
+        else -> stringResource(R.string.live_game_end_label)
     }
 
-    val minutes = (elapsedTime / 1000 / 60).toInt()
-    val seconds = (elapsedTime / 1000 % 60).toInt()
-
-    Text(
-        text = if (isFinished) stringResource(R.string.live_game_end_label) else String.format("%02d:%02d", minutes, seconds),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onPrimaryContainer
-    )
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = containerColor
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(contentColor, CircleShape)
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor
+            )
+        }
+    }
 }
 
 /**
- * Header com placar, cronômetro e botão de finalizar
+ * Cronômetro isolado e sem drift — usa [LiveClockCalculator] ancorado em [SystemClock.elapsedRealtime],
+ * impossibilitando tempos negativos (`00:-5`) ou saltos caso o relógio de parede mude.
  */
+@Composable
+private fun IsolatedGameTimer(
+    score: LiveScore,
+    serverOffsetMs: Long,
+    isFinished: Boolean
+) {
+    val anchorWallMs = remember(score, serverOffsetMs) { System.currentTimeMillis() }
+    val anchorMonotonicMs = remember(score, serverOffsetMs) { SystemClock.elapsedRealtime() }
+
+    var elapsedSeconds by remember(score, serverOffsetMs) {
+        mutableLongStateOf(
+            LiveClockCalculator.elapsedSeconds(
+                score = score,
+                nowEpochMs = anchorWallMs,
+                serverOffsetMs = serverOffsetMs
+            )
+        )
+    }
+
+    val isPaused = score.clockStatus.trim().equals(LiveClockStatus.PAUSED, ignoreCase = true)
+
+    LaunchedEffect(score, serverOffsetMs, isFinished, isPaused) {
+        if (!isFinished && !isPaused) {
+            while (true) {
+                val monotonicDelta = (SystemClock.elapsedRealtime() - anchorMonotonicMs).coerceAtLeast(0L)
+                val monotonicNowEpochMs = anchorWallMs + monotonicDelta
+                elapsedSeconds = LiveClockCalculator.elapsedSeconds(
+                    score = score,
+                    nowEpochMs = monotonicNowEpochMs,
+                    serverOffsetMs = serverOffsetMs
+                )
+                delay(500L)
+            }
+        } else {
+            val monotonicDelta = (SystemClock.elapsedRealtime() - anchorMonotonicMs).coerceAtLeast(0L)
+            elapsedSeconds = LiveClockCalculator.elapsedSeconds(
+                score = score,
+                nowEpochMs = anchorWallMs + monotonicDelta,
+                serverOffsetMs = serverOffsetMs
+            )
+        }
+    }
+
+    val clockLabel = if (isFinished) {
+        stringResource(R.string.live_game_end_label)
+    } else {
+        LiveClockCalculator.formatClock(elapsedSeconds, score.stoppageMinutes)
+    }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+            ) {
+                Text(
+                    text = LiveClockCalculator.formatPeriod(score.period),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+
+            if (score.roundNumber > 1) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.live_game_round_badge, score.roundNumber),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            if (isPaused && !isFinished) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.live_game_clock_paused_badge),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = clockLabel,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    }
+}
+
+/**
+ * Header com placar, cronômetro sem drift, controles rápidos para gestores e botão de finalizar.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LiveGameHeader(
     state: LiveGameUiState.Success,
-    onFinishGame: () -> Unit
+    serverOffsetMs: Long,
+    isClockBusy: Boolean,
+    onTogglePause: () -> Unit,
+    onSelectPeriod: (String) -> Unit,
+    onAddStoppage: (Int) -> Unit,
+    onResetRound: () -> Unit,
+    onRequestFinishGame: () -> Unit
 ) {
     val isFinished = state.game.getStatusEnum() == GameStatus.FINISHED
+    val isPaused = state.score.clockStatus.trim().equals(LiveClockStatus.PAUSED, ignoreCase = true)
+    var showClockControls by rememberSaveable { mutableStateOf(false) }
 
     Card(
         modifier = Modifier
@@ -343,29 +604,138 @@ private fun LiveGameHeader(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Cronômetro isolado (reduz recomposições em 98%)
-            if (state.score.startedAt != null || isFinished) {
-                IsolatedGameTimer(
-                    startTimeMs = state.score.startedAt,
-                    isFinished = isFinished
-                )
-            }
+            IsolatedGameTimer(
+                score = state.score,
+                serverOffsetMs = serverOffsetMs,
+                isFinished = isFinished
+            )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Placar — 2 times (clássico com "VS") ou 3-4 times (FlowRow responsivo).
-            // #3942: o placar é lido do mapa canônico teamScores, não dos campos
-            // legados team1/team2, para suportar jogos de até 4 times.
             TeamScoreBoard(teamScores = state.teamScores)
 
-            // Botão de finalizar (apenas para organizador e se jogo não finalizado)
-            if (state.isOwner && !isFinished) {
+            if (state.isManager && !isFinished) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = onFinishGame,
+
+                Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilledTonalButton(
+                        onClick = onTogglePause,
+                        enabled = !isClockBusy,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(
+                                if (isPaused) R.string.live_game_resume else R.string.live_game_pause
+                            )
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = { showClockControls = !showClockControls },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Timer,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.live_game_clock_controls_toggle))
+                    }
+                }
+
+                AnimatedVisibility(visible = showClockControls) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Seleção de Período: 1ºT / Int / 2ºT / Prorr.
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val periods = listOf(
+                                LiveGamePeriod.FIRST_HALF to stringResource(R.string.live_game_first_half_abbr),
+                                LiveGamePeriod.HALFTIME to stringResource(R.string.live_game_period_halftime_abbr),
+                                LiveGamePeriod.SECOND_HALF to stringResource(R.string.live_game_second_half_abbr),
+                                LiveGamePeriod.EXTRA to stringResource(R.string.live_game_period_extra_abbr)
+                            )
+                            periods.forEach { (periodKey, label) ->
+                                FilterChip(
+                                    selected = state.score.period.equals(periodKey, ignoreCase = true),
+                                    onClick = { onSelectPeriod(periodKey) },
+                                    enabled = !isClockBusy,
+                                    label = { Text(label) },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                )
+                            }
+                        }
+
+                        // Acréscimos (+1' / +2' / +3' / Zerar) e Nova Rodada (3-4 times)
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(1, 2, 3).forEach { addMin ->
+                                AssistChip(
+                                    onClick = { onAddStoppage(addMin) },
+                                    enabled = !isClockBusy,
+                                    label = { Text("+${addMin}'") },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                )
+                            }
+                            if (state.score.stoppageMinutes > 0) {
+                                AssistChip(
+                                    onClick = { onAddStoppage(0) },
+                                    enabled = !isClockBusy,
+                                    label = { Text("0'") },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                )
+                            }
+                            if (state.teamScores.size >= 3) {
+                                AssistChip(
+                                    onClick = onResetRound,
+                                    enabled = !isClockBusy,
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Refresh,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    },
+                                    label = { Text(stringResource(R.string.live_game_new_round)) },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Button(
+                    onClick = onRequestFinishGame,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
                     )
                 ) {
                     Icon(
@@ -374,7 +744,7 @@ private fun LiveGameHeader(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.live_game_finish_content))
+                    Text(text = stringResource(R.string.live_game_finish))
                 }
             }
         }
@@ -382,16 +752,125 @@ private fun LiveGameHeader(
 }
 
 /**
- * Placar responsivo dos times. Renderiza 2 a 4 times.
- *
- * - **2 times:** Row centralizado com separador "VS" (identidade clássica).
- * - **3-4 times:** [FlowRow] que envolve para a próxima linha em telas
- *   estreitas e ocupa uma única linha em tablets/desktop, sem overflow.
- *
- * Cada time recebe um acento distinto (primary/secondary/tertiary/error) e o
- * nó é anotado com [contentDescription][androidx.compose.ui.semantics.semantics]
- * para leitores de tela ("Time A, 2 gols").
+ * Diálogo de confirmação ao encerrar jogo ao vivo, com alerta especial se `< 10 min`.
  */
+@Composable
+private fun LiveFinishConfirmDialog(
+    state: LiveGameUiState.Success,
+    serverOffsetMs: Long,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val elapsedSeconds = remember(state.score, serverOffsetMs) {
+        LiveClockCalculator.elapsedSeconds(
+            score = state.score,
+            nowEpochMs = System.currentTimeMillis(),
+            serverOffsetMs = serverOffsetMs
+        )
+    }
+    val isShortMatch = elapsedSeconds < 600L
+
+    val scoreSummary = remember(state.teamScores) {
+        state.teamScores.mapIndexed { idx, ts ->
+            val name = ts.team.name.ifBlank { "Time ${idx + 1}" }
+            "$name ${ts.score}"
+        }.joinToString(" × ")
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = if (isShortMatch) Icons.Default.Warning else Icons.Default.SportsScore,
+                contentDescription = null,
+                tint = if (isShortMatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            )
+        },
+        title = { Text(stringResource(R.string.live_game_finish)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = stringResource(R.string.live_game_official_score_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = scoreSummary,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.live_game_finish_official_info),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (isShortMatch) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.live_game_short_match_warning,
+                                    LiveClockCalculator.formatMmSs(elapsedSeconds)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            ) {
+                Text(stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TeamScoreBoard(
@@ -427,8 +906,6 @@ private fun TeamScoreBoard(
                 TeamScoreCard(
                     teamScore = teamScore,
                     index = index,
-                    // Sem weight: o FlowRow envolve para a próxima linha em
-                    // telas estreitas e mantém uma linha em telas largas.
                     modifier = Modifier.widthIn(min = 84.dp, max = 120.dp)
                 )
             }
@@ -436,10 +913,6 @@ private fun TeamScoreBoard(
     }
 }
 
-/**
- * Cor de acento por time, derivada dos roles do Material 3 para garantir
- * contraste e distinção sem hardcodear hex. Cicla a cada 4 times.
- */
 @Composable
 private fun teamAccentColor(index: Int): Color = when (index % 4) {
     0 -> MaterialTheme.colorScheme.primary
@@ -448,12 +921,6 @@ private fun teamAccentColor(index: Int): Color = when (index % 4) {
     else -> MaterialTheme.colorScheme.error
 }
 
-/**
- * Card de placar de um time. O nome usa onPrimaryContainer (contraste AA
- * garantido pelo scheme); o número usa o acento do time sobre o próprio
- * acento a 20% — legível para texto grande/negrito (AA large ≥ 3:1).
- * O contentDescription descreve time + placar para acessibilidade.
- */
 @Composable
 private fun TeamScoreCard(
     teamScore: TeamScore,
@@ -464,7 +931,6 @@ private fun TeamScoreCard(
     val displayName = teamScore.team.name.ifEmpty {
         stringResource(R.string.live_game_team_default_n, index + 1)
     }
-    // pluralStringResource é @Composable; chamado fora do lambda semantics.
     val goalsLabel = pluralStringResource(
         R.plurals.live_game_goals_count, teamScore.score, teamScore.score
     )
@@ -508,9 +974,6 @@ private fun TeamScoreCard(
     }
 }
 
-/**
- * TabRow + HorizontalPager com as duas tabs (Estatísticas e Eventos)
- */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun LiveGameTabs(
@@ -518,13 +981,20 @@ private fun LiveGameTabs(
     statsViewModel: LiveStatsViewModel,
     eventsViewModel: LiveEventsViewModel,
     gameId: String,
+    state: LiveGameUiState.Success,
+    onEventFeedback: (String) -> Unit,
     onTabSelected: (Int) -> Unit
 ) {
     val tabTitles = listOf(stringResource(R.string.live_game_statistics), stringResource(R.string.live_game_events))
     val tabIcons = listOf(Icons.Default.BarChart, Icons.AutoMirrored.Filled.EventNote)
+    val teamNamesById = remember(state.teamScores) {
+        state.teamScores.mapIndexed { idx, ts ->
+            ts.team.id to ts.team.name.ifBlank { "Time ${idx + 1}" }
+        }.toMap()
+    }
+    val isLive = state.game.getStatusEnum() == GameStatus.LIVE
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // PrimaryTabRow
         PrimaryTabRow(
             selectedTabIndex = pagerState.currentPage,
             containerColor = MaterialTheme.colorScheme.surface,
@@ -540,6 +1010,7 @@ private fun LiveGameTabs(
                 Tab(
                     selected = pagerState.currentPage == index,
                     onClick = { onTabSelected(index) },
+                    modifier = Modifier.heightIn(min = 48.dp),
                     text = {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -564,80 +1035,62 @@ private fun LiveGameTabs(
             }
         }
 
-        // HorizontalPager
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize()
         ) { page ->
             when (page) {
-                0 -> LiveStatsTab(
+                0 -> LiveStatsScreen(
                     viewModel = statsViewModel,
                     gameId = gameId
                 )
-                1 -> LiveEventsTab(
+                1 -> LiveEventsScreen(
                     viewModel = eventsViewModel,
-                    gameId = gameId
+                    gameId = gameId,
+                    currentUserId = state.currentUserId,
+                    isManager = state.isManager,
+                    isLive = isLive,
+                    teamNamesById = teamNamesById,
+                    onActionMessage = onEventFeedback
                 )
             }
         }
     }
 }
 
-/**
- * Tab de Estatísticas (reutiliza LiveStatsScreen)
- */
-@Composable
-private fun LiveStatsTab(
-    viewModel: LiveStatsViewModel,
-    gameId: String
-) {
-    LiveStatsScreen(
-        viewModel = viewModel,
-        gameId = gameId,
-        onPlayerClick = { /* Handle player click if needed */ }
-    )
-}
-
-/**
- * Tab de Eventos (reutiliza LiveEventsScreen)
- */
-@Composable
-private fun LiveEventsTab(
-    viewModel: LiveEventsViewModel,
-    gameId: String
-) {
-    LiveEventsScreen(
-        viewModel = viewModel,
-        gameId = gameId,
-        onEventClick = { /* Handle event click if needed */ }
-    )
-}
-
-/**
- * FAB Animado (Extended quando na tab de eventos)
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LiveGameFAB(
     pagerState: androidx.compose.foundation.pager.PagerState,
+    isSubmitting: Boolean,
     onClick: () -> Unit
 ) {
     val expanded by remember {
-        derivedStateOf { pagerState.currentPage == 1 } // Expandido na tab de eventos
+        derivedStateOf { pagerState.currentPage == 1 }
     }
     val haptics = LocalHapticFeedback.current
 
     ExtendedFloatingActionButton(
         onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            onClick()
+            if (!isSubmitting) {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onClick()
+            }
         },
         expanded = expanded,
         icon = {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = stringResource(R.string.live_game_add_event)
-            )
+            if (isSubmitting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.live_game_add_event)
+                )
+            }
         },
         text = {
             Text(text = stringResource(R.string.live_game_add_event))
@@ -648,14 +1101,18 @@ private fun LiveGameFAB(
 }
 
 /**
- * Bottom Sheet para adicionar eventos
+ * Bottom Sheet Quick-Tap (2 toques) com chips clicáveis (>= 48dp), auto-minuto,
+ * Gol Contra (2 a 4 times) e filtro anti-auto-farm para atletas não-gestores.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun AddEventBottomSheet(
     sheetState: SheetState,
     teamScores: List<TeamScore>,
-    gameId: String,
+    initialMinute: Int,
+    isManager: Boolean,
+    currentUserId: String?,
+    isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onEventAdded: (
         eventType: GameEventType,
@@ -664,6 +1121,7 @@ private fun AddEventBottomSheet(
         teamId: String,
         assistId: String?,
         assistName: String?,
+        beneficiaryTeamId: String?,
         minute: Int
     ) -> Unit
 ) {
@@ -671,7 +1129,63 @@ private fun AddEventBottomSheet(
     var selectedTeamScore by remember { mutableStateOf(teamScores.firstOrNull()) }
     var selectedPlayer by remember { mutableStateOf<GameConfirmation?>(null) }
     var selectedAssist by remember { mutableStateOf<GameConfirmation?>(null) }
-    var minute by remember { mutableStateOf("0") }
+    var selectedBeneficiaryTeamId by remember {
+        mutableStateOf(
+            teamScores.getOrNull(1)?.team?.id
+        )
+    }
+    var minute by remember(initialMinute) { mutableStateOf(initialMinute.toString()) }
+
+    val restrictSelfReport = !isManager &&
+        !currentUserId.isNullOrBlank() &&
+        selectedEventType in setOf(GameEventType.GOAL, GameEventType.SAVE)
+
+    val currentPlayers = remember(selectedTeamScore, restrictSelfReport, currentUserId) {
+        val raw = selectedTeamScore?.players.orEmpty()
+        if (restrictSelfReport) {
+            raw.filter { it.userId != currentUserId }
+        } else {
+            raw
+        }
+    }
+
+    val wasSelfFilteredOut = remember(selectedTeamScore, restrictSelfReport, currentUserId) {
+        restrictSelfReport && selectedTeamScore?.players.orEmpty().any { it.userId == currentUserId }
+    }
+
+    // Reseta seleções dependentes quando time ou tipo mudam e deixam de ser válidos
+    LaunchedEffect(selectedTeamScore, selectedEventType) {
+        if (selectedPlayer != null && currentPlayers.none { it.userId == selectedPlayer?.userId }) {
+            selectedPlayer = null
+        }
+        if (selectedEventType != GameEventType.GOAL) {
+            selectedAssist = null
+        } else if (selectedAssist != null &&
+            (selectedAssist?.userId == selectedPlayer?.userId ||
+                (!isManager && selectedAssist?.userId == currentUserId) ||
+                selectedTeamScore?.players.orEmpty().none { it.userId == selectedAssist?.userId })
+        ) {
+            selectedAssist = null
+        }
+
+        if (selectedEventType == GameEventType.OWN_GOAL) {
+            val opposingTeams = teamScores.filter { it.team.id != selectedTeamScore?.team?.id }
+            if (selectedBeneficiaryTeamId == null ||
+                selectedBeneficiaryTeamId == selectedTeamScore?.team?.id ||
+                opposingTeams.none { it.team.id == selectedBeneficiaryTeamId }
+            ) {
+                selectedBeneficiaryTeamId = opposingTeams.firstOrNull()?.team?.id
+            }
+        }
+    }
+
+    val isBeneficiaryValid = selectedEventType != GameEventType.OWN_GOAL ||
+        (!selectedBeneficiaryTeamId.isNullOrBlank() && selectedBeneficiaryTeamId != selectedTeamScore?.team?.id)
+
+    val canConfirm = !isSubmitting &&
+        selectedTeamScore != null &&
+        selectedPlayer != null &&
+        isBeneficiaryValid
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -685,19 +1199,34 @@ private fun AddEventBottomSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
                 .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Título
-            Text(
-                text = stringResource(R.string.live_game_add_event_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.live_game_add_event_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                // Campo compacto de minuto auto-preenchido pelo relógio ao vivo
+                OutlinedTextField(
+                    value = minute,
+                    onValueChange = { minute = it.filter { ch -> ch.isDigit() }.take(3) },
+                    label = { Text(stringResource(R.string.live_game_minute)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.width(96.dp)
+                )
+            }
 
             HorizontalDivider()
 
-            // Tipo de Evento
+            // Tipo de Evento (chips grandes >= 48dp)
             Text(
                 text = stringResource(R.string.live_game_event_type),
                 style = MaterialTheme.typography.titleSmall,
@@ -729,6 +1258,13 @@ private fun AddEventBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 EventTypeChip(
+                    label = stringResource(R.string.live_game_own_goal),
+                    icon = "🥅",
+                    selected = selectedEventType == GameEventType.OWN_GOAL,
+                    onClick = { selectedEventType = GameEventType.OWN_GOAL },
+                    modifier = Modifier.weight(1f)
+                )
+                EventTypeChip(
                     label = stringResource(R.string.live_game_yellow_card),
                     icon = "🟨",
                     selected = selectedEventType == GameEventType.YELLOW_CARD,
@@ -746,7 +1282,7 @@ private fun AddEventBottomSheet(
 
             HorizontalDivider()
 
-            // Seleção de Time — #3942: FlowRow com 2 a 4 times (chips com touch target ≥48dp).
+            // Passo 1 Quick-Tap: Seleção de Time (chips >= 48dp)
             Text(
                 text = stringResource(R.string.live_game_select_team),
                 style = MaterialTheme.typography.titleSmall,
@@ -767,152 +1303,212 @@ private fun AddEventBottomSheet(
                         selected = selectedTeamScore?.team?.id == team.id,
                         onClick = { selectedTeamScore = teamScore },
                         label = { Text(label) },
-                        modifier = Modifier.widthIn(min = 96.dp)
+                        modifier = Modifier
+                            .widthIn(min = 96.dp)
+                            .heightIn(min = 48.dp)
                     )
+                }
+            }
+
+            // Seleção do time beneficiado em Gol Contra (automático em 2 times, chips em 3-4 times)
+            if (selectedEventType == GameEventType.OWN_GOAL) {
+                val opposingTeams = remember(teamScores, selectedTeamScore) {
+                    teamScores.filter { it.team.id != selectedTeamScore?.team?.id }
+                }
+                if (teamScores.size >= 3) {
+                    Text(
+                        text = stringResource(R.string.live_game_select_beneficiary_team),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        opposingTeams.forEach { opp ->
+                            val oppIndex = teamScores.indexOfFirst { it.team.id == opp.team.id }
+                            val label = opp.team.name.ifEmpty {
+                                stringResource(R.string.live_game_team_default_n, oppIndex + 1)
+                            }
+                            FilterChip(
+                                selected = selectedBeneficiaryTeamId == opp.team.id,
+                                onClick = { selectedBeneficiaryTeamId = opp.team.id },
+                                label = { Text(label) },
+                                modifier = Modifier
+                                    .widthIn(min = 96.dp)
+                                    .heightIn(min = 48.dp)
+                            )
+                        }
+                    }
+                } else {
+                    val autoOpp = opposingTeams.firstOrNull()
+                    if (autoOpp != null) {
+                        val oppIndex = teamScores.indexOfFirst { it.team.id == autoOpp.team.id }
+                        val oppName = autoOpp.team.name.ifEmpty {
+                            stringResource(R.string.live_game_team_default_n, oppIndex + 1)
+                        }
+                        Text(
+                            text = stringResource(R.string.live_game_own_goal_for_team, oppName),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
 
             HorizontalDivider()
 
-            // Minuto
-            OutlinedTextField(
-                value = minute,
-                onValueChange = { minute = it.filter { char -> char.isDigit() } },
-                label = { Text(stringResource(R.string.live_game_minute)) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+            // Passo 2 Quick-Tap: Seleção de Jogador em chips/cards clicáveis >= 48dp
+            Text(
+                text = stringResource(R.string.live_game_player_label),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
             )
 
-            // Lista de jogadores atuais baseada no time selecionado
-            val currentPlayers = remember(selectedTeamScore) {
-                selectedTeamScore?.players ?: emptyList()
-            }
-
-            // Seleção de Jogador (Dropdown)
-            var playerExpanded by remember { mutableStateOf(false) }
-            val playerLabel = when (selectedEventType) {
-                GameEventType.GOAL -> stringResource(R.string.live_game_goal_label)
-                GameEventType.SAVE -> stringResource(R.string.live_game_save_label)
-                GameEventType.YELLOW_CARD -> stringResource(R.string.live_game_yellow_card_label)
-                GameEventType.RED_CARD -> stringResource(R.string.live_game_red_card_label)
-                else -> stringResource(R.string.live_game_player_label)
-            }
-
-            Box(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = selectedPlayer?.userName ?: "",
-                    onValueChange = {},
-                    label = { Text(playerLabel) },
-                    readOnly = true,
-                    trailingIcon = {
-                        IconButton(onClick = { playerExpanded = true }) {
-                            Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.live_game_expand))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
+            if (wasSelfFilteredOut) {
+                Text(
+                    text = stringResource(R.string.live_game_self_report_filtered_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                DropdownMenu(
-                    expanded = playerExpanded,
-                    onDismissRequest = { playerExpanded = false },
+            }
+
+            if (currentPlayers.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    Text(
+                        text = stringResource(R.string.live_game_no_player),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            } else {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     currentPlayers.forEach { player ->
-                        DropdownMenuItem(
-                            text = { Text(player.userName) },
+                        val isSelected = selectedPlayer?.userId == player.userId
+                        FilterChip(
+                            selected = isSelected,
                             onClick = {
                                 selectedPlayer = player
-                                playerExpanded = false
-                            }
-                        )
-                    }
-                    if (currentPlayers.isEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.live_game_no_player)) },
-                            onClick = { playerExpanded = false },
-                            enabled = false
+                                if (selectedAssist?.userId == player.userId) {
+                                    selectedAssist = null
+                                }
+                            },
+                            label = {
+                                Text(
+                                    text = player.getDisplayName(),
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            },
+                            leadingIcon = if (isSelected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            } else null,
+                            modifier = Modifier.heightIn(min = 48.dp)
                         )
                     }
                 }
             }
 
-            // Assistência (Apenas para Gols)
-            if (selectedEventType == GameEventType.GOAL) {
-                var assistExpanded by remember { mutableStateOf(false) }
-
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = selectedAssist?.userName ?: "",
-                        onValueChange = {},
-                        label = { Text(stringResource(R.string.live_game_assist)) },
-                        readOnly = true,
-                        trailingIcon = {
-                            IconButton(onClick = { assistExpanded = true }) {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.live_game_expand))
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
+            // Assistência opcional em chips clicáveis >= 48dp (apenas para GOAL)
+            if (selectedEventType == GameEventType.GOAL && selectedPlayer != null) {
+                val assistCandidates = remember(selectedTeamScore, selectedPlayer, isManager, currentUserId) {
+                    selectedTeamScore?.players.orEmpty().filter { candidate ->
+                        candidate.userId != selectedPlayer?.userId &&
+                            (isManager || candidate.userId != currentUserId)
+                    }
+                }
+                if (assistCandidates.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.live_game_assist_optional),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
                     )
-                    DropdownMenu(
-                        expanded = assistExpanded,
-                        onDismissRequest = { assistExpanded = false },
-                         modifier = Modifier.fillMaxWidth()
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.live_game_no_assist_label)) },
-                            onClick = {
-                                selectedAssist = null
-                                assistExpanded = false
-                            }
+                        FilterChip(
+                            selected = selectedAssist == null,
+                            onClick = { selectedAssist = null },
+                            label = { Text(stringResource(R.string.live_game_no_assist_label)) },
+                            modifier = Modifier.heightIn(min = 48.dp)
                         )
-                        currentPlayers.forEach { player ->
-                            // Não permitir auto-assistência (opcional, mas comum)
-                            if (player.userId != selectedPlayer?.userId) {
-                                DropdownMenuItem(
-                                    text = { Text(player.userName) },
-                                    onClick = {
-                                        selectedAssist = player
-                                        assistExpanded = false
-                                    }
-                                )
-                            }
+                        assistCandidates.forEach { candidate ->
+                            FilterChip(
+                                selected = selectedAssist?.userId == candidate.userId,
+                                onClick = { selectedAssist = candidate },
+                                label = { Text(candidate.getDisplayName()) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
                         }
                     }
                 }
             }
 
-            // Botões
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Botões de confirmação (>= 48dp) — exige selectedPlayer != null
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f)
+                    enabled = !isSubmitting,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
                 ) {
                     Text(stringResource(R.string.action_cancel))
                 }
                 Button(
                     onClick = {
                         val teamId = selectedTeamScore?.team?.id
-                        // Validação simplificada - em produção, implementar completamente
-                        if (teamId != null) {
-                            selectedPlayer?.let { player ->
-                                onEventAdded(
-                                    selectedEventType,
-                                    player.userId,
-                                    player.userName,
-                                    teamId,
-                                    selectedAssist?.userId,
-                                    selectedAssist?.userName,
-                                    minute.toIntOrNull() ?: 0
-                                )
-                            }
+                        val player = selectedPlayer
+                        if (teamId != null && player != null) {
+                            onEventAdded(
+                                selectedEventType,
+                                player.userId,
+                                player.getDisplayName(),
+                                teamId,
+                                if (selectedEventType == GameEventType.GOAL) selectedAssist?.userId else null,
+                                if (selectedEventType == GameEventType.GOAL) selectedAssist?.getDisplayName() else null,
+                                if (selectedEventType == GameEventType.OWN_GOAL) selectedBeneficiaryTeamId else null,
+                                (minute.toIntOrNull() ?: initialMinute).coerceIn(0, LiveClockCalculator.MAX_LIVE_MINUTE)
+                            )
                         }
                     },
-                    enabled = selectedTeamScore != null,
-                    modifier = Modifier.weight(1f)
+                    enabled = canConfirm,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
                 ) {
-                    Text(stringResource(R.string.action_confirm))
+                    if (isSubmitting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Text(stringResource(R.string.action_confirm))
+                    }
                 }
             }
 
@@ -921,9 +1517,6 @@ private fun AddEventBottomSheet(
     }
 }
 
-/**
- * Chip para seleção de tipo de evento
- */
 @Composable
 private fun EventTypeChip(
     label: String,
@@ -943,10 +1536,15 @@ private fun EventTypeChip(
             ) {
                 Text(text = icon, style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(text = label, style = MaterialTheme.typography.labelMedium)
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         },
-        modifier = modifier,
+        modifier = modifier.heightIn(min = 48.dp),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -954,9 +1552,6 @@ private fun EventTypeChip(
     )
 }
 
-/**
- * Conteúdo de Loading com Shimmer
- */
 @Composable
 private fun LoadingContent() {
     Column(
@@ -984,9 +1579,6 @@ private fun LoadingContent() {
     }
 }
 
-/**
- * Conteúdo de Erro com EmptyState
- */
 @Composable
 private fun ErrorContent(
     message: String,

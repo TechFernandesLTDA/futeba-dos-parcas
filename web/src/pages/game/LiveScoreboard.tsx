@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Chip, Typography, useTheme, alpha } from '@mui/material';
+import { Box, Button, Chip, Typography, useTheme, alpha } from '@mui/material';
+import { SportsSoccer as SoccerIcon } from '@mui/icons-material';
 import type { Theme } from '@mui/material/styles';
 import type { TeamScore, TeamPaletteKey } from '../../utils/liveScores';
 
@@ -26,6 +27,8 @@ export interface LiveScoreboardProps {
   teamScores: TeamScore[];
   /** Indica se o jogo está em andamento (mostra o chip "Ao Vivo"). */
   isLive: boolean;
+  /** Atalho Quick-Tap (+ Gol) diretamente no card de cada time na beira da quadra. */
+  onQuickGoalForTeam?: (teamId: string) => void;
 }
 
 /** Estilo utilitário "visually hidden" (sr-only) — sem cores hardcoded. */
@@ -52,6 +55,7 @@ function paletteColor(
 export const LiveScoreboard: React.FC<LiveScoreboardProps> = React.memo(({
   teamScores,
   isLive,
+  onQuickGoalForTeam,
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -87,9 +91,21 @@ export const LiveScoreboard: React.FC<LiveScoreboardProps> = React.memo(({
         </Box>
 
         {teamScores.length === 2 ? (
-          <ClassicTwoTeamScore teamScores={teamScores} theme={theme} />
+          <ClassicTwoTeamScore
+            teamScores={teamScores}
+            theme={theme}
+            onQuickGoalForTeam={onQuickGoalForTeam}
+            formatQuickGoalAria={(teamName) => t('games.live.quickGoalForTeam', { team: teamName })}
+            quickGoalLabel={t('games.live.quickGoal')}
+          />
         ) : (
-          <MultiTeamGrid teamScores={teamScores} theme={theme} />
+          <MultiTeamGrid
+            teamScores={teamScores}
+            theme={theme}
+            onQuickGoalForTeam={onQuickGoalForTeam}
+            formatQuickGoalAria={(teamName) => t('games.live.quickGoalForTeam', { team: teamName })}
+            quickGoalLabel={t('games.live.quickGoal')}
+          />
         )}
       </Box>
     </Box>
@@ -102,10 +118,17 @@ LiveScoreboard.displayName = 'LiveScoreboard';
  * Layout clássico de 2 times com separador "–" e destaque do líder.
  * Preserva a estética anterior ao #3942 (sem regressão visual).
  */
+function isPlaceholderTeamId(teamId: string): boolean {
+  return teamId.startsWith('__');
+}
+
 const ClassicTwoTeamScore: React.FC<{
   teamScores: TeamScore[];
   theme: Theme;
-}> = ({ teamScores, theme }) => (
+  onQuickGoalForTeam?: (teamId: string) => void;
+  formatQuickGoalAria: (teamName: string) => string;
+  quickGoalLabel: string;
+}> = ({ teamScores, theme, onQuickGoalForTeam, formatQuickGoalAria, quickGoalLabel }) => (
   <Box
     sx={{
       display: 'grid',
@@ -145,6 +168,19 @@ const ClassicTwoTeamScore: React.FC<{
           >
             {team.score}
           </Typography>
+          {onQuickGoalForTeam && !isPlaceholderTeamId(team.teamId) && (
+            <Button
+              size="small"
+              variant="outlined"
+              color="success"
+              startIcon={<SoccerIcon fontSize="small" />}
+              onClick={() => onQuickGoalForTeam(team.teamId)}
+              aria-label={formatQuickGoalAria(team.name)}
+              sx={{ mt: 1, minHeight: 38, borderRadius: 999, fontWeight: 700, px: 1.5 }}
+            >
+              {quickGoalLabel}
+            </Button>
+          )}
         </Box>
       </React.Fragment>
     ))}
@@ -158,7 +194,10 @@ const ClassicTwoTeamScore: React.FC<{
 const MultiTeamGrid: React.FC<{
   teamScores: TeamScore[];
   theme: Theme;
-}> = ({ teamScores, theme }) => {
+  onQuickGoalForTeam?: (teamId: string) => void;
+  formatQuickGoalAria: (teamName: string) => string;
+  quickGoalLabel: string;
+}> = ({ teamScores, theme, onQuickGoalForTeam, formatQuickGoalAria, quickGoalLabel }) => {
   const hasAnyLeader = teamScores.some((team) => team.isLeader);
   return (
     <Box
@@ -202,6 +241,19 @@ const MultiTeamGrid: React.FC<{
           >
             {team.score}
           </Typography>
+          {onQuickGoalForTeam && !isPlaceholderTeamId(team.teamId) && (
+            <Button
+              size="small"
+              variant="outlined"
+              color="success"
+              startIcon={<SoccerIcon fontSize="small" />}
+              onClick={() => onQuickGoalForTeam(team.teamId)}
+              aria-label={formatQuickGoalAria(team.name)}
+              sx={{ mt: 1, minHeight: 36, borderRadius: 999, fontWeight: 700, px: 1.25 }}
+            >
+              {quickGoalLabel}
+            </Button>
+          )}
         </Box>
       ))}
     </Box>

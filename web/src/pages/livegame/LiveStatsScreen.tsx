@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useParams, useNavigate, useInRouterContext } from 'react-router-dom';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import {
   Box,
+  Button,
   Typography,
   Card,
   CardContent,
@@ -27,6 +28,7 @@ import {
   TrendingUp as TrendingIcon,
   Person as PersonIcon,
   Star as StarIcon,
+  FormatListBulleted as EventsListIcon,
 } from '@mui/icons-material';
 import { doc, collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../../services/firebase';
@@ -35,7 +37,8 @@ import { LoadingState } from '../../components/common/GameCard';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { snakeToCamel } from '../../utils/firestoreHelpers';
-import { readScoresMap } from '../../utils/liveScores';
+import { buildTeamScores, readScoresMap, type TeamScore } from '../../utils/liveScores';
+import { LiveScoreboard } from '../game/LiveScoreboard';
 import { createLogger } from '../../utils/logger';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { PageContainer } from '../../components/common/PageContainer';
@@ -48,12 +51,13 @@ const TEAMS_LIMIT = 50;
 
 interface GameEvent {
   id: string;
-  type: 'GOAL' | 'ASSIST' | 'YELLOW_CARD' | 'RED_CARD' | 'SAVE';
+  type: 'GOAL' | 'OWN_GOAL' | 'ASSIST' | 'YELLOW_CARD' | 'RED_CARD' | 'SAVE';
   playerId: string;
   playerName: string;
   assistedById?: string;
   assistedByName?: string;
   teamId?: string;
+  beneficiaryTeamId?: string;
   minute: number;
   createdAt: Date;
 }
@@ -69,6 +73,7 @@ interface PlayerMatchStat {
   playerName: string;
   teamId?: string;
   goals: number;
+  ownGoals: number;
   assists: number;
   saves: number;
   yellowCards: number;
@@ -84,6 +89,75 @@ interface RawGameDoc {
   teamBScore?: number;
   team2Score?: number;
 }
+
+const RouterNavActions: React.FC<{ gameId?: string }> = ({ gameId }) => {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  if (!gameId) return null;
+  return (
+    <Box
+      role="navigation"
+      aria-label={t('a11y.liveNavigation')}
+      sx={{ display: 'flex', gap: 0.75, alignItems: 'center' }}
+    >
+      <Button
+        size="small"
+        variant="outlined"
+        startIcon={<SoccerIcon fontSize="small" />}
+        onClick={() => navigate(`/game/${gameId}/live`)}
+        sx={{ borderRadius: 999, minHeight: 34 }}
+      >
+        {t('games.live.navLiveScore')}
+      </Button>
+      <Button
+        size="small"
+        variant="outlined"
+        startIcon={<EventsListIcon fontSize="small" />}
+        onClick={() => navigate(`/game/${gameId}/events`)}
+        sx={{ borderRadius: 999, minHeight: 34 }}
+      >
+        {t('games.live.navLiveEvents')}
+      </Button>
+    </Box>
+  );
+};
+
+const SafeLiveNavActions: React.FC<{ gameId?: string }> = ({ gameId }) => {
+  const inRouter = useInRouterContext();
+  const { t } = useTranslation();
+  if (!gameId) return null;
+  if (inRouter) {
+    return <RouterNavActions gameId={gameId} />;
+  }
+  return (
+    <Box
+      role="navigation"
+      aria-label={t('a11y.liveNavigation')}
+      sx={{ display: 'flex', gap: 0.75, alignItems: 'center' }}
+    >
+      <Button
+        size="small"
+        variant="outlined"
+        component="a"
+        href={`/game/${gameId}/live`}
+        startIcon={<SoccerIcon fontSize="small" />}
+        sx={{ borderRadius: 999, minHeight: 34 }}
+      >
+        {t('games.live.navLiveScore')}
+      </Button>
+      <Button
+        size="small"
+        variant="outlined"
+        component="a"
+        href={`/game/${gameId}/events`}
+        startIcon={<EventsListIcon fontSize="small" />}
+        sx={{ borderRadius: 999, minHeight: 34 }}
+      >
+        {t('games.live.navLiveEvents')}
+      </Button>
+    </Box>
+  );
+};
 
 export const LiveStatsScreen: React.FC = () => {
   useHideMobileTopBar();
@@ -193,18 +267,28 @@ export const LiveStatsScreen: React.FC = () => {
           const data = snakeToCamel(raw);
           return {
             id: d.id,
-            type: String(raw.event_type ?? raw.type ?? data.eventType ?? data.type ?? 'GOAL') as GameEvent['type'],
+            type: String(
+              raw.event_type ?? raw.type ?? data.eventType ?? data.type ?? 'GOAL',
+            ) as GameEvent['type'],
             playerId: String(raw.player_id ?? data.playerId ?? ''),
             playerName: String(raw.player_name ?? data.playerName ?? 'Jogador'),
-            assistedById: typeof (raw.assisted_by_id ?? data.assistedById) === 'string'
-              ? String(raw.assisted_by_id ?? data.assistedById)
-              : undefined,
-            assistedByName: typeof (raw.assisted_by_name ?? data.assistedByName) === 'string'
-              ? String(raw.assisted_by_name ?? data.assistedByName)
-              : undefined,
-            teamId: typeof (raw.team_id ?? data.teamId) === 'string'
-              ? String(raw.team_id ?? data.teamId)
-              : undefined,
+            assistedById:
+              typeof (raw.assisted_by_id ?? data.assistedById) === 'string'
+                ? String(raw.assisted_by_id ?? data.assistedById)
+                : undefined,
+            assistedByName:
+              typeof (raw.assisted_by_name ?? data.assistedByName) === 'string'
+                ? String(raw.assisted_by_name ?? data.assistedByName)
+                : undefined,
+            teamId:
+              typeof (raw.team_id ?? data.teamId) === 'string'
+                ? String(raw.team_id ?? data.teamId)
+                : undefined,
+            beneficiaryTeamId:
+              typeof (raw.beneficiary_team_id ?? data.beneficiaryTeamId ?? raw.score_team_id) ===
+              'string'
+                ? String(raw.beneficiary_team_id ?? data.beneficiaryTeamId ?? raw.score_team_id)
+                : undefined,
             minute: Number(raw.minute ?? data.minute ?? 0),
             createdAt: (raw.created_at || raw.createdAt)?.toDate?.() || new Date(),
           };
@@ -226,30 +310,67 @@ export const LiveStatsScreen: React.FC = () => {
     };
   }, [gameId, retryCount]);
 
-  // Placar autoritativo: live_scores (durante LIVE) com fallback para games (pós-FINISHED).
-  const scoreboard = useMemo(() => {
+  // Placar autoritativo para 2 a 4 times via `live_scores.scores` + collection `teams`,
+  // com fallback para `games` (pós-FINISHED ou pré-LIVE).
+  const teamScores = useMemo<TeamScore[]>(() => {
     const scoresMap = liveScoreRaw ? readScoresMap(liveScoreRaw) : new Map<string, number>();
-    const team1Id = typeof liveScoreRaw?.team1_id === 'string' ? liveScoreRaw.team1_id : Object.keys(teamsById)[0] ?? '';
-    const team2Id = typeof liveScoreRaw?.team2_id === 'string' ? liveScoreRaw.team2_id : Object.keys(teamsById)[1] ?? '';
+    const team1Id =
+      typeof liveScoreRaw?.team1_id === 'string'
+        ? liveScoreRaw.team1_id
+        : Object.keys(teamsById)[0] ?? '';
+    const team2Id =
+      typeof liveScoreRaw?.team2_id === 'string'
+        ? liveScoreRaw.team2_id
+        : Object.keys(teamsById)[1] ?? '';
 
-    const teamAName = (team1Id && teamsById[team1Id]?.name) || gameMeta?.team1Name || t('games.teamA');
-    const teamBName = (team2Id && teamsById[team2Id]?.name) || gameMeta?.team2Name || t('games.teamB');
+    // Quando não há live_scores (ex.: jogo FINISHED sem live_scores), preenche com scores das teams ou doc games
+    if (scoresMap.size === 0) {
+      const teamEntries = Object.values(teamsById);
+      if (teamEntries.length >= 2) {
+        teamEntries.forEach((team, idx) => {
+          const fallbackGameScore =
+            idx === 0 ? gameMeta?.team1Score : idx === 1 ? gameMeta?.team2Score : undefined;
+          scoresMap.set(team.id, team.score > 0 ? team.score : (fallbackGameScore ?? 0));
+        });
+      }
+    }
 
-    const teamAScore =
-      (team1Id && scoresMap.has(team1Id) ? scoresMap.get(team1Id)! : undefined)
-      ?? (typeof liveScoreRaw?.team1_score === 'number' ? liveScoreRaw.team1_score : undefined)
-      ?? gameMeta?.team1Score
-      ?? 0;
-    const teamBScore =
-      (team2Id && scoresMap.has(team2Id) ? scoresMap.get(team2Id)! : undefined)
-      ?? (typeof liveScoreRaw?.team2_score === 'number' ? liveScoreRaw.team2_score : undefined)
-      ?? gameMeta?.team2Score
-      ?? 0;
+    const resolved = buildTeamScores({
+      scoresMap,
+      teams: teamsById,
+      seedTeamIds: [team1Id, team2Id],
+      fallbackNames: {
+        ...(team1Id ? { [team1Id]: gameMeta?.team1Name || t('games.teamA') } : {}),
+        ...(team2Id ? { [team2Id]: gameMeta?.team2Name || t('games.teamB') } : {}),
+      },
+      fallbackLabel: (index) => t('games.live.team', { team: index + 1 }),
+    });
 
-    return { team1Id, team2Id, teamAName, teamBName, teamAScore, teamBScore };
+    if (resolved.length > 0) return resolved;
+
+    const s1 = gameMeta?.team1Score ?? 0;
+    const s2 = gameMeta?.team2Score ?? 0;
+    return [
+      {
+        teamId: '__team1__',
+        name: gameMeta?.team1Name || t('games.teamA'),
+        score: s1,
+        paletteKey: 'primary',
+        isLeader: s1 > s2,
+        isTied: s1 > 0 && s1 === s2,
+      },
+      {
+        teamId: '__team2__',
+        name: gameMeta?.team2Name || t('games.teamB'),
+        score: s2,
+        paletteKey: 'secondary',
+        isLeader: s2 > s1,
+        isTied: s2 > 0 && s1 === s2,
+      },
+    ];
   }, [liveScoreRaw, teamsById, gameMeta, t]);
 
-  // Estatísticas individuais derivadas em tempo real do stream oficial game_events.
+  // Estatísticas individuais derivadas do stream oficial game_events (OWN_GOAL NÃO conta como gol a favor!).
   const playerStats = useMemo<PlayerMatchStat[]>(() => {
     const byPlayer = new Map<string, PlayerMatchStat>();
     const ensure = (playerId: string, playerName: string, teamId?: string) => {
@@ -260,6 +381,7 @@ export const LiveStatsScreen: React.FC = () => {
           playerName,
           teamId,
           goals: 0,
+          ownGoals: 0,
           assists: 0,
           saves: 0,
           yellowCards: 0,
@@ -274,6 +396,7 @@ export const LiveStatsScreen: React.FC = () => {
       if (ev.playerId) {
         const entry = ensure(ev.playerId, ev.playerName, ev.teamId);
         if (ev.type === 'GOAL') entry.goals += 1;
+        else if (ev.type === 'OWN_GOAL') entry.ownGoals += 1;
         else if (ev.type === 'ASSIST') entry.assists += 1;
         else if (ev.type === 'SAVE') entry.saves += 1;
         else if (ev.type === 'YELLOW_CARD') entry.yellowCards += 1;
@@ -291,35 +414,47 @@ export const LiveStatsScreen: React.FC = () => {
 
     return [...byPlayer.values()].sort(
       (a, b) =>
-        b.goals - a.goals
-        || b.assists - a.assists
-        || b.saves - a.saves
-        || a.playerName.localeCompare(b.playerName),
+        b.goals - a.goals ||
+        b.assists - a.assists ||
+        b.saves - a.saves ||
+        a.playerName.localeCompare(b.playerName),
     );
   }, [events, t]);
 
-  const topScorerA = useMemo(() => {
-    const candidates = playerStats.filter(
-      (p) => p.goals > 0 && (!scoreboard.team1Id || p.teamId === scoreboard.team1Id),
-    );
-    return candidates[0] ? { name: candidates[0].playerName, goals: candidates[0].goals } : null;
-  }, [playerStats, scoreboard.team1Id]);
-
-  const topScorerB = useMemo(() => {
-    const candidates = playerStats.filter(
-      (p) => p.goals > 0 && Boolean(scoreboard.team2Id) && p.teamId === scoreboard.team2Id,
-    );
-    return candidates[0] ? { name: candidates[0].playerName, goals: candidates[0].goals } : null;
-  }, [playerStats, scoreboard.team2Id]);
+  const topScorersByTeam = useMemo(() => {
+    return teamScores.map((team, idx) => {
+      const candidates = playerStats.filter((p) => {
+        if (p.goals <= 0) return false;
+        if (team.teamId.startsWith('__')) {
+          return idx === 0 && !p.teamId;
+        }
+        return p.teamId === team.teamId;
+      });
+      return {
+        team,
+        topScorer: candidates[0]
+          ? { name: candidates[0].playerName, goals: candidates[0].goals }
+          : null,
+      };
+    });
+  }, [teamScores, playerStats]);
 
   const getEventLabel = (type: string): string => {
     switch (type) {
-      case 'GOAL': return t('games.events.goal');
-      case 'ASSIST': return t('games.events.assist');
-      case 'YELLOW_CARD': return t('games.events.yellow_card');
-      case 'RED_CARD': return t('games.events.red_card');
-      case 'SAVE': return t('games.events.save');
-      default: return type;
+      case 'GOAL':
+        return t('games.events.goal');
+      case 'OWN_GOAL':
+        return t('games.events.own_goal');
+      case 'ASSIST':
+        return t('games.events.assist');
+      case 'YELLOW_CARD':
+        return t('games.events.yellow_card');
+      case 'RED_CARD':
+        return t('games.events.red_card');
+      case 'SAVE':
+        return t('games.events.save');
+      default:
+        return type;
     }
   };
 
@@ -327,6 +462,8 @@ export const LiveStatsScreen: React.FC = () => {
     switch (type) {
       case 'GOAL':
         return <SoccerIcon color="success" />;
+      case 'OWN_GOAL':
+        return <SoccerIcon color="error" />;
       case 'ASSIST':
         return <TrendingIcon color="info" />;
       case 'YELLOW_CARD':
@@ -351,19 +488,34 @@ export const LiveStatsScreen: React.FC = () => {
           borderBottom: `1px solid ${theme.palette.divider}`,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', p: 1 }}>
-          <IconButton onClick={navigateBack} aria-label={t('a11y.back')} sx={{ minWidth: 44, minHeight: 44 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', p: 1, gap: 1, flexWrap: 'wrap' }}>
+          <IconButton
+            onClick={navigateBack}
+            aria-label={t('a11y.back')}
+            sx={{ minWidth: 44, minHeight: 44 }}
+          >
             <BackIcon />
           </IconButton>
-          <Typography variant="h6" component="h1" noWrap sx={{ ml: 1, minWidth: 0, flex: 1 }}>
+          <Typography variant="h6" component="h1" noWrap sx={{ minWidth: 0, flex: 1 }}>
             {t('games.liveStats.title')}
           </Typography>
           {gameMeta?.status === 'LIVE' && (
-            <Chip label={t('games.statusLive')} color="error" size="small" sx={{ mr: 1, fontWeight: 700 }} />
+            <Chip
+              label={t('games.statusLive')}
+              color="error"
+              size="small"
+              sx={{ fontWeight: 700 }}
+            />
           )}
+          <SafeLiveNavActions gameId={gameId} />
         </Box>
         {!error && !loading && (
-          <Tabs value={tabValue} onChange={(_, v) => setTabValue(v)} variant="fullWidth" aria-label={t('a11y.liveStatsCategories')}>
+          <Tabs
+            value={tabValue}
+            onChange={(_, v) => setTabValue(v)}
+            variant="fullWidth"
+            aria-label={t('a11y.liveStatsCategories')}
+          >
             <Tab label={t('games.liveStats.tabScoreboard')} />
             <Tab label={`${t('games.liveStats.tabEvents')} (${events.length})`} />
             <Tab label={`${t('games.liveStats.tabPlayers')} (${playerStats.length})`} />
@@ -379,75 +531,47 @@ export const LiveStatsScreen: React.FC = () => {
         <PageContainer maxWidth="dashboard">
           {tabValue === 0 && (
             <>
-              <Card sx={{ mb: 2, textAlign: 'center' }}>
+              <Card sx={{ mb: 2 }}>
                 <CardContent>
-                  <Grid container spacing={2} alignItems="center">
-                    <Grid xs={5}>
-                      <Typography variant="h2" fontWeight={700} color="primary">
-                        {scoreboard.teamAScore}
-                      </Typography>
-                      <Chip label={scoreboard.teamAName} color="primary" />
-                    </Grid>
-                    <Grid xs={2}>
-                      <Typography variant="h5" color="text.secondary">
-                        X
-                      </Typography>
-                    </Grid>
-                    <Grid xs={5}>
-                      <Typography variant="h2" fontWeight={700} color="secondary">
-                        {scoreboard.teamBScore}
-                      </Typography>
-                      <Chip label={scoreboard.teamBName} color="secondary" />
-                    </Grid>
-                  </Grid>
+                  <LiveScoreboard
+                    teamScores={teamScores}
+                    isLive={gameMeta?.status === 'LIVE'}
+                  />
                 </CardContent>
               </Card>
 
               <Grid container spacing={2}>
-                <Grid xs={12} sm={6}>
-                  <Paper variant="outlined" sx={{ p: 2 }}>
-                    <Typography variant="caption" color="text.secondary">
-                      {t('games.liveStats.topScorerA')}
-                    </Typography>
-                    {topScorerA ? (
-                      <>
-                        <Typography variant="subtitle1" fontWeight={600} noWrap>
-                          {topScorerA.name}
-                        </Typography>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <SoccerIcon fontSize="small" color="success" />
-                          <Typography>{t('games.liveStats.goals', { count: topScorerA.goals })}</Typography>
-                        </Box>
-                      </>
-                    ) : (
-                      <Typography variant="body2" color="text.secondary">
-                        {t('games.liveStats.noGoals')}
+                {topScorersByTeam.map(({ team, topScorer }) => (
+                  <Grid
+                    key={team.teamId}
+                    xs={12}
+                    sm={6}
+                    md={topScorersByTeam.length >= 3 ? Math.floor(12 / topScorersByTeam.length) : 6}
+                  >
+                    <Paper variant="outlined" sx={{ p: 2 }}>
+                      <Typography variant="caption" color="text.secondary">
+                        {t('games.liveStats.topScorerTeam', { team: team.name })}
                       </Typography>
-                    )}
-                  </Paper>
-                </Grid>
-                <Grid xs={12} sm={6}>
-                  <Paper variant="outlined" sx={{ p: 2 }}>
-                    <Typography variant="caption" color="text.secondary">
-                      {t('games.liveStats.topScorerB')}
-                    </Typography>
-                    {topScorerB ? (
-                      <>
-                        <Typography variant="subtitle1" fontWeight={600} noWrap>
-                          {topScorerB.name}
+                      {topScorer ? (
+                        <>
+                          <Typography variant="subtitle1" fontWeight={600} noWrap>
+                            {topScorer.name}
+                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <SoccerIcon fontSize="small" color="success" />
+                            <Typography>
+                              {t('games.liveStats.goals', { count: topScorer.goals })}
+                            </Typography>
+                          </Box>
+                        </>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary">
+                          {t('games.liveStats.noGoals')}
                         </Typography>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <SoccerIcon fontSize="small" color="success" />
-                          <Typography>{t('games.liveStats.goals', { count: topScorerB.goals })}</Typography>
-                        </Box>
-                      </>
-                    ) : (
-                      <Typography variant="body2" color="text.secondary">
-                        {t('games.liveStats.noGoals')}
-                      </Typography>
-                    )}
-                  </Paper>
-                </Grid>
+                      )}
+                    </Paper>
+                  </Grid>
+                ))}
               </Grid>
             </>
           )}
@@ -456,28 +580,64 @@ export const LiveStatsScreen: React.FC = () => {
             <Card>
               <List disablePadding aria-label={t('a11y.gameEvents')}>
                 {events.length === 0 ? (
-                  <EmptyState arte="prancheta_vazia" icon={<SoccerIcon />} title={t('empty.noEventYet')} animate={false} sx={{ py: 4 }} />
+                  <EmptyState
+                    arte="prancheta_vazia"
+                    icon={<SoccerIcon />}
+                    title={t('empty.noEventYet')}
+                    animate={false}
+                    sx={{ py: 4 }}
+                  />
                 ) : (
                   events.map((event, index) => (
                     <Box key={event.id}>
                       {index > 0 && <Divider />}
                       <ListItem>
                         <ListItemAvatar>
-                          <Avatar aria-hidden="true" sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}>
+                          <Avatar
+                            aria-hidden="true"
+                            sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1) }}
+                          >
                             {getEventIcon(event.type)}
                           </Avatar>
                         </ListItemAvatar>
                         <ListItemText
-                          primary={event.playerName}
-                          primaryTypographyProps={{ noWrap: true }}
+                          primary={
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
+                              <Typography variant="body1" fontWeight={600} noWrap>
+                                {event.playerName}
+                              </Typography>
+                              {event.type === 'OWN_GOAL' && (
+                                <Chip
+                                  size="small"
+                                  color="error"
+                                  variant="outlined"
+                                  label={t('games.events.own_goal')}
+                                  sx={{ height: 20, fontWeight: 700 }}
+                                />
+                              )}
+                            </Box>
+                          }
                           sx={{ minWidth: 0 }}
                           secondary={
-                            `${getEventLabel(event.type)}`
-                            + (event.assistedByName ? ` · ${t('games.events.assist')}: ${event.assistedByName}` : '')
-                            + (event.teamId && teamsById[event.teamId]?.name ? ` · ${teamsById[event.teamId].name}` : '')
+                            `${getEventLabel(event.type)}` +
+                            (event.type === 'OWN_GOAL' &&
+                            event.beneficiaryTeamId &&
+                            teamsById[event.beneficiaryTeamId]?.name
+                              ? ` · ${t('games.live.ownGoalForTeam', { team: teamsById[event.beneficiaryTeamId].name })}`
+                              : '') +
+                            (event.assistedByName
+                              ? ` · ${t('games.events.assist')}: ${event.assistedByName}`
+                              : '') +
+                            (event.teamId && teamsById[event.teamId]?.name
+                              ? ` · ${teamsById[event.teamId].name}`
+                              : '')
                           }
                         />
-                        <Chip label={`${event.minute}'`} size="small" sx={{ flexShrink: 0, ml: 1 }} />
+                        <Chip
+                          label={`${event.minute}'`}
+                          size="small"
+                          sx={{ flexShrink: 0, ml: 1 }}
+                        />
                       </ListItem>
                     </Box>
                   ))
@@ -489,7 +649,13 @@ export const LiveStatsScreen: React.FC = () => {
           {tabValue === 2 && (
             <Card>
               {playerStats.length === 0 ? (
-                <EmptyState arte="prancheta_vazia" icon={<SoccerIcon />} title={t('empty.noEventYet')} animate={false} sx={{ py: 4 }} />
+                <EmptyState
+                  arte="prancheta_vazia"
+                  icon={<SoccerIcon />}
+                  title={t('empty.noEventYet')}
+                  animate={false}
+                  sx={{ py: 4 }}
+                />
               ) : (
                 <List disablePadding aria-label={t('games.liveStats.tabPlayers')}>
                   {playerStats.map((stat, index) => (
@@ -497,31 +663,88 @@ export const LiveStatsScreen: React.FC = () => {
                       {index > 0 && <Divider />}
                       <ListItem>
                         <ListItemAvatar>
-                          <Avatar sx={{ bgcolor: alpha(theme.palette.primary.main, 0.14), color: 'primary.main', fontWeight: 700 }}>
+                          <Avatar
+                            sx={{
+                              bgcolor: alpha(theme.palette.primary.main, 0.14),
+                              color: 'primary.main',
+                              fontWeight: 700,
+                            }}
+                          >
                             {index + 1}
                           </Avatar>
                         </ListItemAvatar>
                         <ListItemText
                           primary={stat.playerName}
                           primaryTypographyProps={{ noWrap: true, fontWeight: 600 }}
-                          secondary={stat.teamId ? (teamsById[stat.teamId]?.name ?? undefined) : undefined}
+                          secondary={
+                            stat.teamId ? (teamsById[stat.teamId]?.name ?? undefined) : undefined
+                          }
                           sx={{ minWidth: 0 }}
                         />
-                        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            gap: 0.75,
+                            flexWrap: 'wrap',
+                            justifyContent: 'flex-end',
+                          }}
+                        >
                           {stat.goals > 0 && (
-                            <Chip size="small" color="success" label={`${stat.goals}G`} aria-label={`${stat.goals} gols`} />
+                            <Chip
+                              size="small"
+                              color="success"
+                              label={`${stat.goals}G`}
+                              aria-label={t('games.liveStats.goalsAria', { count: stat.goals })}
+                            />
+                          )}
+                          {stat.ownGoals > 0 && (
+                            <Chip
+                              size="small"
+                              color="error"
+                              variant="outlined"
+                              label={t('games.liveStats.ownGoalsChip', { count: stat.ownGoals })}
+                              aria-label={t('games.liveStats.ownGoalsAria', {
+                                count: stat.ownGoals,
+                              })}
+                            />
                           )}
                           {stat.assists > 0 && (
-                            <Chip size="small" color="info" label={`${stat.assists}A`} aria-label={`${stat.assists} assistências`} />
+                            <Chip
+                              size="small"
+                              color="info"
+                              label={`${stat.assists}A`}
+                              aria-label={t('games.liveStats.assistsAria', {
+                                count: stat.assists,
+                              })}
+                            />
                           )}
                           {stat.saves > 0 && (
-                            <Chip size="small" color="primary" label={`${stat.saves}D`} aria-label={`${stat.saves} defesas`} />
+                            <Chip
+                              size="small"
+                              color="primary"
+                              label={`${stat.saves}D`}
+                              aria-label={t('games.liveStats.savesAria', { count: stat.saves })}
+                            />
                           )}
                           {stat.yellowCards > 0 && (
-                            <Chip size="small" color="warning" label={`${stat.yellowCards}CA`} aria-label={`${stat.yellowCards} cartões amarelos`} />
+                            <Chip
+                              size="small"
+                              color="warning"
+                              label={`${stat.yellowCards}CA`}
+                              aria-label={t('games.liveStats.yellowCardsAria', {
+                                count: stat.yellowCards,
+                              })}
+                            />
                           )}
                           {stat.redCards > 0 && (
-                            <Chip size="small" color="error" label={`${stat.redCards}CV`} aria-label={`${stat.redCards} cartões vermelhos`} />
+                            <Chip
+                              size="small"
+                              color="error"
+                              label={`${stat.redCards}CV`}
+                              aria-label={t('games.liveStats.redCardsAria', {
+                                count: stat.redCards,
+                              })}
+                            />
                           )}
                         </Box>
                       </ListItem>

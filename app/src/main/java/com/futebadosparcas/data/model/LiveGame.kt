@@ -44,7 +44,25 @@ data class LiveGameScore(
     var startedAt: Date? = null,
     @get:PropertyName("finished_at")
     @set:PropertyName("finished_at")
-    var finishedAt: Date? = null
+    var finishedAt: Date? = null,
+    @get:PropertyName("clock_status")
+    @set:PropertyName("clock_status")
+    var clockStatus: String = "RUNNING",
+    @get:PropertyName("period")
+    @set:PropertyName("period")
+    var period: String = "1ST_HALF",
+    @get:PropertyName("accumulated_seconds")
+    @set:PropertyName("accumulated_seconds")
+    var accumulatedSeconds: Long = 0L,
+    @get:PropertyName("period_started_at")
+    @set:PropertyName("period_started_at")
+    var periodStartedAt: Date? = null,
+    @get:PropertyName("stoppage_minutes")
+    @set:PropertyName("stoppage_minutes")
+    var stoppageMinutes: Int = 0,
+    @get:PropertyName("round_number")
+    @set:PropertyName("round_number")
+    var roundNumber: Int = 1
 ) {
     constructor() : this(id = "")
 }
@@ -84,7 +102,11 @@ data class GameEvent(
     @get:ServerTimestamp
     @get:PropertyName("created_at")
     @set:PropertyName("created_at")
-    var createdAt: Date? = null
+    var createdAt: Date? = null,
+    @get:PropertyName("beneficiary_team_id")
+    @set:PropertyName("beneficiary_team_id")
+    var beneficiaryTeamId: String? = null,
+    val reactions: Map<String, List<String>> = emptyMap()
 ) {
     constructor() : this(id = "")
 
@@ -98,6 +120,7 @@ data class GameEvent(
 
 enum class GameEventType {
     GOAL,          // Gol
+    OWN_GOAL,      // Gol contra
     ASSIST,        // Assistencia
     SAVE,          // Defesa de goleiro
     YELLOW_CARD,   // Cartao amarelo
@@ -136,7 +159,10 @@ data class LivePlayerStats(
     var redCards: Int = 0,
     @get:PropertyName("is_playing")
     @set:PropertyName("is_playing")
-    var isPlaying: Boolean = true
+    var isPlaying: Boolean = true,
+    @get:PropertyName("own_goals")
+    @set:PropertyName("own_goals")
+    var ownGoals: Int = 0
 ) {
     constructor() : this(id = "")
 

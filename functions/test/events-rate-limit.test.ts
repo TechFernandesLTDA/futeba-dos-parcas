@@ -90,16 +90,15 @@ describe("onGameEventCreated", () => {
       params: {eventId: "evt-1"},
     });
 
-    expect(mockTxnDelete).toHaveBeenCalledWith(
-      expect.objectContaining({id: "evt-1"})
-    );
+    expect(mockTxnDelete).not.toHaveBeenCalled();
     expect(mockTxnSet).toHaveBeenCalledWith(
       expect.objectContaining({
         id: "game_event_rate_limit_evt-1",
       }),
       expect.objectContaining({
         type: "GAME_EVENTS_RATE_LIMIT_EXCEEDED",
-        deleted_event_id: "evt-1",
+        flagged_event_id: "evt-1",
+        action: "TELEMETRY_ONLY",
       })
     );
   });

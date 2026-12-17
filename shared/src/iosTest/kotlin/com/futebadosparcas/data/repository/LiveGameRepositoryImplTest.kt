@@ -2,6 +2,7 @@ package com.futebadosparcas.data.repository
 
 import com.futebadosparcas.domain.model.GameEvent
 import com.futebadosparcas.domain.model.GameEventType
+import com.futebadosparcas.domain.model.LiveClockControlResult
 import com.futebadosparcas.domain.model.LivePlayerStats
 import com.futebadosparcas.domain.model.LiveScore
 import kotlinx.coroutines.async
@@ -102,6 +103,37 @@ class LiveGameRepositoryImplTest {
         assertEquals(listOf("request-1", "request-1", "request-2"), source.submittedIds)
     }
 
+    @Test
+    fun `own goal propagates beneficiaryTeamId and clock control delegates`() = runBlocking {
+        val source = FakeLiveGameDataSource()
+        val repository = LiveGameRepositoryImpl(source) { "req-own-1" }
+
+        val ownGoal = repository.addGameEvent(
+            gameId = "game-1",
+            eventType = GameEventType.OWN_GOAL,
+            playerId = "player-1",
+            playerName = "Zagueiro",
+            teamId = "team-1",
+            minute = 14,
+            beneficiaryTeamId = "team-2"
+        )
+
+        assertTrue(ownGoal.isSuccess)
+        assertEquals("team-2", ownGoal.getOrThrow().beneficiaryTeamId)
+        assertEquals(GameEventType.OWN_GOAL, ownGoal.getOrThrow().getEventTypeEnum())
+
+        val clockResult = repository.controlLiveGameClock(
+            gameId = "game-1",
+            action = "PAUSE",
+            period = "HALFTIME",
+            stoppageMinutes = 2
+        )
+        assertTrue(clockResult.isSuccess)
+        assertEquals("PAUSED", clockResult.getOrThrow().clockStatus)
+        assertEquals("HALFTIME", clockResult.getOrThrow().period)
+        assertEquals(2, clockResult.getOrThrow().stoppageMinutes)
+    }
+
     private fun score(team1Score: Int) = LiveScore(
         id = "game-1",
         gameId = "game-1",
@@ -151,6 +183,25 @@ private class FakeLiveGameDataSource : LiveGameDataSource {
 
     override suspend fun deleteGameEvent(gameId: String, eventId: String): Result<Unit> =
         Result.success(Unit)
+
+    override suspend fun controlLiveGameClock(
+        gameId: String,
+        action: String,
+        period: String?,
+        stoppageMinutes: Int?
+    ): Result<LiveClockControlResult> = Result.success(
+        LiveClockControlResult(
+            clockStatus = if (action == "PAUSE") "PAUSED" else "RUNNING",
+            period = period ?: "1ST_HALF",
+            stoppageMinutes = stoppageMinutes ?: 0
+        )
+    )
+
+    override suspend fun toggleLiveEventReaction(
+        eventId: String,
+        userId: String,
+        emoji: String
+    ): Result<Unit> = Result.success(Unit)
 
     override fun getGameEventsFlow(gameId: String): Flow<Result<List<GameEvent>>> = events
 

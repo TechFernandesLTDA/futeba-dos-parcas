@@ -7,6 +7,7 @@ import com.google.firebase.auth.GetTokenResult
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.HttpsCallableReference
 import com.google.firebase.functions.HttpsCallableResult
+import com.futebadosparcas.data.auth.PendingAccountMergeStore
 import com.futebadosparcas.util.MockLogExtension
 import io.mockk.every
 import io.mockk.mockk
@@ -19,7 +20,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -98,13 +101,17 @@ class CpfVerificationViewModelTest {
     private fun setupSuccessFlow(posVerifyRefreshError: Exception? = null) {
         val refVerifyCpf = mockk<HttpsCallableReference>(relaxed = true)
         val refSetUserVerified = mockk<HttpsCallableReference>(relaxed = true)
+        val refRecompute = mockk<HttpsCallableReference>(relaxed = true)
 
         every { functions.getHttpsCallable("verifyCpf") } returns refVerifyCpf
         every { functions.getHttpsCallable("setUserVerified") } returns refSetUserVerified
+        every { functions.getHttpsCallable("recomputeMyProfileClaim") } returns refRecompute
 
         every { refVerifyCpf.call(any<Map<String, Any?>>()) } returns
             Tasks.forResult(resultVerifyCpfSuccess)
         every { refSetUserVerified.call(any<Map<String, Any?>>()) } returns
+            Tasks.forResult(resultSetVerifiedSuccess)
+        every { refRecompute.call(any<Map<String, Any?>>()) } returns
             Tasks.forResult(resultSetVerifiedSuccess)
 
         if (posVerifyRefreshError == null) {
@@ -272,5 +279,114 @@ class CpfVerificationViewModelTest {
         advanceUntilIdle()
 
         assertInstanceOf(CpfVerificationUiState.Error::class.java, viewModel.uiState.value)
+    }
+
+    // ─── Unificação de contas (ready vs pending_cpf + providersToRelink) ──────────
+
+    @Test
+    @DisplayName("pendingMerge ready: conclui merge direto sem chamar verifyCpf (evita ALREADY_EXISTS)")
+    fun completeReadyMerge_skipsVerifyCpf_callsCompleteAccountMergeAndClearsStore() = runTest {
+        val mergeStore = PendingAccountMergeStore(clockMs = { 10_000L })
+        mergeStore.save(requestId = "req-ready-1", status = "ready", cpfRelation = "matched")
+
+        val refVerifyCpf = mockk<HttpsCallableReference>(relaxed = true)
+        val refCompleteMerge = mockk<HttpsCallableReference>(relaxed = true)
+        val refSetVerified = mockk<HttpsCallableReference>(relaxed = true)
+        val refRecompute = mockk<HttpsCallableReference>(relaxed = true)
+
+        every { functions.getHttpsCallable("verifyCpf") } returns refVerifyCpf
+        every { functions.getHttpsCallable("completeAccountMerge") } returns refCompleteMerge
+        every { functions.getHttpsCallable("setUserVerified") } returns refSetVerified
+        every { functions.getHttpsCallable("recomputeMyProfileClaim") } returns refRecompute
+
+        every { refCompleteMerge.call(any<Map<String, Any>>()) } returns Tasks.forResult(
+            makeCallableResult(
+                mapOf(
+                    "merged" to true,
+                    "targetUid" to "uid-canonical",
+                    "providersToRelink" to emptyList<String>()
+                )
+            )
+        )
+        every { refSetVerified.call(any()) } returns Tasks.forResult(resultSetVerifiedSuccess)
+        every { refRecompute.call(any()) } returns Tasks.forResult(makeCallableResult(null))
+        every { user.getIdToken(true) } returns Tasks.forResult(null)
+
+        val mergeVm = CpfVerificationViewModel(
+            functions = functions,
+            auth = auth,
+            pendingMergeStore = mergeStore
+        )
+
+        mergeVm.completeReadyMerge()
+        advanceUntilIdle()
+
+        verify(exactly = 0) { refVerifyCpf.call(any()) }
+        verify(exactly = 1) {
+            refCompleteMerge.call(match<Map<String, Any>> {
+                it["requestId"] == "req-ready-1" && !it.containsKey("cpf")
+            })
+        }
+        assertNull(mergeStore.getActive())
+        assertInstanceOf(CpfVerificationUiState.Success::class.java, mergeVm.uiState.value)
+    }
+
+    @Test
+    @DisplayName("pendingMerge pending_cpf: executa verifyCpf -> setUserVerified -> completeAccountMerge e exibe RelinkProviders")
+    fun verifyCpf_withPendingCpfMerge_runsFullChainAndExposesProvidersToRelink() = runTest {
+        val mergeStore = PendingAccountMergeStore(clockMs = { 20_000L })
+        mergeStore.save(requestId = "req-pending-2", status = "pending_cpf", cpfRelation = "missing_target")
+
+        val refVerifyCpf = mockk<HttpsCallableReference>(relaxed = true)
+        val refSetVerified = mockk<HttpsCallableReference>(relaxed = true)
+        val refCompleteMerge = mockk<HttpsCallableReference>(relaxed = true)
+        val refRecompute = mockk<HttpsCallableReference>(relaxed = true)
+
+        every { functions.getHttpsCallable("verifyCpf") } returns refVerifyCpf
+        every { functions.getHttpsCallable("setUserVerified") } returns refSetVerified
+        every { functions.getHttpsCallable("completeAccountMerge") } returns refCompleteMerge
+        every { functions.getHttpsCallable("recomputeMyProfileClaim") } returns refRecompute
+
+        every { refVerifyCpf.call(any<Map<String, Any?>>()) } returns Tasks.forResult(resultVerifyCpfSuccess)
+        every { refSetVerified.call(any<Map<String, Any?>>()) } returns Tasks.forResult(resultSetVerifiedSuccess)
+        every { refRecompute.call(any()) } returns Tasks.forResult(makeCallableResult(null))
+        every { refCompleteMerge.call(any<Map<String, Any>>()) } returns Tasks.forResult(
+            makeCallableResult(
+                mapOf(
+                    "merged" to true,
+                    "targetUid" to "uid-canonical",
+                    "providersToRelink" to listOf("google.com", "apple.com")
+                )
+            )
+        )
+        every { user.getIdToken(true) } returns Tasks.forResult(null)
+
+        val mergeVm = CpfVerificationViewModel(
+            functions = functions,
+            auth = auth,
+            pendingMergeStore = mergeStore
+        )
+
+        mergeVm.verifyCpf(cpfValido)
+        advanceUntilIdle()
+
+        verify(exactly = 1) { refVerifyCpf.call(match<Map<String, Any?>> { it["cpf"] == cpfValido }) }
+        verify(exactly = 1) { refSetVerified.call(any<Map<String, Any?>>()) }
+        verify(exactly = 1) {
+            refCompleteMerge.call(match<Map<String, Any>> {
+                it["requestId"] == "req-pending-2" && it["cpf"] == cpfValido
+            })
+        }
+        assertNull(mergeStore.getActive())
+
+        val relinkState = mergeVm.uiState.value
+        assertInstanceOf(CpfVerificationUiState.RelinkProviders::class.java, relinkState)
+        assertEquals(
+            listOf("google.com", "apple.com"),
+            (relinkState as CpfVerificationUiState.RelinkProviders).providersToRelink
+        )
+
+        mergeVm.finishAfterRelink()
+        assertInstanceOf(CpfVerificationUiState.Success::class.java, mergeVm.uiState.value)
     }
 }

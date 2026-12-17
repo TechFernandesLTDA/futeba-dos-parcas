@@ -123,7 +123,9 @@ class GameRepositoryImpl constructor(
             assistedByName = assistedByName,
             minute = minute,
             createdBy = createdBy,
-            createdAt = createdAt?.let { java.util.Date(it) }
+            createdAt = createdAt?.let { java.util.Date(it) },
+            beneficiaryTeamId = beneficiaryTeamId,
+            reactions = reactions
         )
     }
 
@@ -140,7 +142,13 @@ class GameRepositoryImpl constructor(
             team2Id = team2Id,
             team2Score = team2Score,
             startedAt = startedAt?.let { java.util.Date(it) },
-            finishedAt = finishedAt?.let { java.util.Date(it) }
+            finishedAt = finishedAt?.let { java.util.Date(it) },
+            clockStatus = clockStatus,
+            period = period,
+            accumulatedSeconds = accumulatedSeconds,
+            periodStartedAt = periodStartedAt?.let { java.util.Date(it) },
+            stoppageMinutes = stoppageMinutes,
+            roundNumber = roundNumber
         )
     }
 
@@ -157,7 +165,9 @@ class GameRepositoryImpl constructor(
             assistedByName = assistedByName,
             minute = minute,
             createdBy = createdBy,
-            createdAt = createdAt?.time
+            createdAt = createdAt?.time,
+            beneficiaryTeamId = beneficiaryTeamId,
+            reactions = reactions
         )
     }
 
@@ -291,6 +301,12 @@ class GameRepositoryImpl constructor(
     override suspend fun updatePaymentStatus(gameId: String, userId: String, isPaid: Boolean): Result<Unit> =
         confirmationRepository.updatePaymentStatus(gameId, userId, isPaid)
 
+    override suspend fun setManualPlayerPresence(
+        gameId: String,
+        userId: String,
+        wasPresent: Boolean
+    ): Result<Unit> = confirmationRepository.updatePlayerPresence(gameId, userId, wasPresent)
+
     override suspend fun summonPlayers(gameId: String, confirmations: List<com.futebadosparcas.domain.model.GameConfirmation>): Result<Unit> =
         confirmationRepository.summonPlayers(gameId, confirmations)
 
@@ -407,6 +423,29 @@ class GameRepositoryImpl constructor(
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
+        }
+    }
+
+    override suspend fun rescheduleGame(
+        gameId: String,
+        date: String,
+        time: String,
+        endTime: String?,
+        durationMinutes: Int?
+    ): Result<Unit> {
+        return runCatching {
+            val payload = buildMap<String, Any?> {
+                put("gameId", gameId.trim())
+                put("date", date.trim())
+                put("time", time.trim())
+                put("endTime", endTime?.trim()?.takeIf { it.isNotEmpty() })
+                durationMinutes?.let { put("durationMinutes", it) }
+            }
+            Firebase.functions(FUNCTIONS_REGION)
+                .getHttpsCallable("rescheduleGame")
+                .call(payload)
+                .await()
+            AppLogger.i(TAG) { "Jogo $gameId reagendado via Cloud Function para $date $time." }
         }
     }
 

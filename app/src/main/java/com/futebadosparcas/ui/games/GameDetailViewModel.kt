@@ -44,7 +44,9 @@ class GameDetailViewModel(
     private val notificationRepository: com.futebadosparcas.domain.repository.NotificationRepository,
     private val waitlistRepository: com.futebadosparcas.data.repository.WaitlistRepository,
     private val confirmationUseCase: com.futebadosparcas.domain.usecase.ConfirmationUseCase,
-    private val permissionManager: com.futebadosparcas.domain.permission.PermissionManager
+    private val permissionManager: com.futebadosparcas.domain.permission.PermissionManager,
+    private val finishLiveGameUseCase: com.futebadosparcas.domain.usecase.livegame.FinishLiveGameUseCase =
+        com.futebadosparcas.domain.usecase.livegame.FinishLiveGameUseCase(gameRepository)
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<GameDetailUiState>(GameDetailUiState.Loading)
@@ -230,7 +232,8 @@ class GameDetailViewModel(
                         isPresenceSubmitting = previousState?.isPresenceSubmitting ?: false,
                         removingPlayerIds = previousState?.removingPlayerIds.orEmpty(),
                         canRetryLastMutation = previousState?.canRetryLastMutation ?: false,
-                        userMessageResId = previousState?.userMessageResId
+                        userMessageResId = previousState?.userMessageResId,
+                        liveScore = liveScore
                     )
                 }
             } catch (e: CancellationException) {
@@ -362,53 +365,47 @@ class GameDetailViewModel(
         }
     }
 
-    fun finishGame(gameId: String, scoreA: Int, scoreB: Int, mvpId: String?) {
-        if (scoreA < 0 || scoreB < 0) {
-            updateSuccessState { it.copy(userMessage = "O placar não pode ser negativo") }
-            return
-        }
-        if (actionJob?.isActive == true) return
-        val currentState = _uiState.value as? GameDetailUiState.Success ?: return
+    fun finishGame(gameId: String) {
+        if (gameId.isBlank() || actionJob?.isActive == true) return
+        val currentState = _uiState.value as? GameDetailUiState.Success
         actionJob = viewModelScope.launch {
-            val teams = currentState.teams
-            if (teams.size >= 2) {
-                val teamA = teams[0].copy(score = scoreA)
-                val teamB = teams[1].copy(score = scoreB)
-                val updateTeamsResult = gameRepository.updateTeams(listOf(teamA, teamB))
-                if (updateTeamsResult.isFailure) {
-                    AppLogger.e(TAG, "Falha ao salvar placar", updateTeamsResult.exceptionOrNull())
-                    updateSuccessState {
-                        it.copy(
-                            userMessage = FirestoreErrorMapper.toUserMessage(
-                                updateTeamsResult.exceptionOrNull()?.message,
-                                "Erro ao salvar placar"
-                            )
-                        )
-                    }
-                    return@launch
-                }
-            }
-
-            // Atualizar MVP se selecionado
-            mvpId?.let { id ->
-                val latestGame = (_uiState.value as? GameDetailUiState.Success)?.game ?: currentState.game
-                val mvpResult = gameRepository.updateGame(latestGame.copy(mvpId = id))
-                if (mvpResult.isFailure) {
-                    AppLogger.e(TAG, "Falha ao salvar MVP", mvpResult.exceptionOrNull())
-                }
-            }
-
-            // Só agenda o próximo jogo se finalizar no backend tiver sucesso
-            val statusResult = gameRepository.updateGameStatus(gameId, GameStatus.FINISHED.name)
+            // Delega 100% para finishLiveGameUseCase (callable finishGameLifecycle).
+            // Nunca faz write direto em teams ou games.mvp_id enquanto status == "LIVE",
+            // evitando PERMISSION_DENIED das firestore.rules.
+            val statusResult = finishLiveGameUseCase(gameId)
             if (statusResult.isSuccess) {
-                val latestGame = (_uiState.value as? GameDetailUiState.Success)?.game ?: currentState.game
-                scheduleNextGame(latestGame)
+                val latestGame = (_uiState.value as? GameDetailUiState.Success)?.game ?: currentState?.game
+                if (latestGame != null) {
+                    scheduleNextGame(latestGame)
+                }
             } else {
                 updateSuccessState {
                     it.copy(
                         userMessage = FirestoreErrorMapper.toUserMessage(
                             statusResult.exceptionOrNull()?.message,
                             "Erro ao finalizar jogo"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    fun finishGame(gameId: String, scoreA: Int, scoreB: Int, mvpId: String?) {
+        finishGame(gameId)
+    }
+
+    fun setManualPlayerPresence(gameId: String, userId: String, wasPresent: Boolean) {
+        if (gameId.isBlank() || userId.isBlank()) return
+        viewModelScope.launch {
+            val result = gameRepository.setManualPlayerPresence(gameId, userId, wasPresent)
+            if (result.isFailure) {
+                updateSuccessState {
+                    it.copy(
+                        userMessage = FirestoreErrorMapper.toUserMessage(
+                            result.exceptionOrNull()?.message,
+                            "Erro ao atualizar presença manual"
                         )
                     )
                 }
@@ -1493,7 +1490,8 @@ sealed class GameDetailUiState {
         val removingPlayerIds: Set<String> = emptySet(),
         val canRetryLastMutation: Boolean = false,
         // resId opcional para mensagens internacionalizáveis (resolvido na tela)
-        @StringRes val userMessageResId: Int? = null
+        @StringRes val userMessageResId: Int? = null,
+        val liveScore: LiveScore? = null
     ) : GameDetailUiState()
     data class Error(val message: String, @StringRes val errorResId: Int? = null) : GameDetailUiState()
 }
@@ -1659,7 +1657,9 @@ internal fun com.futebadosparcas.data.model.GameEvent.toDomainEvent(): GameEvent
     assistedByName = assistedByName,
     minute = minute,
     createdBy = createdBy,
-    createdAt = createdAt?.time
+    createdAt = createdAt?.time,
+    beneficiaryTeamId = beneficiaryTeamId,
+    reactions = reactions
 )
 
 internal fun com.futebadosparcas.data.model.LiveGameScore.toDomainLiveScore(): LiveScore = LiveScore(
@@ -1671,5 +1671,11 @@ internal fun com.futebadosparcas.data.model.LiveGameScore.toDomainLiveScore(): L
     team2Id = team2Id,
     team2Score = team2Score,
     startedAt = startedAt?.time,
-    finishedAt = finishedAt?.time
+    finishedAt = finishedAt?.time,
+    clockStatus = clockStatus,
+    period = period,
+    accumulatedSeconds = accumulatedSeconds,
+    periodStartedAt = periodStartedAt?.time,
+    stoppageMinutes = stoppageMinutes,
+    roundNumber = roundNumber
 )

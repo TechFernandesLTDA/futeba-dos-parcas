@@ -1,7 +1,27 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-16T01:54:34.855Z",
+  "generatedAt": "2026-12-17T04:23:47.139Z",
   "notes": [
+    {
+      "version": "1.71.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-17",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Jogo ao vivo padrão 2027 com cronômetro sincronizado, marcação em 2 toques, gol contra, reações ao vivo, unificação de contas Google e Apple em 1 clique e blindagem antifraude.",
+      "highlights": [],
+      "added": [
+        "**Cronômetro ao vivo sincronizado**: organizadores e mesários agora podem pausar, retomar, trocar de período, adicionar acréscimos e reiniciar rodadas em peladas de 3 ou 4 times com sincronização instantânea para todos os espectadores.",
+        "**Marcação rápida e gol contra**: grade de jogadores filtrada por time com registro em 2 toques, assistência em 1 toque, opção de gol contra sem inflar artilharia ou XP, barra para desfazer lance recente, reações com emojis na linha do tempo, conquistas ao vivo e modo mesário que mantém a tela acesa.",
+        "**Contas conectadas Google, Apple e senha**: defina senha em contas criadas com login social, revincule Google ou Apple após validação de CPF e unifique contas duplicadas em 1 clique sem perder histórico."
+      ],
+      "improved": [
+        "**Proteção contra resultados e presenças falsas**: reagendamento auditado, ajuste manual de presença limitado e registrado pelo servidor, e liberação de votação de MVP e conquistas apenas para partidas validadas."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.70.5",
       "buildNumber": null,

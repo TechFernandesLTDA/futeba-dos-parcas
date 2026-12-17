@@ -248,6 +248,7 @@ object MatchEventTheme {
         val cs = androidx.compose.material3.MaterialTheme.colorScheme
         return when (eventType.lowercase()) {
             "goal", "gol" -> cs.primaryContainer.copy(alpha = 0.55f)
+            "own_goal", "owngoal", "gol_contra" -> cs.errorContainer.copy(alpha = 0.40f)
             "yellowcard", "yellow_card", "cartao_amarelo" -> cs.tertiaryContainer.copy(alpha = 0.55f)
             "redcard", "red_card", "cartao_vermelho" -> cs.errorContainer.copy(alpha = 0.55f)
             "substitution", "substituicao" -> cs.secondaryContainer.copy(alpha = 0.55f)

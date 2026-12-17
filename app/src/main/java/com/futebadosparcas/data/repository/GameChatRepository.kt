@@ -16,7 +16,7 @@ import com.futebadosparcas.data.util.toObjectOrNullSafely
  * Repository do chat em tempo real por jogo (issue #3230, épico #3240).
  *
  * Padrão B (app-level): callbackFlow + addSnapshotListener, espelha
- * [LiveGameRepository]. Coleção: games/{gameId}/chat/{messageId}.
+ * [com.futebadosparcas.domain.repository.LiveGameRepository]. Coleção: games/{gameId}/chat/{messageId}.
  *
  * Regras de escrita validadas em firestore.rules (create só confirmados/
  * owner/admin, created_at == request.time, arquivamento 7d, soft-delete).

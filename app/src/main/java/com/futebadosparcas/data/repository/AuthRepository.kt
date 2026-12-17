@@ -1,7 +1,7 @@
 package com.futebadosparcas.data.repository
 
 import android.app.Activity
-import com.futebadosparcas.data.firestore.AndroidEscritoresFirestore
+import com.futebadosparcas.domain.auth.UserProfileNotReadyException
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.util.AppLogger
 import com.google.firebase.auth.FirebaseAuth
@@ -45,6 +45,7 @@ class AuthRepository constructor(
             GOOGLE_PROVIDER_ID,
             APPLE_PROVIDER_ID
         )
+        private val USER_DOC_BACKOFF_MS = listOf(250L, 500L, 1000L, 2000L, 3500L)
     }
 
     private val usersCollection = firestore.collection("users")
@@ -154,59 +155,62 @@ class AuthRepository constructor(
             }
 
             AppLogger.d(TAG) { "SUCCESS: Got UID" }
-            AppLogger.d(TAG) { "Waiting 100ms for Firestore sync" }
-            kotlinx.coroutines.delay(100)
+            val doc = awaitUserDocumentWithBackoff(uid)
 
-            AppLogger.d(TAG) { "Querying Firestore for user document" }
-            val doc = usersCollection.document(uid).get().await()
-
-            if (doc.exists()) {
+            if (doc != null && doc.exists()) {
                 AppLogger.d(TAG) { "User document EXISTS in Firestore" }
                 var user = doc.toObjectTolerant(User::class.java)
                     ?: return Result.failure(Exception("Erro ao converter usuario"))
 
                 AppLogger.d(TAG) { "User loaded successfully" }
 
-                // Verifica se a foto do Google mudou e atualiza
                 val firebaseUser = auth.currentUser
-                val googlePhotoUrl = firebaseUser?.photoUrl?.toString()
+                val googlePhotoUrl = firebaseUser?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
+                val authDisplayName = firebaseUser?.displayName?.trim()?.takeIf { it.isNotBlank() }
 
-                if (googlePhotoUrl != null && googlePhotoUrl != user.photoUrl) {
-                    AppLogger.d(TAG) { "Updating photo URL" }
-                    usersCollection.document(uid).update("photo_url", googlePhotoUrl).await()
+                val updates = mutableMapOf<String, Any>()
+                // Nunca sobrescrever foto customizada do usuário: só sincronizar quando photo_url estiver vazia.
+                if (googlePhotoUrl != null && user.photoUrl.isNullOrBlank()) {
+                    updates["photo_url"] = googlePhotoUrl
                     user = user.copy(photoUrl = googlePhotoUrl)
+                }
+                if (user.name.isBlank() && authDisplayName != null) {
+                    updates["name"] = authDisplayName
+                    user = user.copy(name = authDisplayName)
+                }
+                if (updates.isNotEmpty()) {
+                    runCatching {
+                        usersCollection.document(uid).update(updates).await()
+                    }.onFailure { err ->
+                        AppLogger.w(TAG) { "Non-fatal profile sync update failed: ${err.message}" }
+                    }
                 }
 
                 AppLogger.d(TAG) { "=== getCurrentUser() SUCCESS ===" }
                 Result.success(user)
             } else {
-                AppLogger.d(TAG) { "User document DOES NOT EXIST - creating new user" }
-                // Criar usuario automaticamente se nao existir
-                val firebaseUser = auth.currentUser
-                    ?: return Result.failure(Exception("Usuario desconectado durante operacao"))
-                val newUser = User(
-                    id = uid,
-                    email = firebaseUser.email.orEmpty(),
-                    name = firebaseUser.displayName.orEmpty(),
-                    photoUrl = firebaseUser.photoUrl?.toString()
-                )
-                AppLogger.d(TAG) { "Creating new user document" }
-                // #4645: mapa em snake_case. O `newUser` inteiro saía em camelCase, com XP e nível,
-                // e a regra negava. A regra ainda exige `invited_by_code`, que o app não pede.
-                usersCollection.document(uid).set(
-                    AndroidEscritoresFirestore.perfilNovo(
-                        email = newUser.email,
-                        name = newUser.name,
-                        photoUrl = newUser.photoUrl
-                    )
-                ).await()
-                AppLogger.d(TAG) { "=== getCurrentUser() SUCCESS (new user created) ===" }
-                Result.success(newUser)
+                // O documento users/{uid} é criado exclusivamente pela trigger server-side onUserCreate.
+                // Nunca fazer set(perfilNovo) no cliente sem invited_by_code (gera PERMISSION_DENIED).
+                AppLogger.w(TAG) { "User document users/$uid still not created by onUserCreate after backoff" }
+                Result.failure(UserProfileNotReadyException())
             }
         } catch (e: Exception) {
             AppLogger.e(TAG, "=== getCurrentUser() EXCEPTION: ${e.message} ===", e)
             Result.failure(e)
         }
+    }
+
+    private suspend fun awaitUserDocumentWithBackoff(
+        uid: String
+    ): com.google.firebase.firestore.DocumentSnapshot? {
+        var doc = usersCollection.document(uid).get().await()
+        if (doc.exists()) return doc
+        for (delayMs in USER_DOC_BACKOFF_MS) {
+            kotlinx.coroutines.delay(delayMs)
+            doc = usersCollection.document(uid).get().await()
+            if (doc.exists()) return doc
+        }
+        return doc
     }
 
     fun logout() {
@@ -216,14 +220,56 @@ class AuthRepository constructor(
 
     suspend fun createUserWithEmailAndPassword(email: String, password: String, name: String): Result<User> {
         return try {
-            val result = auth.createUserWithEmailAndPassword(email, password).await()
-            val profileUpdates = UserProfileChangeRequest.Builder()
-                .setDisplayName(name)
-                .build()
-            result.user?.updateProfile(profileUpdates)?.await()
+            val trimmedName = name.trim()
+            val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+            val firebaseUser = result.user ?: auth.currentUser
+            if (firebaseUser != null && trimmedName.isNotEmpty()) {
+                val profileUpdates = UserProfileChangeRequest.Builder()
+                    .setDisplayName(trimmedName)
+                    .build()
+                firebaseUser.updateProfile(profileUpdates).await()
+
+                val doc = awaitUserDocumentWithBackoff(firebaseUser.uid)
+                if (doc != null && doc.exists()) {
+                    usersCollection.document(firebaseUser.uid)
+                        .update("name", trimmedName)
+                        .await()
+                }
+            }
             getCurrentUser()
         } catch (e: Exception) {
             AppLogger.e(TAG, "createUserWithEmailAndPassword failed: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Sincroniza o nome extraído no 1º login com Conta Apple no Firebase Auth e em `users/{uid}`
+     * sem sobrescrever um nome já preenchido pelo usuário.
+     */
+    suspend fun syncAppleDisplayNameIfNeeded(extractedName: String?): Result<Unit> {
+        val trimmedName = extractedName?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return Result.success(Unit)
+        val firebaseUser = auth.currentUser ?: return Result.success(Unit)
+        return try {
+            if (firebaseUser.displayName.isNullOrBlank()) {
+                val profileUpdates = UserProfileChangeRequest.Builder()
+                    .setDisplayName(trimmedName)
+                    .build()
+                firebaseUser.updateProfile(profileUpdates).await()
+            }
+            val doc = awaitUserDocumentWithBackoff(firebaseUser.uid)
+            if (doc != null && doc.exists()) {
+                val currentDocName = doc.getString("name")?.trim().orEmpty()
+                if (currentDocName.isEmpty()) {
+                    usersCollection.document(firebaseUser.uid)
+                        .update("name", trimmedName)
+                        .await()
+                }
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            AppLogger.w(TAG) { "syncAppleDisplayNameIfNeeded failed (non-fatal): ${e.message}" }
             Result.failure(e)
         }
     }
@@ -333,7 +379,57 @@ class AuthRepository constructor(
      * (ex: "password", "google.com", "phone"). Vazio se não logado.
      */
     fun getLinkedProviders(): List<String> =
-        auth.currentUser?.providerData?.map { it.providerId } ?: emptyList()
+        auth.currentUser?.providerData
+            ?.map { it.providerId }
+            ?.filter { it != "firebase" }
+            .orEmpty()
+
+    /**
+     * Lista os detalhes de cada provedor vinculado (e-mail, telefone e nome de exibição)
+     * excluindo a entrada interna `"firebase"`.
+     */
+    fun getLinkedProviderDetails(): List<LinkedProviderDetail> =
+        auth.currentUser?.providerData
+            ?.filter { it.providerId != "firebase" }
+            ?.map { info ->
+                LinkedProviderDetail(
+                    providerId = info.providerId,
+                    email = info.email?.takeIf { it.isNotBlank() },
+                    phoneNumber = info.phoneNumber?.takeIf { it.isNotBlank() },
+                    displayName = info.displayName?.takeIf { it.isNotBlank() }
+                )
+            }
+            .orEmpty()
+
+    /**
+     * Retorna o e-mail principal autenticado (ou o primeiro e-mail presente nos provedores vinculados).
+     */
+    fun getCurrentUserEmail(): String? {
+        val current = auth.currentUser ?: return null
+        return current.email?.takeIf { it.isNotBlank() }
+            ?: current.providerData
+                .firstNotNullOfOrNull { info -> info.email?.takeIf { it.isNotBlank() } }
+    }
+
+    /**
+     * Define uma senha de acesso (`password`) vinculada ao e-mail da conta atual.
+     */
+    suspend fun linkEmailPassword(password: String): Result<Unit> {
+        val currentUser = auth.currentUser
+            ?: return Result.failure(IllegalStateException("Not authenticated"))
+        val email = getCurrentUserEmail()
+            ?: return Result.failure(IllegalStateException("No email on account"))
+        return try {
+            val credential = EmailAuthProvider.getCredential(email, password)
+            currentUser.linkWithCredential(credential).await()
+            currentUser.reload().await()
+            currentUser.getIdToken(true).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            AppLogger.e(TAG, "linkEmailPassword failed: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
 
     /**
      * #3190: Vincula uma conta Google à conta email/senha atual.
@@ -413,6 +509,17 @@ class AuthRepository constructor(
     }
 }
 
+
+/** Detalhes de um provedor vinculado à sessão do Firebase Auth. */
+data class LinkedProviderDetail(
+    val providerId: String,
+    val email: String? = null,
+    val phoneNumber: String? = null,
+    val displayName: String? = null
+) {
+    val isApplePrivateRelay: Boolean
+        get() = email?.endsWith("@privaterelay.appleid.com", ignoreCase = true) == true
+}
 
 /** Grupo que impede a exclusão da conta (usuário é dono e há outros membros ativos). */
 data class BlockingGroup(val id: String, val name: String)

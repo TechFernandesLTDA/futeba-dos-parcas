@@ -46,7 +46,15 @@ import {
   XP_ACTIONS,
   MAX_XP_PER_GAME,
   MIN_XP_PER_GAME,
+  MIN_PLAYERS_FOR_XP,
 } from "../constants";
+
+const HELD_VOTING_REWARD_STATUSES = new Set([
+  "HELD_FOR_REVIEW",
+  "REJECTED_BY_ADMIN",
+  "INELIGIBLE_MIN_PLAYERS",
+  "PENDING_VALIDATION",
+]);
 import {ERROR_MSGS} from "../error-messages";
 import {
   checkMilestones,
@@ -1234,6 +1242,14 @@ export const concludeMvpVoting =
                   xpRewardStatus:
                     (gameData.xp_reward_status as string) ||
                     null,
+                  votingXpHeld:
+                    (typeof gameData.xp_reward_status === "string" &&
+                      HELD_VOTING_REWARD_STATUSES.has(
+                        gameData.xp_reward_status
+                      )) ||
+                    (typeof gameData.xp_reward_status === "string" &&
+                      typeof gameData.eligible_voters_count === "number" &&
+                      gameData.eligible_voters_count < MIN_PLAYERS_FOR_XP),
                 };
               }
 
@@ -1314,13 +1330,25 @@ export const concludeMvpVoting =
               const team2Score =
                 Number.isFinite(rawTeam2Score) ? rawTeam2Score : 0;
 
+              const xpRewardStatus =
+                (gameData.xp_reward_status as string) || null;
+              const hasInsufficientPlayersForXp =
+                xpRewardStatus !== null &&
+                eligibleUserIds.size < MIN_PLAYERS_FOR_XP;
+              const votingXpHeld =
+                (xpRewardStatus !== null &&
+                  HELD_VOTING_REWARD_STATUSES.has(xpRewardStatus)) ||
+                hasInsufficientPlayersForXp;
+
               // #3588/#3596: o resultado da votação só existe aqui, não no
               // trigger que move o jogo para FINISHED. Leia o streak do MVP
               // antes de qualquer write para atualizar todas as estatísticas
               // de forma atômica com a guarda voting_status=CONCLUDED.
+              // Quando o jogo está retido/pendente/inelegível (votingXpHeld),
+              // NÃO incrementamos estatísticas nem concedemos mvp_streak_3.
               let newMvpStreak = 0;
               let bestMvpStreak = 0;
-              if (mvpId) {
+              if (mvpId && !votingXpHeld) {
                 const mvpStatsSnap = await transaction.get(
                   db.collection("statistics").doc(mvpId)
                 );
@@ -1374,57 +1402,43 @@ export const concludeMvpVoting =
               // #3587/#3588/#3596: única fonte de verdade dos contadores
               // derivados da votação. Participantes que não venceram o MVP
               // são zerados somente agora, nunca na transição para FINISHED.
-              const statsUpdatedAt = FieldValue.serverTimestamp();
-              for (const eligibleUserId of eligibleUserIds) {
-                const isMvpWinner = eligibleUserId === mvpId;
-                const statsUpdate: Record<string, unknown> = {
-                  currentMvpStreak: isMvpWinner ? newMvpStreak : 0,
-                  updated_at: statsUpdatedAt,
-                };
-                if (isMvpWinner) {
-                  statsUpdate.bestPlayerCount = FieldValue.increment(1);
-                  statsUpdate.bestMvpStreak = bestMvpStreak;
+              if (!votingXpHeld) {
+                const statsUpdatedAt = FieldValue.serverTimestamp();
+                for (const eligibleUserId of eligibleUserIds) {
+                  const isMvpWinner = eligibleUserId === mvpId;
+                  const statsUpdate: Record<string, unknown> = {
+                    currentMvpStreak: isMvpWinner ? newMvpStreak : 0,
+                    updated_at: statsUpdatedAt,
+                  };
+                  if (isMvpWinner) {
+                    statsUpdate.bestPlayerCount = FieldValue.increment(1);
+                    statsUpdate.bestMvpStreak = bestMvpStreak;
+                  }
+                  if (eligibleUserId === worstPlayerId) {
+                    statsUpdate.worstPlayerCount = FieldValue.increment(1);
+                  }
+                  transaction.set(
+                    db.collection("statistics").doc(eligibleUserId),
+                    statsUpdate,
+                    {merge: true}
+                  );
                 }
-                if (eligibleUserId === worstPlayerId) {
-                  statsUpdate.worstPlayerCount = FieldValue.increment(1);
+                if (mvpId && newMvpStreak >= 3) {
+                  transaction.set(
+                    db.collection("user_badges")
+                      .doc(`${mvpId}_mvp_streak_3`),
+                    {
+                      user_id: mvpId,
+                      badge_id: "mvp_streak_3",
+                      last_earned_at: statsUpdatedAt,
+                      count: FieldValue.increment(1),
+                    },
+                    {merge: true}
+                  );
                 }
-                transaction.set(
-                  db.collection("statistics").doc(eligibleUserId),
-                  statsUpdate,
-                  {merge: true}
-                );
-              }
-              if (mvpId && newMvpStreak >= 3) {
-                transaction.set(
-                  db.collection("user_badges")
-                    .doc(`${mvpId}_mvp_streak_3`),
-                  {
-                    user_id: mvpId,
-                    badge_id: "mvp_streak_3",
-                    last_earned_at: statsUpdatedAt,
-                    count: FieldValue.increment(1),
-                  },
-                  {merge: true}
-                );
               }
 
-              // 2.11: Atualizar jogo com
-              // resultados da votação
-              //
-              // #3940: anti-fraud hold. Quando o jogo está retido para revisão
-              // (HELD_FOR_REVIEW) ou já foi rejeitado pelo admin
-              // (REJECTED_BY_ADMIN), o XP de MVP/Bola Murcha NÃO é pago aqui.
-              // No fluxo HELD, a ordem natural se inverte (votação apurada
-              // antes do pipeline principal), e applyVotingXpDelta pagaria
-              // agora — para depois o onGameStatusUpdate pagar de novo ao ser
-              // liberado. Adiamos o pagamento: o pipeline principal paga tudo
-              // de uma só vez quando o admin aprova; se rejeitar, nunca paga.
-              // O flag voting_xp_pending sinaliza o adiamento para auditoria.
-              const xpRewardStatus =
-                (gameData.xp_reward_status as string) || null;
-              const votingXpHeld =
-                xpRewardStatus === "HELD_FOR_REVIEW" ||
-                xpRewardStatus === "REJECTED_BY_ADMIN";
+              // 2.11: Atualizar jogo com resultados da votação
               const uniqueVoterIds = new Set<string>();
               for (const vote of validVotes) {
                 const voterId = vote.voter_id || vote.voterId;
@@ -1487,6 +1501,7 @@ export const concludeMvpVoting =
                 bestGkVotes: bestGkTotalVotes,
                 worstVotes: worstTotalVotes,
                 xpRewardStatus,
+                votingXpHeld,
               };
             }
           );
@@ -1526,8 +1541,9 @@ export const concludeMvpVoting =
         // uma vez no release (APPROVE). voting_xp_pending já foi marcado na
         // transaction acima para auditoria.
         const votingXpHeld =
-          result.xpRewardStatus === "HELD_FOR_REVIEW" ||
-          result.xpRewardStatus === "REJECTED_BY_ADMIN";
+          result.votingXpHeld === true ||
+          (result.xpRewardStatus !== null &&
+            HELD_VOTING_REWARD_STATUSES.has(result.xpRewardStatus));
 
         if (votingXpHeld) {
           logger.info(

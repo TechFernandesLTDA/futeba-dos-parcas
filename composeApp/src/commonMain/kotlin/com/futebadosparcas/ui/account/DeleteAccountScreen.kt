@@ -2,17 +2,21 @@ package com.futebadosparcas.ui.account
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -29,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,9 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
-import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
@@ -52,20 +55,25 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.futebadosparcas.compose.auth.SocialAuthBridge
+import com.futebadosparcas.compose.auth.SocialAuthHolder
+import com.futebadosparcas.compose.auth.SocialAuthOutcome
 import com.futebadosparcas.compose.resources.Res
 import com.futebadosparcas.compose.resources.cancel
 import com.futebadosparcas.compose.resources.cd_back
 import com.futebadosparcas.compose.resources.delete_account_acknowledge
-import com.futebadosparcas.compose.resources.delete_account_button
-import com.futebadosparcas.compose.resources.delete_account_button_cd
 import com.futebadosparcas.compose.resources.delete_account_blocking_groups_body
 import com.futebadosparcas.compose.resources.delete_account_blocking_groups_body_no_names
 import com.futebadosparcas.compose.resources.delete_account_blocking_groups_close
 import com.futebadosparcas.compose.resources.delete_account_blocking_groups_list_cd
 import com.futebadosparcas.compose.resources.delete_account_blocking_groups_title
 import com.futebadosparcas.compose.resources.delete_account_blocking_groups_unnamed
+import com.futebadosparcas.compose.resources.delete_account_button
+import com.futebadosparcas.compose.resources.delete_account_button_cd
 import com.futebadosparcas.compose.resources.delete_account_confirm_action
 import com.futebadosparcas.compose.resources.delete_account_confirm_body
 import com.futebadosparcas.compose.resources.delete_account_confirm_title
@@ -87,21 +95,24 @@ import com.futebadosparcas.compose.resources.delete_account_web_url
 import com.futebadosparcas.compose.resources.retry
 import com.futebadosparcas.platform.firebase.CallableGroup
 import com.futebadosparcas.ui.adaptive.AdaptiveTopBar
+import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Tela de exclusão de conta (#4391/#4401, App Store 5.1.1(v), LGPD art. 18, VI).
  *
  * Confirmação dupla: (1) o usuário marca "Entendo que a exclusão é permanente", o que
- * habilita o botão destrutivo; (2) um alerta pede a confirmação final. Ao concluir, a
- * sessão já foi encerrada pelo ViewModel e [onAccountDeleted] leva ao início.
+ * habilita o botão destrutivo; (2) um alerta pede a confirmação final. Quando o servidor
+ * exige login recente (`RECENT_LOGIN_REQUIRED`), oferece reautenticação in-place via
+ * [SocialAuthBridge] (Apple, Google ou senha) antes do fallback de logout.
  */
 @Composable
 fun DeleteAccountScreen(
     viewModel: DeleteAccountViewModel,
     onNavigateBack: () -> Unit,
     onAccountDeleted: () -> Unit,
-    onSignedOutForReauthentication: () -> Unit
+    onSignedOutForReauthentication: () -> Unit,
+    socialAuthBridge: SocialAuthBridge? = SocialAuthHolder.bridge
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -111,6 +122,7 @@ fun DeleteAccountScreen(
 
     DeleteAccountContent(
         state = state,
+        socialAuthBridge = socialAuthBridge,
         onNavigateBack = onNavigateBack,
         onConfirmDeletion = viewModel::confirmDeletion,
         onDismissError = viewModel::dismissError,
@@ -124,6 +136,7 @@ fun DeleteAccountScreen(
 @Composable
 private fun DeleteAccountContent(
     state: DeleteAccountUiState,
+    socialAuthBridge: SocialAuthBridge?,
     onNavigateBack: () -> Unit,
     onConfirmDeletion: () -> Unit,
     onDismissError: () -> Unit,
@@ -246,6 +259,11 @@ private fun DeleteAccountContent(
                 ) {
                     DeleteAccountErrorCard(
                         error = state.reason,
+                        socialAuthBridge = socialAuthBridge,
+                        onReauthenticatedAndRetry = {
+                            onDismissError()
+                            onConfirmDeletion()
+                        },
                         onRetry = {
                             onDismissError()
                             showFinalConfirmation = true
@@ -339,9 +357,12 @@ private fun BulletLine(text: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DeleteAccountErrorCard(
     error: DeleteAccountError,
+    socialAuthBridge: SocialAuthBridge?,
+    onReauthenticatedAndRetry: () -> Unit,
     onRetry: () -> Unit,
     onSignOutForReauthentication: () -> Unit
 ) {
@@ -354,6 +375,24 @@ private fun DeleteAccountErrorCard(
         DeleteAccountError.GENERIC,
         DeleteAccountError.SOLE_OWNER_GROUPS -> Res.string.delete_account_error_generic
     }
+
+    val linkedProviders = remember(error, socialAuthBridge) {
+        if (error == DeleteAccountError.RECENT_LOGIN_REQUIRED) {
+            socialAuthBridge?.getLinkedProviders().orEmpty()
+        } else {
+            emptyList()
+        }
+    }
+    val hasApple = linkedProviders.any { it.providerId == "apple.com" } &&
+        socialAuthBridge?.appleSignInAvailable == true
+    val hasGoogle = linkedProviders.any { it.providerId == "google.com" } &&
+        socialAuthBridge?.googleSignInAvailable == true
+    val hasPassword = linkedProviders.any { it.providerId == "password" }
+
+    var passwordInput by remember { mutableStateOf("") }
+    var reauthInProgressProvider by remember { mutableStateOf<String?>(null) }
+    var reauthFeedbackError by remember { mutableStateOf<String?>(null) }
+
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -370,6 +409,144 @@ private fun DeleteAccountErrorCard(
                 text = stringResource(message),
                 style = MaterialTheme.typography.bodyMedium
             )
+
+            if (error == DeleteAccountError.RECENT_LOGIN_REQUIRED &&
+                socialAuthBridge != null &&
+                (hasApple || hasGoogle || hasPassword)
+            ) {
+                Text(
+                    text = "Confirme sua identidade sem sair da conta para concluir a exclusão:",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium
+                )
+
+                if (hasPassword) {
+                    OutlinedTextField(
+                        value = passwordInput,
+                        onValueChange = {
+                            passwordInput = it
+                            reauthFeedbackError = null
+                        },
+                        label = { Text("Senha atual") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        enabled = reauthInProgressProvider == null,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            if (passwordInput.isBlank()) {
+                                reauthFeedbackError = "Informe sua senha atual."
+                                return@Button
+                            }
+                            reauthInProgressProvider = "password"
+                            reauthFeedbackError = null
+                            socialAuthBridge.reauthenticateWithProvider("password", passwordInput) { outcome, err ->
+                                reauthInProgressProvider = null
+                                if (outcome == SocialAuthOutcome.SUCCESS) {
+                                    passwordInput = ""
+                                    onReauthenticatedAndRetry()
+                                } else if (outcome == SocialAuthOutcome.FAILED) {
+                                    reauthFeedbackError = err ?: "Senha incorreta ou falha ao confirmar."
+                                }
+                            }
+                        },
+                        enabled = reauthInProgressProvider == null,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        if (reauthInProgressProvider == "password") {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onError
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text("Confirmar senha e excluir")
+                    }
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (hasApple) {
+                        Button(
+                            onClick = {
+                                reauthInProgressProvider = "apple.com"
+                                reauthFeedbackError = null
+                                socialAuthBridge.reauthenticateWithProvider("apple.com", null) { outcome, err ->
+                                    reauthInProgressProvider = null
+                                    if (outcome == SocialAuthOutcome.SUCCESS) {
+                                        onReauthenticatedAndRetry()
+                                    } else if (outcome == SocialAuthOutcome.FAILED) {
+                                        reauthFeedbackError = err ?: "Não foi possível confirmar com a Apple."
+                                    }
+                                }
+                            },
+                            enabled = reauthInProgressProvider == null,
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            if (reauthInProgressProvider == "apple.com") {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text("Confirmar com Apple")
+                        }
+                    }
+
+                    if (hasGoogle) {
+                        Button(
+                            onClick = {
+                                reauthInProgressProvider = "google.com"
+                                reauthFeedbackError = null
+                                socialAuthBridge.reauthenticateWithProvider("google.com", null) { outcome, err ->
+                                    reauthInProgressProvider = null
+                                    if (outcome == SocialAuthOutcome.SUCCESS) {
+                                        onReauthenticatedAndRetry()
+                                    } else if (outcome == SocialAuthOutcome.FAILED) {
+                                        reauthFeedbackError = err ?: "Não foi possível confirmar com o Google."
+                                    }
+                                }
+                            },
+                            enabled = reauthInProgressProvider == null,
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
+                            if (reauthInProgressProvider == "google.com") {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
+                            Text("Confirmar com Google")
+                        }
+                    }
+                }
+
+                if (!reauthFeedbackError.isNullOrBlank()) {
+                    Text(
+                        text = reauthFeedbackError.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+            }
+
             OutlinedButton(
                 onClick = when (error) {
                     DeleteAccountError.RECENT_LOGIN_REQUIRED -> onSignOutForReauthentication
@@ -379,6 +556,7 @@ private fun DeleteAccountErrorCard(
                     DeleteAccountError.GENERIC,
                     DeleteAccountError.SOLE_OWNER_GROUPS -> onRetry
                 },
+                enabled = reauthInProgressProvider == null,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(

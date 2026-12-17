@@ -13,7 +13,7 @@
  *   participação na season ao jogador flagado. O jogador não conta
  *   para MIN_PLAYERS. Veja FIX #2797 em index.ts.
  */
-import {onDocumentCreated} from "firebase-functions/v2/firestore";
+import {onDocumentWritten} from "firebase-functions/v2/firestore";
 import {logger} from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {db} from "../_db";
@@ -65,7 +65,7 @@ function getGameWindow(
   };
 }
 
-export const onConfirmationCreated = onDocumentCreated(
+export const onConfirmationCreated = onDocumentWritten(
   {
     document: "confirmations/{confId}",
     // FIX #752: region deve coincidir com database southamerica-east1
@@ -73,7 +73,24 @@ export const onConfirmationCreated = onDocumentCreated(
     region: FUNCTION_REGION,
   },
   async (event) => {
-    const conf = event.data?.data();
+    const rawData = event.data as unknown as {
+      before?: {data?: () => Record<string, unknown> | undefined};
+      after?: {
+        data?: () => Record<string, unknown> | undefined;
+        ref?: FirebaseFirestore.DocumentReference;
+      };
+      data?: () => Record<string, unknown> | undefined;
+      ref?: FirebaseFirestore.DocumentReference;
+    } | undefined;
+    const isWrittenChange =
+      rawData !== undefined &&
+      ("after" in rawData || "before" in rawData);
+    const before = isWrittenChange ? rawData?.before?.data?.() : undefined;
+    const conf = isWrittenChange ?
+      rawData?.after?.data?.() :
+      rawData?.data?.();
+    const confRef = isWrittenChange ? rawData?.after?.ref : rawData?.ref;
+
     if (!conf) return;
     // União de contas recria a confirmação sob o UID canônico e remove a
     // antiga. Isso não representa uma nova reserva e não deve gerar overlap.
@@ -84,7 +101,31 @@ export const onConfirmationCreated = onDocumentCreated(
     if (!userId || !gameId) return;
 
     const status = conf.status as string | undefined;
-    if (status !== "CONFIRMED" && status !== "PENDING") return;
+    const beforeStatus = before?.status as string | undefined;
+
+    if (beforeStatus === "CONFIRMED" && status !== "CONFIRMED") {
+      if (conf.suspicious_overlap === true && confRef) {
+        const gameSnap = await db().doc(`games/${gameId}`).get();
+        const gameStatus = gameSnap.exists ?
+          String(gameSnap.data()?.status ?? "") :
+          "";
+        if (gameStatus !== "LIVE" && gameStatus !== "FINISHED") {
+          await confRef.set(
+            {
+              suspicious_overlap: false,
+              suspicious_overlap_cleared_at: FieldValue.serverTimestamp(),
+            },
+            {merge: true}
+          );
+        }
+      }
+      return;
+    }
+
+    const becameConfirmed =
+      status === "CONFIRMED" && beforeStatus !== "CONFIRMED";
+    const createdPending = !before && status === "PENDING";
+    if (!becameConfirmed && !createdPending) return;
 
     // Carrega game pra obter time window
     const gameSnap = await db().doc(`games/${gameId}`).get();
@@ -170,7 +211,6 @@ export const onConfirmationCreated = onDocumentCreated(
     );
 
     // Marca confirmation suspeita + audit log (atómicas via batch)
-    const confRef = event.data?.ref;
     if (!confRef) return;
 
     const batch = db().batch();

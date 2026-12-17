@@ -328,7 +328,8 @@ internal fun CreateGameRoute(
     currentUserId: String?,
     selectedGroupId: String?,
     onNavigateBack: () -> Unit,
-    onGameCreated: (Game) -> Unit
+    onGameCreated: (Game) -> Unit,
+    onOpenVerification: (() -> Unit)? = null
 ) {
     val locationRepository: LocationRepository? = koinInjectOrNull<LocationRepository>()
     var locationId by rememberSaveable { mutableStateOf("") }
@@ -761,14 +762,28 @@ internal fun CreateGameRoute(
                         containerColor = MaterialTheme.colorScheme.errorContainer
                     )
                 ) {
-                    Text(
-                        text = errorMessage.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier
-                            .padding(12.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite }
-                    )
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = errorMessage.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                        if (onOpenVerification != null &&
+                            (errorMessage.orEmpty().contains("CPF", ignoreCase = true) ||
+                                errorMessage.orEmpty().contains("perfil", ignoreCase = true))
+                        ) {
+                            FilledTonalButton(
+                                onClick = onOpenVerification,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            ) {
+                                Text("Verificar CPF Agora")
+                            }
+                        }
+                    }
                 }
             }
 

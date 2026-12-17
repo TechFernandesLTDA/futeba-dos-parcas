@@ -49,6 +49,12 @@ interface AuthRepository {
     suspend fun signUp(email: String, password: String): Result<String>
 
     /**
+     * Atualiza `displayName` no Firebase Auth e `name` em `users/{uid}`.
+     */
+    suspend fun updateAuthAndProfileName(name: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException("updateAuthAndProfileName não implementado"))
+
+    /**
      * Envia e-mail de redefinição de senha para o endereço informado.
      */
     suspend fun sendPasswordResetEmail(email: String): Result<Unit> =

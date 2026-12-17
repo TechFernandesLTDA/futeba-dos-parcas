@@ -1,5 +1,8 @@
 package com.futebadosparcas.ui.about
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -48,11 +51,18 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "DeleteAccountDialogs"
 private const val PROVIDER_GOOGLE = "google.com"
+private const val PROVIDER_APPLE = "apple.com"
 private const val PROVIDER_PASSWORD = "password"
+
+private tailrec fun Context.findActivityOrNull(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivityOrNull()
+    else -> null
+}
 
 /**
  * Diálogo de reautenticação (#4391): o login tem mais de 10 min.
- * Oferece Google e/ou senha, conforme os provedores vinculados à conta.
+ * Oferece Google, Apple e/ou senha, conforme os provedores vinculados à conta.
  */
 @Composable
 fun DeleteAccountReauthDialog(
@@ -61,6 +71,7 @@ fun DeleteAccountReauthDialog(
     onReauthWithGoogleToken: (String) -> Unit,
     onReauthGoogleFailed: () -> Unit,
     onDismiss: () -> Unit,
+    onReauthWithApple: (Activity) -> Unit = {},
 ) {
     val providers = state.reauthProviders ?: return
     val context = LocalContext.current
@@ -69,6 +80,7 @@ fun DeleteAccountReauthDialog(
     var password by remember { mutableStateOf("") }
     val busy = state.isReauthenticating || state.isDeleting
     val hasGoogle = providers.contains(PROVIDER_GOOGLE)
+    val hasApple = providers.contains(PROVIDER_APPLE)
     val hasPassword = providers.contains(PROVIDER_PASSWORD)
 
     fun startGoogleReauth() {
@@ -136,6 +148,20 @@ fun DeleteAccountReauthDialog(
                             .heightIn(min = 48.dp)
                     ) {
                         Text(stringResource(R.string.delete_account_reauth_google))
+                    }
+                }
+                if (hasApple) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = {
+                            context.findActivityOrNull()?.let { onReauthWithApple(it) }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.delete_account_reauth_apple))
                     }
                 }
                 state.reauthErrorRes?.let { errorRes ->

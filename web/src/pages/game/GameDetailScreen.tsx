@@ -51,7 +51,7 @@ import {
 } from './gameDetailRuntimeComponents';
 import { ScreenHeader } from '../../components/common/ScreenHeader';
 import { PageContainer } from '../../components/common/PageContainer';
-import { doc, runTransaction, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import { useQueryClient } from '@tanstack/react-query';
 import { AppBreadcrumbs, FixedBottomBar } from '../../components/layout';
@@ -60,10 +60,21 @@ import { useAppBreadcrumbOverride } from '../../hooks/useAutoBreadcrumbs';
 import { useGameDetail, useConfirmPresence, useUpdateGameStatus } from '../../hooks/useGames';
 import { useDuplicateGameCopy } from '../../hooks/useDuplicateGameCopy';
 import { useWaitlist } from '../../hooks/useWaitlist';
-import { softDeleteGame, checkInToGame, generateCheckinToken, startGameLifecycle } from '../../services/cloudFunctions';
+import {
+  softDeleteGame,
+  checkInToGame,
+  generateCheckinToken,
+  startGameLifecycle,
+  rescheduleGame,
+  setManualPlayerPresence,
+} from '../../services/cloudFunctions';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
-import { getFirestoreErrorMessage, resolveFunctionsErrorMessage } from '../../utils/firebaseErrors';
+import {
+  getFirestoreErrorMessage,
+  resolveFirestoreErrorMessage,
+  resolveFunctionsErrorMessage,
+} from '../../utils/firebaseErrors';
 import { ShimmerLoading } from '../../components/common/GameCard';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorScreen } from '../../components/common/ErrorScreen';
@@ -97,6 +108,34 @@ import type { Game, GameConfirmation, XpRewardStatus } from '../../types/game';
 
 function isEditableGameStatus(status: Game['status']) {
   return status === 'SCHEDULED' || status === 'CONFIRMED';
+}
+
+const HH_MM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function computeDurationMinutes(
+  startTime: string,
+  endTime?: string | null,
+  fallbackDuration?: number,
+): number | undefined {
+  if (HH_MM_REGEX.test(startTime) && endTime && HH_MM_REGEX.test(endTime)) {
+    const [h1, m1] = startTime.split(':').map(Number);
+    const [h2, m2] = endTime.split(':').map(Number);
+    const startTotal = h1 * 60 + m1;
+    const endTotal = h2 * 60 + m2;
+    const diff = endTotal >= startTotal ? endTotal - startTotal : endTotal + 1440 - startTotal;
+    if (diff >= 30 && diff <= 240) {
+      return diff;
+    }
+  }
+  if (
+    typeof fallbackDuration === 'number' &&
+    Number.isInteger(fallbackDuration) &&
+    fallbackDuration >= 30 &&
+    fallbackDuration <= 240
+  ) {
+    return fallbackDuration;
+  }
+  return undefined;
 }
 
 function toTimestampMillis(value: unknown) {
@@ -351,9 +390,11 @@ export const GameDetailScreen: React.FC = () => {
   const [lifecycleLoading, setLifecycleLoading] = useState(false);
   const [calendarAnchorEl, setCalendarAnchorEl] = useState<null | HTMLElement>(null);
   const [moreAnchorEl, setMoreAnchorEl] = useState<null | HTMLElement>(null);
+  const [manualPresenceLoadingUserId, setManualPresenceLoadingUserId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
     date: '',
     time: '',
+    endTime: '',
     maxPlayers: 0,
     rules: '',
   });
@@ -585,13 +626,15 @@ export const GameDetailScreen: React.FC = () => {
     setEditForm({
       date: game.date ?? '',
       time: game.time ?? '',
+      endTime: game.endTime ?? '',
       maxPlayers: game.maxPlayers ?? 0,
       rules: game.rules ?? '',
     });
     setEditDialogOpen(true);
   };
 
-  // Salva edição: atualiza date/time/dateTime sincronizados + max_players + rules
+  // Salva edição: reagendamento auditado via callable rescheduleGame (quando data/hora mudam)
+  // e mutação direta restrita apenas aos campos permitidos pelas firestore.rules.
   const handleSaveEdit = async () => {
     if (!gameId || !game) return;
 
@@ -605,49 +648,112 @@ export const GameDetailScreen: React.FC = () => {
       return;
     }
 
+    const scheduleChanged =
+      editForm.date !== (game.date ?? '') ||
+      editForm.time !== (game.time ?? '') ||
+      (editForm.endTime || '') !== (game.endTime ?? '');
+    const editableFieldsChanged =
+      editForm.maxPlayers !== (game.maxPlayers ?? 0) ||
+      editForm.rules !== (game.rules ?? '');
+
+    if (!scheduleChanged && !editableFieldsChanged) {
+      setEditDialogOpen(false);
+      return;
+    }
+
     setEditLoading(true);
+    let currentPhase: 'firestore' | 'reschedule' = 'firestore';
     try {
-      const [year, month, day] = editForm.date.split('-').map(Number);
-      const [hours, minutes] = editForm.time.split(':').map(Number);
-      const dateTime = Timestamp.fromDate(new Date(year, month - 1, day, hours, minutes));
+      if (editableFieldsChanged) {
+        currentPhase = 'firestore';
+        const gameRef = doc(db, 'games', gameId);
+        await runTransaction(db, async (transaction) => {
+          const latestGameSnap = await transaction.get(gameRef);
+          if (!latestGameSnap.exists()) {
+            throw new Error(t('games.notFound'));
+          }
 
-      const gameRef = doc(db, 'games', gameId);
-      await runTransaction(db, async (transaction) => {
-        const latestGameSnap = await transaction.get(gameRef);
-        if (!latestGameSnap.exists()) {
-          throw new Error(t('games.notFound'));
-        }
+          const latestStatus = latestGameSnap.get('status') as Game['status'];
+          if (!isEditableGameStatus(latestStatus)) {
+            throw new Error(t('games.detail.editUnavailableStatus'));
+          }
 
-        const latestStatus = latestGameSnap.get('status') as Game['status'];
-        if (!isEditableGameStatus(latestStatus)) {
+          const expectedUpdatedAtMs = game.updatedAt?.getTime() ?? null;
+          const latestUpdatedAtMs = toTimestampMillis(
+            latestGameSnap.get('updated_at') ?? latestGameSnap.get('updatedAt'),
+          );
+          if (expectedUpdatedAtMs !== latestUpdatedAtMs) {
+            throw new Error(t('games.detail.editConflict'));
+          }
+
+          transaction.update(gameRef, {
+            max_players: editForm.maxPlayers,
+            rules: editForm.rules,
+            updated_at: serverTimestamp(),
+          });
+        });
+      }
+
+      if (scheduleChanged) {
+        currentPhase = 'reschedule';
+        if (!isEditableGameStatus(game.status)) {
           throw new Error(t('games.detail.editUnavailableStatus'));
         }
-
-        const expectedUpdatedAtMs = game.updatedAt?.getTime() ?? null;
-        const latestUpdatedAtMs = toTimestampMillis(latestGameSnap.get('updated_at') ?? latestGameSnap.get('updatedAt'));
-        if (expectedUpdatedAtMs !== latestUpdatedAtMs) {
-          throw new Error(t('games.detail.editConflict'));
-        }
-
-        transaction.update(gameRef, {
+        const durationMinutes = computeDurationMinutes(
+          editForm.time,
+          editForm.endTime,
+          game.durationMinutes,
+        );
+        await rescheduleGame({
+          gameId,
           date: editForm.date,
           time: editForm.time,
-          dateTime: dateTime,
-          max_players: editForm.maxPlayers,
-          rules: editForm.rules,
-          updated_at: serverTimestamp(),
+          endTime: editForm.endTime ? editForm.endTime : null,
+          ...(durationMinutes !== undefined ? { durationMinutes } : {}),
         });
-      });
+      }
 
       queryClient.invalidateQueries({ queryKey: ['games'], exact: false });
       setEditDialogOpen(false);
       showSuccess(t('games.detail.updateSuccess'));
     } catch (err) {
-      showError(getFirestoreErrorMessage(err));
+      if (currentPhase === 'reschedule') {
+        showError(resolveFunctionsErrorMessage(err, 'rescheduleGame', t('games.detail.rescheduleError')));
+      } else {
+        showError(resolveFirestoreErrorMessage(err));
+      }
     } finally {
       setEditLoading(false);
     }
   };
+
+  const handleToggleManualPresence = useCallback(
+    async (player: GameConfirmation) => {
+      if (!gameId || manualPresenceLoadingUserId) return;
+      setManualPresenceLoadingUserId(player.userId);
+      try {
+        await setManualPlayerPresence({
+          gameId,
+          userId: player.userId,
+          wasPresent: !player.wasPresent,
+        });
+        showSuccess(t('games.detail.manualPresenceUpdated', { name: player.userName }));
+        queryClient.invalidateQueries({ queryKey: ['game', gameId] });
+        queryClient.invalidateQueries({ queryKey: ['games'], exact: false });
+      } catch (err) {
+        showError(
+          resolveFunctionsErrorMessage(
+            err,
+            'setManualPlayerPresence',
+            t('games.detail.manualPresenceError'),
+          ),
+        );
+      } finally {
+        setManualPresenceLoadingUserId(null);
+      }
+    },
+    [gameId, manualPresenceLoadingUserId, queryClient, showError, showSuccess, t],
+  );
 
   const handleCheckIn = () => {
     if (!gameId || !game) return;
@@ -987,6 +1093,11 @@ export const GameDetailScreen: React.FC = () => {
               confirmations={confirmations}
               tabValue={tabValue}
               onTabChange={setTabValue}
+              canManage={Boolean(canManage)}
+              currentUserId={currentUser?.uid}
+              isAdmin={isCurrentUserAdmin}
+              manualPresenceLoadingUserId={manualPresenceLoadingUserId}
+              onToggleManualPresence={handleToggleManualPresence}
             />
             <PositionReinforcementsPanel
               game={game}
@@ -1239,6 +1350,15 @@ export const GameDetailScreen: React.FC = () => {
               type="time"
               value={editForm.time}
               onChange={(e) => setEditForm({ ...editForm, time: e.target.value })}
+              InputLabelProps={{ shrink: true }}
+              fullWidth
+              disabled={editLoading}
+            />
+            <TextField
+              label={t('games.detail.endTimeLabel')}
+              type="time"
+              value={editForm.endTime}
+              onChange={(e) => setEditForm({ ...editForm, endTime: e.target.value })}
               InputLabelProps={{ shrink: true }}
               fullWidth
               disabled={editLoading}

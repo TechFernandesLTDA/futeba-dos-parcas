@@ -392,7 +392,7 @@ describe("live game event callables", () => {
     );
   });
 
-  test("submitLiveGameEvent mantém minute ausente quando payload não informa minuto", async () => {
+  test("submitLiveGameEvent calcula minute numérico no servidor quando payload não informa minuto", async () => {
     const txSet = jest.fn();
 
     mockTeamsGet.mockResolvedValue({
@@ -417,6 +417,8 @@ describe("live game event callables", () => {
               team2_id: "teamB",
               team1_score: 0,
               team2_score: 0,
+              accumulated_seconds: 750,
+              clock_status: "PAUSED",
             }));
           case "teams/teamA":
             return Promise.resolve(makeSnapshot({
@@ -427,6 +429,7 @@ describe("live game event callables", () => {
           case "confirmations/game1_owner1":
             return Promise.resolve(makeSnapshot({
               status: "CONFIRMED",
+              position: "FIELD",
             }));
           case "live_player_stats/game1_player1":
             return Promise.resolve(makeSnapshot(undefined));
@@ -449,7 +452,12 @@ describe("live game event callables", () => {
 
     expect(txSet).toHaveBeenCalledWith(
       expect.objectContaining({path: "game_events/generated-event-1"}),
-      expect.not.objectContaining({minute: 0}),
+      expect.objectContaining({minute: 12}),
+    );
+    expect(txSet).toHaveBeenCalledWith(
+      expect.objectContaining({path: "live_player_stats/game1_player1"}),
+      expect.objectContaining({position: "FIELD"}),
+      {merge: true},
     );
   });
 

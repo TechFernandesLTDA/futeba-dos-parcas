@@ -25,8 +25,37 @@ import {logger} from "firebase-functions/v2";
 import {FUNCTION_REGION} from "../constants";
 
 export const DEFAULT_GAME_TIME_ZONE = "America/Sao_Paulo";
+const BACKDATING_TOLERANCE_MS = 60 * 60_000;
 
 type GameData = Record<string, unknown>;
+
+/**
+ * Formata um Date em data "YYYY-MM-DD" e hora "HH:mm" no fuso informado.
+ *
+ * @param {Date} instant Instante UTC a converter.
+ * @param {string} timeZone Fuso IANA.
+ * @return {{date: string, time: string}} Data e hora de parede no fuso.
+ */
+function formatZonedWallClock(
+  instant: Date,
+  timeZone: string
+): {date: string; time: string} {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(instant);
+  const get = (type: string): string =>
+    parts.find((p) => p.type === type)?.value ?? "00";
+  return {
+    date: `${get("year")}-${get("month")}-${get("day")}`,
+    time: `${get("hour")}:${get("minute")}`,
+  };
+}
 
 /**
  * Diz se o valor é um Timestamp (ou algo com toDate).
@@ -175,7 +204,58 @@ export const onGameWrittenFillDateTime = onDocumentWritten(
 
     const computed = zonedDateTime(after.date, after.time, timeZone);
     if (!computed) {
-      logger.warn(`[GAME_DATETIME] ${gameId}: data em formato inesperado, nada gravado.`);
+      logger.warn(
+        `[GAME_DATETIME] ${gameId}: data em formato inesperado, nada gravado.`
+      );
+      return;
+    }
+
+    const minAllowedMs = Date.now() - BACKDATING_TOLERANCE_MS;
+    const isActiveUpcomingStatus =
+      after.status === "SCHEDULED" || after.status === "CONFIRMED";
+    const priorDateTimeMs =
+      before && isTimestampLike(before.dateTime) ?
+        before.dateTime.toDate().getTime() :
+        isTimestampLike(after.dateTime) ?
+          after.dateTime.toDate().getTime() :
+          null;
+
+    if (
+      isActiveUpcomingStatus &&
+      computed.getTime() < minAllowedMs &&
+      (priorDateTimeMs === null || priorDateTimeMs >= minAllowedMs)
+    ) {
+      logger.warn(
+        `[GAME_DATETIME] ${gameId}: backdating bloqueado ` +
+          `(computed=${computed.toISOString()}, status=${String(after.status)})`
+      );
+      if (
+        isTimestampLike(after.dateTime) &&
+        after.dateTime.toDate().getTime() >= minAllowedMs
+      ) {
+        const ref = db.doc(`games/${gameId}`);
+        await db.runTransaction(async (tx) => {
+          const fresh = await tx.get(ref);
+          const data = fresh.data();
+          if (!data || data.date !== after.date || data.time !== after.time) {
+            return;
+          }
+          if (
+            !isTimestampLike(data.dateTime) ||
+            data.dateTime.toDate().getTime() < minAllowedMs
+          ) {
+            return;
+          }
+          const aligned = formatZonedWallClock(
+            data.dateTime.toDate(),
+            timeZone
+          );
+          if (data.date === aligned.date && data.time === aligned.time) {
+            return;
+          }
+          tx.update(ref, {date: aligned.date, time: aligned.time});
+        });
+      }
       return;
     }
 
@@ -185,10 +265,18 @@ export const onGameWrittenFillDateTime = onDocumentWritten(
       const fresh = await tx.get(ref);
       const data = fresh.data();
       if (!data || data.date !== after.date || data.time !== after.time) return;
-      if (isTimestampLike(data.dateTime) && data.dateTime.toDate().getTime() === computed.getTime()) return;
+      if (
+        isTimestampLike(data.dateTime) &&
+        data.dateTime.toDate().getTime() === computed.getTime()
+      ) {
+        return;
+      }
       if (!shouldComputeDateTime(before, data)) return;
       tx.update(ref, {dateTime: Timestamp.fromDate(computed)});
     });
-    logger.info(`[GAME_DATETIME] ${gameId}: dateTime=${computed.toISOString()} (${timeZone})`);
+    logger.info(
+      `[GAME_DATETIME] ${gameId}: dateTime=${computed.toISOString()} ` +
+        `(${timeZone})`
+    );
   }
 );

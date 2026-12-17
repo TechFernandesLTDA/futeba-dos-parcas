@@ -58,6 +58,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Flag
@@ -67,6 +68,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.Group as OutlinedGroup
 import androidx.compose.material.icons.outlined.Home as OutlinedHome
 import androidx.compose.material.icons.outlined.Person as OutlinedPerson
@@ -243,6 +245,7 @@ import com.futebadosparcas.domain.model.UserGroup
 import com.futebadosparcas.domain.model.VoteCategory
 import com.futebadosparcas.domain.model.WaitlistStatus
 import com.futebadosparcas.domain.repository.AuthRepository
+import com.futebadosparcas.domain.repository.LiveGameRepository
 import com.futebadosparcas.domain.repository.LocationRepository
 import com.futebadosparcas.domain.repository.ThemeRepository
 import com.futebadosparcas.domain.util.FirestoreErrorMapper
@@ -771,7 +774,8 @@ fun AppNavigation(
                     navController.navigate(AppRoutes.gameDetail(createdGame.id)) {
                         popUpTo(AppRoutes.CREATE_GAME) { inclusive = true }
                     }
-                }
+                },
+                onOpenVerification = { navController.navigate(AppRoutes.VERIFICATION) }
             )
         }
 
@@ -785,6 +789,12 @@ fun AppNavigation(
                 dataSource = dataSource,
                 currentUserId = currentUserId,
                 onNavigateBack = { navController.popBackStack() },
+                onOpenLiveGame = { game ->
+                    navController.navigate(AppRoutes.liveGame(game.id))
+                },
+                onOpenVerification = {
+                    navController.navigate(AppRoutes.VERIFICATION)
+                },
                 onOpenPostGameReport = { game ->
                     navController.navigate(AppRoutes.postGameReport(game.id))
                 },
@@ -812,6 +822,29 @@ fun AppNavigation(
                             text = message,
                             title = "Convite da pelada"
                         )
+                    }
+                }
+            )
+        }
+
+        composable(AppRoutes.LIVE_GAME) { entry ->
+            val gameId = entry.arguments?.read { getStringOrNull("gameId") }
+            val dataSource = koinInjectOrNull<FirebaseDataSource>()
+            val liveGameRepository = koinInjectOrNull<LiveGameRepository>()
+            val currentUserId = authRepository?.getCurrentUserId() ?: dataSource?.getCurrentUserId()
+            LaunchedEffect(gameId) { selectedGameId = gameId }
+            LiveGameRouteScreen(
+                gameId = gameId,
+                dataSource = dataSource,
+                liveGameRepository = liveGameRepository,
+                currentUserId = currentUserId,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenTeamFormation = { targetGameId ->
+                    navController.navigate(AppRoutes.teamFormation(targetGameId))
+                },
+                onOpenMvpVoting = { targetGameId ->
+                    navController.navigate(AppRoutes.mvpVoting(targetGameId)) {
+                        popUpTo(AppRoutes.LIVE_GAME) { inclusive = true }
                     }
                 }
             )
@@ -1070,7 +1103,8 @@ fun AppNavigation(
                             navController.navigate(AppRoutes.groupDetail(targetGroupId))
                         },
                         onCreateGameClick = { navController.navigate(AppRoutes.CREATE_GAME) },
-                        onRefresh = { retryKey += 1 }
+                        onRefresh = { retryKey += 1 },
+                        onOpenVerification = { navController.navigate(AppRoutes.VERIFICATION) }
                     )
                 }
             }
@@ -1220,6 +1254,18 @@ fun AppNavigation(
                         onClick = { navController.navigate(AppRoutes.PROFILE_SETUP) }
                     ),
                     FeatureHubAction(
+                        label = "Contas conectadas",
+                        description = "Gerencie Google, Apple, senha e unificação de perfis",
+                        icon = Icons.Filled.Link,
+                        onClick = { navController.navigate(AppRoutes.CONNECTED_ACCOUNTS) }
+                    ),
+                    FeatureHubAction(
+                        label = "Verificação de CPF",
+                        description = "Valide seu CPF para criar grupos, jogos e unificar contas",
+                        icon = Icons.Filled.Verified,
+                        onClick = { navController.navigate(AppRoutes.VERIFICATION) }
+                    ),
+                    FeatureHubAction(
                         label = "Ranking",
                         description = "Classificação da temporada, artilharia e XP",
                         icon = Icons.Filled.EmojiEvents,
@@ -1321,6 +1367,24 @@ fun AppNavigation(
                         )
                     )
                 }
+            )
+        }
+
+        composable(AppRoutes.CONNECTED_ACCOUNTS) {
+            val dataSource = koinInjectOrNull<FirebaseDataSource>()
+            ConnectedAccountsRouteScreen(
+                dataSource = dataSource,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenVerification = { navController.navigate(AppRoutes.VERIFICATION) }
+            )
+        }
+
+        composable(AppRoutes.VERIFICATION) {
+            val dataSource = koinInjectOrNull<FirebaseDataSource>()
+            VerificationRouteScreen(
+                dataSource = dataSource,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenConnectedAccounts = { navController.navigate(AppRoutes.CONNECTED_ACCOUNTS) }
             )
         }
 

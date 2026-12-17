@@ -37,6 +37,16 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.54.0][android-1.54.0] - 2026-12-17
+
+#### Adicionado
+- Cronômetro monotônico via `LiveClockCalculator` + callable `controlLiveGameClock`, Quick-Tap 2 toques, `OWN_GOAL`, Undo em 1 toque via snackbar, reações em `game_events`, badges ao vivo, `keepScreenOn` e exibição de defesas em `LiveGameScreen.kt`, `LiveGameViewModel.kt`, `LiveEventsScreen.kt` e `LiveStatsScreen.kt`.
+- `PendingAccountMergeStore`, fluxo `ready` vs `pending_cpf` com revinculação Google/Apple em `CpfVerificationScreen.kt`, definição de senha + unificação self-service Modo B em `ConnectedAccountsScreen.kt`, preservação de `displayName` no 1º login Apple e reautenticação Apple em `DeleteAccountDialogs.kt`.
+- Integração de `rescheduleGame` em `CreateGameViewModel.kt`, `setManualPlayerPresence` e strings `pt-BR`/`en`/`es`.
+
+#### Corrigido
+- Removido repositório duplicado morto em `:app` em favor de `:shared`, corrigido `GameDetailViewModel.finishGame` e aprovados `detekt` + `:app:testDebugUnitTest` (`1557` testes).
+
 ### [1.53.5][android-1.53.5] - 2026-12-15
 
 #### Mudado
@@ -668,6 +678,16 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.71.0][web-1.71.0] - 2026-12-17
+
+#### Adicionado
+- Cronômetro monotônico `web/src/utils/liveGameClock.ts` integrado à callable `controlLiveGameClock`, suporte completo a `OWN_GOAL` (`beneficiaryTeamId`), Quick-Tap 2 toques por time, Optimistic UI + Undo de 8s, Screen WakeLock, chip de status realtime, reações ao vivo e selos (*Dobradinha*, *Hat-trick*, *Paredão*) em `LiveGameScreen.tsx` e `LiveStatsScreen.tsx` (2 a 4 times).
+- Definição de senha (`linkEmailPassword`), fallback mobile `Popup -> Redirect` e modal de unificação self-service Modo B (`inMemoryPersistence`) em `AuthContext.tsx`, `ConnectedAccounts.tsx` e `CpfVerificationScreen.tsx` (Google + Apple).
+- Integração de `rescheduleGame` e `setManualPlayerPresence` + traduções completas em `pt-BR`, `en` e `es`.
+
+#### Corrigido
+- Corrigida perda de protótipo de `FirebaseUser` ao sincronizar perfil em `AuthContext.tsx` e validada suíte completa (`382/382` arquivos Vitest, `3288/3288` testes, `0` warnings de lint e bundle budget aprovado).
 
 ### [1.70.5][web-1.70.5] - 2026-12-15
 
@@ -2747,6 +2767,13 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.19.0][ios-1.19.0] - 2026-12-17
+
+#### Adicionado
+- Criadas `LiveGameRouteScreen.kt`, `ConnectedAccountsRouteScreen.kt` e `VerificationRouteScreen.kt` em `composeApp`, integradas às rotas tipadas em `AppRoutes.kt` e `App.kt`, com ações ao vivo em `GameDetailRouteScreen.kt`.
+- Expandido `AppleSignInService.swift` e `SocialAuthBridge.kt` com sincronização do `fullName` no 1º login Apple, `getLinkedProviders`, `linkWithApple`, `linkWithGoogle`, `linkEmailPassword`, `unlinkProvider`, `reauthenticateWithProvider`, `claimCollidingCredentialForMerge` e `setIdleTimerDisabled`.
+- Expandido `:shared` (`LiveGame.kt`, `LiveClockCalculator`, `AccountMergeModels.kt`, `FirebaseGamesDataSource`, `FirebaseUsersDataSource`, `LiveGameRepository`, `AuthRepository`) e validados `:shared:testDebugUnitTest`, `:composeApp:testDebugUnitTest`, `:composeApp:linkDebugFrameworkIosSimulatorArm64` e `xcodebuild` Simulator.
+
 ### [1.18.5][ios-1.18.5] - 2026-12-15
 
 #### Mudado
@@ -2999,6 +3026,13 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.24.0][functions-1.24.0] - 2026-12-17
+
+#### Adicionado
+- Novas callables `setManualPlayerPresence` (`functions/src/games/manual-presence.ts`, teto de 2 ajustes manuais sem check-in/jogo), `rescheduleGame` (`functions/src/games/reschedule-game.ts`) e `controlLiveGameClock` (`functions/src/games/lifecycle.ts`), além de suporte a `OWN_GOAL` (`beneficiaryTeamId`), minuto numérico autoritativo e limite síncrono por usuário em `live-events.ts`.
+- Unificação self-service Modo B em `account-merge.ts` + `uid-owned-collections.ts` (`strongestUserRole`, `PROFILE_FALLBACK_FIELDS`, fusão de `user_streaks`) e privacidade de e-mail em `users_private/{uid}`.
+- Endurecimento em `firestore.rules` (`game_checkin_secrets`, `isOwnReactionOnlyChange`, bloqueio de `was_present` e `player_stats` no cliente, congelamento de geolocalização/horários em `games.update`, `score == 0` em `teams`) com `100/100` suítes (`1771/1771` testes, `0` warnings) e `156/156` suítes Jest (`2491` testes).
 
 ### [1.23.4][functions-1.23.4] - 2026-12-15
 
@@ -4037,6 +4071,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.54.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.54.0.md
 [android-1.53.5]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.5.md
 [android-1.53.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.4.md
 [android-1.53.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.3.md
@@ -4090,6 +4125,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.71.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.71.0.md
 [web-1.70.5]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.5.md
 [web-1.70.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.4.md
 [web-1.70.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.3.md
@@ -4287,6 +4323,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.19.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.19.0.md
 [ios-1.18.5]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.5.md
 [ios-1.18.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.4.md
 [ios-1.18.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.3.md
@@ -4313,6 +4350,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.24.0.md
 [functions-1.23.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.4.md
 [functions-1.23.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.3.md
 [functions-1.23.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.2.md

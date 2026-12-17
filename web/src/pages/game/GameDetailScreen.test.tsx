@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   showSuccess: vi.fn(),
   confirmPresence: vi.fn(),
   cancelPresence: vi.fn(),
+  rescheduleGame: vi.fn(),
+  setManualPlayerPresence: vi.fn(),
+  runTransaction: vi.fn(),
   detail: {
     game: null as Game | null,
     confirmations: [] as GameConfirmation[],
@@ -104,6 +107,8 @@ vi.mock('../../services/cloudFunctions', () => ({
   checkInToGame: vi.fn(),
   generateCheckinToken: vi.fn(),
   startGameLifecycle: vi.fn(),
+  rescheduleGame: (...args: unknown[]) => mocks.rescheduleGame(...args),
+  setManualPlayerPresence: (...args: unknown[]) => mocks.setManualPlayerPresence(...args),
   // usado por PositionReinforcementsPanel (candidatos a reforço)
   getLeaguePlayers: vi.fn().mockResolvedValue({ data: { players: [] } }),
 }));
@@ -112,7 +117,7 @@ vi.mock('../../services/firebase', () => ({ app: {}, db: {} }));
 
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn((_db: unknown, name: string, id: string) => ({ kind: 'doc', name, id })),
-  runTransaction: vi.fn(),
+  runTransaction: (...args: unknown[]) => mocks.runTransaction(...args),
   serverTimestamp: vi.fn(() => ({ _seconds: 0 })),
   Timestamp: class Timestamp {
     constructor(public seconds = 0, public nanoseconds = 0) {}
@@ -339,5 +344,97 @@ describe('GameDetailScreen', () => {
     expect(wrapper.tagName).toBe('SPAN');
     await user.hover(wrapper);
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Só dá para editar o jogo antes de ele começar');
+  });
+
+  it('reagenda data/hora via callable rescheduleGame e envia apenas campos permitidos no transaction.update', async () => {
+    const txUpdate = vi.fn();
+    mocks.runTransaction.mockImplementation(
+      async (_db: unknown, cb: (tx: { get: () => Promise<unknown>; update: typeof txUpdate }) => Promise<void>) =>
+        cb({
+          get: async () => ({
+            exists: () => true,
+            get: (field: string) => (field === 'status' ? 'CONFIRMED' : null),
+          }),
+          update: txUpdate,
+        }),
+    );
+    mocks.rescheduleGame.mockResolvedValue({
+      data: {
+        success: true,
+        gameId: 'game-1',
+        date: '2099-02-20',
+        time: '20:30',
+        endTime: '21:30',
+        durationMinutes: 60,
+      },
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(<GameDetailScreen />);
+
+    await user.click(screen.getByRole('button', { name: 'Editar Jogo' }));
+
+    const dateInput = await screen.findByLabelText('Data');
+    await user.clear(dateInput);
+    await user.type(dateInput, '2099-02-20');
+
+    const rulesInput = screen.getByLabelText('Regras');
+    await user.type(rulesInput, 'Sem carrinho');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() =>
+      expect(mocks.rescheduleGame).toHaveBeenCalledWith(
+        expect.objectContaining({
+          gameId: 'game-1',
+          date: '2099-02-20',
+          time: '19:00',
+          endTime: '20:00',
+          durationMinutes: 60,
+        }),
+      ),
+    );
+    expect(txUpdate).toHaveBeenCalledTimes(1);
+    const updatedPayload = txUpdate.mock.calls[0][1] as Record<string, unknown>;
+    expect(updatedPayload).toEqual(
+      expect.objectContaining({
+        max_players: 14,
+        rules: 'Sem carrinho',
+      }),
+    );
+    expect(updatedPayload).not.toHaveProperty('date');
+    expect(updatedPayload).not.toHaveProperty('time');
+    expect(updatedPayload).not.toHaveProperty('dateTime');
+    expect(updatedPayload).not.toHaveProperty('end_time');
+  }, 20000);
+
+  it('marca presença manual auditada via setManualPlayerPresence e exibe erro amigável ao atingir limite antifraude', async () => {
+    mocks.setManualPlayerPresence.mockRejectedValueOnce(
+      Object.assign(
+        new Error(
+          'Limite de 2 presenças manuais sem check-in por jogo atingido. Oriente os demais jogadores a fazerem check-in por GPS ou QR Code.',
+        ),
+        { code: 'functions/resource-exhausted' },
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<GameDetailScreen />);
+
+    const presenceBtn = screen.getByRole('button', {
+      name: /Alternar presença manual de Jogador B/i,
+    });
+    await user.click(presenceBtn);
+
+    await waitFor(() =>
+      expect(mocks.setManualPlayerPresence).toHaveBeenCalledWith({
+        gameId: 'game-1',
+        userId: 'user-2',
+        wasPresent: true,
+      }),
+    );
+    expect(mocks.showError).toHaveBeenCalledWith(
+      expect.stringContaining('Limite de 2 presenças manuais sem check-in'),
+    );
   });
 });

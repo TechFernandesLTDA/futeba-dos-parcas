@@ -342,13 +342,38 @@ export function resolveFinishedTeamScore(
  * @param {Record<string, unknown>} gameData Canonical game payload from trigger.
  * @return {Promise<GroupLeaguePayloadBuildResult>} Built payload + read stats.
  */
+const BLOCKED_LEAGUE_REWARD_STATUSES = new Set([
+  "HELD_FOR_REVIEW",
+  "REJECTED_BY_ADMIN",
+  "INELIGIBLE_MIN_PLAYERS",
+  "PENDING_VALIDATION",
+]);
+
+/**
+ * Verifica se o jogo está bloqueado pelo gate anti-fraude / mínimo de atletas.
+ *
+ * @param {Record<string, unknown> | null | undefined} gameData Dados do jogo.
+ * @return {boolean} true quando a liga não deve aplicar este jogo.
+ */
+function isBlockedLeagueRewardStatus(
+  gameData: Record<string, unknown> | null | undefined
+): boolean {
+  const status = gameData?.xp_reward_status;
+  return typeof status === "string" &&
+    BLOCKED_LEAGUE_REWARD_STATUSES.has(status);
+}
+
 async function buildNextMatchPayload(
   tx: FirebaseFirestore.Transaction,
   gameId: string,
   gameData: Record<string, unknown>,
 ): Promise<GroupLeaguePayloadBuildResult> {
   const groupId = typeof gameData.group_id === "string" ? gameData.group_id : "";
-  if (!groupId || gameData.status !== "FINISHED") {
+  if (
+    !groupId ||
+    gameData.status !== "FINISHED" ||
+    isBlockedLeagueRewardStatus(gameData)
+  ) {
     return {
       payload: null,
       teamCount: 0,
@@ -550,6 +575,7 @@ const LEAGUE_RELEVANT_GAME_FIELDS = [
   "date",
   "mvp_id",
   "voting_status",
+  "xp_reward_status",
 ] as const;
 
 /**
@@ -609,6 +635,7 @@ export const onGameFinishedGroupLeague = onDocumentWritten(
 
     const shouldApplyAfter =
       after?.status === "FINISHED" &&
+      !isBlockedLeagueRewardStatus(after) &&
       typeof afterGroupId === "string" &&
       afterGroupId.length > 0;
 
@@ -638,6 +665,7 @@ export const onGameFinishedGroupLeague = onDocumentWritten(
         const shouldApplyCurrentGame =
           shouldApplyAfter &&
           currentGameData?.status === "FINISHED" &&
+          !isBlockedLeagueRewardStatus(currentGameData) &&
           typeof currentGameData.group_id === "string" &&
           currentGameData.group_id.length > 0;
 

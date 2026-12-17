@@ -28,6 +28,7 @@ const mockDb = jest.fn(() => ({
 
 jest.mock("firebase-functions/v2/firestore", () => ({
   onDocumentCreated: jest.fn((_config: unknown, handler: unknown) => handler),
+  onDocumentWritten: jest.fn((_config: unknown, handler: unknown) => handler),
 }));
 
 jest.mock("firebase-functions/v2", () => ({
@@ -61,10 +62,14 @@ function confirmationDoc(id: string, data: Record<string, unknown>) {
 
 function eventFor(
   data: Record<string, unknown> | null,
-  ref: unknown = {path: "confirmations/current"},
+  ref: unknown = {path: "confirmations/current", set: jest.fn()},
+  beforeData?: Record<string, unknown>,
 ) {
   return {
-    data: data === null ? undefined : {data: () => data, ref},
+    data: data === null ? undefined : {
+      before: {data: () => beforeData},
+      after: {data: () => data, ref},
+    },
     params: {confId: "current"},
   };
 }
@@ -179,5 +184,59 @@ describe("onConfirmationCreated temporal overlap", () => {
     }, null) as never);
 
     expect(mockBatch).not.toHaveBeenCalled();
+  });
+
+  it("detecta overlap ao reconfirmar (CANCELLED -> CONFIRMED) e limpa ao cancelar antes de LIVE", async () => {
+    gameDocuments.set("games/game-current", {
+      exists: true,
+      data: () => ({
+        status: "CONFIRMED",
+        date_time: "2026-07-11T20:00:00.000Z",
+        duration_minutes: 90,
+      }),
+    });
+    gameDocuments.set("games/game-overlap", gameSnapshot("2026-07-11T20:30:00.000Z"));
+    mockQueryGet.mockResolvedValue({
+      docs: [
+        confirmationDoc("overlap", {game_id: "game-overlap", status: "CONFIRMED"}),
+      ],
+    });
+    const refSet = jest.fn().mockResolvedValue(undefined);
+    const confirmationRef = {path: "confirmations/current", set: refSet};
+
+    await onConfirmationCreated(eventFor(
+      {user_id: "user-1", game_id: "game-current", status: "CONFIRMED"},
+      confirmationRef,
+      {user_id: "user-1", game_id: "game-current", status: "CANCELLED"},
+    ) as never);
+
+    expect(mockBatchSet).toHaveBeenNthCalledWith(
+      1,
+      confirmationRef,
+      {suspicious_overlap: true},
+      {merge: true},
+    );
+
+    // Ao cancelar antes do jogo entrar em LIVE, limpa suspicious_overlap
+    await onConfirmationCreated(eventFor(
+      {
+        user_id: "user-1",
+        game_id: "game-current",
+        status: "CANCELLED",
+        suspicious_overlap: true,
+      },
+      confirmationRef,
+      {
+        user_id: "user-1",
+        game_id: "game-current",
+        status: "CONFIRMED",
+        suspicious_overlap: true,
+      },
+    ) as never);
+
+    expect(refSet).toHaveBeenCalledWith(
+      expect.objectContaining({suspicious_overlap: false}),
+      {merge: true},
+    );
   });
 });

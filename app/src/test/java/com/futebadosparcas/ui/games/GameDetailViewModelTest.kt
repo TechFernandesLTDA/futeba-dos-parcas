@@ -596,6 +596,52 @@ class GameDetailViewModelTest {
         }
     }
 
+    @Nested
+    @DisplayName("finishGame e presenca manual (Pilar 1 Antifraude)")
+    inner class FinishAndManualPresenceTests {
+
+        @Test
+        @DisplayName("finishGame delega 100% para finishGameLifecycle sem writes diretos em teams ou mvpId")
+        fun finishGame_delegatesToLifecycle_withoutDirectTeamsOrMvpWrites() = runTest(testDispatcher) {
+            val liveGame = testGame.copy(status = "LIVE")
+            val teamsFlow = MutableStateFlow(
+                Result.success(
+                    listOf(
+                        Team(id = "t1", gameId = "game-1", name = "Time A", playerIds = listOf("user-2")),
+                        Team(id = "t2", gameId = "game-1", name = "Time B", playerIds = listOf("user-3"))
+                    )
+                )
+            )
+            setupGameFlows(gameResult = Result.success(liveGame))
+            every { gameRepository.getGameTeamsFlow("game-1") } returns teamsFlow
+            coEvery { gameRepository.updateGameStatus("game-1", "FINISHED") } returns Result.success(Unit)
+
+            viewModel = createViewModel()
+            viewModel.loadGameDetails("game-1")
+            advanceUntilIdle()
+
+            viewModel.finishGame("game-1")
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { gameRepository.updateGameStatus("game-1", "FINISHED") }
+            coVerify(exactly = 0) { gameRepository.updateTeams(any()) }
+            coVerify(exactly = 0) { gameRepository.updateGame(any()) }
+        }
+
+        @Test
+        @DisplayName("setManualPlayerPresence delega para gameRepository.setManualPlayerPresence")
+        fun setManualPlayerPresence_delegatesToRepository() = runTest(testDispatcher) {
+            coEvery { gameRepository.setManualPlayerPresence("game-1", "user-3", true) } returns Result.success(Unit)
+            setupLoadedState()
+            advanceUntilIdle()
+
+            viewModel.setManualPlayerPresence("game-1", "user-3", true)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { gameRepository.setManualPlayerPresence("game-1", "user-3", true) }
+        }
+    }
+
     private fun setupLoadedState(isUserConfirmed: Boolean = false) {
         if (isUserConfirmed) {
             val confsWithUser = testConfirmations + GameConfirmation(

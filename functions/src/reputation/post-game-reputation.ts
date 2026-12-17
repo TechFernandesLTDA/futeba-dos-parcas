@@ -350,6 +350,13 @@ export function buildNextAggregate(
   });
 }
 
+const BLOCKED_REPUTATION_REWARD_STATUSES = new Set([
+  "HELD_FOR_REVIEW",
+  "REJECTED_BY_ADMIN",
+  "INELIGIBLE_MIN_PLAYERS",
+  "PENDING_VALIDATION",
+]);
+
 export const submitPostGameReputation = onCall(
   {
     region: FUNCTION_REGION,
@@ -443,6 +450,17 @@ export const submitPostGameReputation = onCall(
         throw new HttpsError(
           "failed-precondition",
           ERROR_MSGS.GAME_NOT_FINALIZED
+        );
+      }
+      const rewardStatus = game.xp_reward_status;
+      if (
+        typeof rewardStatus === "string" &&
+        BLOCKED_REPUTATION_REWARD_STATUSES.has(rewardStatus)
+      ) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Reputação pós-jogo indisponível enquanto a validação da " +
+            "partida está pendente ou retida."
         );
       }
       const gameEndedAt = getGameDate(game);

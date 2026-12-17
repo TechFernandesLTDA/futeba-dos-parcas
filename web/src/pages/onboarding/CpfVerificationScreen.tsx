@@ -52,7 +52,7 @@ export const CpfVerificationScreen: React.FC = () => {
   const { t } = useTranslation();
   useDocumentTitle(t('page.title.cpfVerification'));
   const navigate = useNavigate();
-  const { firebaseUser, linkGoogleAccount } = useAuth();
+  const { firebaseUser, linkGoogleAccount, linkAppleAccount } = useAuth();
   const { showSuccess, showError } = useToast();
 
   // FIX 2026-05-20: iOS Safari Private Mode/ITP frequentemente bloqueia
@@ -72,6 +72,7 @@ export const CpfVerificationScreen: React.FC = () => {
   const [successNextPath, setSuccessNextPath] = useState('/profile/setup');
   const [providersToRelink, setProvidersToRelink] = useState<string[]>([]);
   const [relinkingGoogle, setRelinkingGoogle] = useState(false);
+  const [relinkingApple, setRelinkingApple] = useState(false);
   const [pendingMerge] = useState(() => readPendingAccountMerge());
   const mergeReady = pendingMerge?.status === 'ready';
 
@@ -353,6 +354,20 @@ export const CpfVerificationScreen: React.FC = () => {
     }
   };
 
+  const handleRelinkApple = async () => {
+    setRelinkingApple(true);
+    try {
+      await linkAppleAccount();
+      setProvidersToRelink((current) => current.filter((id) => id !== 'apple.com'));
+      showSuccess(t('feedback.phoneVerification.appleRelinked'));
+    } catch (err) {
+      logger.error('Apple relink after account merge failed:', err);
+      showError(t('feedback.phoneVerification.appleRelinkError'));
+    } finally {
+      setRelinkingApple(false);
+    }
+  };
+
   const ProgressHeader = () => (
     <Box sx={{ mb: 3 }}>
       <Stepper activeStep={1} alternativeLabel sx={{ mb: 1 }}>
@@ -386,12 +401,27 @@ export const CpfVerificationScreen: React.FC = () => {
             fullWidth
             sx={{ mt: 3, borderRadius: 2 }}
             onClick={handleRelinkGoogle}
-            disabled={relinkingGoogle}
+            disabled={relinkingGoogle || relinkingApple}
             startIcon={relinkingGoogle ? <CircularProgress size={20} /> : undefined}
           >
             {relinkingGoogle
               ? t('feedback.phoneVerification.googleRelinking')
               : t('feedback.phoneVerification.googleRelink')}
+          </Button>
+        )}
+        {providersToRelink.includes('apple.com') && (
+          <Button
+            variant="outlined"
+            size="large"
+            fullWidth
+            sx={{ mt: providersToRelink.includes('google.com') ? 1.5 : 3, borderRadius: 2 }}
+            onClick={handleRelinkApple}
+            disabled={relinkingApple || relinkingGoogle}
+            startIcon={relinkingApple ? <CircularProgress size={20} /> : undefined}
+          >
+            {relinkingApple
+              ? t('feedback.phoneVerification.appleRelinking')
+              : t('feedback.phoneVerification.appleRelink')}
           </Button>
         )}
         <Button
