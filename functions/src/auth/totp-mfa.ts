@@ -230,6 +230,7 @@ export const enrollTotpMfa = secureCallable(
   {
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 5,
       windowMs: 60 * 1000,
@@ -277,6 +278,7 @@ export const confirmTotpMfa = secureCallable(
   {
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 10,
       windowMs: 60 * 1000,
@@ -347,6 +349,7 @@ export const verifyTotpStepUp = secureCallable(
   {
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 10,
       windowMs: 60 * 1000,
@@ -427,6 +430,7 @@ export const disableTotpMfa = secureCallable(
   {
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 5,
       windowMs: 60 * 1000,
@@ -476,6 +480,7 @@ export const regenerateRecoveryCodes = secureCallable(
   {
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 5,
       windowMs: 60 * 1000,

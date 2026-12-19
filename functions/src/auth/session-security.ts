@@ -140,6 +140,7 @@ export const revokeAllOtherSessions = secureCallable(
   {
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 5,
       windowMs: 60 * 1000,
@@ -205,6 +206,7 @@ export const getSecurityCenterState = secureCallable(
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
     consumeAppCheckToken: false,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 30,
       windowMs: 60 * 1000,
@@ -323,6 +325,7 @@ export const getPqcPublicKeys = secureCallable(
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: false,
     consumeAppCheckToken: false,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 60,
       windowMs: 60 * 1000,
@@ -340,6 +343,7 @@ export const verifySecurityReceipt = secureCallable(
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
     consumeAppCheckToken: false,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 30,
       windowMs: 60 * 1000,

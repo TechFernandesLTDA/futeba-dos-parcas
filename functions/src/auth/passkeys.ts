@@ -268,6 +268,7 @@ export const verifyPasskeyRegistration = secureCallable(
   {
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 10,
       windowMs: 60 * 1000,
@@ -468,6 +469,7 @@ export const verifyPasskeyAuthentication = secureCallable(
   {
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: false,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 15,
       windowMs: 60 * 1000,
@@ -633,6 +635,7 @@ export const revokeUserPasskey = secureCallable(
   {
     appCheck: process.env.FUNCTIONS_EMULATOR !== "true",
     requireAuth: true,
+    secrets: ["PQC_MASTER_SEED"],
     rateLimit: {
       maxRequests: 15,
       windowMs: 60 * 1000,
