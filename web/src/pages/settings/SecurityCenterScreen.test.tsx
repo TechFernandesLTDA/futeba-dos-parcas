@@ -16,6 +16,12 @@ const mockShowError = vi.hoisted(() => vi.fn());
 
 const mockUser = vi.hoisted(() => ({ id: 'uid-1', name: 'Renan', email: 'renan@test.com' }));
 
+vi.mock('../../services/firebase', () => ({
+  app: {},
+  auth: { currentUser: { uid: 'uid-1' } },
+  db: {},
+}));
+
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: mockUser, loading: false }),
 }));
