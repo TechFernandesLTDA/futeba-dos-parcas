@@ -37,6 +37,16 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.55.0][android-1.55.0] - 2026-12-19
+
+#### Adicionado
+- `network_security_config.xml` (release sem cleartext, apenas CAs de sistema), exclusão de `futeba_secure_prefs.xml` e `pending_account_merge_prefs.xml` em `backup_rules.xml`/`data_extraction_rules.xml`, e `SecureScreenEffect.kt` (`FLAG_SECURE`) em telas sensíveis.
+- `PasskeyManager.kt` (`androidx.credentials.CredentialManager`), `SecurityCenterScreen.kt` + `SecurityCenterViewModel.kt`, rota em `AppNavGraph.kt`, toggle biométrico em `PreferencesManager.kt` e botão "Entrar com Passkey" em `LoginScreen.kt`/`LoginActivityCompose.kt`.
+- 84 novas chaves de strings com paridade 100% em `pt-BR`, `en` e `es` + `PasskeyManagerTest.kt` e `SecurityCenterViewModelTest.kt`.
+
+#### Mudado
+- `detekt` + `:app:testDebugUnitTest` (`1575` testes, incluindo `PasskeyManagerTest` e `SecurityCenterViewModelTest`) aprovados.
+
 ### [1.54.0][android-1.54.0] - 2026-12-17
 
 #### Adicionado
@@ -678,6 +688,16 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.72.0][web-1.72.0] - 2026-12-19
+
+#### Adicionado
+- `web/src/utils/pqcClient.ts` com verificação local `ML-DSA-65` (NIST FIPS 204) via dynamic `import('@noble/post-quantum/ml-dsa.js')` (chunk isolado `26.72 kB`, 0 bytes no boot estático).
+- `web/src/services/passkeyService.ts`, wrappers para 16 callables em `web/src/services/cloudFunctions.ts` e nova rota lazy `/settings/security` (`SecurityCenterScreen.tsx`) com QR Code (`qrcode`), códigos de recuperação, sessões e verificação local de recibos.
+- Botão "Entrar com Passkey" e registro de sessão em `LoginScreen.tsx` + cabeçalhos HSTS preload, COOP `same-origin-allow-popups` e `Permissions-Policy` em `firebase.json` + traduções `pt-BR`/`en`/`es`.
+
+#### Mudado
+- `eslint` (0 warnings), `vite build` (`Boot estático: 1475.7 KB / 1500.0 KB`) e `385/385` suítes Vitest aprovadas.
 
 ### [1.71.0][web-1.71.0] - 2026-12-17
 
@@ -2767,6 +2787,13 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.20.0][ios-1.20.0] - 2026-12-19
+
+#### Adicionado
+- Passkeys nativas (`ASAuthorizationPlatformPublicKeyCredentialProvider`, iOS 16+ com fallback claro em iOS 15) e biometria (`LAContext`) em `AppleSignInService.swift` + `webcredentials:futebadosparcas.com.br` em `iosApp.entitlements` + `NSFaceIDUsageDescription` em `Info.plist`.
+- Hooks opcionais em `SocialAuthBridge.kt`, nova tela `SecurityCenterRouteScreen.kt`, rota `AppRoutes.SECURITY_CENTER` em `App.kt`, botão "Entrar com Passkey" em `LoginScreen.kt` e cobertura em `OndaGParityTest.kt`.
+- Modelos e callables de segurança em `:shared` (`SecurityCenterModels.kt`, `SecurityCenterModelsTest.kt`, `FirebaseDataSource`, `FirebaseUsersDataSource`, `AuthRepository`).
+
 ### [1.19.0][ios-1.19.0] - 2026-12-17
 
 #### Adicionado
@@ -3026,6 +3053,13 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.25.0][functions-1.25.0] - 2026-12-19
+
+#### Adicionado
+- `functions/src/security/pqc-crypto.ts` (`@noble/post-quantum` 0.8.0: `X25519 + ML-KEM-768 + AES-256-GCM` e `Ed25519 + ML-DSA-65`) e `audit-events.ts` (`recordSignedSecurityEvent`).
+- 16 novas callables em `functions/src/auth/passkeys.ts` (`@simplewebauthn/server` 14.2.1, `passkey_index` O(1), origens Android `assetlinks.json`), `totp-mfa.ts` (RFC 6238, janela anti-replay, 8 recovery codes `scrypt`) e `session-security.ts`.
+- Regras estritas em `firestore.rules` (`webauthn_challenges`, `passkey_index`, `game_validation_proofs`, `users_private/{uid}/security|passkeys|sessions|security_events`) + `security-pqc-passkeys.test.ts` (`0` warnings no dry-run).
 
 ### [1.24.0][functions-1.24.0] - 2026-12-17
 
@@ -4071,6 +4105,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.55.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.55.0.md
 [android-1.54.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.54.0.md
 [android-1.53.5]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.5.md
 [android-1.53.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.4.md
@@ -4125,6 +4160,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.72.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.72.0.md
 [web-1.71.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.71.0.md
 [web-1.70.5]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.5.md
 [web-1.70.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.4.md
@@ -4323,6 +4359,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.20.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.20.0.md
 [ios-1.19.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.19.0.md
 [ios-1.18.5]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.5.md
 [ios-1.18.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.4.md
@@ -4350,6 +4387,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.25.0.md
 [functions-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.24.0.md
 [functions-1.23.4]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.4.md
 [functions-1.23.3]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.23.3.md

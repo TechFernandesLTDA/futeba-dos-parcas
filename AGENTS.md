@@ -11,7 +11,7 @@
 - **Branch protection**: PR + 4 CI gates required; human/CODEOWNERS review is advisory (0 approvals required); no force-push or deletions.
 - **Dependabot**: monthly schedule, limit 2 PRs, label `dependencies`. Auto-bump PRs get closed — deps handled in batch via `npm audit fix`.
 - **Node 22** required (see `.nvmrc`). Use `nvm use` before working in `web/` or `functions/`.
-- **Current versions** (`versions.json` is source of truth): Web `1.71.0`, Android `1.54.0` (build `113`), iOS `1.19.0` (build `48`), Functions `1.24.0`.
+- **Current versions** (`versions.json` is source of truth): Web `1.72.0`, Android `1.55.0` (build `114`), iOS `1.20.0` (build `49`), Functions `1.25.0`.
 - **XP constants** (`shared/xp-constants.json` is source of truth): Participation `+10`, Goal `+25`, Assist `+20`, Save `+15`, Clean Sheet `+15`, Win `+30`, Draw `+10`, MVP `+50`, Bola Murcha `-10`, max per game `500`.
 - **Firebase Hosting URL**: `https://futebadosparcas.com.br` (SPA, all routes → `/index.html`).
 - **Release discipline is mandatory**: any user-visible deploy must keep platform versioning, About/Sobre metadata, release notes, `CHANGELOG.md`, GitHub tag/release, and relevant README/docs in sync.

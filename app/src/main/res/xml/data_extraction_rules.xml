@@ -3,9 +3,19 @@
     <cloud-backup>
         <include domain="sharedpref" path="."/>
         <exclude domain="sharedpref" path="device.xml"/>
+        <!-- Exclui arquivos criptografados/sensíveis (chaves, tokens, estado de merge de contas). -->
+        <exclude domain="sharedpref" path="futeba_secure_prefs.xml"/>
+        <exclude domain="sharedpref" path="pending_account_merge_prefs.xml"/>
+        <exclude domain="sharedpref" path="secure_prefs.xml"/>
+        <exclude domain="sharedpref" path="security_prefs.xml"/>
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="."/>
         <exclude domain="sharedpref" path="device.xml"/>
+        <!-- Exclui arquivos criptografados/sensíveis na transferência dispositivo a dispositivo. -->
+        <exclude domain="sharedpref" path="futeba_secure_prefs.xml"/>
+        <exclude domain="sharedpref" path="pending_account_merge_prefs.xml"/>
+        <exclude domain="sharedpref" path="secure_prefs.xml"/>
+        <exclude domain="sharedpref" path="security_prefs.xml"/>
     </device-transfer>
 </data-extraction-rules>

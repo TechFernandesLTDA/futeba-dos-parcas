@@ -1,6 +1,9 @@
 package com.futebadosparcas.compose
 
+import com.futebadosparcas.compose.auth.SocialAuthBridge
+import com.futebadosparcas.compose.auth.SocialAuthOutcome
 import com.futebadosparcas.compose.navigation.AppRoutes
+import com.futebadosparcas.domain.model.SecurityScoreBreakdown
 import com.futebadosparcas.domain.model.User
 import com.futebadosparcas.domain.repository.AuthRepository
 import com.futebadosparcas.ui.auth.RegisterState
@@ -20,6 +23,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -54,6 +58,7 @@ class OndaGParityTest {
         assertEquals("join_invite/PARCA10", AppRoutes.joinByInvite("PARCA10"))
         assertEquals("create_game", AppRoutes.CREATE_GAME)
         assertEquals("connected_accounts", AppRoutes.CONNECTED_ACCOUNTS)
+        assertEquals("security_center", AppRoutes.SECURITY_CENTER)
         assertEquals("verification", AppRoutes.VERIFICATION)
         assertEquals("mvp_voting/{gameId}", AppRoutes.MVP_VOTING)
     }
@@ -200,6 +205,74 @@ class OndaGParityTest {
         assertEquals("Renan Parça", fakeAuth.lastUpdatedName)
         val success = assertIs<RegisterState.Success>(viewModel.registerState.value)
         assertEquals("Renan Parça", success.user.name)
+    }
+
+    @Test
+    fun socialAuthBridge_defaultSecurityHooksFailGracefully() {
+        val minimalBridge = object : SocialAuthBridge {
+            override val appleSignInAvailable: Boolean = false
+            override val googleSignInAvailable: Boolean = false
+            override fun signInWithApple(onResult: (SocialAuthOutcome, String?) -> Unit) = Unit
+            override fun signInWithGoogle(onResult: (SocialAuthOutcome, String?) -> Unit) = Unit
+        }
+
+        assertFalse(minimalBridge.passkeysAvailable)
+        assertFalse(minimalBridge.biometricsAvailable)
+
+        var createOutcome: SocialAuthOutcome? = null
+        minimalBridge.createPasskey("{}") { outcome, msg ->
+            createOutcome = outcome
+            assertTrue(!msg.isNullOrBlank())
+        }
+        assertEquals(SocialAuthOutcome.FAILED, createOutcome)
+
+        var authOutcome: SocialAuthOutcome? = null
+        minimalBridge.authenticateWithPasskey("{}") { outcome, msg ->
+            authOutcome = outcome
+            assertTrue(!msg.isNullOrBlank())
+        }
+        assertEquals(SocialAuthOutcome.FAILED, authOutcome)
+
+        var bioOutcome: SocialAuthOutcome? = null
+        minimalBridge.authenticateWithBiometrics("Confirmar identidade") { outcome, msg ->
+            bioOutcome = outcome
+            assertTrue(!msg.isNullOrBlank())
+        }
+        assertEquals(SocialAuthOutcome.FAILED, bioOutcome)
+
+        var tokenOutcome: SocialAuthOutcome? = null
+        minimalBridge.signInWithCustomToken("token") { outcome, msg ->
+            tokenOutcome = outcome
+            assertTrue(!msg.isNullOrBlank())
+        }
+        assertEquals(SocialAuthOutcome.FAILED, tokenOutcome)
+    }
+
+    @Test
+    fun securityCenterContract_pqcBadgeScoreLabelsAndTotpValidation() {
+        assertTrue(SECURITY_PQC_BADGE_TITLE.contains("Pós-Quântica"))
+        assertTrue(SECURITY_PQC_BADGE_SUBTITLE.contains("ML-KEM-768"))
+        assertTrue(SECURITY_PQC_BADGE_SUBTITLE.contains("ML-DSA-65"))
+
+        val maxScore = SecurityScoreBreakdown(
+            passkey = true,
+            mfaEnabled = true,
+            multipleProviders = true,
+            emailVerified = true,
+            cpfVerified = true,
+            pqcActive = true
+        ).computeScore()
+        assertEquals(100, maxScore)
+        assertEquals("Proteção máxima", securityScoreLevelLabel(maxScore))
+        assertEquals("Proteção forte", securityScoreLevelLabel(75))
+        assertEquals("Proteção intermediária", securityScoreLevelLabel(50))
+        assertEquals("Ação recomendada", securityScoreLevelLabel(20))
+
+        assertTrue(isValidTotpCode("123456"))
+        assertTrue(isValidTotpCode(" 654321 "))
+        assertFalse(isValidTotpCode("12345"))
+        assertFalse(isValidTotpCode("12345a"))
+        assertFalse(isValidTotpCode(""))
     }
 
     private class FakeAuthRepository : AuthRepository {

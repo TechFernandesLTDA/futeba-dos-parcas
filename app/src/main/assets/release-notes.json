@@ -1,7 +1,27 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-17T04:23:47.124Z",
+  "generatedAt": "2026-12-19T14:40:26.655Z",
   "notes": [
+    {
+      "version": "1.55.0",
+      "buildNumber": 114,
+      "releaseDate": "2026-12-19",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Segurança máxima no Android com Passkeys nativas, autenticação em dois fatores, bloqueio biométrico, proteção contra capturas de tela e auditoria pós-quântica.",
+      "highlights": [],
+      "added": [
+        "**Passkeys nativas do Android**: entre e confirme sua identidade com biometria ou chave de segurança sem depender de senha.",
+        "**Central de Segurança completa**: acompanhe sua pontuação de segurança, gerencie passkeys, ative 2FA com 8 códigos de recuperação, controle sessões abertas em outros dispositivos e ajuste o bloqueio biométrico.",
+        "**Proteção contra capturas e auditoria pós-quântica**: telas sensíveis agora bloqueiam captura de tela e os registros críticos da conta exibem selo de verificação criptográfica pós-quântica."
+      ],
+      "improved": [
+        "**Transporte e backups mais seguros**: bloqueio de tráfego HTTP sem criptografia e exclusão de preferências seguras dos backups automáticos."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.54.0",
       "buildNumber": 113,

@@ -66,6 +66,7 @@ import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QueryStats
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
@@ -632,11 +633,13 @@ fun AppNavigation(
 
             val socialBridge = SocialAuthHolder.bridge
             val isIos = getPlatformName() == "iOS"
+            val loginScope = rememberCoroutineScope()
             LoginScreen(
                 uiState = uiState,
                 versionName = appVersionName(),
                 showGoogleSignIn = if (isIos) (socialBridge?.googleSignInAvailable == true) else true,
                 showAppleSignIn = socialBridge?.appleSignInAvailable == true,
+                showPasskeySignIn = socialBridge?.passkeysAvailable == true,
                 defaultShowEmailForm = isIos,
                 onGoogleSignInClick = {
                     val bridge = socialBridge
@@ -655,6 +658,83 @@ fun AppNavigation(
                         vm?.onSocialAuthStarted()
                         bridge.signInWithApple { outcome, error ->
                             vm?.onSocialAuthOutcome(outcome, error)
+                        }
+                    }
+                },
+                onPasskeySignInClick = {
+                    val bridge = socialBridge
+                    val repo = authRepository
+                    if (bridge == null || !bridge.passkeysAvailable || repo == null) {
+                        vm?.onSocialAuthOutcome(
+                            com.futebadosparcas.compose.auth.SocialAuthOutcome.FAILED,
+                            "Passkeys nativos indisponíveis neste ambiente."
+                        )
+                        return@LoginScreen
+                    }
+                    vm?.onSocialAuthStarted()
+                    loginScope.launch {
+                        val challenge = repo.generatePasskeyAuthOptions(email = null).getOrElse { err ->
+                            vm?.onSocialAuthOutcome(
+                                com.futebadosparcas.compose.auth.SocialAuthOutcome.FAILED,
+                                FirestoreErrorMapper.toUserMessage(err.message, "iniciar login com passkey")
+                            )
+                            return@launch
+                        }
+                        bridge.authenticateWithPasskey(challenge.optionsJson) { outcome, responseOrError ->
+                            if (outcome != com.futebadosparcas.compose.auth.SocialAuthOutcome.SUCCESS) {
+                                vm?.onSocialAuthOutcome(outcome, responseOrError)
+                                return@authenticateWithPasskey
+                            }
+                            val responseJson = responseOrError.orEmpty()
+                            if (responseJson.isBlank()) {
+                                vm?.onSocialAuthOutcome(
+                                    com.futebadosparcas.compose.auth.SocialAuthOutcome.FAILED,
+                                    "Resposta vazia da passkey."
+                                )
+                                return@authenticateWithPasskey
+                            }
+                            loginScope.launch {
+                                val verified = repo.verifyPasskeyAuthentication(
+                                    challengeId = challenge.challengeId,
+                                    responseJson = responseJson,
+                                    platform = if (isIos) "ios" else "android"
+                                ).getOrElse { err ->
+                                    vm?.onSocialAuthOutcome(
+                                        com.futebadosparcas.compose.auth.SocialAuthOutcome.FAILED,
+                                        FirestoreErrorMapper.toUserMessage(err.message, "autenticar com passkey")
+                                    )
+                                    return@launch
+                                }
+                                if (verified.customToken.isBlank()) {
+                                    vm?.onSocialAuthOutcome(
+                                        com.futebadosparcas.compose.auth.SocialAuthOutcome.FAILED,
+                                        "Token de sessão ausente após validar passkey."
+                                    )
+                                    return@launch
+                                }
+                                bridge.signInWithCustomToken(verified.customToken) { tokenOutcome, tokenErr ->
+                                    if (tokenOutcome == com.futebadosparcas.compose.auth.SocialAuthOutcome.SUCCESS) {
+                                        vm?.onSocialAuthOutcome(tokenOutcome, null)
+                                    } else {
+                                        loginScope.launch {
+                                            repo.signInWithCustomToken(verified.customToken).fold(
+                                                onSuccess = {
+                                                    vm?.onSocialAuthOutcome(
+                                                        com.futebadosparcas.compose.auth.SocialAuthOutcome.SUCCESS,
+                                                        null
+                                                    )
+                                                },
+                                                onFailure = { err ->
+                                                    vm?.onSocialAuthOutcome(
+                                                        com.futebadosparcas.compose.auth.SocialAuthOutcome.FAILED,
+                                                        tokenErr ?: err.message
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 },
@@ -1260,6 +1340,12 @@ fun AppNavigation(
                         onClick = { navController.navigate(AppRoutes.CONNECTED_ACCOUNTS) }
                     ),
                     FeatureHubAction(
+                        label = "Central de Segurança",
+                        description = "Passkeys, 2FA TOTP, sessões, biometria e proteção pós-quântica",
+                        icon = Icons.Filled.Shield,
+                        onClick = { navController.navigate(AppRoutes.SECURITY_CENTER) }
+                    ),
+                    FeatureHubAction(
                         label = "Verificação de CPF",
                         description = "Valide seu CPF para criar grupos, jogos e unificar contas",
                         icon = Icons.Filled.Verified,
@@ -1375,7 +1461,16 @@ fun AppNavigation(
             ConnectedAccountsRouteScreen(
                 dataSource = dataSource,
                 onNavigateBack = { navController.popBackStack() },
-                onOpenVerification = { navController.navigate(AppRoutes.VERIFICATION) }
+                onOpenVerification = { navController.navigate(AppRoutes.VERIFICATION) },
+                onOpenSecurityCenter = { navController.navigate(AppRoutes.SECURITY_CENTER) }
+            )
+        }
+
+        composable(AppRoutes.SECURITY_CENTER) {
+            SecurityCenterRouteScreen(
+                authRepository = authRepository,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenConnectedAccounts = { navController.navigate(AppRoutes.CONNECTED_ACCOUNTS) }
             )
         }
 

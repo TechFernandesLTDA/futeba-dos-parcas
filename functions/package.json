@@ -1,6 +1,6 @@
 {
   "name": "functions",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "scripts": {
     "install:ffmpeg": "node scripts/install-wall-media-ffmpeg.cjs",
     "gcp-build": "npm run install:ffmpeg && npm run build",
@@ -27,6 +27,8 @@
   "main": "lib/index.js",
   "dependencies": {
     "@google-cloud/logging": "^12.3.0",
+    "@noble/post-quantum": "^0.8.0",
+    "@simplewebauthn/server": "^14.2.1",
     "date-fns": "^4.1.0",
     "firebase-admin": "^13.8.0",
     "firebase-functions": "^7.4.0",
@@ -46,17 +48,17 @@
     }
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@stryker-mutator/core": "^9.6.1",
     "@stryker-mutator/jest-runner": "^9.6.1",
-    "@types/jest": "^30.0.0",
     "@stylistic/eslint-plugin": "^5.10.0",
-    "@eslint/js": "^10.0.1",
+    "@types/jest": "^30.0.0",
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/parser": "^8.71.1",
     "eslint": "^10.13.0",
     "eslint-plugin-import-x": "^4.17.1",
-    "globals": "^17.13.0",
     "firebase-functions-test": "^3.4.1",
+    "globals": "^17.13.0",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.14",
     "typescript": "^5.7.3"

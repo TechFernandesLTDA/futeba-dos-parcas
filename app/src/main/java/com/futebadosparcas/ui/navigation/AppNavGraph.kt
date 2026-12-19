@@ -204,6 +204,7 @@ sealed class Screen(
     data object ThemeSettings : Screen("theme_settings", titleResId = R.string.theme_settings)
     data object GamificationSettings : Screen("gamification_settings", titleResId = R.string.gamification_settings)
     data object ConnectedAccounts : Screen("connected_accounts", titleResId = R.string.connected_accounts_title)
+    data object SecurityCenter : Screen("security_center", titleResId = R.string.security_center_title)
     data object Developer : Screen("developer", titleResId = R.string.developer)
     data object LevelJourney : Screen("level_journey", titleResId = R.string.level_journey)
     data object About : Screen("about", titleResId = R.string.about)
@@ -1035,6 +1036,9 @@ fun AppNavHost(
                     onNavigateToRemoveAds = {
                         navController.navigate(Screen.RemoveAds.route)
                     },
+                    onNavigateToSecurityCenter = {
+                        navController.navigate(Screen.SecurityCenter.route)
+                    },
                     showRemoveAds = com.futebadosparcas.domain.monetization.AdsGate.shouldOfferRemoveAds(
                         adsFree = adsUi.adsFree,
                         unitConfigured = com.futebadosparcas.monetization.AdsConfig.unitConfigured
@@ -1103,6 +1107,21 @@ fun AppNavHost(
                 onNavigateBack = { navController.popBackStack() }
             ) {
                 com.futebadosparcas.ui.settings.ConnectedAccountsScreen(
+                    viewModel = viewModel,
+                    onOpenSecurityCenter = {
+                        navController.navigate(Screen.SecurityCenter.route)
+                    }
+                )
+            }
+        }
+
+        composable(Screen.SecurityCenter.route) {
+            val viewModel: com.futebadosparcas.ui.settings.SecurityCenterViewModel = koinViewModel()
+            SecondaryScreenWrapper(
+                titleResId = Screen.SecurityCenter.titleResId,
+                onNavigateBack = { navController.popBackStack() }
+            ) {
+                com.futebadosparcas.ui.settings.SecurityCenterScreen(
                     viewModel = viewModel
                 )
             }

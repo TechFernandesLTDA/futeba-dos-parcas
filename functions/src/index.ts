@@ -1311,3 +1311,29 @@ export {
   onGroupWallMediaStaged,
   cleanupExpiredGroupWallMediaDrafts,
 } from "./groups/wall-media-pipeline";
+
+// ==========================================
+// SEGURANÇA MÁXIMA: PASSKEYS, 2FA TOTP & CRIPTOGRAFIA PÓS-QUÂNTICA (FIPS 203/204)
+// ==========================================
+export {
+  generatePasskeyRegistrationOptions,
+  verifyPasskeyRegistration,
+  generatePasskeyAuthOptions,
+  verifyPasskeyAuthentication,
+  listUserPasskeys,
+  revokeUserPasskey,
+} from "./auth/passkeys";
+export {
+  enrollTotpMfa,
+  confirmTotpMfa,
+  verifyTotpStepUp,
+  disableTotpMfa,
+  regenerateRecoveryCodes,
+} from "./auth/totp-mfa";
+export {
+  registerCurrentSession,
+  revokeAllOtherSessions,
+  getSecurityCenterState,
+  getPqcPublicKeys,
+  verifySecurityReceipt,
+} from "./auth/session-security";

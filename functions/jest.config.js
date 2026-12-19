@@ -13,7 +13,20 @@ module.exports = {
       tsconfig: "tsconfig.json",
       isolatedModules: true,
     }],
+    "^.+\\.m?js$": ["ts-jest", {
+      tsconfig: {
+        allowJs: true,
+        module: "CommonJS",
+        moduleResolution: "node",
+        target: "es2020",
+        esModuleInterop: true,
+        isolatedModules: true,
+      },
+    }],
   },
+  transformIgnorePatterns: [
+    "/node_modules/(?!(@noble)/)",
+  ],
   // FIX: @google-cloud/storage e @google-cloud/logging usam ESM exports
   // incompatíveis com CommonJS jest. Stubs globais para tests.
   moduleNameMapper: {

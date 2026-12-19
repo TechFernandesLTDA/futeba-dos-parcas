@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Visibility
@@ -38,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Surface
@@ -112,6 +114,8 @@ fun LoginScreen(
     showGoogleSignIn: Boolean = true,
     showAppleSignIn: Boolean = false,
     onAppleSignInClick: () -> Unit = {},
+    showPasskeySignIn: Boolean = false,
+    onPasskeySignInClick: () -> Unit = {},
     defaultShowEmailForm: Boolean = !showGoogleSignIn
 ) {
     // Navegar automaticamente quando login for bem-sucedido
@@ -195,9 +199,11 @@ fun LoginScreen(
                         contentPadding = if (compactWidth) 20.dp else 32.dp,
                         showGoogleSignIn = showGoogleSignIn,
                         showAppleSignIn = showAppleSignIn,
+                        showPasskeySignIn = showPasskeySignIn,
                         defaultShowEmailForm = defaultShowEmailForm,
                         onGoogleSignInClick = onGoogleSignInClick,
                         onAppleSignInClick = onAppleSignInClick,
+                        onPasskeySignInClick = onPasskeySignInClick,
                         onEmailPasswordSignIn = onEmailPasswordSignIn,
                         onForgotPassword = onForgotPassword,
                         onNavigateToRegister = onNavigateToRegister
@@ -243,14 +249,16 @@ private fun LoginCard(
     contentPadding: androidx.compose.ui.unit.Dp,
     showGoogleSignIn: Boolean,
     showAppleSignIn: Boolean,
+    showPasskeySignIn: Boolean,
     defaultShowEmailForm: Boolean,
     onGoogleSignInClick: () -> Unit,
     onAppleSignInClick: () -> Unit,
+    onPasskeySignInClick: () -> Unit,
     onEmailPasswordSignIn: (email: String, password: String) -> Unit,
     onForgotPassword: (email: String) -> Unit,
     onNavigateToRegister: () -> Unit
 ) {
-    val hasSocialSignIn = showGoogleSignIn || showAppleSignIn
+    val hasSocialSignIn = showGoogleSignIn || showAppleSignIn || showPasskeySignIn
     var showEmailForm by remember { mutableStateOf(defaultShowEmailForm || !hasSocialSignIn) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -306,6 +314,9 @@ private fun LoginCard(
                         }
                         if (showGoogleSignIn) {
                             GoogleSignInButton(onClick = onGoogleSignInClick)
+                        }
+                        if (showPasskeySignIn) {
+                            PasskeySignInButton(onClick = onPasskeySignInClick)
                         }
                     }
                 }
@@ -392,6 +403,9 @@ private fun LoginCard(
                     if (showGoogleSignIn) {
                         GoogleSignInButton(onClick = onGoogleSignInClick)
                     }
+                    if (showPasskeySignIn) {
+                        PasskeySignInButton(onClick = onPasskeySignInClick)
+                    }
                 }
             }
 
@@ -465,6 +479,33 @@ private fun LoginCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PasskeySignInButton(onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag("login-passkey"),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Key,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.size(10.dp))
+        Text(
+            text = "Entrar com Passkey",
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

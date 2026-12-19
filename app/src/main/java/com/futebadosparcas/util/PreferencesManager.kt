@@ -242,6 +242,21 @@ class PreferencesManager constructor(
     }
 
     /**
+     * Define se o bloqueio biométrico está habilitado para reentrada no app (armazenado de forma encriptada).
+     */
+    fun setBiometricLockEnabled(enabled: Boolean) {
+        encryptedPreferences.edit { putBoolean(KEY_BIOMETRIC_LOCK_ENABLED, enabled) }
+    }
+
+    /**
+     * Verifica se o bloqueio biométrico está habilitado pelo usuário.
+     * Padrão `true` para preservar a proteção biométrica automática já existente no login.
+     */
+    fun isBiometricLockEnabled(): Boolean {
+        return encryptedPreferences.getBoolean(KEY_BIOMETRIC_LOCK_ENABLED, true)
+    }
+
+    /**
      * Retorna acesso ao EncryptedSharedPreferences para uso interno.
      *
      * IMPORTANTE: Use com cuidado. Preferir metodos especificos desta classe
@@ -336,6 +351,7 @@ class PreferencesManager constructor(
         // Chaves para EncryptedSharedPreferences (dados sensíveis)
         private const val KEY_LAST_LOGIN_TIME = "last_login_time"
         private const val KEY_FCM_TOKEN = "fcm_token"
+        private const val KEY_BIOMETRIC_LOCK_ENABLED = "biometric_lock_enabled"
 
         // Valores validos para formato de hora
         const val TIME_FORMAT_AUTO = "auto"

@@ -25,6 +25,7 @@ import {
   Visibility,
   VisibilityOff,
   Google,
+  Fingerprint,
 } from '@mui/icons-material';
 import { useTheme, useMediaQuery, alpha } from '@mui/material';
 import { getAuth } from 'firebase/auth';
@@ -37,6 +38,7 @@ import { AppleIcon } from '../../components/common/AppleIcon';
 import { InstallAppPrompt } from '../../components/common/InstallAppPrompt';
 import { sxPresets } from '../../theme/sxPresets';
 import { pageSpacing } from '../../theme/pageTokens';
+import { isPasskeySupported } from '../../services/passkeyService';
 
 export function LoginScreen() {
   const { t } = useTranslation();
@@ -53,6 +55,23 @@ export function LoginScreen() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const passkeySupported = isPasskeySupported();
+
+  const registerSessionBestEffort = (authMethod: string) => {
+    void (async () => {
+      try {
+        const { registerCurrentSession } = await import('../../services/cloudFunctions');
+        await registerCurrentSession({
+          platform: 'web',
+          authMethod,
+          deviceLabel: navigator.platform || 'Navegador Web',
+          userAgent: navigator.userAgent?.slice(0, 160),
+        });
+      } catch {
+        // Fire-and-forget: nunca bloqueia fluxo de login.
+      }
+    })();
+  };
 
   /**
    * Resolve destino pós-login com proteção anti open-redirect.
@@ -120,6 +139,7 @@ export function LoginScreen() {
 
     try {
       await signIn(normalizedEmail, password);
+      registerSessionBestEffort('password');
       navigate(resolveRedirect(), { replace: true });
     } catch (err) {
       setError(getAuthErrorMessage(err, t('auth.loginFailed')));
@@ -140,6 +160,7 @@ export function LoginScreen() {
       // redirect, a página recarrega, getRedirectResult processa o resultado,
       // onAuthStateChanged dispara, e o PublicRoute redireciona para '/'.
       if (!getAuth().currentUser) return;
+      registerSessionBestEffort('google');
       navigate(resolveRedirect(), { replace: true });
     } catch (err) {
       setError(getAuthErrorMessage(err, t('auth.googleLoginFailed')));
@@ -155,9 +176,26 @@ export function LoginScreen() {
     try {
       await signInWithApple();
       if (!getAuth().currentUser) return;
+      registerSessionBestEffort('apple');
       navigate(resolveRedirect(), { replace: true });
     } catch (err) {
       setError(getAuthErrorMessage(err, t('auth.appleLoginFailed')));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    setLoading(true);
+    setError('');
+
+    try {
+      const { authenticateWithPasskeyOnWeb } = await import('../../services/passkeyService');
+      await authenticateWithPasskeyOnWeb(email.trim().toLowerCase() || undefined);
+      registerSessionBestEffort('passkey');
+      navigate(resolveRedirect(), { replace: true });
+    } catch (err) {
+      setError(getAuthErrorMessage(err, t('auth.passkeyLoginFailed')));
     } finally {
       setLoading(false);
     }
@@ -419,6 +457,35 @@ export function LoginScreen() {
             >
               {t('auth.continueWithApple')}
             </Button>
+
+            {passkeySupported && (
+              <Button
+                fullWidth
+                variant="outlined"
+                size="large"
+                startIcon={loading ? <CircularProgress size={20} color="inherit" /> : <Fingerprint />}
+                onClick={handlePasskeyLogin}
+                disabled={loading}
+                sx={{
+                  minHeight: 48,
+                  py: 1.35,
+                  px: { xs: 1.25, sm: 2 },
+                  fontSize: { xs: '0.95rem', sm: '1rem' },
+                  fontWeight: 600,
+                  borderRadius: 999,
+                  whiteSpace: 'nowrap',
+                  borderColor: theme.palette.primary.main,
+                  color: theme.palette.primary.main,
+                  '& .MuiButton-startIcon': { mr: { xs: 1, sm: 1.25 } },
+                  '&:hover': {
+                    borderColor: theme.palette.primary.dark,
+                    backgroundColor: alpha(theme.palette.primary.main, 0.06),
+                  },
+                }}
+              >
+                {t('auth.signInWithPasskey')}
+              </Button>
+            )}
           </Box>
 
           <Box sx={{ textAlign: 'center', mt: 3 }}>

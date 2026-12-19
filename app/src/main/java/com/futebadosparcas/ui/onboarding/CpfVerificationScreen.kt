@@ -55,6 +55,7 @@ import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.futebadosparcas.R
 import com.futebadosparcas.domain.util.CpfValidator
+import com.futebadosparcas.ui.components.SecureScreenEffect
 import com.futebadosparcas.ui.components.design.CenteredScrollColumn
 import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.systemBarsAndImePadding
@@ -89,6 +90,8 @@ fun CpfVerificationScreen(
     onSuccess: () -> Unit = {},
     viewModel: CpfVerificationViewModel = koinViewModel(),
 ) {
+    SecureScreenEffect(enabled = true)
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val pendingMerge by viewModel.pendingMerge.collectAsStateWithLifecycle()
     var cpf by rememberSaveable { mutableStateOf("") }

@@ -15,6 +15,7 @@
 		<string>applinks:futebadosparcas.com.br</string>
 		<string>applinks:www.futebadosparcas.com.br</string>
 		<string>applinks:futeba.app</string>
+		<string>webcredentials:futebadosparcas.com.br</string>
 	</array>
 </dict>
 </plist>

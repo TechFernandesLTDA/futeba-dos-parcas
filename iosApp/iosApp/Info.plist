@@ -21,7 +21,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.19.0</string>
+	<string>1.20.0</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -44,7 +44,7 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>48</string>
+	<string>49</string>
 	<key>GADApplicationIdentifier</key>
 	<string>$(ADMOB_APP_ID)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
@@ -60,6 +60,8 @@
 	<string>O Futeba dos Parças usa sua localização para mostrar jogos e quadras perto de você e confirmar o check-in na pelada.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>O Futeba dos Parças usa suas fotos para você escolher a foto de perfil e compartilhar imagens dos jogos.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>O Futeba dos Parças usa o Face ID para proteger sua conta e confirmar ações sensíveis de segurança e passkeys.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

@@ -1,7 +1,27 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-17T04:23:47.139Z",
+  "generatedAt": "2026-12-19T14:40:26.659Z",
   "notes": [
+    {
+      "version": "1.72.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-19",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Central de Segurança com login por Passkey, autenticação em dois fatores, controle de sessões ativas e criptografia pós-quântica verificável no navegador.",
+      "highlights": [],
+      "added": [
+        "**Login com Passkey (WebAuthn)**: entre sem senha usando biometria ou chave de segurança do próprio dispositivo diretamente na tela de login e gerencie todas as suas passkeys na Central de Segurança.",
+        "**Autenticação em dois fatores (2FA TOTP)**: ative proteção adicional com QR Code compatível com qualquer app autenticador e salve seus 8 códigos de recuperação de uso único.",
+        "**Proteção pós-quântica verificável**: todos os segredos de segurança usam envelope híbrido moderno e os eventos de auditoria da conta trazem assinatura digital pós-quântica verificável localmente no navegador."
+      ],
+      "improved": [
+        "**Sessões ativas e cabeçalhos reforçados**: acompanhe onde sua conta está aberta, encerre todas as outras sessões em um clique e navegue sob políticas reforçadas de transporte e permissões."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.71.0",
       "buildNumber": null,
