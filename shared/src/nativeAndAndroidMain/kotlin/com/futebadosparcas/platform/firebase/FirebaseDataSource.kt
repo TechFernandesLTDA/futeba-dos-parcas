@@ -494,6 +494,67 @@ actual class FirebaseDataSource actual constructor() {
     actual suspend fun logout(): Unit =
         users.logout()
 
+    // ========== SECURITY CENTER, PASSKEYS, 2FA TOTP & PQC ==========
+
+    actual suspend fun signInWithCustomToken(customToken: String): Result<String> =
+        users.signInWithCustomToken(customToken)
+
+    actual suspend fun generatePasskeyRegistrationOptions(): Result<PasskeyChallengeResult> =
+        users.generatePasskeyRegistrationOptions()
+
+    actual suspend fun verifyPasskeyRegistration(
+        challengeId: String,
+        responseJson: String,
+        deviceName: String,
+        platform: String
+    ): Result<Boolean> =
+        users.verifyPasskeyRegistration(challengeId, responseJson, deviceName, platform)
+
+    actual suspend fun generatePasskeyAuthOptions(email: String?): Result<PasskeyChallengeResult> =
+        users.generatePasskeyAuthOptions(email)
+
+    actual suspend fun verifyPasskeyAuthentication(
+        challengeId: String,
+        responseJson: String,
+        platform: String
+    ): Result<PasskeyAuthResult> =
+        users.verifyPasskeyAuthentication(challengeId, responseJson, platform)
+
+    actual suspend fun revokeUserPasskey(credentialId: String): Result<Boolean> =
+        users.revokeUserPasskey(credentialId)
+
+    actual suspend fun enrollTotpMfa(): Result<TotpEnrollmentResult> =
+        users.enrollTotpMfa()
+
+    actual suspend fun confirmTotpMfa(code: String): Result<TotpConfirmResult> =
+        users.confirmTotpMfa(code)
+
+    actual suspend fun verifyTotpStepUp(code: String): Result<Boolean> =
+        users.verifyTotpStepUp(code)
+
+    actual suspend fun disableTotpMfa(code: String): Result<Boolean> =
+        users.disableTotpMfa(code)
+
+    actual suspend fun regenerateRecoveryCodes(code: String): Result<List<String>> =
+        users.regenerateRecoveryCodes(code)
+
+    actual suspend fun registerCurrentSession(
+        sessionId: String?,
+        platform: String,
+        deviceLabel: String,
+        authMethod: String
+    ): Result<String> =
+        users.registerCurrentSession(sessionId, platform, deviceLabel, authMethod)
+
+    actual suspend fun revokeAllOtherSessions(keepSessionId: String?): Result<RevokeSessionsResult> =
+        users.revokeAllOtherSessions(keepSessionId)
+
+    actual suspend fun getSecurityCenterState(): Result<SecurityCenterState> =
+        users.getSecurityCenterState()
+
+    actual suspend fun verifySecurityReceipt(eventId: String): Result<SecurityReceiptVerificationResult> =
+        users.verifySecurityReceipt(eventId)
+
     actual suspend fun getMyNotifications(limit: Int): Result<List<AppNotification>> =
         users.getMyNotifications(limit)
 

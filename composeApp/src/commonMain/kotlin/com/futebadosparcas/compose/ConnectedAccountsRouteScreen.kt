@@ -135,7 +135,8 @@ internal fun ConnectedAccountsRouteScreen(
     dataSource: FirebaseDataSource?,
     socialAuthBridge: SocialAuthBridge? = SocialAuthHolder.bridge,
     onNavigateBack: () -> Unit,
-    onOpenVerification: () -> Unit
+    onOpenVerification: () -> Unit,
+    onOpenSecurityCenter: (() -> Unit)? = null
 ) {
     val preferences = koinInjectOrNull<PreferencesService>()
     val scope = rememberCoroutineScope()
@@ -570,6 +571,53 @@ internal fun ConnectedAccountsRouteScreen(
                                 }
                             }
                             ProviderStatusChip(isLinked = !phoneNumber.isNullOrBlank())
+                        }
+                    }
+                }
+
+                if (onOpenSecurityCenter != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Security,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = "Central de Segurança",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Text(
+                                text = "Configure Passkeys (Face ID / Touch ID), 2FA TOTP, sessões ativas e verifique recibos pós-quânticos.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                            )
+                            Button(
+                                onClick = onOpenSecurityCenter,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                            ) {
+                                Icon(Icons.Filled.Security, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Abrir Central de Segurança")
+                            }
                         }
                     }
                 }

@@ -33,6 +33,7 @@ import {
   Visibility as VisibilityIcon,
   VisibilityOff as VisibilityOffIcon,
   MergeType as MergeIcon,
+  Security as SecurityIcon,
   VerifiedUser as VerifiedUserIcon,
 } from '@mui/icons-material';
 import type { AuthCredential } from 'firebase/auth';
@@ -572,6 +573,18 @@ export const ConnectedAccounts: React.FC = () => {
               {t('settings.connectedAccounts.cannotUnlinkWithoutPrimary')}
             </Typography>
           )}
+        </Box>
+
+        <Box sx={{ mt: 2, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
+          <Button
+            variant="text"
+            size="small"
+            startIcon={<SecurityIcon fontSize="small" />}
+            onClick={() => navigate('/settings/security')}
+            sx={{ minHeight: 40, borderRadius: 999, px: 1.5, fontWeight: 700 }}
+          >
+            {t('settings.connectedAccounts.securityCenterLink')}
+          </Button>
         </Box>
       </CardContent>
 

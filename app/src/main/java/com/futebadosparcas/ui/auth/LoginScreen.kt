@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -35,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -77,6 +79,8 @@ fun LoginScreen(
     versionName: String = BuildConfig.VERSION_NAME,
     onGoogleSignInClick: () -> Unit,
     onAppleSignInClick: () -> Unit = {},
+    onPasskeySignInClick: () -> Unit = {},
+    isPasskeyLoading: Boolean = false,
     onEmailPasswordSignIn: (email: String, password: String) -> Unit,
     onForgotPassword: (email: String) -> Unit,
     onNavigateToRegister: () -> Unit,
@@ -159,6 +163,8 @@ fun LoginScreen(
                     uiState = uiState,
                     onGoogleSignInClick = onGoogleSignInClick,
                     onAppleSignInClick = onAppleSignInClick,
+                    onPasskeySignInClick = onPasskeySignInClick,
+                    isPasskeyLoading = isPasskeyLoading,
                     onEmailPasswordSignIn = onEmailPasswordSignIn,
                     onForgotPassword = onForgotPassword,
                     onNavigateToRegister = onNavigateToRegister
@@ -206,6 +212,8 @@ private fun LoginCard(
     uiState: LoginState,
     onGoogleSignInClick: () -> Unit,
     onAppleSignInClick: () -> Unit,
+    onPasskeySignInClick: () -> Unit,
+    isPasskeyLoading: Boolean,
     onEmailPasswordSignIn: (email: String, password: String) -> Unit,
     onForgotPassword: (email: String) -> Unit,
     onNavigateToRegister: () -> Unit
@@ -265,6 +273,11 @@ private fun LoginCard(
                     ) {
                         GoogleSignInButton(onClick = onGoogleSignInClick)
                         AppleSignInButton(onClick = onAppleSignInClick)
+                        PasskeySignInButton(
+                            onClick = onPasskeySignInClick,
+                            isLoading = isPasskeyLoading,
+                            enabled = !isPasskeyLoading && uiState !is LoginState.Loading
+                        )
                     }
                 }
 
@@ -469,6 +482,42 @@ private fun AppleSignInButton(
         Spacer(modifier = Modifier.size(AppDimensions.spacing_medium))
         Text(
             text = stringResource(R.string.auth_sign_in_apple),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold
+            )
+        )
+    }
+}
+
+@Composable
+private fun PasskeySignInButton(
+    onClick: () -> Unit,
+    isLoading: Boolean,
+    enabled: Boolean
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = AppDimensions.height_input),
+        shape = RoundedCornerShape(AppDimensions.radius_large)
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(AppDimensions.icon_medium),
+                strokeWidth = 2.dp
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Key,
+                contentDescription = null,
+                modifier = Modifier.size(AppDimensions.icon_medium)
+            )
+        }
+        Spacer(modifier = Modifier.size(AppDimensions.spacing_medium))
+        Text(
+            text = stringResource(R.string.auth_sign_in_passkey),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontWeight = FontWeight.SemiBold
             )

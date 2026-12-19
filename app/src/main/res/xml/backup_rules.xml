@@ -2,4 +2,9 @@
 <full-backup-content>
     <include domain="sharedpref" path="."/>
     <exclude domain="sharedpref" path="device.xml"/>
+    <!-- Exclui arquivos criptografados/sensíveis (chaves, tokens, estado de merge de contas). -->
+    <exclude domain="sharedpref" path="futeba_secure_prefs.xml"/>
+    <exclude domain="sharedpref" path="pending_account_merge_prefs.xml"/>
+    <exclude domain="sharedpref" path="secure_prefs.xml"/>
+    <exclude domain="sharedpref" path="security_prefs.xml"/>
 </full-backup-content>

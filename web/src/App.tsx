@@ -156,6 +156,7 @@ const ThemeSettingsScreen = lazy(() => import('./pages/settings/ThemeSettingsScr
 const GamificationSettingsScreen = lazy(() => import('./pages/settings/GamificationSettingsScreen').then(m => ({ default: m.GamificationSettingsScreen })));
 const MyFeedbacksScreen = lazy(() => import('./pages/settings/MyFeedbacksScreen').then(m => ({ default: m.MyFeedbacksScreen })));
 const NotificationSettingsScreen = lazy(() => import('./pages/settings/NotificationSettingsScreen').then(m => ({ default: m.NotificationSettingsScreen })));
+const SecurityCenterScreen = lazy(() => import('./pages/settings/SecurityCenterScreen').then(m => ({ default: m.SecurityCenterScreen })));
 
 // Notifications & Search
 const NotificationsScreen = lazy(() => import('./pages/ranking/NotificationsScreen').then(m => ({ default: m.NotificationsScreen })));
@@ -619,6 +620,7 @@ function AppRoutes() {
         <Route path="/settings/notifications" element={<Suspense fallback={<RouteFallback />}><NotificationSettingsScreen /></Suspense>} />
         <Route path="/settings/gamification" element={<AdminRoute><Suspense fallback={<RouteFallback />}><GamificationSettingsScreen /></Suspense></AdminRoute>} />
         <Route path="/settings/feedbacks" element={<ProtectedRoute><Suspense fallback={<RouteFallback />}><MyFeedbacksScreen /></Suspense></ProtectedRoute>} />
+        <Route path="/settings/security" element={<ProtectedRoute><Suspense fallback={<RouteFallback />}><SecurityCenterScreen /></Suspense></ProtectedRoute>} />
         {/* Search & Notifications & About */}
         <Route path="/notifications" element={<Suspense fallback={<RouteFallback />}><NotificationsScreen /></Suspense>} />
         <Route path="/messages" element={<Suspense fallback={<RouteFallback />}><DirectMessagesScreen /></Suspense>} />

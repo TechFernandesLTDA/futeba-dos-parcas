@@ -9,6 +9,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -19,6 +21,7 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.lifecycleScope
 import com.futebadosparcas.BuildConfig
+import com.futebadosparcas.data.auth.PasskeyManager
 import com.futebadosparcas.ui.main.MainActivityCompose
 import com.futebadosparcas.ui.theme.FutebaTheme
 import com.futebadosparcas.util.AppLogger
@@ -37,6 +40,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.auth
 import com.google.firebase.Firebase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -60,8 +64,10 @@ class LoginActivityCompose : AppCompatActivity() {
 
     private val preferencesManager: PreferencesManager by inject()
     private val androidAuthRepository: AndroidAuthRepository by inject()
+    private val passkeyManager: PasskeyManager by inject()
 
     private var hasNavigatedToMain = false
+    private var isPasskeyLoading by mutableStateOf(false)
 
     companion object {
         private const val TAG = "LoginActivity"
@@ -100,6 +106,8 @@ class LoginActivityCompose : AppCompatActivity() {
                     versionName = BuildConfig.VERSION_NAME,
                     onGoogleSignInClick = { signInWithGoogle() },
                     onAppleSignInClick = { signInWithApple() },
+                    onPasskeySignInClick = { signInWithPasskey() },
+                    isPasskeyLoading = isPasskeyLoading,
                     onEmailPasswordSignIn = { email, password ->
                         viewModel.signInWithEmailAndPassword(email, password)
                     },
@@ -125,8 +133,9 @@ class LoginActivityCompose : AppCompatActivity() {
     private fun tryBiometricAuth() {
         val biometricHelper = BiometricHelper(this)
 
-        // Verificar se biometria está disponível E se usuário já fez login antes
-        if (biometricHelper.isBiometricAvailable() &&
+        // Verificar se biometria está disponível, habilitada nas preferências E se usuário já fez login antes
+        if (preferencesManager.isBiometricLockEnabled() &&
+            biometricHelper.isBiometricAvailable() &&
             preferencesManager.getLastLoginTime() > 0 &&
             auth.currentUser != null) {
 
@@ -168,6 +177,44 @@ class LoginActivityCompose : AppCompatActivity() {
         val currentUser = auth.currentUser
         if (currentUser != null) {
             viewModel.onGoogleSignInSuccess()
+        }
+    }
+
+    /**
+     * Inicia o fluxo de login sem senha via Passkey nativa (`CredentialManager`).
+     * Cancelamentos explícitos do usuário não exibem mensagem de erro falsa.
+     */
+    private fun signInWithPasskey(email: String? = null) {
+        if (isPasskeyLoading) return
+        isPasskeyLoading = true
+        lifecycleScope.launch {
+            try {
+                val result = passkeyManager.signInWithPasskey(
+                    activity = this@LoginActivityCompose,
+                    email = email
+                )
+                result
+                    .onSuccess {
+                        viewModel.onGoogleSignInSuccess()
+                    }
+                    .onFailure { error ->
+                        if (PasskeyManager.isUserCancellation(error)) {
+                            if (error is CancellationException) throw error
+                            AppLogger.d(TAG) { "Login com Passkey cancelado pelo usuário" }
+                            viewModel.resetState()
+                            return@onFailure
+                        }
+                        AppLogger.e(TAG, "Passkey Sign-In failed: ${error.message}", error)
+                        val errorResId = when (error) {
+                            is NoCredentialException -> R.string.auth_passkey_no_credential
+                            else -> R.string.auth_passkey_error
+                        }
+                        showToast(getString(errorResId))
+                        viewModel.onGoogleSignInError(errorResId)
+                    }
+            } finally {
+                isPasskeyLoading = false
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import AuthenticationServices
+import LocalAuthentication
 import CryptoKit
 import FirebaseCore
 import FirebaseAuth
@@ -114,6 +115,175 @@ import GoogleSignIn
         return windows.first { $0.isKeyWindow } ?? windows.first ?? ASPresentationAnchor()
     }
 
+    private static let passkeyRelyingPartyIdentifier = "futebadosparcas.com.br"
+    private var activePasskeyCoordinator: NSObject?
+
+    // MARK: - Passkeys Nativos (iOS 16+)
+
+    @objc public func createPasskey(
+        optionsJson: String,
+        completion: @escaping (String?, String?) -> Void
+    ) {
+        guard #available(iOS 16.0, *) else {
+            DispatchQueue.main.async {
+                completion(nil, "Passkeys requerem iOS 16 ou superior.")
+            }
+            return
+        }
+
+        guard let data = optionsJson.data(using: .utf8),
+              let options = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            DispatchQueue.main.async {
+                completion(nil, "Opções de criação de passkey inválidas.")
+            }
+            return
+        }
+
+        guard let challengeStr = options["challenge"] as? String,
+              let challengeData = Self.base64UrlDecode(challengeStr),
+              let userDict = options["user"] as? [String: Any],
+              let userIdStr = userDict["id"] as? String,
+              let userName = userDict["name"] as? String,
+              !userName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            DispatchQueue.main.async {
+                completion(nil, "Dados obrigatórios ausentes para criar a passkey (challenge, user.id, user.name).")
+            }
+            return
+        }
+
+        guard let userIdData = Self.base64UrlDecode(userIdStr) ?? userIdStr.data(using: .utf8) else {
+            DispatchQueue.main.async {
+                completion(nil, "Identificador de usuário inválido para criação da passkey.")
+            }
+            return
+        }
+
+        let rpDict = options["rp"] as? [String: Any]
+        let rpId = (rpDict?["id"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedRpId = (rpId?.isEmpty == false) ? rpId! : Self.passkeyRelyingPartyIdentifier
+
+        let coordinator = PasskeyAuthCoordinator(mode: .registration) { [weak self] json, error in
+            self?.activePasskeyCoordinator = nil
+            DispatchQueue.main.async {
+                completion(json, error)
+            }
+        }
+        self.activePasskeyCoordinator = coordinator
+        coordinator.startRegistration(
+            rpId: resolvedRpId,
+            challenge: challengeData,
+            userName: userName,
+            userID: userIdData
+        )
+    }
+
+    @objc public func getPasskeyAssertion(
+        optionsJson: String,
+        completion: @escaping (String?, String?) -> Void
+    ) {
+        guard #available(iOS 16.0, *) else {
+            DispatchQueue.main.async {
+                completion(nil, "Passkeys requerem iOS 16 ou superior.")
+            }
+            return
+        }
+
+        guard let data = optionsJson.data(using: .utf8),
+              let options = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let challengeStr = options["challenge"] as? String,
+              let challengeData = Self.base64UrlDecode(challengeStr) else {
+            DispatchQueue.main.async {
+                completion(nil, "Opções de autenticação com passkey inválidas.")
+            }
+            return
+        }
+
+        let rpId = (options["rpId"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedRpId = (rpId?.isEmpty == false) ? rpId! : Self.passkeyRelyingPartyIdentifier
+
+        var allowedCredentialIds: [Data] = []
+        if let allowList = options["allowCredentials"] as? [[String: Any]] {
+            for item in allowList {
+                if let idStr = item["id"] as? String,
+                   let idData = Self.base64UrlDecode(idStr) {
+                    allowedCredentialIds.append(idData)
+                }
+            }
+        }
+
+        let coordinator = PasskeyAuthCoordinator(mode: .assertion) { [weak self] json, error in
+            self?.activePasskeyCoordinator = nil
+            DispatchQueue.main.async {
+                completion(json, error)
+            }
+        }
+        self.activePasskeyCoordinator = coordinator
+        coordinator.startAssertion(
+            rpId: resolvedRpId,
+            challenge: challengeData,
+            allowedCredentialIds: allowedCredentialIds
+        )
+    }
+
+    // MARK: - Biometria Nativa (Face ID / Touch ID)
+
+    @objc public func authenticateWithBiometrics(
+        reason: String,
+        completion: @escaping (Bool, String?) -> Void
+    ) {
+        let context = LAContext()
+        context.localizedFallbackTitle = ""
+        var authError: NSError?
+
+        guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &authError) else {
+            let msg = authError?.localizedDescription ?? "Face ID / Touch ID não está disponível neste dispositivo."
+            DispatchQueue.main.async {
+                completion(false, msg)
+            }
+            return
+        }
+
+        let resolvedReason = reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? "Confirme sua identidade para acessar a segurança da conta."
+            : reason
+
+        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: resolvedReason) { success, evaluateError in
+            DispatchQueue.main.async {
+                if success {
+                    completion(true, nil)
+                } else {
+                    let nsError = evaluateError as NSError?
+                    if let code = nsError?.code,
+                       code == LAError.userCancel.rawValue ||
+                       code == LAError.appCancel.rawValue ||
+                       code == LAError.systemCancel.rawValue {
+                        completion(false, "CANCELLED")
+                    } else {
+                        completion(false, evaluateError?.localizedDescription ?? "Falha na autenticação biométrica.")
+                    }
+                }
+            }
+        }
+    }
+
+    fileprivate static func base64UrlDecode(_ input: String) -> Data? {
+        var base64 = input
+            .replacingOccurrences(of: "-", with: "+")
+            .replacingOccurrences(of: "_", with: "/")
+        let remainder = base64.count % 4
+        if remainder > 0 {
+            base64 += String(repeating: "=", count: 4 - remainder)
+        }
+        return Data(base64Encoded: base64)
+    }
+
+    fileprivate static func base64UrlEncode(_ data: Data) -> String {
+        return data.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
     // MARK: - Helpers
 
     private func randomNonceString(length: Int = 32) -> String? {
@@ -160,6 +330,157 @@ import GoogleSignIn
     }
 }
 
+@available(iOS 16.0, *)
+private final class PasskeyAuthCoordinator: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    enum Mode {
+        case registration
+        case assertion
+    }
+
+    private let mode: Mode
+    private let completion: (String?, String?) -> Void
+
+    init(mode: Mode, completion: @escaping (String?, String?) -> Void) {
+        self.mode = mode
+        self.completion = completion
+        super.init()
+    }
+
+    func startRegistration(
+        rpId: String,
+        challenge: Data,
+        userName: String,
+        userID: Data
+    ) {
+        let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rpId)
+        let request = provider.createCredentialRegistrationRequest(
+            challenge: challenge,
+            name: userName,
+            userID: userID
+        )
+        request.userVerificationPreference = .preferred
+
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        DispatchQueue.main.async {
+            controller.performRequests()
+        }
+    }
+
+    func startAssertion(
+        rpId: String,
+        challenge: Data,
+        allowedCredentialIds: [Data]
+    ) {
+        let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rpId)
+        let request = provider.createCredentialAssertionRequest(challenge: challenge)
+        request.userVerificationPreference = .preferred
+        if !allowedCredentialIds.isEmpty {
+            request.allowedCredentials = allowedCredentialIds.map {
+                ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: $0)
+            }
+        }
+
+        let controller = ASAuthorizationController(authorizationRequests: [request])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        DispatchQueue.main.async {
+            controller.performRequests()
+        }
+    }
+
+    func authorizationController(
+        controller: ASAuthorizationController,
+        didCompleteWithAuthorization authorization: ASAuthorization
+    ) {
+        switch mode {
+        case .registration:
+            guard let credential = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialRegistration,
+                  let attestationObject = credential.rawAttestationObject else {
+                completion(nil, "Resposta de registro de passkey incompleta.")
+                return
+            }
+            let credentialIdB64 = AppleSignInService.base64UrlEncode(credential.credentialID)
+            let clientDataB64 = AppleSignInService.base64UrlEncode(credential.rawClientDataJSON)
+            let attestationB64 = AppleSignInService.base64UrlEncode(attestationObject)
+            let payload: [String: Any] = [
+                "id": credentialIdB64,
+                "rawId": credentialIdB64,
+                "type": "public-key",
+                "authenticatorAttachment": "platform",
+                "clientExtensionResults": [String: Any](),
+                "response": [
+                    "attestationObject": attestationB64,
+                    "clientDataJSON": clientDataB64,
+                    "transports": ["internal"]
+                ]
+            ]
+            finishWithJson(payload)
+
+        case .assertion:
+            guard let credential = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion,
+                  let authenticatorData = credential.rawAuthenticatorData,
+                  let signature = credential.signature else {
+                completion(nil, "Resposta de autenticação com passkey incompleta.")
+                return
+            }
+            let credentialIdB64 = AppleSignInService.base64UrlEncode(credential.credentialID)
+            let clientDataB64 = AppleSignInService.base64UrlEncode(credential.rawClientDataJSON)
+            let authDataB64 = AppleSignInService.base64UrlEncode(authenticatorData)
+            let signatureB64 = AppleSignInService.base64UrlEncode(signature)
+
+            var responseDict: [String: Any] = [
+                "authenticatorData": authDataB64,
+                "clientDataJSON": clientDataB64,
+                "signature": signatureB64
+            ]
+            if let userID = credential.userID, !userID.isEmpty {
+                responseDict["userHandle"] = AppleSignInService.base64UrlEncode(userID)
+            }
+
+            let payload: [String: Any] = [
+                "id": credentialIdB64,
+                "rawId": credentialIdB64,
+                "type": "public-key",
+                "authenticatorAttachment": "platform",
+                "clientExtensionResults": [String: Any](),
+                "response": responseDict
+            ]
+            finishWithJson(payload)
+        }
+    }
+
+    func authorizationController(
+        controller: ASAuthorizationController,
+        didCompleteWithError error: Error
+    ) {
+        let nsError = error as NSError
+        if nsError.domain == ASAuthorizationError.errorDomain &&
+           nsError.code == ASAuthorizationError.canceled.rawValue {
+            completion(nil, "CANCELLED")
+            return
+        }
+        completion(nil, error.localizedDescription)
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        let windows = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+        return windows.first { $0.isKeyWindow } ?? windows.first ?? ASPresentationAnchor()
+    }
+
+    private func finishWithJson(_ payload: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let jsonString = String(data: data, encoding: .utf8) else {
+            completion(nil, "Não foi possível serializar a credencial WebAuthn.")
+            return
+        }
+        completion(jsonString, nil)
+    }
+}
+
 /// Ponte nativa iOS para Sign in with Apple (ASAuthorizationAppleIDProvider + Firebase Auth),
 /// Google Sign-In (GIDSignIn / Firebase OAuthProvider), gerenciamento Multi-Account
 /// (link, unlink, reautenticação in-place e unificação de colisão) e controle de tela acesa.
@@ -181,6 +502,107 @@ public final class SocialAuthService: NSObject, SocialAuthBridge {
 
     public var hasPendingCollisionCredential: Bool {
         pendingCollisionCredential != nil
+    }
+
+    public var passkeysAvailable: Bool {
+        if #available(iOS 16.0, *) {
+            return FirebaseApp.app() != nil
+        }
+        return false
+    }
+
+    public var biometricsAvailable: Bool {
+        let context = LAContext()
+        var error: NSError?
+        return context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
+    }
+
+    // MARK: - Passkeys, Biometria & Custom Token
+
+    public func createPasskey(
+        optionsJson: String,
+        onResult: @escaping (SocialAuthOutcome, String?) -> Void
+    ) {
+        guard FirebaseApp.app() != nil else {
+            DispatchQueue.main.async {
+                onResult(.failed, "Firebase não configurado neste ambiente.")
+            }
+            return
+        }
+        appleSignIn.createPasskey(optionsJson: optionsJson) { responseJson, errorMessage in
+            if let responseJson = responseJson, !responseJson.isEmpty {
+                onResult(.success, responseJson)
+            } else if errorMessage == "CANCELLED" {
+                onResult(.cancelled, nil)
+            } else {
+                onResult(.failed, errorMessage ?? "Não foi possível criar a passkey.")
+            }
+        }
+    }
+
+    public func authenticateWithPasskey(
+        optionsJson: String,
+        onResult: @escaping (SocialAuthOutcome, String?) -> Void
+    ) {
+        guard FirebaseApp.app() != nil else {
+            DispatchQueue.main.async {
+                onResult(.failed, "Firebase não configurado neste ambiente.")
+            }
+            return
+        }
+        appleSignIn.getPasskeyAssertion(optionsJson: optionsJson) { responseJson, errorMessage in
+            if let responseJson = responseJson, !responseJson.isEmpty {
+                onResult(.success, responseJson)
+            } else if errorMessage == "CANCELLED" {
+                onResult(.cancelled, nil)
+            } else {
+                onResult(.failed, errorMessage ?? "Não foi possível autenticar com passkey.")
+            }
+        }
+    }
+
+    public func authenticateWithBiometrics(
+        reason: String,
+        onResult: @escaping (SocialAuthOutcome, String?) -> Void
+    ) {
+        appleSignIn.authenticateWithBiometrics(reason: reason) { success, errorMessage in
+            if success {
+                onResult(.success, nil)
+            } else if errorMessage == "CANCELLED" {
+                onResult(.cancelled, nil)
+            } else {
+                onResult(.failed, errorMessage ?? "Falha na verificação biométrica.")
+            }
+        }
+    }
+
+    public func signInWithCustomToken(
+        customToken: String,
+        onResult: @escaping (SocialAuthOutcome, String?) -> Void
+    ) {
+        guard FirebaseApp.app() != nil else {
+            DispatchQueue.main.async {
+                onResult(.failed, "Firebase não configurado neste ambiente.")
+            }
+            return
+        }
+        let token = customToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else {
+            DispatchQueue.main.async {
+                onResult(.failed, "Token de autenticação vazio.")
+            }
+            return
+        }
+        Auth.auth().signIn(withCustomToken: token) { [weak self] _, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    let message = self?.mapAuthError(error, collidingCredential: nil) ?? error.localizedDescription
+                    onResult(.failed, message)
+                } else {
+                    onResult(.success, nil)
+                }
+            }
+        }
     }
 
     // MARK: - Login Social

@@ -41,6 +41,7 @@ import {
   Notifications as NotificationsIcon,
   NewReleases as NewReleasesIcon,
   RocketLaunch as RocketLaunchIcon,
+  Security as SecurityIcon,
 } from '@mui/icons-material';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../services/firebase';
@@ -368,6 +369,18 @@ export const SettingsScreen: React.FC = () => {
 
             <Card sx={{ mb: 2.5, borderRadius: 3.5, overflow: 'hidden' }}>
               <List disablePadding aria-label={t('settings.configOptionsAria')}>
+                <ListItemButton onClick={() => navigate('/settings/security')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
+                  <ListItemIcon sx={{ minWidth: 36 }}>
+                    {renderRowBadge(<SecurityIcon fontSize="small" />, theme.palette.success.main)}
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={t('settings.securityCenterTitle')}
+                    secondary={t('settings.securityCenterDesc')}
+                    primaryTypographyProps={{ fontWeight: 700 }}
+                  />
+                  <ChevronRightIcon fontSize="small" sx={{ color: 'text.disabled' }} aria-hidden="true" />
+                </ListItemButton>
+                <Divider component="li" sx={{ ml: 8 }} />
                 <ListItemButton onClick={() => navigate('/settings/theme')} sx={{ py: 1.5, px: { xs: 2, sm: 2.5 }, gap: 1.5 }}>
                   <ListItemIcon sx={{ minWidth: 36 }}>
                     {renderRowBadge(<PaletteIcon fontSize="small" />, theme.palette.primary.main)}

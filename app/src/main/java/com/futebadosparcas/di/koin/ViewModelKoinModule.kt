@@ -375,6 +375,15 @@ val viewModelKoinModule = module {
         )
     }
 
+    // Etapa 3.2: Central de Segurança — Passkeys, 2FA TOTP, sessões, biometria e selo PQC
+    viewModel {
+        com.futebadosparcas.ui.settings.SecurityCenterViewModel(
+            authRepository = get(),
+            passkeyManager = get(),
+            preferencesManager = get()
+        )
+    }
+
     // #4391: exclusão de conta (reauth + grupos sem dono)
     viewModel {
         com.futebadosparcas.ui.about.DeleteAccountViewModel(

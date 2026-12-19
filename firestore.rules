@@ -4865,6 +4865,42 @@ service cloud.firestore {
     match /users_private/{userId} {
       allow read: if isOwner(userId) || isAdmin();
       allow write: if false;
+
+      // ============================================
+      // SUBCOLECAO: security (envelopes PQC TOTP e hashes de recovery codes)
+      // ============================================
+      // SECURITY: Jamais acessível ao cliente (nem ao dono nem a admins).
+      // Gerenciado exclusivamente por Cloud Functions (Admin SDK).
+      match /security/{docId} {
+        allow read, write: if false;
+      }
+
+      // ============================================
+      // SUBCOLECAO: passkeys (credenciais WebAuthn públicas do usuário)
+      // ============================================
+      // SECURITY: Apenas o próprio dono pode ler. Escrita exclusiva via Admin SDK.
+      match /passkeys/{credId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+
+      // ============================================
+      // SUBCOLECAO: sessions (sessões ativas do usuário)
+      // ============================================
+      // SECURITY: Apenas o próprio dono pode ler. Escrita exclusiva via Admin SDK.
+      match /sessions/{sessionId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+
+      // ============================================
+      // SUBCOLECAO: security_events (auditoria pós-quântica do usuário)
+      // ============================================
+      // SECURITY: Apenas o próprio dono pode ler. Escrita exclusiva via Admin SDK.
+      match /security_events/{eventId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
     }
 
     // ============================================
@@ -5194,6 +5230,32 @@ service cloud.firestore {
         (isAdmin() || canInteractWithHighlight(gameId, false));
 
       allow delete: if false;
+    }
+
+    // ============================================
+    // COLECAO: webauthn_challenges (desafios WebAuthn efêmeros)
+    // ============================================
+    // SECURITY: Gerenciado exclusivamente por Cloud Functions (Admin SDK).
+    match /webauthn_challenges/{challengeId} {
+      allow read, write: if false;
+    }
+
+    // ============================================
+    // COLECAO: passkey_index (lookup credentialId -> uid)
+    // ============================================
+    // SECURITY: Gerenciado exclusivamente por Cloud Functions (Admin SDK).
+    // Cliente nunca deve consultar ou enumerar credenciais.
+    match /passkey_index/{credentialId} {
+      allow read, write: if false;
+    }
+
+    // ============================================
+    // COLECAO: game_validation_proofs (provas pós-quânticas de validação de jogo)
+    // ============================================
+    // SECURITY: Autenticados podem ler/verificar provas; escrita exclusiva via Admin SDK.
+    match /game_validation_proofs/{gameId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
     }
 
     // ============================================

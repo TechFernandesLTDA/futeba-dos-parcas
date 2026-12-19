@@ -448,6 +448,38 @@ expect class FirebaseDataSource() {
      */
     suspend fun logout()
 
+    // ========== SECURITY CENTER, PASSKEYS, 2FA TOTP & PQC ==========
+
+    suspend fun signInWithCustomToken(customToken: String): Result<String>
+    suspend fun generatePasskeyRegistrationOptions(): Result<PasskeyChallengeResult>
+    suspend fun verifyPasskeyRegistration(
+        challengeId: String,
+        responseJson: String,
+        deviceName: String,
+        platform: String
+    ): Result<Boolean>
+    suspend fun generatePasskeyAuthOptions(email: String? = null): Result<PasskeyChallengeResult>
+    suspend fun verifyPasskeyAuthentication(
+        challengeId: String,
+        responseJson: String,
+        platform: String
+    ): Result<PasskeyAuthResult>
+    suspend fun revokeUserPasskey(credentialId: String): Result<Boolean>
+    suspend fun enrollTotpMfa(): Result<TotpEnrollmentResult>
+    suspend fun confirmTotpMfa(code: String): Result<TotpConfirmResult>
+    suspend fun verifyTotpStepUp(code: String): Result<Boolean>
+    suspend fun disableTotpMfa(code: String): Result<Boolean>
+    suspend fun regenerateRecoveryCodes(code: String): Result<List<String>>
+    suspend fun registerCurrentSession(
+        sessionId: String?,
+        platform: String,
+        deviceLabel: String,
+        authMethod: String
+    ): Result<String>
+    suspend fun revokeAllOtherSessions(keepSessionId: String? = null): Result<RevokeSessionsResult>
+    suspend fun getSecurityCenterState(): Result<SecurityCenterState>
+    suspend fun verifySecurityReceipt(eventId: String): Result<SecurityReceiptVerificationResult>
+
     // ========== LOCATIONS ==========
 
     suspend fun getAllLocations(): Result<List<Location>>

@@ -7,6 +7,7 @@ import com.futebadosparcas.util.PerformanceTracker
 import com.futebadosparcas.util.PreferencesManager
 import com.futebadosparcas.util.ResourceManager
 import com.futebadosparcas.util.RealtimeTelemetry
+import com.futebadosparcas.data.auth.PasskeyManager
 import com.futebadosparcas.data.cache.MemoryCache
 import com.futebadosparcas.ui.games.teamformation.SavedFormationRepository
 import com.futebadosparcas.data.datasource.GroupPhotoDataSource
@@ -38,6 +39,10 @@ val utilKoinModule = module {
 
     single<PreferencesManager> {
         PreferencesManager(androidContext())
+    }
+
+    single<PasskeyManager> {
+        PasskeyManager(authRepository = get())
     }
 
     single<ConnectivityMonitor> {

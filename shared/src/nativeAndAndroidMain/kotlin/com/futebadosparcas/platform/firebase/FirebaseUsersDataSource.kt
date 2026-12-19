@@ -1264,4 +1264,175 @@ internal class FirebaseUsersDataSource(
             .filter { it.requiresResponse() && (it.expiresAt == null || it.expiresAt > now) }
     }
 
+    // ========== SECURITY CENTER, PASSKEYS, 2FA TOTP & PQC ==========
+
+    private val securityJson = Json { ignoreUnknownKeys = true }
+
+    @Serializable
+    private data class RecoveryCodesOnlyDto(val recoveryCodes: List<String> = emptyList())
+
+    @Serializable
+    private data class RegisterSessionResultDto(val sessionId: String = "")
+
+    suspend fun signInWithCustomToken(customToken: String): Result<String> = suspendRunCatching {
+        val res = auth.signInWithCustomToken(customToken)
+        res.user?.uid ?: throw Exception("Custom token não retornou usuário")
+    }
+
+    suspend fun generatePasskeyRegistrationOptions(): Result<PasskeyChallengeResult> = suspendRunCatching {
+        val raw = Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("generatePasskeyRegistrationOptions", timeout = 30.seconds)
+            .invoke(emptyMap<String, String>())
+            .data<JsonObject>()
+        val challengeId = (raw["challengeId"] as? JsonPrimitive)?.content.orEmpty()
+        val optionsJson = raw["options"]?.toString().orEmpty()
+        if (challengeId.isBlank() || optionsJson.isBlank()) {
+            throw Exception("Resposta inválida ao iniciar registro de passkey")
+        }
+        PasskeyChallengeResult(challengeId = challengeId, optionsJson = optionsJson)
+    }
+
+    suspend fun verifyPasskeyRegistration(
+        challengeId: String,
+        responseJson: String,
+        deviceName: String,
+        platform: String
+    ): Result<Boolean> = suspendRunCatching {
+        val parsedResponse = securityJson.decodeFromString(JsonObject.serializer(), responseJson)
+        val payload = JsonObject(
+            mapOf(
+                "challengeId" to JsonPrimitive(challengeId),
+                "response" to parsedResponse,
+                "deviceName" to JsonPrimitive(deviceName),
+                "platform" to JsonPrimitive(platform)
+            )
+        )
+        val res = Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("verifyPasskeyRegistration", timeout = 30.seconds)
+            .invoke(payload)
+            .data<JsonObject>()
+        (res["verified"] as? JsonPrimitive)?.content == "true"
+    }
+
+    suspend fun generatePasskeyAuthOptions(email: String?): Result<PasskeyChallengeResult> = suspendRunCatching {
+        val payload = if (!email.isNullOrBlank()) mapOf("email" to email.trim()) else emptyMap()
+        val raw = Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("generatePasskeyAuthOptions", timeout = 30.seconds)
+            .invoke(payload)
+            .data<JsonObject>()
+        val challengeId = (raw["challengeId"] as? JsonPrimitive)?.content.orEmpty()
+        val optionsJson = raw["options"]?.toString().orEmpty()
+        if (challengeId.isBlank() || optionsJson.isBlank()) {
+            throw Exception("Resposta inválida ao iniciar login com passkey")
+        }
+        PasskeyChallengeResult(challengeId = challengeId, optionsJson = optionsJson)
+    }
+
+    suspend fun verifyPasskeyAuthentication(
+        challengeId: String,
+        responseJson: String,
+        platform: String
+    ): Result<PasskeyAuthResult> = suspendRunCatching {
+        val parsedResponse = securityJson.decodeFromString(JsonObject.serializer(), responseJson)
+        val payload = JsonObject(
+            mapOf(
+                "challengeId" to JsonPrimitive(challengeId),
+                "response" to parsedResponse,
+                "platform" to JsonPrimitive(platform)
+            )
+        )
+        Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("verifyPasskeyAuthentication", timeout = 30.seconds)
+            .invoke(payload)
+            .data(PasskeyAuthResult.serializer())
+    }
+
+    suspend fun revokeUserPasskey(credentialId: String): Result<Boolean> = suspendRunCatching {
+        val res = Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("revokeUserPasskey", timeout = 30.seconds)
+            .invoke(mapOf("credentialId" to credentialId))
+            .data<JsonObject>()
+        (res["revoked"] as? JsonPrimitive)?.content == "true"
+    }
+
+    suspend fun enrollTotpMfa(): Result<TotpEnrollmentResult> = suspendRunCatching {
+        Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("enrollTotpMfa", timeout = 30.seconds)
+            .invoke(emptyMap<String, String>())
+            .data(TotpEnrollmentResult.serializer())
+    }
+
+    suspend fun confirmTotpMfa(code: String): Result<TotpConfirmResult> = suspendRunCatching {
+        Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("confirmTotpMfa", timeout = 30.seconds)
+            .invoke(mapOf("code" to code.trim()))
+            .data(TotpConfirmResult.serializer())
+    }
+
+    suspend fun verifyTotpStepUp(code: String): Result<Boolean> = suspendRunCatching {
+        val res = Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("verifyTotpStepUp", timeout = 30.seconds)
+            .invoke(mapOf("code" to code.trim()))
+            .data<JsonObject>()
+        (res["verified"] as? JsonPrimitive)?.content == "true"
+    }
+
+    suspend fun disableTotpMfa(code: String): Result<Boolean> = suspendRunCatching {
+        val res = Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("disableTotpMfa", timeout = 30.seconds)
+            .invoke(mapOf("code" to code.trim()))
+            .data<JsonObject>()
+        (res["enabled"] as? JsonPrimitive)?.content == "false"
+    }
+
+    suspend fun regenerateRecoveryCodes(code: String): Result<List<String>> = suspendRunCatching {
+        Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("regenerateRecoveryCodes", timeout = 30.seconds)
+            .invoke(mapOf("code" to code.trim()))
+            .data(RecoveryCodesOnlyDto.serializer())
+            .recoveryCodes
+    }
+
+    suspend fun registerCurrentSession(
+        sessionId: String?,
+        platform: String,
+        deviceLabel: String,
+        authMethod: String
+    ): Result<String> = suspendRunCatching {
+        val map = buildMap {
+            if (!sessionId.isNullOrBlank()) put("sessionId", sessionId)
+            put("platform", platform)
+            put("deviceLabel", deviceLabel)
+            put("authMethod", authMethod)
+        }
+        Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("registerCurrentSession", timeout = 20.seconds)
+            .invoke(map)
+            .data(RegisterSessionResultDto.serializer())
+            .sessionId
+    }
+
+    suspend fun revokeAllOtherSessions(keepSessionId: String?): Result<RevokeSessionsResult> = suspendRunCatching {
+        val map = if (!keepSessionId.isNullOrBlank()) mapOf("keepSessionId" to keepSessionId) else emptyMap()
+        Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("revokeAllOtherSessions", timeout = 30.seconds)
+            .invoke(map)
+            .data(RevokeSessionsResult.serializer())
+    }
+
+    suspend fun getSecurityCenterState(): Result<SecurityCenterState> = suspendRunCatching {
+        val raw = Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("getSecurityCenterState", timeout = 30.seconds)
+            .invoke(emptyMap<String, String>())
+            .data<JsonObject>()
+        securityJson.decodeFromString(SecurityCenterState.serializer(), raw.toString())
+    }
+
+    suspend fun verifySecurityReceipt(eventId: String): Result<SecurityReceiptVerificationResult> = suspendRunCatching {
+        Firebase.functions(FUNCTIONS_REGION)
+            .httpsCallable("verifySecurityReceipt", timeout = 20.seconds)
+            .invoke(mapOf("eventId" to eventId))
+            .data(SecurityReceiptVerificationResult.serializer())
+    }
+
 }

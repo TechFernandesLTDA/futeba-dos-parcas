@@ -30,8 +30,44 @@ interface SocialAuthBridge {
     val hasPendingCollisionCredential: Boolean
         get() = false
 
+    /** Indica se Passkeys nativos (iOS 16+ / Credential Manager) estão disponíveis nesta plataforma. */
+    val passkeysAvailable: Boolean
+        get() = false
+
+    /** Indica se biometria local (Face ID / Touch ID / biometria do sistema) está disponível. */
+    val biometricsAvailable: Boolean
+        get() = false
+
     fun signInWithApple(onResult: (outcome: SocialAuthOutcome, errorMessage: String?) -> Unit)
     fun signInWithGoogle(onResult: (outcome: SocialAuthOutcome, errorMessage: String?) -> Unit)
+
+    fun createPasskey(
+        optionsJson: String,
+        onResult: (outcome: SocialAuthOutcome, responseJsonOrError: String?) -> Unit
+    ) {
+        onResult(SocialAuthOutcome.FAILED, "Passkeys nativos indisponíveis neste ambiente.")
+    }
+
+    fun authenticateWithPasskey(
+        optionsJson: String,
+        onResult: (outcome: SocialAuthOutcome, responseJsonOrError: String?) -> Unit
+    ) {
+        onResult(SocialAuthOutcome.FAILED, "Login com Passkey indisponível neste ambiente.")
+    }
+
+    fun authenticateWithBiometrics(
+        reason: String,
+        onResult: (outcome: SocialAuthOutcome, errorMessage: String?) -> Unit
+    ) {
+        onResult(SocialAuthOutcome.FAILED, "Biometria nativa indisponível neste ambiente.")
+    }
+
+    fun signInWithCustomToken(
+        customToken: String,
+        onResult: (outcome: SocialAuthOutcome, errorMessage: String?) -> Unit
+    ) {
+        onResult(SocialAuthOutcome.FAILED, "Autenticação por token personalizado indisponível neste ambiente.")
+    }
 
     fun getLinkedProviders(): List<LinkedProviderInfo> = emptyList()
 

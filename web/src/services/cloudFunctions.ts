@@ -1113,3 +1113,196 @@ export const submitLocationQuickContribution = httpsCallable<
     completenessScore: number | null;
   }
 >(functions, 'submitLocationQuickContribution');
+
+// ==========================================
+// SEGURANÇA MÁXIMA: PASSKEYS, 2FA TOTP & PQC (FIPS 203/204)
+// ==========================================
+
+export type SecurityPlatform = 'web' | 'android' | 'ios';
+
+export interface PasskeySummary {
+  credentialId: string;
+  deviceName: string;
+  platform: SecurityPlatform;
+  backedUp: boolean;
+  createdAt: string;
+  lastUsedAt: string;
+}
+
+export interface SecuritySessionSummary {
+  sessionId: string;
+  platform: SecurityPlatform;
+  deviceLabel: string;
+  authMethod: string;
+  lastSeenAt: string;
+  revoked: boolean;
+}
+
+export interface HybridPqcSignature {
+  alg: string;
+  standard: 'NIST-FIPS-204';
+  keyId: string;
+  payloadHashSha256: string;
+  ed25519Sig: string;
+  mlDsa65Sig: string;
+  signedAt: string;
+}
+
+export interface PublicPqcKeyBundle {
+  keyId: string;
+  kemAlgorithm: string;
+  sigAlgorithm: string;
+  standards: readonly string[];
+  x25519PublicKey: string;
+  mlKem768PublicKey: string;
+  ed25519PublicKey: string;
+  mlDsa65PublicKey: string;
+}
+
+export interface SecurityAuditEvent {
+  id: string;
+  eventType: string;
+  occurredAt: string;
+  canonicalPayload: string;
+  signature: HybridPqcSignature | null;
+}
+
+export interface SecurityScoreBreakdown {
+  passkey: boolean;
+  mfaEnabled: boolean;
+  multipleProviders: boolean;
+  emailVerified: boolean;
+  cpfVerified: boolean;
+  pqcActive: boolean;
+}
+
+export interface SecurityCenterStateResponse {
+  securityScore: number;
+  breakdown: SecurityScoreBreakdown;
+  passkeys: PasskeySummary[];
+  mfaEnabled: boolean;
+  recoveryCodesRemaining: number;
+  activeSessions: SecuritySessionSummary[];
+  recentEvents: SecurityAuditEvent[];
+  pqcPosture: {
+    enabled: boolean;
+    kemAlgorithm: string;
+    sigAlgorithm: string;
+    standards: readonly string[];
+    publicKeys: PublicPqcKeyBundle;
+  };
+}
+
+export const generatePasskeyRegistrationOptions = httpsCallable<
+  void,
+  { challengeId: string; options: Record<string, unknown> }
+>(functions, 'generatePasskeyRegistrationOptions');
+
+export const verifyPasskeyRegistration = httpsCallable<
+  {
+    challengeId: string;
+    response: Record<string, unknown>;
+    deviceName?: string;
+    platform?: SecurityPlatform;
+  },
+  {
+    verified: boolean;
+    credentialId: string;
+    deviceName: string;
+    platform: SecurityPlatform;
+    backedUp: boolean;
+    createdAt: string;
+  }
+>(functions, 'verifyPasskeyRegistration');
+
+export const generatePasskeyAuthOptions = httpsCallable<
+  { email?: string } | undefined,
+  { challengeId: string; options: Record<string, unknown> }
+>(functions, 'generatePasskeyAuthOptions');
+
+export const verifyPasskeyAuthentication = httpsCallable<
+  {
+    challengeId: string;
+    response: Record<string, unknown>;
+    platform?: SecurityPlatform;
+  },
+  {
+    verified: boolean;
+    uid: string;
+    customToken: string;
+    sessionId: string;
+  }
+>(functions, 'verifyPasskeyAuthentication');
+
+export const listUserPasskeys = httpsCallable<
+  void,
+  { passkeys: PasskeySummary[] }
+>(functions, 'listUserPasskeys');
+
+export const revokeUserPasskey = httpsCallable<
+  { credentialId: string },
+  { revoked: boolean; credentialId: string }
+>(functions, 'revokeUserPasskey');
+
+export const enrollTotpMfa = httpsCallable<
+  void,
+  { otpauthUri: string; manualSecret: string; issuer: string }
+>(functions, 'enrollTotpMfa');
+
+export const confirmTotpMfa = httpsCallable<
+  { code: string },
+  { enabled: boolean; recoveryCodes: string[]; enabledAt: string }
+>(functions, 'confirmTotpMfa');
+
+export const verifyTotpStepUp = httpsCallable<
+  { code: string },
+  { verified: boolean; method: 'totp' | 'recovery_code'; stepUpValidUntil: string }
+>(functions, 'verifyTotpStepUp');
+
+export const disableTotpMfa = httpsCallable<
+  { code: string },
+  { enabled: boolean }
+>(functions, 'disableTotpMfa');
+
+export const regenerateRecoveryCodes = httpsCallable<
+  { code: string },
+  { recoveryCodes: string[] }
+>(functions, 'regenerateRecoveryCodes');
+
+export const registerCurrentSession = httpsCallable<
+  {
+    sessionId?: string;
+    platform?: SecurityPlatform;
+    deviceLabel?: string;
+    authMethod?: string;
+    userAgent?: string;
+  },
+  { sessionId: string; platform: SecurityPlatform; lastSeenAt: string }
+>(functions, 'registerCurrentSession');
+
+export const revokeAllOtherSessions = httpsCallable<
+  { keepSessionId?: string } | undefined,
+  { revoked: boolean; revokedCount: number; revokedAt: string }
+>(functions, 'revokeAllOtherSessions');
+
+export const getSecurityCenterState = httpsCallable<
+  void,
+  SecurityCenterStateResponse
+>(functions, 'getSecurityCenterState');
+
+export const getPqcPublicKeys = httpsCallable<
+  void,
+  PublicPqcKeyBundle
+>(functions, 'getPqcPublicKeys');
+
+export const verifySecurityReceipt = httpsCallable<
+  { eventId: string },
+  {
+    eventId: string;
+    valid: boolean;
+    alg: string;
+    standard: string;
+    payloadHashSha256: string;
+    verifiedAt: string;
+  }
+>(functions, 'verifySecurityReceipt');

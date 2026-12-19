@@ -1,7 +1,25 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-17T04:23:47.140Z",
+  "generatedAt": "2026-12-19T14:40:26.661Z",
   "notes": [
+    {
+      "version": "1.20.0",
+      "buildNumber": 49,
+      "releaseDate": "2026-12-19",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Segurança máxima no iOS com Passkeys nativas, Face ID e Touch ID, autenticação em dois fatores, gestão de sessões e auditoria pós-quântica.",
+      "highlights": [],
+      "added": [
+        "**Passkeys nativas no iOS**: entre com segurança usando Face ID, Touch ID ou código do aparelho diretamente na tela de login.",
+        "**Central de Segurança**: veja sua pontuação de proteção, gerencie passkeys, ative autenticação em dois fatores com códigos de recuperação, encerre sessões em outros dispositivos e teste a biometria nativa.",
+        "**Auditoria pós-quântica**: confira os eventos de segurança da conta com verificação de autenticidade protegida contra ataques quânticos."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.19.0",
       "buildNumber": 48,

@@ -59,6 +59,7 @@ fun PreferencesScreen(
     onNavigateToThemeSettings: () -> Unit = {},
     onNavigateToDeveloper: () -> Unit = {},
     onNavigateToRemoveAds: () -> Unit = {},
+    onNavigateToSecurityCenter: (() -> Unit)? = null,
     showRemoveAds: Boolean = false,
     adsFree: Boolean = false,
     exportState: ExportMyDataUiState = ExportMyDataUiState.Idle,
@@ -383,6 +384,57 @@ fun PreferencesScreen(
                             checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
                         )
                     )
+                }
+            }
+
+            // Central de Segurança (Passkeys, 2FA, sessões, biometria, PQC)
+            if (onNavigateToSecurityCenter != null) {
+                Card(
+                    onClick = onNavigateToSecurityCenter,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(AppDimensions.radius_large),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = AppDimensions.height_button_large)
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Security,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.security_center_title),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = stringResource(R.string.security_center_entry_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                        }
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 

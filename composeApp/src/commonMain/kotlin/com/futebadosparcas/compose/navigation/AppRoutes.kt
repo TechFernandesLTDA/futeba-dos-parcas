@@ -70,6 +70,9 @@ object AppRoutes {
     /** Gerenciamento de contas conectadas (Apple, Google, Senha, Telefone e Unificação). */
     const val CONNECTED_ACCOUNTS = "connected_accounts"
 
+    /** Central de Segurança (Passkeys FIDO2, 2FA TOTP, Sessões, Biometria e Auditoria PQC). */
+    const val SECURITY_CENTER = "security_center"
+
     /** Verificação de CPF antifraude e conclusão de unificação de contas. */
     const val VERIFICATION = "verification"
 

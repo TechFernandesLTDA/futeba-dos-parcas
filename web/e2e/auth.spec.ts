@@ -42,7 +42,7 @@ baseTest.describe('Authentication — UI pública', () => {
 
   baseTest('should show validation errors on empty login submit', async ({ page }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /entrar|login/i }).click();
+    await page.getByRole('button', { name: /^(entrar|login)$/i }).click();
     await expect(page.getByText(/obrigatório|inválido|preencha/i)).toBeVisible();
   });
 });
