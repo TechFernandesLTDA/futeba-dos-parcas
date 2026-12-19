@@ -17,6 +17,7 @@ import {HttpsError} from "firebase-functions/v2/https";
 import {
   createHmac,
   randomBytes,
+  randomInt,
   scryptSync,
   timingSafeEqual,
 } from "node:crypto";
@@ -169,10 +170,9 @@ function generateRecoveryCodesBatch(): {
   const entries: RecoveryCodeEntry[] = [];
 
   for (let i = 0; i < RECOVERY_CODES_COUNT; i++) {
-    const raw = randomBytes(8);
     let chars = "";
     for (let j = 0; j < 8; j++) {
-      chars += alphabet[raw[j] % alphabet.length];
+      chars += alphabet[randomInt(0, alphabet.length)];
     }
     const formatted = `${chars.slice(0, 4)}-${chars.slice(4, 8)}`;
     const salt = randomBytes(16).toString("hex");

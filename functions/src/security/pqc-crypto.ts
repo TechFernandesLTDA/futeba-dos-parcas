@@ -44,6 +44,7 @@ const DEFAULT_KEY_ID = "futeba-pqc-v1";
 const HKDF_HASH = "sha256";
 const AES_KEY_LEN = 32;
 const GCM_IV_LEN = 12;
+const GCM_AUTH_TAG_LEN = 16;
 
 export interface PqcEnvelope {
   version: typeof PQC_ENVELOPE_VERSION;
@@ -302,7 +303,9 @@ export function sealPqcEnvelope(
   // 3. KDF híbrida + cifragem autenticada AES-256-GCM
   const dek = deriveHybridDek(x25519Shared, mlKemShared, ring.keyId);
   const iv = randomBytes(GCM_IV_LEN);
-  const cipher = createCipheriv("aes-256-gcm", dek, iv);
+  const cipher = createCipheriv("aes-256-gcm", dek, iv, {
+    authTagLength: GCM_AUTH_TAG_LEN,
+  });
   if (aad) {
     cipher.setAAD(Buffer.from(aad, "utf8"));
   }
@@ -357,8 +360,17 @@ export function openPqcEnvelope(envelope: PqcEnvelope, aad?: string): string {
   );
 
   const dek = deriveHybridDek(x25519Shared, mlKemShared, ring.keyId);
-  const decipher = createDecipheriv("aes-256-gcm", dek, fromB64Url(envelope.iv));
-  decipher.setAuthTag(fromB64Url(envelope.authTag));
+  const authTag = fromB64Url(envelope.authTag);
+  if (authTag.length !== GCM_AUTH_TAG_LEN) {
+    throw new Error("AuthTag GCM inválido.");
+  }
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    dek,
+    fromB64Url(envelope.iv),
+    {authTagLength: GCM_AUTH_TAG_LEN}
+  );
+  decipher.setAuthTag(authTag);
   if (aad) {
     decipher.setAAD(Buffer.from(aad, "utf8"));
   }
