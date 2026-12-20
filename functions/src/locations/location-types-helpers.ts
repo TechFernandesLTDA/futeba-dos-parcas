@@ -750,6 +750,14 @@ export function normalizeFieldType(value: unknown): FieldType {
     "OUTROS";
 }
 
+function trimUnderscores(input: string): string {
+  let start = 0;
+  let end = input.length;
+  while (start < end && input.charCodeAt(start) === 95) start++;
+  while (end > start && input.charCodeAt(end - 1) === 95) end--;
+  return input.slice(start, end);
+}
+
 /**
  * Normaliza amenity para chave filtravel.
  * @param {unknown} value Valor bruto.
@@ -757,13 +765,14 @@ export function normalizeFieldType(value: unknown): FieldType {
  */
 export function normalizeAmenity(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const normalized = value
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+  const normalized = trimUnderscores(
+    value
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "_")
+  );
   return normalized || null;
 }
 
@@ -880,7 +889,7 @@ export function normalizeSurface(value: unknown): string | null {
   if (raw.includes("areia") || raw.includes("sand")) return "sand";
   if (raw.includes("cimento") || raw.includes("concreto")) return "concrete";
   if (raw.includes("poli")) return "multisport";
-  return raw.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || null;
+  return trimUnderscores(raw.replace(/[^a-z0-9]+/g, "_")) || null;
 }
 
 /**

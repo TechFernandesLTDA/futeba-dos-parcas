@@ -4,6 +4,7 @@
  * O blob URL criado e sempre revogado.
  */
 export async function readVideoDuration(file: File, timeoutMs = 4000): Promise<number | null> {
+  if (!(file instanceof File)) return null;
   return new Promise((resolve) => {
     const objectUrl = URL.createObjectURL(file);
     const probe = document.createElement('video');
@@ -15,12 +16,23 @@ export async function readVideoDuration(file: File, timeoutMs = 4000): Promise<n
       URL.revokeObjectURL(objectUrl);
       resolve(value);
     };
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(objectUrl);
+    } catch {
+      finish(null);
+      return;
+    }
+    if (parsedUrl.protocol !== 'blob:') {
+      finish(null);
+      return;
+    }
     probe.onloadedmetadata = () => {
       const duration = probe.duration;
       finish(Number.isFinite(duration) ? duration : null);
     };
     probe.onerror = () => finish(null);
     setTimeout(() => finish(null), timeoutMs);
-    probe.src = objectUrl;
+    probe.src = parsedUrl.href;
   });
 }

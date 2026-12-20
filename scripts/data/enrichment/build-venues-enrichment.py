@@ -16,7 +16,7 @@ Regras (não destrutivo, só dado com fonte):
     traz qtd_quadras; descrições no singular ("quadra de futebol sintético, coberta") valem 1 (mínimo).
 """
 import argparse, glob, json, re, unicodedata
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlparse
 
 def norm(s):
     return re.sub(r"[^a-z0-9 ]+", " ", unicodedata.normalize("NFD", s or "").encode("ascii", "ignore").decode().lower()).strip()
@@ -143,10 +143,15 @@ def main():
                 if ph and not d.get("phone") and not v["telefone"]:
                     v["telefone"] = ph; took.append("telefone " + ph)
                 web = m.get("web")
-                if web and "instagram.com" in web and not d.get("instagram"):
-                    v["instagram"] = web.split("instagram.com/")[1].split("?")[0].strip("/"); took.append("instagram")
-                elif web and not d.get("website") and not v["site"] and "google." not in web:
-                    v["site"] = web.split("?")[0] if "facebook.com" in web else web; took.append("site")
+                parsed_web = urlparse(web) if web else None
+                web_host = (parsed_web.hostname or "").lower() if parsed_web else ""
+                host_parts = web_host.split(".") if web_host else []
+                is_instagram = web_host == "instagram.com" or web_host.endswith(".instagram.com")
+                is_facebook = web_host == "facebook.com" or web_host.endswith(".facebook.com")
+                if web and is_instagram and not d.get("instagram"):
+                    v["instagram"] = parsed_web.path.strip("/"); took.append("instagram")
+                elif web and not d.get("website") and not v["site"] and "google" not in host_parts:
+                    v["site"] = web.split("?")[0] if is_facebook else web; took.append("site")
                 st = {"PERM": "permanentemente_fechado", "TEMP": "temporariamente_fechado"}.get(m.get("closed") or "")
                 if st:
                     v["status_operacional"] = st; took.append("status " + st)

@@ -381,7 +381,9 @@ export const CpfVerificationScreen: React.FC = () => {
     </Box>
   );
 
-  const SuccessState = () => (
+  const SuccessState = () => {
+    const relinkProviders = new Set(providersToRelink);
+    return (
     <Fade in timeout={400}>
       <Box sx={{ textAlign: 'center', py: 6 }}>
         <CheckCircleIcon sx={{ fontSize: iconSizes.hero, color: 'success.main', mb: 2 }} />
@@ -394,7 +396,7 @@ export const CpfVerificationScreen: React.FC = () => {
         <Typography variant="caption" color="text.secondary">
           {t('onboarding.letsPlay')}
         </Typography>
-        {providersToRelink.includes('google.com') && (
+        {relinkProviders.has('google.com') && (
           <Button
             variant="outlined"
             size="large"
@@ -409,12 +411,12 @@ export const CpfVerificationScreen: React.FC = () => {
               : t('feedback.phoneVerification.googleRelink')}
           </Button>
         )}
-        {providersToRelink.includes('apple.com') && (
+        {relinkProviders.has('apple.com') && (
           <Button
             variant="outlined"
             size="large"
             fullWidth
-            sx={{ mt: providersToRelink.includes('google.com') ? 1.5 : 3, borderRadius: 2 }}
+            sx={{ mt: relinkProviders.has('google.com') ? 1.5 : 3, borderRadius: 2 }}
             onClick={handleRelinkApple}
             disabled={relinkingApple || relinkingGoogle}
             startIcon={relinkingApple ? <CircularProgress size={20} /> : undefined}
@@ -435,7 +437,8 @@ export const CpfVerificationScreen: React.FC = () => {
         </Button>
       </Box>
     </Fade>
-  );
+    );
+  };
 
   return (
     <Box

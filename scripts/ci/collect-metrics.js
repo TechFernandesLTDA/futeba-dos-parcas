@@ -336,7 +336,7 @@ function buildMarkdown(report) {
 }
 
 function escapeCell(value) {
-  return String(value ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+  return String(value ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
 }
 
 function writeOutputs(report, markdown) {

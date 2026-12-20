@@ -100,8 +100,11 @@ function getField(data: Data | undefined, field: string): unknown {
   );
 }
 
+const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function setNested(target: Data, field: string, value: unknown): void {
   const parts = field.split(".");
+  if (parts.some((part) => FORBIDDEN_KEYS.has(part))) return;
   let cursor: Data = target;
   for (let i = 0; i < parts.length - 1; i++) {
     const key = parts[i];
@@ -113,6 +116,7 @@ function setNested(target: Data, field: string, value: unknown): void {
 
 function deleteNested(target: Data, field: string): void {
   const parts = field.split(".");
+  if (parts.some((part) => FORBIDDEN_KEYS.has(part))) return;
   let cursor: any = target;
   for (let i = 0; i < parts.length - 1; i++) {
     cursor = cursor?.[parts[i]];
