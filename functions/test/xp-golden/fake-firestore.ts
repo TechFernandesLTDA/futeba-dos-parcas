@@ -100,29 +100,51 @@ function getField(data: Data | undefined, field: string): unknown {
   );
 }
 
-const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-
 function setNested(target: Data, field: string, value: unknown): void {
   const parts = field.split(".");
-  if (parts.some((part) => FORBIDDEN_KEYS.has(part))) return;
   let cursor: Data = target;
   for (let i = 0; i < parts.length - 1; i++) {
     const key = parts[i];
-    if (cursor[key] == null || typeof cursor[key] !== "object") cursor[key] = {};
+    if (key === "__proto__" || key === "constructor" || key === "prototype") return;
+    if (
+      !Object.prototype.hasOwnProperty.call(cursor, key) ||
+      cursor[key] == null ||
+      typeof cursor[key] !== "object"
+    ) {
+      Object.defineProperty(cursor, key, {
+        value: {},
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
+    }
     cursor = cursor[key];
   }
-  cursor[parts[parts.length - 1]] = value;
+  const lastKey = parts[parts.length - 1];
+  if (lastKey === "__proto__" || lastKey === "constructor" || lastKey === "prototype") return;
+  Object.defineProperty(cursor, lastKey, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
 }
 
 function deleteNested(target: Data, field: string): void {
   const parts = field.split(".");
-  if (parts.some((part) => FORBIDDEN_KEYS.has(part))) return;
   let cursor: any = target;
   for (let i = 0; i < parts.length - 1; i++) {
-    cursor = cursor?.[parts[i]];
+    const key = parts[i];
+    if (key === "__proto__" || key === "constructor" || key === "prototype") return;
+    if (!Object.prototype.hasOwnProperty.call(cursor, key)) return;
+    cursor = cursor[key];
     if (cursor == null) return;
   }
-  delete cursor[parts[parts.length - 1]];
+  const lastKey = parts[parts.length - 1];
+  if (lastKey === "__proto__" || lastKey === "constructor" || lastKey === "prototype") return;
+  if (Object.prototype.hasOwnProperty.call(cursor, lastKey)) {
+    delete cursor[lastKey];
+  }
 }
 
 /** Resolve sentinelas e aplica um patch (merge por campo, com dot-path). */
