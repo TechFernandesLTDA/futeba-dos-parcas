@@ -86,7 +86,7 @@ jobs:
         # do build em lib/ pelo emulador de functions.
         working-directory: functions
         run: |
-          npx firebase-tools emulators:exec \
+          npx --yes firebase-tools@15.34.2 emulators:exec \
             --only firestore,functions \
             --project futebadosparcas \
             'npx jest -c jest.integration.config.js test/integration --no-coverage --ci --runInBand'
