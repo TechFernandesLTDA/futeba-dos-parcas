@@ -31,6 +31,8 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 - Runners self-hosted no Mac e no prod-01; versões do projeto fixadas com mise (#4387).
 
 ### Segurança
+- Corrigidos os 10 alertas abertos do CodeQL em `CpfVerificationScreen.tsx` (comparação exata via `Set`), `videoDuration.ts` (validação explícita de protocolo `blob:`), `location-types-helpers.ts` (`trimUnderscores` linear sem regex polinomial), `fake-firestore.ts` (guarda contra prototype pollution), `build-venues-enrichment.py` (parsing via `urlparse`) e `collect-metrics.js` (escape de `\`/`|` e `\r\n`).
+- Atualizados dependências e `overrides` nos 6 manifests npm (`root`, `web`, `functions`, `firestore-rules-tests`, `scripts`, `archive/backend`) para `vite >= 8.4.4`, `websocket-driver >= 0.8.3`, `glob >= 14.0.6`, `semver >= 7.8.6`, `tar >= 8.0.2`, `fast-xml-parser >= 5.12.1` e `ws >= 8.23.0`, encerrando os 66 alertas abertos do Dependabot e zerando `npm audit` em `root`, `functions`, `scripts` e `archive/backend`.
 - Atualizados `basic-ftp` (`>= 6.2.4` em `web`), `minimatch` (`>= 11.0.1` via overrides em `web`, `functions`, `firestore-rules-tests` e `archive/backend`) e `glob` (`>= 14.0.2` via override em `archive/backend`), encerrando os alertas abertos do Dependabot (`#682`, `#739`, `#740`, `#741`, `#742`, `#750`).
 
 <!-- AUTOGEN:START -->
