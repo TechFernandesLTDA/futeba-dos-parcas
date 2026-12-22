@@ -31,6 +31,8 @@ import PageContainer from '../../components/common/PageContainer';
 import { ScreenHeader } from '../../components/common/ScreenHeader';
 import { LocationEnhancementsPanel } from '../../components/locations/LocationEnhancementsPanel';
 import { LocationCommunityHub } from '../../components/locations/LocationCommunityHub';
+import { CommunityPricePanel } from '../../components/locations/CommunityPricePanel';
+import { OwnerClaimBanner } from '../../components/locations/OwnerClaimBanner';
 import {
   LocationOn as LocationIcon,
   Phone as PhoneIcon,
@@ -794,7 +796,11 @@ export const LocationDetailScreen: React.FC = () => {
         </Card>
 
         <LocationEnhancementsPanel location={location} fields={fields} canEdit={userCanEdit} />
+        <CommunityPricePanel location={location} />
         <LocationCommunityHub location={location} canEdit={userCanEdit} />
+        {!userCanEdit && (
+          <OwnerClaimBanner location={location} reviewsCountOverride={reviewCount} />
+        )}
 
         {photos.length > 1 && (
           <Card sx={{ mb: 2 }}>
