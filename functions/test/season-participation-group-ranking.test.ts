@@ -46,10 +46,30 @@ jest.mock("../src/_db", () => ({
   db: jest.fn(() => ({collection: collectionMock})),
 }));
 
+import * as fs from "fs";
+import * as path from "path";
 import {updateSeasonParticipation} from "../src/game/helpers";
 import {GameConfirmation} from "../src/models";
 import {FieldValue} from "firebase-admin/firestore";
-import indexesJson from "../../firestore.indexes.json";
+
+/**
+ * Localiza firestore.indexes.json subindo a arvore de diretorios para funcionar
+ * tanto em `functions/test` quanto na sandbox temporaria do Stryker
+ * (`functions/.stryker-tmp/sandbox-XXXX/test`).
+ */
+function loadFirestoreIndexes(): {indexes: Array<Record<string, unknown>>} {
+  let dir = __dirname;
+  while (dir !== path.dirname(dir)) {
+    const candidate = path.join(dir, "firestore.indexes.json");
+    if (fs.existsSync(candidate)) {
+      return JSON.parse(fs.readFileSync(candidate, "utf8"));
+    }
+    dir = path.dirname(dir);
+  }
+  throw new Error(`firestore.indexes.json nao encontrado a partir de ${__dirname}`);
+}
+
+const indexesJson = loadFirestoreIndexes();
 
 // helpers.ts usa o FieldValue REAL de "firebase-admin/firestore" (o mock de
 // "firebase-admin" acima nao o intercepta). O sentinel real de arrayUnion

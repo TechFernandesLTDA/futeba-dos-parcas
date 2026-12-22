@@ -5,7 +5,7 @@ import com.futebadosparcas.platform.storage.PreferencesService
 /** Chaves e limites do pedido de avaliação nativo. Nada aqui é dado pessoal. */
 object ReviewConfig {
     /** Momentos de sucesso (jogos encerrados com XP) antes de pedir a avaliação. */
-    const val SUCCESS_THRESHOLD = 3
+    const val SUCCESS_THRESHOLD = 2
 
     const val PREF_ASKED = "avaliacao.ja_pediu"
     const val PREF_SUCCESS_COUNT = "avaliacao.momentos_de_sucesso"

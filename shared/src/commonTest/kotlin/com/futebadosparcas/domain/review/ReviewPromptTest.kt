@@ -11,12 +11,12 @@ import kotlin.test.assertTrue
 class ReviewPolicyTest {
     @Test
     fun antesDoCriterioNaoPede() {
-        assertFalse(ReviewPolicy.shouldAsk(alreadyAsked = false, successCount = 2))
+        assertFalse(ReviewPolicy.shouldAsk(alreadyAsked = false, successCount = 1))
     }
 
     @Test
     fun noCriterioPede() {
-        assertTrue(ReviewPolicy.shouldAsk(alreadyAsked = false, successCount = 3))
+        assertTrue(ReviewPolicy.shouldAsk(alreadyAsked = false, successCount = 2))
     }
 
     @Test
@@ -63,18 +63,17 @@ class ReviewPromptCoordinatorTest {
     @Test
     fun antesDoTerceiroJogoNaoPede() {
         assertFalse(moment("g1"))
-        assertFalse(moment("g2"))
         assertEquals(0, calls)
     }
 
     @Test
     fun noTerceiroJogoPedeUmaVezENuncaMais() {
-        moment("g1"); moment("g2")
-        assertTrue(moment("g3"))
+        moment("g1")
+        assertTrue(moment("g2"))
         assertEquals(1, calls)
         assertTrue(store.getBoolean(ReviewConfig.PREF_ASKED))
+        assertFalse(moment("g3"))
         assertFalse(moment("g4"))
-        assertFalse(moment("g5"))
         assertEquals(1, calls)
     }
 
@@ -87,26 +86,26 @@ class ReviewPromptCoordinatorTest {
     @Test
     fun semTentativaRealNaoMarcaEPedeNoProximoSucesso() {
         attempt = false
-        moment("g1"); moment("g2")
-        assertFalse(moment("g3"))
+        moment("g1")
+        assertFalse(moment("g2"))
         assertFalse(store.getBoolean(ReviewConfig.PREF_ASKED))
         attempt = true
-        assertTrue(moment("g4"))
+        assertTrue(moment("g3"))
         assertTrue(store.getBoolean(ReviewConfig.PREF_ASKED))
     }
 
     @Test
     fun falhaDoLancadorEEngolidaENaoMarca() {
         val c = ReviewPromptCoordinator(store) { error("boom") }
-        repeat(3) { runNow { c.onSuccessMoment("g$it") } }
+        repeat(2) { runNow { c.onSuccessMoment("g$it") } }
         assertFalse(store.getBoolean(ReviewConfig.PREF_ASKED))
     }
 
     @Test
     fun momentoRuimConta_masNaoPede() {
-        moment("g1"); moment("g2")
-        assertFalse(moment("g3", positive = false))
+        moment("g1")
+        assertFalse(moment("g2", positive = false))
         assertEquals(0, calls)
-        assertTrue(moment("g4"))
+        assertTrue(moment("g3"))
     }
 }

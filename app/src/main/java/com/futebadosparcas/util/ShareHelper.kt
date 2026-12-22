@@ -219,7 +219,9 @@ class ShareHelper constructor(
             appendLine("O melhor app para organizar suas peladas!")
             appendLine()
             appendLine("Baixe agora:")
-            appendLine("https://play.google.com/store/apps/details?id=${context.packageName}")
+            appendLine("Android: https://play.google.com/store/apps/details?id=${context.packageName}")
+            appendLine("iPhone (iOS): https://apps.apple.com/br/app/futeba-dos-parcas/id6833514168")
+            appendLine("Web: https://futebadosparcas.com.br")
         }
 
         shareText(message, "Compartilhar app")
