@@ -480,12 +480,14 @@ describe("Location Community Intelligence", () => {
   });
 
   describe("trust tiers, consensus, and intelligence/freshness scores", () => {
-    it("maps contributor tiers strictly by points and trust score", () => {
-      expect(computeContributorTier(10, 50)).toBe("OLHEIRO");
-      expect(computeContributorTier(70, 55)).toBe("BOLEIRO_VERIFICADO");
-      expect(computeContributorTier(250, 70)).toBe("CURADOR");
-      expect(computeContributorTier(600, 85)).toBe("EMBAIXADOR");
-      expect(computeContributorTier(600, 60)).toBe("BOLEIRO_VERIFICADO");
+    it("maps contributor tiers strictly by points, trust score, and validationsCount", () => {
+      expect(computeContributorTier(10, 50, 0)).toBe("OLHEIRO");
+      expect(computeContributorTier(50, 52, 0)).toBe("BOLEIRO_VERIFICADO");
+      expect(computeContributorTier(200, 68, 9)).toBe("BOLEIRO_VERIFICADO");
+      expect(computeContributorTier(200, 68, 10)).toBe("CURADOR");
+      expect(computeContributorTier(500, 80, 24)).toBe("CURADOR");
+      expect(computeContributorTier(500, 80, 25)).toBe("EMBAIXADOR");
+      expect(computeContributorTier(600, 60, 30)).toBe("BOLEIRO_VERIFICADO");
     });
 
     it("updates contributor trust score and stats reducer properly", () => {
@@ -725,6 +727,9 @@ describe("Location Community Intelligence", () => {
       const pricing = res.communityPricing as {median_hourly: number; sample_count: number};
       expect(pricing.median_hourly).toBe(240);
       expect(pricing.sample_count).toBe(1);
+      const reportDoc = firestoreStore.get(`locations/loc_1/price_reports/${res.reportId as string}`);
+      expect(reportDoc?.reporter_uid).toBe("u1");
+      expect(reportDoc?.contributor_tier).toBe("OLHEIRO");
     });
 
     it("cross-validates attributes, promotes COMMUNITY_DRAFT -> COMMUNITY_VERIFIED, and updates rankings", async () => {
@@ -804,13 +809,22 @@ describe("Location Community Intelligence", () => {
       expect(firestoreStore.get("locations/loc_draft")?.is_covered).toBe(true);
       expect(resCover.promotedToVerified).toBe(false);
       expect(resCover.communityStatus).toBe("COMMUNITY_VERIFIED");
+      const savedValidation = firestoreStore.get("locations/loc_draft/cross_validations/u2_cover");
+      expect(savedValidation?.validator_uid).toBe("u2");
+      expect(savedValidation?.contributor_tier).toBe("OLHEIRO");
+      expect(savedValidation?.consensus_status).toBe("AUTO_APPROVED");
+      expect(savedValidation?.created_at).toBeDefined();
 
       const rankings = await (getVenueIntelligenceRankings as unknown as CallableFn)({
         auth: {uid: "u1"},
         data: {city: "Curitiba", limit: 5},
       });
       expect((rankings.topContributors as unknown[]).length).toBeGreaterThanOrEqual(2);
-      expect((rankings.topVenues as Array<{locationId: string}>)[0].locationId).toBe("loc_draft");
+      const topVenue = (rankings.topVenues as Array<Record<string, unknown>>)[0];
+      expect(topVenue.locationId).toBe("loc_draft");
+      expect(typeof topVenue.communityIntelligenceScore).toBe("number");
+      expect(typeof topVenue.profileCompletenessScore).toBe("number");
+      expect(topVenue.sampleCount).toBe(3);
       expect((rankings.venuesNeedingHelp as unknown[]).length).toBeGreaterThanOrEqual(1);
     });
 
@@ -848,6 +862,7 @@ describe("Location Community Intelligence", () => {
       });
 
       const savedClaim = firestoreStore.get(`location_ownership_claims/${res.claimId as string}`);
+      expect(savedClaim?.location_name).toBe("Quadra Central");
       expect(savedClaim?.cnpj_masked).toBe("**.***.***/0001-**");
       expect(JSON.stringify(savedClaim)).not.toContain("11222333000181");
       expect(JSON.stringify(savedClaim)).not.toContain("11.222.333/0001-81");

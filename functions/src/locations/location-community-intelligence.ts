@@ -907,19 +907,21 @@ export function aggregateCommunityPricing(
 }
 
 /**
- * Resolves contributor tier from total points and trust score.
+ * Resolves contributor tier from total points, trust score, and validation count.
  *
  * @param {number} points Accumulated contributor points.
  * @param {number} trustScore Trust score in [0, 100].
+ * @param {number} validationsCount Total cross-validations submitted.
  * @return {ContributorTier} Contributor tier badge.
  */
 export function computeContributorTier(
   points: number,
-  trustScore: number
+  trustScore: number,
+  validationsCount: number = 0
 ): ContributorTier {
-  if (points >= 500 && trustScore >= 80) return "EMBAIXADOR";
-  if (points >= 200 && trustScore >= 65) return "CURADOR";
-  if (points >= 60 && trustScore >= 50) return "BOLEIRO_VERIFICADO";
+  if (points >= 500 && trustScore >= 80 && validationsCount >= 25) return "EMBAIXADOR";
+  if (points >= 200 && trustScore >= 68 && validationsCount >= 10) return "CURADOR";
+  if (points >= 50 && trustScore >= 52) return "BOLEIRO_VERIFICADO";
   return "OLHEIRO";
 }
 
@@ -1003,7 +1005,7 @@ export function buildNextContributorStats(
     rejectedValidations,
     checkinBackedCount,
   });
-  const tier = computeContributorTier(points, trustScore);
+  const tier = computeContributorTier(points, trustScore, validationsCount);
 
   return {
     uid: delta.uid,
@@ -1464,16 +1466,34 @@ async function updateContributorStats(
 }
 
 /**
+ * Reads current trust score and tier for a user (defaults: 50 / OLHEIRO).
+ *
+ * @param {string} uid User ID.
+ * @return {Promise<object>} Current trustScore and tier.
+ */
+async function getContributorSnapshot(
+  uid: string
+): Promise<{trustScore: number; tier: ContributorTier}> {
+  const snap = await db().collection(CONTRIBUTOR_STATS_COLLECTION).doc(uid).get();
+  if (!snap.exists) return {trustScore: 50, tier: "OLHEIRO"};
+  const d = snap.data() || {};
+  const score = d.trust_score;
+  const trustScore = typeof score === "number" && Number.isFinite(score) ? clamp(score, 0, 100) : 50;
+  const tier: ContributorTier = (CONTRIBUTOR_TIERS as readonly string[]).includes(String(d.tier)) ?
+    (d.tier as ContributorTier) :
+    "OLHEIRO";
+  return {trustScore, tier};
+}
+
+/**
  * Reads current trust score for a user (default neutral 50).
  *
  * @param {string} uid User ID.
  * @return {Promise<number>} Trust score in [0, 100].
  */
 async function getContributorTrustScore(uid: string): Promise<number> {
-  const snap = await db().collection(CONTRIBUTOR_STATS_COLLECTION).doc(uid).get();
-  if (!snap.exists) return 50;
-  const score = snap.data()?.trust_score;
-  return typeof score === "number" && Number.isFinite(score) ? clamp(score, 0, 100) : 50;
+  const snapshot = await getContributorSnapshot(uid);
+  return snapshot.trustScore;
 }
 
 /**
@@ -1790,16 +1810,19 @@ export const createCommunityLocation = secureCallable<{
     await locRef.set(locDoc);
 
     if (initialHourlyPrice !== null) {
+      const contributorSnapshot = await getContributorSnapshot(uid);
       await locRef.collection(PRICE_REPORTS_SUBCOLLECTION).doc().set({
         location_id: locRef.id,
+        reporter_uid: uid,
         user_id: uid,
+        contributor_tier: contributorSnapshot.tier,
         modality: modalities[0],
         time_slot: "WEEKDAY_NIGHT",
         hourly_price: initialHourlyPrice,
         per_player_price: null,
         players_estimate: DEFAULT_PLAYERS_BY_MODALITY[modalities[0]],
         has_checkin_evidence: false,
-        contributor_trust_score: await getContributorTrustScore(uid),
+        contributor_trust_score: contributorSnapshot.trustScore,
         notes: "Preço inicial informado na criação comunitária.",
         reported_at: FieldValue.serverTimestamp(),
         created_at: FieldValue.serverTimestamp(),
@@ -1901,12 +1924,13 @@ export const submitLocationPriceReport = secureCallable<{
         round2(derivedHourly / playersEstimate);
 
     const {locRef, locData} = await getExistingLocation(locationId);
-    const [hasCheckinEvidence, contributorTrustScore, scheduledGamesCount] =
+    const [hasCheckinEvidence, contributorSnapshot, scheduledGamesCount] =
       await Promise.all([
         hasUserCheckinEvidence(uid, locationId),
-        getContributorTrustScore(uid),
+        getContributorSnapshot(uid),
         countScheduledGamesSignal(locationId),
       ]);
+    const contributorTrustScore = contributorSnapshot.trustScore;
 
     const now = new Date();
     const weight = computeSampleWeight({
@@ -1919,7 +1943,9 @@ export const submitLocationPriceReport = secureCallable<{
     const reportRef = locRef.collection(PRICE_REPORTS_SUBCOLLECTION).doc();
     await reportRef.set({
       location_id: locationId,
+      reporter_uid: uid,
       user_id: uid,
+      contributor_tier: contributorSnapshot.tier,
       modality,
       time_slot: timeSlot,
       hourly_price: derivedHourly,
@@ -1942,7 +1968,12 @@ export const submitLocationPriceReport = secureCallable<{
     const distinctUsers = new Set<string>([uid]);
     for (const doc of reportsSnap.docs) {
       const data = doc.data();
-      const userId = typeof data.user_id === "string" ? data.user_id : "";
+      const userId =
+        typeof data.reporter_uid === "string" ?
+          data.reporter_uid :
+          typeof data.user_id === "string" ?
+            data.user_id :
+            "";
       if (userId) distinctUsers.add(userId);
       const hp = typeof data.hourly_price === "number" ? data.hourly_price : NaN;
       if (!Number.isFinite(hp) || hp <= 0) continue;
@@ -2078,12 +2109,13 @@ export const submitLocationCrossValidation = secureCallable<{
     const notes = optionalTrimmed(request.data.notes, 300);
 
     const {locRef, locData} = await getExistingLocation(locationId);
-    const [hasCheckinEvidence, contributorTrustScore, scheduledGamesCount] =
+    const [hasCheckinEvidence, contributorSnapshot, scheduledGamesCount] =
       await Promise.all([
         hasUserCheckinEvidence(uid, locationId),
-        getContributorTrustScore(uid),
+        getContributorSnapshot(uid),
         countScheduledGamesSignal(locationId),
       ]);
+    const contributorTrustScore = contributorSnapshot.trustScore;
 
     const hasScheduledGameSignal = scheduledGamesCount > 0;
     const weight = computeCrossValidationWeight({
@@ -2096,21 +2128,29 @@ export const submitLocationCrossValidation = secureCallable<{
     const nowIso = now.toISOString();
     const validationId = `${uid}_${attribute}`;
     const validationRef = locRef.collection(CROSS_VALIDATIONS_SUBCOLLECTION).doc(validationId);
+    const existingValidationSnap = await validationRef.get();
 
-    await validationRef.set({
-      location_id: locationId,
-      user_id: uid,
-      attribute,
-      vote,
-      suggested_value: suggestedValue,
-      has_checkin_evidence: hasCheckinEvidence,
-      has_scheduled_game_signal: hasScheduledGameSignal,
-      contributor_trust_score: contributorTrustScore,
-      weight,
-      notes,
-      validated_at: FieldValue.serverTimestamp(),
-      updated_at: FieldValue.serverTimestamp(),
-    });
+    await validationRef.set(
+      {
+        location_id: locationId,
+        validator_uid: uid,
+        user_id: uid,
+        contributor_tier: contributorSnapshot.tier,
+        attribute,
+        vote,
+        suggested_value: suggestedValue,
+        has_checkin_evidence: hasCheckinEvidence,
+        has_scheduled_game_signal: hasScheduledGameSignal,
+        contributor_trust_score: contributorTrustScore,
+        weight,
+        consensus_status: "PENDING" as ConsensusStatus,
+        notes,
+        ...(existingValidationSnap.exists ? {} : {created_at: FieldValue.serverTimestamp()}),
+        validated_at: FieldValue.serverTimestamp(),
+        updated_at: FieldValue.serverTimestamp(),
+      },
+      {merge: true}
+    );
 
     const allValidationsSnap = await locRef
       .collection(CROSS_VALIDATIONS_SUBCOLLECTION)
@@ -2126,7 +2166,12 @@ export const submitLocationCrossValidation = secureCallable<{
 
     for (const doc of allValidationsSnap.docs) {
       const data = doc.data();
-      const vUser = typeof data.user_id === "string" ? data.user_id : "";
+      const vUser =
+        typeof data.validator_uid === "string" ?
+          data.validator_uid :
+          typeof data.user_id === "string" ?
+            data.user_id :
+            "";
       const vAttr = typeof data.attribute === "string" ? data.attribute : "";
       const vVote = data.vote;
       const vWeight = typeof data.weight === "number" && Number.isFinite(data.weight) ? data.weight : 1;
@@ -2153,6 +2198,11 @@ export const submitLocationCrossValidation = secureCallable<{
     confirmWeight = round2(confirmWeight);
     rejectWeight = round2(rejectWeight);
     const consensusStatus = evaluateAttributeConsensus(confirmWeight, rejectWeight);
+
+    await validationRef.update({
+      consensus_status: consensusStatus,
+      updated_at: FieldValue.serverTimestamp(),
+    });
 
     let confirmedAttributesCount = 0;
     for (const bucket of attrWeights.values()) {
@@ -2356,16 +2406,28 @@ export const getVenueIntelligenceRankings = secureCallable<{
       const d = doc.data();
       const missing = computeMissingInfoImpact(d);
       const pricing = isRecord(d.community_pricing) ? d.community_pricing : null;
+      const intelligenceScore =
+        typeof d.community_intelligence_score === "number" ?
+          d.community_intelligence_score :
+          0;
+      const profileCompletenessScore =
+        typeof d.profile_completeness_score === "number" ?
+          d.profile_completeness_score :
+          0;
+      const sampleCount =
+        pricing && typeof pricing.sample_count === "number" ?
+          pricing.sample_count :
+          0;
       return {
         locationId: doc.id,
         name: typeof d.name === "string" ? d.name : doc.id,
         city: typeof d.city === "string" ? d.city : "",
         state: typeof d.state === "string" ? d.state : "",
         communityStatus: resolveCommunityStatus(d.community_status),
-        intelligenceScore:
-          typeof d.community_intelligence_score === "number" ?
-            d.community_intelligence_score :
-            0,
+        communityIntelligenceScore: intelligenceScore,
+        intelligenceScore,
+        profileCompletenessScore,
+        sampleCount,
         freshnessScore: typeof d.freshness_score === "number" ? d.freshness_score : 0,
         medianHourlyPrice:
           pricing && typeof pricing.median_hourly === "number" ?
@@ -2483,7 +2545,7 @@ export const submitLocationOwnershipClaim = secureCallable<{
     const claimRef = db().collection(OWNERSHIP_CLAIMS_COLLECTION).doc();
     await claimRef.set({
       location_id: locationId,
-      venue_name: venueName,
+      location_name: venueName,
       claimant_uid: uid,
       owner_name: ownerName,
       role,
@@ -2527,7 +2589,7 @@ export const submitLocationOwnershipClaim = secureCallable<{
       db().collection(ADMIN_NOTIFICATIONS_COLLECTION).add({
         type: "LOCATION_OWNERSHIP_CLAIM",
         location_id: locationId,
-        venue_name: venueName,
+        location_name: venueName,
         claim_id: claimRef.id,
         claimant_uid: uid,
         owner_name: ownerName,
