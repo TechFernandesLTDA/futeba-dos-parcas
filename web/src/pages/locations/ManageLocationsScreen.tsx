@@ -1028,6 +1028,31 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
         </Box>
         <Box
           sx={{
+            display: { xs: 'flex', md: 'none' },
+            gap: 1,
+            flexWrap: 'wrap',
+            mb: 1.5,
+          }}
+        >
+          <Button
+            variant="outlined"
+            startIcon={<TrophyIcon />}
+            onClick={() => setRankingOpen((prev) => !prev)}
+            sx={{ flex: 1, minWidth: 140, minHeight: 44, borderRadius: 999, fontWeight: 600 }}
+          >
+            {rankingOpen ? 'Ocultar ranking' : 'Ranking'}
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<LocationIcon />}
+            onClick={() => setCommunityCreateOpen(true)}
+            sx={{ flex: 1, minWidth: 170, minHeight: 44, borderRadius: 999, fontWeight: 600 }}
+          >
+            Cadastrar nova quadra
+          </Button>
+        </Box>
+        <Box
+          sx={{
             pb: 1.5,
             '& .MuiInputBase-root': {
               minHeight: { xs: 44, sm: 'auto' },

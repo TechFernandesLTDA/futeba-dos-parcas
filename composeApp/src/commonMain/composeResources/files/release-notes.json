@@ -1,7 +1,25 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-19T14:40:26.661Z",
+  "generatedAt": "2026-12-22T23:46:05.730Z",
   "notes": [
+    {
+      "version": "1.21.0",
+      "buildNumber": 50,
+      "releaseDate": "2026-12-22",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Inteligência comunitária de quadras no iOS com atalho para cadastro, preços, ranking de curadores e reivindicação rápida para donos de arena.",
+      "highlights": [],
+      "added": [
+        "**Portal de Inteligência Comunitária em Locais**: acesse cadastro de quadras, preços da comunidade e ranking de curadores diretamente pela tela de Locais.",
+        "**Atalho \"Sou o dono desta quadra\"**: proprietários agora podem solicitar acesso oficial por e-mail (contato@techfernandes.com.br) com os dados e a tração da quadra já preenchidos.",
+        "**Avaliação no momento certo**: prompt nativo ajustado para pedir sua avaliação uma única vez após o 2º jogo encerrado com XP."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.20.0",
       "buildNumber": 49,

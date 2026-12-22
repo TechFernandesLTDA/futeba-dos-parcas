@@ -50,8 +50,11 @@ import com.futebadosparcas.ui.components.design.AppTopBar
 import com.futebadosparcas.ui.components.input.CepVisualTransformation
 import com.futebadosparcas.ui.components.states.LoadingState
 import com.futebadosparcas.ui.components.states.LoadingItemType
+import com.futebadosparcas.domain.model.CrossValidationAttribute
+import com.futebadosparcas.ui.locations.components.CommunityPriceReportDialog
 import com.futebadosparcas.ui.locations.components.CommunityPricingCard
 import com.futebadosparcas.ui.locations.components.OwnerClaimBannerCard
+import com.futebadosparcas.ui.locations.components.OwnerClaimDialog
 import com.futebadosparcas.ui.navigation.components.SecondaryTopBar
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
@@ -65,7 +68,17 @@ fun LocationDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val fieldOwners by viewModel.fieldOwners.collectAsStateWithLifecycle()
+    val liveIntelligence by viewModel.liveIntelligence.collectAsStateWithLifecycle()
+    val communityActionLoading by viewModel.communityActionLoading.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var showPriceReportDialog by remember { mutableStateOf(false) }
+    var showOwnerClaimDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(viewModel) {
+        viewModel.communityActionMessage.collect { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+    }
     val resources = androidx.compose.ui.platform.LocalResources.current
 
     // Form States
@@ -443,8 +456,8 @@ fun LocationDetailScreen(
                         }
                     }
                     if (currentLocation.id.isNotBlank()) {
-                        val intelligenceScore = remember(currentLocation, displayScore, isPartnerVerified) {
-                            VenueIntelligenceScore(
+                        val intelligenceScore = remember(currentLocation, displayScore, isPartnerVerified, liveIntelligence) {
+                            liveIntelligence?.intelligenceScore ?: VenueIntelligenceScore(
                                 locationId = currentLocation.id,
                                 communityStatus = when {
                                     isPartnerVerified -> CommunityVenueStatus.OFFICIAL
@@ -461,32 +474,61 @@ fun LocationDetailScreen(
                         }
 
                         CommunityPricingCard(
-                            pricingSummary = null,
-                            onContributePrice = {
-                                Toast.makeText(
-                                    context,
-                                    "Envio de preços comunitários disponível em breve no app ou via futebadosparcas.com.br.",
-                                    Toast.LENGTH_LONG
-                                ).show()
+                            pricingSummary = liveIntelligence?.pricingSummary,
+                            isActionLoading = communityActionLoading,
+                            onContributePrice = { showPriceReportDialog = true },
+                            onConfirmPrice = {
+                                viewModel.submitCommunityCrossValidation(
+                                    locationId = currentLocation.id,
+                                    attribute = CrossValidationAttribute.PRICE,
+                                    vote = "CONFIRM"
+                                )
+                            },
+                            onRejectPrice = {
+                                viewModel.submitCommunityCrossValidation(
+                                    locationId = currentLocation.id,
+                                    attribute = CrossValidationAttribute.PRICE,
+                                    vote = "REJECT"
+                                )
                             }
                         )
 
+                        if (showPriceReportDialog) {
+                            CommunityPriceReportDialog(
+                                locationName = currentLocation.name.ifBlank { "Quadra" },
+                                isSubmitting = communityActionLoading,
+                                onDismiss = { showPriceReportDialog = false },
+                                onSubmit = { modality, timeSlot, hourly, perPlayer, notes ->
+                                    viewModel.submitCommunityPriceReport(
+                                        locationId = currentLocation.id,
+                                        modality = modality,
+                                        timeSlot = timeSlot,
+                                        hourlyPrice = hourly,
+                                        perPlayerPrice = perPlayer,
+                                        notes = notes,
+                                        onSuccess = { showPriceReportDialog = false }
+                                    )
+                                }
+                            )
+                        }
+
                         if (!isPartnerVerified) {
-                            val claimDraft = remember(currentLocation, displayScore) {
+                            val claimDraft = remember(currentLocation, intelligenceScore) {
                                 OwnerClaimDraft(
                                     locationId = currentLocation.id,
                                     locationName = currentLocation.name,
                                     city = currentLocation.city,
                                     state = currentLocation.state,
-                                    gamesCount = currentLocation.gamesCount,
-                                    reviewsCount = currentLocation.ratingCount,
-                                    contributorsCount = currentLocation.communityVerifiedCount,
-                                    intelligenceScore = displayScore.coerceIn(0, 100)
+                                    gamesCount = intelligenceScore.gamesCount,
+                                    reviewsCount = intelligenceScore.reviewsCount,
+                                    contributorsCount = intelligenceScore.communityContributorsCount,
+                                    intelligenceScore = intelligenceScore.clampedIntelligenceScore()
                                 )
                             }
                             OwnerClaimBannerCard(
                                 locationName = currentLocation.name.ifBlank { "esta quadra" },
                                 intelligenceScore = intelligenceScore,
+                                onOpenClaimForm = { showOwnerClaimDialog = true },
                                 onClaimByEmail = {
                                     val mailtoUrl = CommunityVenueIntelligenceFormatter.buildOwnerClaimMailtoUrl(claimDraft)
                                     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(mailtoUrl))
@@ -510,6 +552,26 @@ fun LocationDetailScreen(
                                     }
                                 }
                             )
+
+                            if (showOwnerClaimDialog) {
+                                OwnerClaimDialog(
+                                    locationName = currentLocation.name.ifBlank { "esta quadra" },
+                                    isSubmitting = communityActionLoading,
+                                    onDismiss = { showOwnerClaimDialog = false },
+                                    onSubmit = { ownerName, role, phone, email, cnpj, proofNote ->
+                                        viewModel.submitCommunityOwnershipClaim(
+                                            locationId = currentLocation.id,
+                                            ownerName = ownerName,
+                                            role = role,
+                                            phone = phone,
+                                            email = email,
+                                            cnpj = cnpj,
+                                            proofNote = proofNote,
+                                            onSuccess = { showOwnerClaimDialog = false }
+                                        )
+                                    }
+                                )
+                            }
                         }
                     }
                 }
