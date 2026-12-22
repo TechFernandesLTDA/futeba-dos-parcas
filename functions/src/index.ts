@@ -1277,6 +1277,13 @@ export {
   reviewLocationCorrection,
   submitLocationQuickContribution,
 } from "./locations/location-community-ops";
+export {
+  createCommunityLocation,
+  submitLocationPriceReport,
+  submitLocationCrossValidation,
+  getVenueIntelligenceRankings,
+  submitLocationOwnershipClaim,
+} from "./locations/location-community-intelligence";
 // #4408: prévia Open Graph + JSON público do jogo (rewrite do Hosting).
 export {publicGamePage} from "./games/public-game-page";
 

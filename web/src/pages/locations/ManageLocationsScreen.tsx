@@ -24,6 +24,7 @@ import {
   Stack,
   Alert,
   Checkbox,
+  Collapse,
   ToggleButton,
   ToggleButtonGroup,
   useMediaQuery,
@@ -73,6 +74,8 @@ import { LoadingState } from '../../components/common/GameCard';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ScreenFab } from '../../components/layout';
+import { CommunityVenueCreateDialog } from '../../components/locations/CommunityVenueCreateDialog';
+import { VenueIntelligenceRanking } from '../../components/locations/VenueIntelligenceRanking';
 import {
   Location,
   FieldType,
@@ -248,6 +251,8 @@ export const ManageLocationsScreen: React.FC = () => {
   const isCompact = useMediaQuery('(max-width: 899.95px)');
   const viewMode = filters.view ?? (isCompact ? 'cards' : 'table');
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [communityCreateOpen, setCommunityCreateOpen] = useState(false);
+  const [rankingOpen, setRankingOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [searchInput, setSearchInput] = useState(filters.searchQuery);
   const lastPushedSearch = useRef(filters.searchQuery);
@@ -997,6 +1002,22 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
             </Button>
           )}
           <Button
+            variant="outlined"
+            startIcon={<TrophyIcon />}
+            onClick={() => setRankingOpen((prev) => !prev)}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 999, px: 2, fontWeight: 600 }}
+          >
+            {rankingOpen ? 'Ocultar ranking' : 'Ranking'}
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<LocationIcon />}
+            onClick={() => setCommunityCreateOpen(true)}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 999, px: 2, fontWeight: 600 }}
+          >
+            Cadastrar nova quadra
+          </Button>
+          <Button
             variant="contained"
             startIcon={<AddIcon />}
             onClick={() => navigate('/location/create')}
@@ -1129,6 +1150,12 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
 
         {!loading && !error && (
           <>
+            <Collapse in={rankingOpen} unmountOnExit>
+              <VenueIntelligenceRanking
+                city={filters.cityFilters.length === 1 ? filters.cityFilters[0] : undefined}
+                state={filters.stateFilters.length === 1 ? filters.stateFilters[0] : undefined}
+              />
+            </Collapse>
             {isAdmin && (
               <>
                 {billingSummaryError && (
@@ -1961,6 +1988,12 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
           bottom: { xs: 80, md: 24 },
           right: { xs: 16, md: 24 },
         }}
+      />
+
+      <CommunityVenueCreateDialog
+        open={communityCreateOpen}
+        onClose={() => setCommunityCreateOpen(false)}
+        onCreated={(locationId) => navigate(`/location/${locationId}`)}
       />
 
       {/* Confirmação de exclusão */}
