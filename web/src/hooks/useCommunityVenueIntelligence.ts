@@ -216,6 +216,7 @@ export interface RankedVenueEntry {
   freshnessScore?: number;
   sampleCount?: number;
   contributorsCount?: number;
+  medianHourlyPrice?: number | null;
   medianHourly?: number | null;
   missingFields?: string[];
 }
@@ -290,9 +291,9 @@ function asDateValue(value: unknown): string | Date | null {
   return null;
 }
 
-function inferConfidenceLevel(score: number, sampleCount: number): PricingConfidenceLevel {
-  if (score >= 70 || sampleCount >= 6) return 'HIGH';
-  if (score >= 40 || sampleCount >= 3) return 'MEDIUM';
+function inferConfidenceLevel(score: number): PricingConfidenceLevel {
+  if (score >= 75) return 'HIGH';
+  if (score >= 40) return 'MEDIUM';
   return 'LOW';
 }
 
@@ -313,7 +314,7 @@ export function normalizeCommunityPricing(raw: unknown): CommunityPricingSummary
   const confidenceLevel: PricingConfidenceLevel =
     rawLevel === 'HIGH' || rawLevel === 'MEDIUM' || rawLevel === 'LOW'
       ? rawLevel
-      : inferConfidenceLevel(confidenceScore, sampleCount);
+      : inferConfidenceLevel(confidenceScore);
 
   const rawByModality = obj.byModality ?? obj.by_modality;
   const byModality: Partial<Record<VenueModality, ModalityPricingSummary>> = {};

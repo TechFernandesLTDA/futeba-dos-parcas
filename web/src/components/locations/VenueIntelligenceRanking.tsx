@@ -228,7 +228,9 @@ export const VenueIntelligenceRanking: React.FC<VenueIntelligenceRankingProps> =
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {[venue.neighborhood, `${venue.city} - ${venue.state}`].filter(Boolean).join(' · ')}
-                        {typeof venue.medianHourly === 'number' ? ` · ${formatBRL(venue.medianHourly)}/h` : ''}
+                        {typeof (venue.medianHourlyPrice ?? venue.medianHourly) === 'number'
+                          ? ` · ${formatBRL((venue.medianHourlyPrice ?? venue.medianHourly) as number)}/h`
+                          : ''}
                       </Typography>
                       <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.75 }}>
                         <LinearProgress
