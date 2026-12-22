@@ -15,6 +15,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
+import org.koin.core.context.GlobalContext
 
 data class LiveVenueIntelligence(
     val pricingSummary: CommunityPricingSummary?,
@@ -83,7 +84,7 @@ data class OwnershipClaimResult(
 object CommunityVenueIntelligenceService {
     private const val REGION = "southamerica-east1"
 
-    private fun firestore(): FirebaseFirestore = FirebaseFirestore.getInstance()
+    private fun firestore(): FirebaseFirestore = GlobalContext.get().get()
     private fun functions(): FirebaseFunctions = FirebaseFunctions.getInstance(REGION)
 
     suspend fun fetchLiveVenueIntelligence(locationId: String): Result<LiveVenueIntelligence> =
