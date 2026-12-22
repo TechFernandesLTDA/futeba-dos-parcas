@@ -93,6 +93,12 @@ export interface AnalyticsEventMap {
   whats_new_popup_shown: { version: string; platform: string };
   whats_new_opened: { source: string };
   whats_new_dismissed: { version: string };
+
+  // Retenção e crescimento nas lojas
+  first_value_action: {
+    action: 'game_confirmed' | 'game_created' | 'group_created' | 'group_joined' | 'venue_viewed';
+  };
+  store_link_clicked: { store: 'play_store' | 'app_store'; location: string };
 }
 
 type EventName = keyof AnalyticsEventMap;

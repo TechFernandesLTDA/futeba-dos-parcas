@@ -113,3 +113,9 @@ Build 29 processado (VALID) e ligado à versão 1.10.0 (`PREPARE_FOR_SUBMISSION`
 - **Capabilities & Info.plist**: capability `APPLE_ID_AUTH` ativada no App ID `3Z36H3ULL2` via ASC API (`3Z36H3ULL2_APPLE_ID_AUTH`); `com.apple.developer.applesignin` (`["Default"]`) adicionado ao `iosApp.entitlements` e ao `codesign` de release; esquema `REVERSED_CLIENT_ID` adicionado em `CFBundleURLTypes` no `iosApp/iosApp/Info.plist`.
 - **Archive & Upload**: gerado a partir do `master` com AdMob real (`ADMOB_APP_ID` + `ADMOB_BANNER_UNIT_ID`), entitlements completos (`aps-environment=production`, `appattest-environment=production`, `com.apple.developer.applesignin`, `associated-domains`) e enviado via `xcodebuild -exportArchive` com a chave ASC `X9RJ3A672K`.
 - **Ficha e mídia**: textos `pt-BR` (`docs/lojas/app-store/textos/`), capturas 6,9" (`docs/lojas/app-store/iphone-6-9/01..04.png`) e prévia de vídeo (`docs/lojas/app-store/video/futeba-ios-886x1920.mp4`) atualizados antes da submissão.
+
+## Versão 1.20.0 (build 49, 21/12/2026)
+
+- **Status**: **Aprovada pela Apple e `Pronto para distribuição`** em `21/12/2026 às 03:21` (enviada para revisão em `20/12/2026 às 14:10`, sem rejeições nem pendências).
+- **Conteúdo**: Passkeys nativas no iOS (`ASAuthorizationPlatformPublicKeyCredentialProvider`, Face ID / Touch ID via `LAContext`), Central de Segurança, autenticação em dois fatores (2FA TOTP) com códigos de recuperação, gestão/revogação de sessões e recibos com assinatura híbrida pós-quântica (NIST FIPS 203/204).
+- **CI/CD (`ios-testflight.yml`)**: corrigido `errSecInternalComponent` no runner `mac-futeba-1` (PR `#4772`, issue `#4737` encerrada) via keychain temporário de assinatura (`IOS_CERT_P12_BASE64` + `IOS_CERT_P12_PASSWORD`) e perfil `"Futeba App Store"` renovado até `30/11/2027` (`IOS_PROFILE_BASE64`). Upload validado no run `50568471181`.

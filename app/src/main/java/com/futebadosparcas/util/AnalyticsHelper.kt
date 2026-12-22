@@ -233,4 +233,23 @@ class AnalyticsHelper {
             putString("version", version)
         })
     }
+
+    // ============================================
+    // Retenção e crescimento nas lojas
+    // ============================================
+
+    /** Primeira ação de valor concluída (funil de retenção inicial). */
+    fun logFirstValueAction(action: String) {
+        analytics.logEvent("first_value_action", Bundle().apply {
+            putString("action", action)
+        })
+    }
+
+    /** Compartilhamento de link multiplataforma do app (Android/iOS/Web). */
+    fun logStoreLinkShared(channel: String) {
+        analytics.logEvent(FirebaseAnalytics.Event.SHARE, Bundle().apply {
+            putString("content_type", "app_store_links")
+            putString(FirebaseAnalytics.Param.METHOD, channel)
+        })
+    }
 }
