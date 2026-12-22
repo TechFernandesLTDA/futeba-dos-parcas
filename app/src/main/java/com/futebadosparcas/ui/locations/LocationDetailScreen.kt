@@ -33,10 +33,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.futebadosparcas.domain.model.CommunityVenueIntelligenceFormatter
+import com.futebadosparcas.domain.model.CommunityVenueStatus
 import com.futebadosparcas.domain.model.Field
 import com.futebadosparcas.domain.model.FieldType
 import com.futebadosparcas.domain.model.Location
+import com.futebadosparcas.domain.model.OwnerClaimDraft
 import com.futebadosparcas.domain.model.User
+import com.futebadosparcas.domain.model.VenueIntelligenceScore
 import com.futebadosparcas.domain.util.LocationCompletenessCalculator
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
 import com.futebadosparcas.ui.components.FieldImage
@@ -46,6 +50,8 @@ import com.futebadosparcas.ui.components.design.AppTopBar
 import com.futebadosparcas.ui.components.input.CepVisualTransformation
 import com.futebadosparcas.ui.components.states.LoadingState
 import com.futebadosparcas.ui.components.states.LoadingItemType
+import com.futebadosparcas.ui.locations.components.CommunityPricingCard
+import com.futebadosparcas.ui.locations.components.OwnerClaimBannerCard
 import com.futebadosparcas.ui.navigation.components.SecondaryTopBar
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
@@ -434,6 +440,76 @@ fun LocationDetailScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                    if (currentLocation.id.isNotBlank()) {
+                        val intelligenceScore = remember(currentLocation, displayScore, isPartnerVerified) {
+                            VenueIntelligenceScore(
+                                locationId = currentLocation.id,
+                                communityStatus = when {
+                                    isPartnerVerified -> CommunityVenueStatus.OFFICIAL
+                                    currentLocation.communityVerifiedCount > 0 -> CommunityVenueStatus.COMMUNITY_VERIFIED
+                                    else -> CommunityVenueStatus.COMMUNITY_DRAFT
+                                },
+                                communityIntelligenceScore = displayScore,
+                                freshnessScore = if (currentLocation.communityVerifiedCount > 0) displayScore else 0,
+                                communityContributorsCount = currentLocation.communityVerifiedCount,
+                                communityValidationsCount = currentLocation.communityVerifiedCount,
+                                gamesCount = currentLocation.gamesCount,
+                                reviewsCount = currentLocation.ratingCount
+                            )
+                        }
+
+                        CommunityPricingCard(
+                            pricingSummary = null,
+                            onContributePrice = {
+                                Toast.makeText(
+                                    context,
+                                    "Envio de preços comunitários disponível em breve no app ou via futebadosparcas.com.br.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        )
+
+                        if (!isPartnerVerified) {
+                            val claimDraft = remember(currentLocation, displayScore) {
+                                OwnerClaimDraft(
+                                    locationId = currentLocation.id,
+                                    locationName = currentLocation.name,
+                                    city = currentLocation.city,
+                                    state = currentLocation.state,
+                                    gamesCount = currentLocation.gamesCount,
+                                    reviewsCount = currentLocation.ratingCount,
+                                    contributorsCount = currentLocation.communityVerifiedCount,
+                                    intelligenceScore = displayScore.coerceIn(0, 100)
+                                )
+                            }
+                            OwnerClaimBannerCard(
+                                locationName = currentLocation.name.ifBlank { "esta quadra" },
+                                intelligenceScore = intelligenceScore,
+                                onClaimByEmail = {
+                                    val mailtoUrl = CommunityVenueIntelligenceFormatter.buildOwnerClaimMailtoUrl(claimDraft)
+                                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse(mailtoUrl))
+                                    runCatching { context.startActivity(intent) }.onFailure {
+                                        Toast.makeText(
+                                            context,
+                                            "Não foi possível abrir o app de e-mail. Envie para ${CommunityVenueIntelligenceFormatter.SUPPORT_EMAIL}.",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                },
+                                onClaimByWhatsApp = {
+                                    val waUrl = CommunityVenueIntelligenceFormatter.buildOwnerClaimWhatsAppUrl(claimDraft)
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(waUrl))
+                                    runCatching { context.startActivity(intent) }.onFailure {
+                                        Toast.makeText(
+                                            context,
+                                            "Não foi possível abrir o WhatsApp neste dispositivo.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
                         }
                     }
                 }
