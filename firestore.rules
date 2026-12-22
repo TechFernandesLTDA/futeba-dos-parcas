@@ -2678,6 +2678,26 @@ service cloud.firestore {
         // reviewLocationCorrection, submitLocationQuickContribution)
         allow create, update, delete: if false;
       }
+
+      // ==========================================
+      // SUB-COLECAO: price_reports (reportes comunitarios de preco)
+      // ==========================================
+      match /price_reports/{reportId} {
+        allow read: if isAuthenticated();
+
+        // Escrita exclusiva via Cloud Functions (Admin SDK)
+        allow write: if false;
+      }
+
+      // ==========================================
+      // SUB-COLECAO: cross_validations (validacoes cruzadas comunitarias)
+      // ==========================================
+      match /cross_validations/{validationId} {
+        allow read: if isAuthenticated();
+
+        // Escrita exclusiva via Cloud Functions (Admin SDK)
+        allow write: if false;
+      }
     }
 
     // ============================================
@@ -5255,6 +5275,28 @@ service cloud.firestore {
     // SECURITY: Autenticados podem ler/verificar provas; escrita exclusiva via Admin SDK.
     match /game_validation_proofs/{gameId} {
       allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // ============================================
+    // COLECAO: venue_contributor_stats (estatisticas de contribuidores de locais)
+    // ============================================
+    // Escrita exclusiva via Cloud Functions (Admin SDK).
+    match /venue_contributor_stats/{uid} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // ============================================
+    // COLECAO: location_ownership_claims (reivindicacoes de propriedade de locais)
+    // ============================================
+    // Escrita exclusiva via Cloud Functions (Admin SDK).
+    // Leitura restrita ao requerente (claimant_uid) ou admin.
+    match /location_ownership_claims/{claimId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() ||
+        resource.data.get('claimant_uid', null) == userId()
+      );
       allow write: if false;
     }
 
