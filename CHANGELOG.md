@@ -39,6 +39,12 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.58.1][android-1.58.1] - 2026-12-23
+
+#### Mudado
+- Barras de busca padronizadas para `RoundedCornerShape(12.dp)` em `GroupsScreen.kt`, `DiscoverGroupsScreen.kt`, `GamesScreen.kt` e `LocationSelectorScreen.kt`.
+- Cards padronizados em `HomeProgressNudgesSection.kt` (`14.dp`), `RankingScreen.kt` (`14.dp`), `LoginScreen.kt` (`16.dp`) e `RegisterScreen.kt` (`16.dp`).
+
 ### [1.58.0][android-1.58.0] - 2026-12-23
 
 #### Mudado
@@ -708,6 +714,16 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.75.1][web-1.75.1] - 2026-12-23
+
+#### Mudado
+- `ManageLocationFilterPanel.tsx`: chips de filtro rápido padronizados para `borderRadius: 2` e `minHeight: 40`.
+- `FieldOwnerDashboardScreen.tsx`, `HomeTab.tsx`, `ProfileTab.tsx`, `LoginScreen.tsx`, `RegisterScreen.tsx`, `ForgotPasswordScreen.tsx`, `CreateHeroSection.tsx`, `LevelDetailsDialog.tsx` e `LevelJourneyScreen.tsx`: cantos de cards/containers padronizados de `borderRadius: 4` para `borderRadius: 3`.
+
+#### Segurança
+- Dependabot `#869`, `#871`: `es-toolkit` atualizado para `1.54.0` em `web/package-lock.json` e `package-lock.json`.
+- Dependabot `#870`: `hono` atualizado para `4.13.28` em `firestore-rules-tests/package-lock.json`.
 
 ### [1.75.0][web-1.75.0] - 2026-12-23
 
@@ -2829,6 +2845,12 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.23.1][ios-1.23.1] - 2026-12-23
+
+#### Mudado
+- `composeApp/src/commonMain/kotlin/com/futebadosparcas/ui/core/GamesScreen.kt`: barra de busca ajustada de `24.dp` para `12.dp`.
+- `composeApp/src/commonMain/kotlin/com/futebadosparcas/ui/core/LoginScreen.kt`: container do logo ajustado de `28.dp` para `20.dp`.
+
 ### [1.23.0][ios-1.23.0] - 2026-12-23
 
 #### Mudado
@@ -4174,6 +4196,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.58.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.58.1.md
 [android-1.58.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.58.0.md
 [android-1.57.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.57.0.md
 [android-1.56.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.56.0.md
@@ -4232,6 +4255,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.75.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.75.1.md
 [web-1.75.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.75.0.md
 [web-1.74.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.74.0.md
 [web-1.73.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.73.0.md
@@ -4434,6 +4458,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.23.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.23.1.md
 [ios-1.23.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.23.0.md
 [ios-1.22.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.22.0.md
 [ios-1.21.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.21.0.md

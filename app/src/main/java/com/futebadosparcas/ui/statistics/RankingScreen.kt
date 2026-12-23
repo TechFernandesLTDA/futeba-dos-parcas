@@ -324,7 +324,7 @@ private fun PodiumSection(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 180.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         ),

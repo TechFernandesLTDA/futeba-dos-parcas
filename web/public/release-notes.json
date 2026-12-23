@@ -1,7 +1,24 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-23T02:18:55.869Z",
+  "generatedAt": "2026-12-23T12:29:00.578Z",
   "notes": [
+    {
+      "version": "1.75.1",
+      "buildNumber": null,
+      "releaseDate": "2026-12-23",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Atualizações de segurança nas dependências e segunda onda de padronização visual em filtros, cards de perfil, autenticação e jornada de nível.",
+      "highlights": [],
+      "added": [
+        "**Segurança reforçada**: dependências de build e bibliotecas atualizadas para corrigir vulnerabilidades conhecidas.",
+        "**Visual ainda mais limpo**: filtros rápidos de quadras, cards de Início, Perfil, Painel do Dono, Login, Cadastro, Esqueci a Senha, Criar Jogo e Jornada de Nível com cantos mais proporcionais e uniformes."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.75.0",
       "buildNumber": null,

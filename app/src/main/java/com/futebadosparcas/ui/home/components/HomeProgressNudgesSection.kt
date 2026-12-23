@@ -70,7 +70,7 @@ internal fun HomeProgressNudgesSection(
                     }
                 }
             },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer
         )

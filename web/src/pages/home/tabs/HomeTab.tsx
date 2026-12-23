@@ -1046,7 +1046,7 @@ export function HomeTab() {
           {
             flexShrink: 0,
             mb: 2.5,
-            borderRadius: 4,
+            borderRadius: 3,
             '&::before': {
               content: '""',
               position: 'absolute',

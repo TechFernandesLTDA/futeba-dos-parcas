@@ -1,7 +1,23 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-23T02:18:55.872Z",
+  "generatedAt": "2026-12-23T12:29:00.580Z",
   "notes": [
+    {
+      "version": "1.23.1",
+      "buildNumber": 53,
+      "releaseDate": "2026-12-23",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Padronização visual nos cantos da barra de busca de Jogos e do logo na tela de Login no iOS.",
+      "highlights": [],
+      "added": [
+        "**Visual refinado**: barra de busca de Jogos ajustada para 12dp e container do logo no Login ajustado para 20dp em paridade com o Android."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.23.0",
       "buildNumber": 52,
