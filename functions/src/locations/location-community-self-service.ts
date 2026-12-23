@@ -4,6 +4,8 @@ import {db} from "../_db";
 import {ERROR_MSGS} from "../error-messages";
 import {secureCallable} from "../middleware/secure-callable-wrapper";
 import {isRecord, requireSafeDocId} from "../validation/guards";
+import {CONTRIBUTOR_XP_ACTIONS} from "../constants";
+import {safeAwardContributorXp} from "../xp/contributor-xp";
 import {
   CONTRIBUTOR_STATS_COLLECTION,
   CONTRIBUTOR_TIERS,
@@ -555,6 +557,15 @@ export const submitCommunityVenuePhoto = secureCallable<{
       photoUrl: contributor.photoUrl,
     });
 
+    const xpSummary = await safeAwardContributorXp({
+      uid,
+      action: "PHOTO_SUBMIT",
+      eventId: photoRef.id,
+      locationId,
+      rawXp: CONTRIBUTOR_XP_ACTIONS.PHOTO_SUBMIT,
+      reason: "Envio de foto comunitária de quadra",
+    });
+
     return {
       photoId: photoRef.id,
       locationId,
@@ -562,6 +573,7 @@ export const submitCommunityVenuePhoto = secureCallable<{
       promotedToGallery,
       hasCheckinEvidence: hasCheckin,
       pointsAwarded: POINTS_SUBMIT_PHOTO,
+      ...xpSummary,
     };
   }
 );
@@ -680,6 +692,16 @@ export const voteCommunityVenuePhoto = secureCallable<{
         await awardSelfServicePoints(result.uploaderUid, {
           pointsDelta: POINTS_PHOTO_APPROVED_BONUS,
         });
+        if (result.uploaderUid !== uid) {
+          await safeAwardContributorXp({
+            uid: result.uploaderUid,
+            action: "PHOTO_APPROVED_BONUS",
+            eventId: photoId,
+            locationId,
+            rawXp: CONTRIBUTOR_XP_ACTIONS.PHOTO_APPROVED_BONUS,
+            reason: "Foto comunitária aprovada por consenso",
+          });
+        }
       }
     } else if (result.prevStatus !== "REJECTED" && result.nextStatus === "REJECTED") {
       if (result.photoUrl) {
@@ -687,12 +709,25 @@ export const voteCommunityVenuePhoto = secureCallable<{
       }
     }
 
+    let xpSummary = {
+      xp_awarded: 0,
+      daily_cap_reached: false,
+      unlocked_badges: [] as string[],
+    };
     if (result.isNewVoter) {
       await awardSelfServicePoints(uid, {
         pointsDelta: POINTS_VOTE_PHOTO,
         validationsCountDelta: 1,
         displayName: contributor.displayName,
         photoUrl: contributor.photoUrl,
+      });
+      xpSummary = await safeAwardContributorXp({
+        uid,
+        action: "PHOTO_VOTE",
+        eventId: photoId,
+        locationId,
+        rawXp: CONTRIBUTOR_XP_ACTIONS.PHOTO_VOTE,
+        reason: "Voto de validação de foto comunitária",
       });
     }
 
@@ -705,6 +740,7 @@ export const voteCommunityVenuePhoto = secureCallable<{
       confirmCount: result.confirmCount,
       rejectCount: result.rejectCount,
       weight,
+      ...xpSummary,
     };
   }
 );
@@ -799,11 +835,21 @@ export const postVenueCommunityMessage = secureCallable<{
       }),
     ]);
 
+    const xpSummary = await safeAwardContributorXp({
+      uid,
+      action: "COMMUNITY_POST",
+      eventId: postRef.id,
+      locationId,
+      rawXp: CONTRIBUTOR_XP_ACTIONS.COMMUNITY_POST,
+      reason: "Publicação no mural comunitário da quadra",
+    });
+
     return {
       postId: postRef.id,
       locationId,
       status: "ACTIVE" as VenueCommunityPostStatus,
       pointsAwarded: POINTS_POST_MESSAGE,
+      ...xpSummary,
     };
   }
 );

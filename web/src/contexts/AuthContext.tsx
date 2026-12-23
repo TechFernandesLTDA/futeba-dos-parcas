@@ -139,6 +139,19 @@ function normalizeUserData(converted: Record<string, unknown>, id: string, raw: 
     name: (converted.name as string) || 'Usuário',
     experiencePoints: xp,
     level: getEffectiveLevel({ ...raw, ...converted }, xp),
+    contributorXp:
+      typeof raw.contributor_xp === 'number' && Number.isFinite(raw.contributor_xp)
+        ? raw.contributor_xp
+        : typeof converted.contributorXp === 'number' && Number.isFinite(converted.contributorXp)
+          ? converted.contributorXp
+          : 0,
+    contributorTier: (
+      ['OLHEIRO', 'BOLEIRO_VERIFICADO', 'CURADOR', 'EMBAIXADOR'].includes(
+        String(raw.contributor_tier ?? converted.contributorTier ?? ''),
+      )
+        ? String(raw.contributor_tier ?? converted.contributorTier)
+        : 'OLHEIRO'
+    ) as User['contributorTier'],
     strikerRating: typeof converted.strikerRating === 'number' ? converted.strikerRating : 0,
     midRating: typeof converted.midRating === 'number' ? converted.midRating : 0,
     defenderRating: typeof converted.defenderRating === 'number' ? converted.defenderRating : 0,

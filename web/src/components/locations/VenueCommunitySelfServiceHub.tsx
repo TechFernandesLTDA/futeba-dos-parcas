@@ -158,15 +158,50 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
     [photos],
   );
 
-  const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/locations/${location.id}`
-      : `https://futebadosparcas.com.br/locations/${location.id}`;
+  const pendingPhotosCount = useMemo(
+    () => photos.filter((p) => p.status === 'PENDING').length,
+    [photos],
+  );
 
   const medianHourly = useMemo(
     () => readLocationIntelligence(location).communityPricing?.medianHourly ?? null,
     [location],
   );
+
+  const intelligenceScore = useMemo(
+    () => readLocationIntelligence(location).communityIntelligenceScore ?? 100,
+    [location],
+  );
+
+  const contributionHint = useMemo(() => {
+    if (pendingPhotosCount > 0) {
+      return {
+        message: `${pendingPhotosCount} ${pendingPhotosCount === 1 ? 'foto aguardando' : 'fotos aguardando'} validação cruzada da comunidade.`,
+        cta: 'Validar fotos (+5 XP)',
+        targetTab: 0,
+      };
+    }
+    if (approvedCount < 3) {
+      return {
+        message: 'Esta quadra ainda tem poucas fotos. Ajude mostrando o gramado, iluminação ou fachada.',
+        cta: 'Enviar foto (+15 XP)',
+        targetTab: 0,
+      };
+    }
+    if (medianHourly === null || intelligenceScore < 70) {
+      return {
+        message: 'Dados incompletos nesta quadra. Atualize preço, estrutura ou deixe um aviso útil na resenha.',
+        cta: 'Contribuir na resenha (+5 XP)',
+        targetTab: 1,
+      };
+    }
+    return null;
+  }, [pendingPhotosCount, approvedCount, medianHourly, intelligenceScore]);
+
+  const shareUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/locations/${location.id}`
+      : `https://futebadosparcas.com.br/locations/${location.id}`;
 
   const whatsappText = useMemo(() => {
     const parts = [
@@ -204,10 +239,16 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
     try {
       const result = await uploadCommunityPhoto(file, photoCategory, photoCaption, !location.photoUrl);
       setPhotoCaption('');
+      const xpNote =
+        typeof result.xp_awarded === 'number' && result.xp_awarded > 0
+          ? ` +${result.xp_awarded} XP`
+          : result.daily_cap_reached
+            ? ' (teto diário de 150 XP atingido)'
+            : ` +${result.pointsAwarded} pts`;
       if (result.status === 'APPROVED') {
-        showSuccess(`Foto publicada direto na galeria! (+${result.pointsAwarded} pts)`);
+        showSuccess(`Foto publicada direto na galeria! (${xpNote.trim()})`);
       } else {
-        showSuccess(`Foto enviada para validação da comunidade! (+${result.pointsAwarded} pts)`);
+        showSuccess(`Foto enviada para validação da comunidade! (${xpNote.trim()})`);
       }
     } catch (err) {
       showError(err instanceof Error ? err.message : 'Erro ao enviar foto da quadra.');
@@ -218,13 +259,19 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
     try {
       const res = await votePhoto(photoId, vote);
       if (!res) return;
+      const xpNote =
+        typeof res.xp_awarded === 'number' && res.xp_awarded > 0
+          ? ` +${res.xp_awarded} XP`
+          : res.daily_cap_reached
+            ? ' (teto diário atingido)'
+            : ' +5 XP';
       if (res.status === 'APPROVED') {
-        showSuccess('Foto confirmada e promovida para a galeria da quadra!');
+        showSuccess(`Foto confirmada e promovida para a galeria da quadra! (${xpNote.trim()})`);
       } else if (res.status === 'REJECTED') {
-        showSuccess('Foto removida pelo consenso da comunidade.');
+        showSuccess(`Foto removida pelo consenso da comunidade. (${xpNote.trim()})`);
         setLightboxPhoto(null);
       } else {
-        showSuccess(vote === 'CONFIRM' ? 'Confirmação registrada (+5 pts).' : 'Report registrado (+5 pts).');
+        showSuccess(vote === 'CONFIRM' ? `Confirmação registrada (${xpNote.trim()}).` : `Report registrado (${xpNote.trim()}).`);
       }
     } catch (err) {
       showError(err instanceof Error ? err.message : 'Não foi possível votar nesta foto.');
@@ -240,7 +287,13 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
     try {
       const res = await postMessage(postType, trimmed);
       setMessageDraft('');
-      showSuccess(`Publicado na resenha da quadra! (+${res?.pointsAwarded ?? 5} pts)`);
+      const xpNote =
+        typeof res?.xp_awarded === 'number' && res.xp_awarded > 0
+          ? ` +${res.xp_awarded} XP`
+          : res?.daily_cap_reached
+            ? ' (teto diário de 150 XP atingido)'
+            : ` +${res?.pointsAwarded ?? 5} XP`;
+      showSuccess(`Publicado na resenha da quadra! (${xpNote.trim()})`);
     } catch (err) {
       showError(err instanceof Error ? err.message : 'Erro ao publicar mensagem.');
     }
@@ -357,6 +410,29 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
       </Box>
 
       <CardContent sx={{ p: { xs: 2, sm: 3 }, pt: 1.5 }}>
+        {contributionHint && (
+          <Alert
+            severity="info"
+            variant="outlined"
+            sx={{ mb: 2, borderRadius: 2, alignItems: 'center' }}
+            action={
+              <Button
+                color="primary"
+                size="small"
+                variant="contained"
+                onClick={() => setTab(contributionHint.targetTab)}
+                sx={{ whiteSpace: 'nowrap' }}
+              >
+                {contributionHint.cta}
+              </Button>
+            }
+          >
+            <Typography variant="body2" fontWeight={500}>
+              {contributionHint.message}
+            </Typography>
+          </Alert>
+        )}
+
         <Tabs
           value={tab}
           onChange={(_e, next) => setTab(next)}
@@ -432,7 +508,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                   onClick={() => fileInputRef.current?.click()}
                   sx={{ minHeight: 44, whiteSpace: 'nowrap', px: 2.5 }}
                 >
-                  {uploadingPhoto ? 'Enviando...' : 'Enviar foto'}
+                  {uploadingPhoto ? 'Enviando...' : 'Enviar foto (+15 XP)'}
                 </Button>
               </Stack>
               <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 1 }}>
@@ -648,7 +724,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                     onClick={handleSubmitPost}
                     sx={{ minHeight: 40 }}
                   >
-                    {postingMessage ? 'Publicando...' : 'Publicar'}
+                    {postingMessage ? 'Publicando...' : 'Publicar (+5 XP)'}
                   </Button>
                 </Stack>
               </Stack>

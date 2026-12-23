@@ -221,5 +221,25 @@
   "gameRules": {
     "minPlayersForXp": 6,
     "_comment": "Número mínimo de confirmados para o jogo pagar XP de participação/gols/etc (item 8 da #4629). A votação paga MVP à parte."
+  },
+  "contributorXpActions": {
+    "VENUE_CREATE": 30,
+    "PRICE_REPORT": 15,
+    "PRICE_REPORT_CHECKIN_BONUS": 10,
+    "CROSS_VALIDATION_VOTE": 10,
+    "CROSS_VALIDATION_CHECKIN_BONUS": 5,
+    "CROSS_VALIDATION_CONSENSUS_BONUS": 15,
+    "PHOTO_SUBMIT": 15,
+    "PHOTO_APPROVED_BONUS": 15,
+    "PHOTO_VOTE": 5,
+    "COMMUNITY_POST": 5,
+    "CORRECTION_ACCEPTED": 20,
+    "DAILY_CAP_XP": 150
+  },
+  "contributorTierThresholds": {
+    "OLHEIRO": 0,
+    "BOLEIRO_VERIFICADO": 50,
+    "CURADOR": 150,
+    "EMBAIXADOR": 400
   }
 }

@@ -6,13 +6,13 @@
     "buildNumber": 118
   },
   "web": {
-    "version": "1.75.1"
+    "version": "1.76.0"
   },
   "ios": {
     "version": "1.23.1",
     "buildNumber": 53
   },
   "functions": {
-    "version": "1.27.0"
+    "version": "1.28.0"
   }
 }

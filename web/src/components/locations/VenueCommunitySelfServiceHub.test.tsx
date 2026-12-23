@@ -140,7 +140,7 @@ describe('VenueCommunitySelfServiceHub', () => {
 
     const input = screen.getByLabelText(/Deixe seu recado/i);
     fireEvent.change(input, { target: { value: 'Quadra ótima, estacionamento amplo!' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Publicar/i }));
     await waitFor(() => {
       expect(mockPostMessage).toHaveBeenCalledWith('RESENHA', 'Quadra ótima, estacionamento amplo!');
     });
@@ -172,7 +172,7 @@ describe('VenueCommunitySelfServiceHub', () => {
     renderHub();
     fireEvent.click(screen.getByRole('tab', { name: /Resenha da Quadra/i }));
     fireEvent.click(screen.getByRole('button', { name: /Preciso de goleiro hoje/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+    fireEvent.click(screen.getByRole('button', { name: /Publicar/i }));
     await waitFor(() => {
       expect(mockPostMessage).toHaveBeenCalledWith(
         'VAGA_ABERTA',
