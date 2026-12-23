@@ -637,6 +637,21 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf("Fotos", "Resenha", "Grupos", "Ranking").forEach { tag ->
+                                FilterChip(
+                                    selected = true,
+                                    onClick = {
+                                        runCatching { uriHandler.openUri("https://futebadosparcas.com.br/locations") }
+                                    },
+                                    label = { Text(tag, style = MaterialTheme.typography.labelSmall) }
+                                )
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)

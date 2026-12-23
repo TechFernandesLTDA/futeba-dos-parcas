@@ -258,9 +258,10 @@ export const CommunityPricePanel: React.FC<CommunityPricePanelProps> = ({ locati
             <Paper
               variant="outlined"
               sx={{
-                p: 2,
-                bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.1 : 0.04),
-                borderColor: alpha(theme.palette.primary.main, 0.24),
+                p: 2.25,
+                borderRadius: 3,
+                background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.14 : 0.06)} 0%, ${alpha(theme.palette.success.main, theme.palette.mode === 'dark' ? 0.08 : 0.03)} 100%)`,
+                borderColor: alpha(theme.palette.primary.main, 0.28),
               }}
             >
               <Stack
@@ -273,7 +274,7 @@ export const CommunityPricePanel: React.FC<CommunityPricePanelProps> = ({ locati
                   <Typography variant="caption" color="text.secondary">
                     Mediana por hora
                   </Typography>
-                  <Typography variant="h5" fontWeight={800} color="primary">
+                  <Typography variant="h5" fontWeight={800} color="primary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                     {formatBRL(pricing.medianHourly)}
                     <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.5 }}>
                       /hora

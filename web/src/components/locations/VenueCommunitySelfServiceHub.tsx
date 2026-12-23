@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Avatar,
@@ -9,9 +10,15 @@ import {
   CardContent,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   FormControl,
+  IconButton,
   InputLabel,
+  LinearProgress,
   MenuItem,
   Paper,
   Select,
@@ -25,15 +32,19 @@ import {
 } from '@mui/material';
 import {
   AddAPhoto as AddPhotoIcon,
+  AutoAwesome as SparkleIcon,
   CheckCircle as ApprovedIcon,
+  Close as CloseIcon,
   ContentCopy as CopyIcon,
   FlagOutlined as FlagIcon,
   Forum as ForumIcon,
   GroupAdd as GroupAddIcon,
   HourglassTop as PendingIcon,
   PhotoLibrary as PhotosIcon,
+  Security as PrivacyIcon,
   Send as SendIcon,
   Share as ShareIcon,
+  SportsSoccer as CreateGameIcon,
   ThumbDownOffAlt as ThumbDownIcon,
   ThumbUp as ThumbUpFilledIcon,
   ThumbUpOffAlt as ThumbUpIcon,
@@ -44,6 +55,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import {
   CommunityPhotoCategory,
+  CommunityVenuePhoto,
   PHOTO_MAX_BYTES,
   VenueCommunityPostType,
   useVenueSelfService,
@@ -72,9 +84,42 @@ const POST_TYPE_LABELS: Record<VenueCommunityPostType, string> = {
   CONVITE_GRUPO: 'Convite de grupo',
 };
 
+const TIER_LABELS: Record<string, string> = {
+  OLHEIRO: 'Olheiro',
+  BOLEIRO_VERIFICADO: 'Boleiro Verificado',
+  CURADOR: 'Curador',
+  EMBAIXADOR: 'Embaixador',
+};
+
+const QUICK_MESSAGE_TEMPLATES: Array<{
+  type: VenueCommunityPostType;
+  label: string;
+  text: string;
+}> = [
+  { type: 'VAGA_ABERTA', label: 'Preciso de goleiro hoje', text: 'Preciso de goleiro hoje aqui na quadra! Alguém disponível?' },
+  { type: 'VAGA_ABERTA', label: 'Tem vaga aberta', text: 'Temos vaga aberta na nossa pelada. Chama aqui na resenha!' },
+  { type: 'ALERTA_QUADRA', label: 'Quadra coberta / sem chuva', text: 'Confirmando agora: quadra seca e pronta para jogo!' },
+  { type: 'RESENHA', label: 'Iluminação excelente', text: 'Joguei à noite e a iluminação da quadra está excelente.' },
+];
+
+const CONSENSUS_TARGET = 3;
+
+function formatRelativeTime(date: Date | null): string {
+  if (!date) return 'agora';
+  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+  if (diffSec < 60) return 'agora';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `há ${diffMin} min`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `há ${diffHours} h`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `há ${diffDays} d`;
+}
+
 export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHubProps> = ({
   location,
 }) => {
+  const { t } = useTranslation();
   const theme = useTheme();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -98,6 +143,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
   const [tab, setTab] = useState(0);
   const [photoCategory, setPhotoCategory] = useState<CommunityPhotoCategory>('PITCH');
   const [photoCaption, setPhotoCaption] = useState('');
+  const [lightboxPhoto, setLightboxPhoto] = useState<CommunityVenuePhoto | null>(null);
   const [postFilter, setPostFilter] = useState<VenueCommunityPostType | 'ALL'>('ALL');
   const [postType, setPostType] = useState<VenueCommunityPostType>('RESENHA');
   const [messageDraft, setMessageDraft] = useState('');
@@ -106,6 +152,11 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
     if (postFilter === 'ALL') return posts;
     return posts.filter((p) => p.type === postFilter);
   }, [posts, postFilter]);
+
+  const approvedCount = useMemo(
+    () => photos.filter((p) => p.status === 'APPROVED').length,
+    [photos],
+  );
 
   const shareUrl =
     typeof window !== 'undefined'
@@ -128,6 +179,19 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
     ].filter(Boolean);
     return parts.join('\n');
   }, [location.name, location.address, medianHourly, shareUrl]);
+
+  const getPostAccentColor = (type: VenueCommunityPostType): string => {
+    switch (type) {
+      case 'VAGA_ABERTA':
+        return theme.palette.success.main;
+      case 'ALERTA_QUADRA':
+        return theme.palette.warning.main;
+      case 'CONVITE_GRUPO':
+        return theme.palette.info.main;
+      default:
+        return theme.palette.primary.main;
+    }
+  };
 
   const handlePhotoFileSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -158,6 +222,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
         showSuccess('Foto confirmada e promovida para a galeria da quadra!');
       } else if (res.status === 'REJECTED') {
         showSuccess('Foto removida pelo consenso da comunidade.');
+        setLightboxPhoto(null);
       } else {
         showSuccess(vote === 'CONFIRM' ? 'Confirmação registrada (+5 pts).' : 'Report registrado (+5 pts).');
       }
@@ -213,6 +278,13 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
     navigate(`/group/create?${params.toString()}`);
   };
 
+  const handleCreateGameAtVenue = () => {
+    const params = new URLSearchParams();
+    params.set('locationId', location.id);
+    params.set('locationName', location.name);
+    navigate(`/games/create?${params.toString()}`);
+  };
+
   const handleOpenWhatsApp = () => {
     window.open(
       `https://wa.me/?text=${encodeURIComponent(whatsappText)}`,
@@ -221,39 +293,76 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
     );
   };
 
+  const activeLightbox = lightboxPhoto
+    ? photos.find((p) => p.id === lightboxPhoto.id) ?? lightboxPhoto
+    : null;
+
   return (
     <Card
       variant="outlined"
       sx={{
         mb: 3,
         borderRadius: 3,
-        borderColor: alpha(theme.palette.primary.main, 0.25),
+        overflow: 'hidden',
+        borderColor: alpha(theme.palette.primary.main, 0.22),
+        bgcolor: 'background.paper',
       }}
     >
-      <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={2} sx={{ mb: 2 }}>
-          <Box>
-            <Typography variant="h6" fontWeight={700}>
-              Comunidade Autossuficiente
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Envie e valide fotos, converse na resenha, convide a galera ou crie um grupo direto desta quadra.
-            </Typography>
-          </Box>
-          <Chip
-            size="small"
-            color="primary"
-            variant="outlined"
-            label={`${photos.length} fotos • ${posts.length} recados`}
-          />
+      <Box
+        sx={{
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 2.5 },
+          pb: 1.5,
+          background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.16 : 0.07)} 0%, ${alpha(theme.palette.secondary.main, theme.palette.mode === 'dark' ? 0.08 : 0.03)} 100%)`,
+          borderBottom: `1px solid ${alpha(theme.palette.divider, 0.7)}`,
+        }}
+      >
+        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={1.5}>
+          <Stack direction="row" spacing={1.25} alignItems="center">
+            <Avatar
+              sx={{
+                width: 40,
+                height: 40,
+                bgcolor: alpha(theme.palette.primary.main, 0.14),
+                color: 'primary.main',
+              }}
+            >
+              <SparkleIcon fontSize="small" />
+            </Avatar>
+            <Box>
+              <Typography variant="h6" fontWeight={700} lineHeight={1.2}>
+                Comunidade Autossuficiente
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Envie e valide fotos, converse na resenha, convide a galera ou crie grupo e jogo direto daqui.
+              </Typography>
+            </Box>
+          </Stack>
+          <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+            <Chip
+              size="small"
+              color="primary"
+              variant="outlined"
+              label={`${photos.length} fotos (${approvedCount} ok)`}
+              sx={{ fontVariantNumeric: 'tabular-nums' }}
+            />
+            <Chip
+              size="small"
+              variant="outlined"
+              label={`${posts.length} recados`}
+              sx={{ fontVariantNumeric: 'tabular-nums' }}
+            />
+          </Stack>
         </Stack>
+      </Box>
 
+      <CardContent sx={{ p: { xs: 2, sm: 3 }, pt: 1.5 }}>
         <Tabs
           value={tab}
           onChange={(_e, next) => setTab(next)}
           variant="scrollable"
           scrollButtons="auto"
-          sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}
+          sx={{ mb: 2.5, borderBottom: 1, borderColor: 'divider' }}
         >
           <Tab icon={<PhotosIcon fontSize="small" />} iconPosition="start" label="Fotos da Comunidade" />
           <Tab icon={<ForumIcon fontSize="small" />} iconPosition="start" label="Resenha da Quadra" />
@@ -261,7 +370,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
         </Tabs>
 
         {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
+          <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
             {error}
           </Alert>
         )}
@@ -273,12 +382,14 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
         )}
 
         {!loading && tab === 0 && (
-          <Stack spacing={2}>
+          <Stack spacing={2.5}>
             <Paper
               variant="outlined"
               sx={{
                 p: 2,
-                borderRadius: 2,
+                borderRadius: 2.5,
+                borderStyle: 'dashed',
+                borderColor: alpha(theme.palette.primary.main, 0.4),
                 bgcolor: alpha(theme.palette.primary.main, 0.03),
               }}
             >
@@ -319,21 +430,27 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                   startIcon={uploadingPhoto ? <CircularProgress size={16} color="inherit" /> : <AddPhotoIcon />}
                   disabled={uploadingPhoto || !user?.id}
                   onClick={() => fileInputRef.current?.click()}
-                  sx={{ minHeight: 40, whiteSpace: 'nowrap' }}
+                  sx={{ minHeight: 44, whiteSpace: 'nowrap', px: 2.5 }}
                 >
                   {uploadingPhoto ? 'Enviando...' : 'Enviar foto'}
                 </Button>
               </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                JPG, PNG ou WebP (máx. 5 MB). Quem já fez check-in ou é Curador publica na hora; demais entram por consenso (3 pontos).
-              </Typography>
+              <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 1 }}>
+                <PrivacyIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
+                <Typography variant="caption" color="text.secondary">
+                  EXIF removido automaticamente • JPG/PNG/WebP até 5 MB • Check-in ou Curador publica na hora; demais entram com 3 pontos.
+                </Typography>
+              </Stack>
             </Paper>
 
             {photos.length === 0 ? (
-              <Paper variant="outlined" sx={{ p: 3, textAlign: 'center', borderRadius: 2 }}>
-                <PhotosIcon sx={{ fontSize: 36, color: 'text.disabled', mb: 1 }} />
+              <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', borderRadius: 2.5 }}>
+                <PhotosIcon sx={{ fontSize: 40, color: 'text.disabled', mb: 1 }} />
+                <Typography variant="subtitle2" fontWeight={600}>
+                  Nenhuma foto comunitária ainda
+                </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Ainda não há fotos enviadas pela comunidade. Seja o primeiro a mostrar como está a quadra!
+                  Seja o primeiro a mostrar como está o gramado, a iluminação ou o estacionamento!
                 </Typography>
               </Paper>
             ) : (
@@ -348,21 +465,49 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                   const isOwn = user?.id === photo.uploaderUid;
                   const myVote = user?.id ? photo.voters[user.id]?.vote : undefined;
                   const isBusy = busyId === photo.id;
+                  const consensusPct = Math.min(100, Math.round((photo.confirmWeight / CONSENSUS_TARGET) * 100));
 
                   return (
-                    <Paper key={photo.id} variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
+                    <Paper
+                      key={photo.id}
+                      variant="outlined"
+                      sx={{
+                        borderRadius: 2.5,
+                        overflow: 'hidden',
+                        transition: 'transform 180ms ease, box-shadow 180ms ease',
+                        '&:hover': {
+                          transform: 'translateY(-2px)',
+                          boxShadow: theme.shadows[3],
+                        },
+                      }}
+                    >
                       <Box
-                        component="img"
-                        src={photo.photoUrl}
-                        alt={photo.caption || PHOTO_CATEGORY_LABELS[photo.category]}
+                        component="button"
+                        type="button"
+                        onClick={() => setLightboxPhoto(photo)}
+                        aria-label={`Ampliar foto: ${photo.caption || PHOTO_CATEGORY_LABELS[photo.category]}`}
                         sx={{
-                          width: '100%',
-                          height: 160,
-                          objectFit: 'cover',
                           display: 'block',
+                          width: '100%',
+                          p: 0,
+                          m: 0,
+                          border: 0,
+                          cursor: 'pointer',
                           bgcolor: theme.palette.action.hover,
                         }}
-                      />
+                      >
+                        <Box
+                          component="img"
+                          src={photo.photoUrl}
+                          alt={photo.caption || PHOTO_CATEGORY_LABELS[photo.category]}
+                          sx={{
+                            width: '100%',
+                            height: 168,
+                            objectFit: 'cover',
+                            display: 'block',
+                          }}
+                        />
+                      </Box>
                       <Box sx={{ p: 1.5 }}>
                         <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap sx={{ mb: 0.75 }}>
                           <Chip
@@ -385,9 +530,31 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                             {photo.caption}
                           </Typography>
                         )}
-                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                          Por {photo.uploaderName} • 👍 {photo.confirmWeight} / 👎 {photo.rejectWeight}
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ display: 'block', mb: photo.status === 'PENDING' ? 0.5 : 1, fontVariantNumeric: 'tabular-nums' }}
+                        >
+                          {photo.uploaderName} ({TIER_LABELS[photo.uploaderTier] || photo.uploaderTier}) • {formatRelativeTime(photo.createdAt)}
                         </Typography>
+                        {photo.status === 'PENDING' && (
+                          <Box sx={{ mb: 1 }}>
+                            <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.25 }}>
+                              <Typography variant="caption" color="text.secondary">
+                                Consenso para publicar
+                              </Typography>
+                              <Typography variant="caption" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                                {photo.confirmWeight}/{CONSENSUS_TARGET}
+                              </Typography>
+                            </Stack>
+                            <LinearProgress
+                              variant="determinate"
+                              value={consensusPct}
+                              color="success"
+                              sx={{ height: 6, borderRadius: 3 }}
+                            />
+                          </Box>
+                        )}
                         {!isOwn && user?.id && (
                           <Stack direction="row" spacing={1}>
                             <Button
@@ -398,6 +565,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                               disabled={isBusy}
                               onClick={() => handleVotePhoto(photo.id, 'CONFIRM')}
                               fullWidth
+                              sx={{ minHeight: 38 }}
                             >
                               Confirmar
                             </Button>
@@ -409,6 +577,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                               disabled={isBusy}
                               onClick={() => handleVotePhoto(photo.id, 'REJECT')}
                               fullWidth
+                              sx={{ minHeight: 38 }}
                             >
                               Reportar
                             </Button>
@@ -425,7 +594,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
 
         {!loading && tab === 1 && (
           <Stack spacing={2}>
-            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 2.5 }}>
               <Stack spacing={1.5}>
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                   {(Object.keys(POST_TYPE_LABELS) as VenueCommunityPostType[]).map((key) => (
@@ -438,6 +607,25 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                     />
                   ))}
                 </Stack>
+                <Box>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
+                    Atalhos rápidos:
+                  </Typography>
+                  <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                    {QUICK_MESSAGE_TEMPLATES.map((tpl) => (
+                      <Chip
+                        key={tpl.label}
+                        size="small"
+                        variant="outlined"
+                        label={tpl.label}
+                        onClick={() => {
+                          setPostType(tpl.type);
+                          setMessageDraft(tpl.text);
+                        }}
+                      />
+                    ))}
+                  </Stack>
+                </Box>
                 <TextField
                   multiline
                   minRows={2}
@@ -450,7 +638,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                   inputProps={{ maxLength: 600 }}
                 />
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                     {messageDraft.length}/600 • 3 sinalizações ocultam automaticamente
                   </Typography>
                   <Button
@@ -458,6 +646,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                     endIcon={postingMessage ? <CircularProgress size={16} color="inherit" /> : <SendIcon />}
                     disabled={postingMessage || !user?.id || messageDraft.trim().length < 5}
                     onClick={handleSubmitPost}
+                    sx={{ minHeight: 40 }}
                   >
                     {postingMessage ? 'Publicando...' : 'Publicar'}
                   </Button>
@@ -484,31 +673,47 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
             </Stack>
 
             {filteredPosts.length === 0 ? (
-              <Paper variant="outlined" sx={{ p: 3, textAlign: 'center', borderRadius: 2 }}>
-                <ForumIcon sx={{ fontSize: 36, color: 'text.disabled', mb: 1 }} />
+              <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', borderRadius: 2.5 }}>
+                <ForumIcon sx={{ fontSize: 40, color: 'text.disabled', mb: 1 }} />
                 <Typography variant="body2" color="text.secondary">
                   Nenhuma mensagem nesta categoria ainda. Puxe a resenha da quadra!
                 </Typography>
               </Paper>
             ) : (
-              <Stack divider={<Divider flexItem />} spacing={1.5}>
+              <Stack divider={<Divider flexItem />} spacing={1.25}>
                 {filteredPosts.map((post) => {
                   const isOwn = user?.id === post.authorUid;
                   const liked = user?.id ? post.likedBy.includes(user.id) : false;
                   const flagged = user?.id ? post.flaggedBy.includes(user.id) : false;
                   const isBusy = busyId === post.id;
+                  const accent = getPostAccentColor(post.type);
 
                   return (
-                    <Box key={post.id} sx={{ pt: 1 }}>
+                    <Box
+                      key={post.id}
+                      sx={{
+                        pl: 1.5,
+                        py: 1,
+                        borderLeft: `3px solid ${accent}`,
+                        borderRadius: '0 8px 8px 0',
+                        bgcolor: alpha(accent, theme.palette.mode === 'dark' ? 0.06 : 0.03),
+                      }}
+                    >
                       <Stack direction="row" spacing={1.5} alignItems="flex-start">
                         <Avatar src={post.authorPhotoUrl || undefined} sx={{ width: 34, height: 34 }}>
                           {post.authorName.charAt(0).toUpperCase()}
                         </Avatar>
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                          <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
                             <Typography variant="subtitle2" fontWeight={700}>
                               {post.authorName}
                             </Typography>
+                            <Chip
+                              size="small"
+                              label={TIER_LABELS[post.authorTier] || post.authorTier}
+                              variant="outlined"
+                              sx={{ height: 20, fontSize: '0.68rem' }}
+                            />
                             <Chip
                               size="small"
                               label={POST_TYPE_LABELS[post.type]}
@@ -523,11 +728,14 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                               }
                               variant="outlined"
                             />
+                            <Typography variant="caption" color="text.secondary">
+                              {formatRelativeTime(post.createdAt)}
+                            </Typography>
                           </Stack>
                           <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>
                             {post.message}
                           </Typography>
-                          <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                          <Stack direction="row" spacing={1} sx={{ mt: 0.75 }}>
                             <Button
                               size="small"
                               color={liked ? 'primary' : 'inherit'}
@@ -561,26 +769,39 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
 
         {!loading && tab === 2 && (
           <Stack spacing={2}>
-            <Alert severity="info">
-              Traga sua turma! Você pode criar um grupo já vinculado a esta quadra, chamar no WhatsApp ou compartilhar o link direto com preços e fotos da comunidade.
+            <Alert severity="info" sx={{ borderRadius: 2 }}>
+              Traga sua turma! Crie um grupo ou marque um jogo já vinculado a esta quadra, convide pelo WhatsApp ou copie o link direto com preços e fotos da comunidade.
             </Alert>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
+                gap: 1.5,
+              }}
+            >
               <Button
                 variant="contained"
                 startIcon={<GroupAddIcon />}
                 onClick={handleCreateGroupAtVenue}
-                fullWidth
-                sx={{ minHeight: 44 }}
+                sx={{ minHeight: 48, borderRadius: 2 }}
               >
                 Criar grupo nesta quadra
+              </Button>
+              <Button
+                variant="contained"
+                color="secondary"
+                startIcon={<CreateGameIcon />}
+                onClick={handleCreateGameAtVenue}
+                sx={{ minHeight: 48, borderRadius: 2 }}
+              >
+                Criar jogo nesta quadra
               </Button>
               <Button
                 variant="contained"
                 color="success"
                 startIcon={<WhatsAppIcon />}
                 onClick={handleOpenWhatsApp}
-                fullWidth
-                sx={{ minHeight: 44 }}
+                sx={{ minHeight: 48, borderRadius: 2 }}
               >
                 Convidar no WhatsApp
               </Button>
@@ -588,15 +809,87 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                 variant="outlined"
                 startIcon={<CopyIcon />}
                 onClick={handleCopyLink}
-                fullWidth
-                sx={{ minHeight: 44 }}
+                sx={{ minHeight: 48, borderRadius: 2 }}
               >
                 Copiar link da quadra
               </Button>
-            </Stack>
+            </Box>
           </Stack>
         )}
       </CardContent>
+
+      <Dialog
+        open={Boolean(activeLightbox)}
+        onClose={() => setLightboxPhoto(null)}
+        maxWidth="md"
+        fullWidth
+      >
+        {activeLightbox && (
+          <>
+            <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                <Typography variant="subtitle1" fontWeight={700}>
+                  {PHOTO_CATEGORY_LABELS[activeLightbox.category]}
+                </Typography>
+                {activeLightbox.hasCheckinEvidence && (
+                  <Chip size="small" icon={<CheckinIcon />} color="info" label="Check-in GPS" />
+                )}
+              </Stack>
+              <IconButton aria-label={t('common.close')} onClick={() => setLightboxPhoto(null)}>
+                <CloseIcon />
+              </IconButton>
+            </DialogTitle>
+            <DialogContent dividers>
+              <Box
+                component="img"
+                src={activeLightbox.photoUrl}
+                alt={activeLightbox.caption || PHOTO_CATEGORY_LABELS[activeLightbox.category]}
+                sx={{
+                  width: '100%',
+                  maxHeight: '62vh',
+                  objectFit: 'contain',
+                  borderRadius: 2,
+                  bgcolor: theme.palette.action.hover,
+                  mb: 1.5,
+                }}
+              />
+              {activeLightbox.caption && (
+                <Typography variant="body1" sx={{ mb: 1 }}>
+                  {activeLightbox.caption}
+                </Typography>
+              )}
+              <Typography variant="caption" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                Enviada por {activeLightbox.uploaderName} ({TIER_LABELS[activeLightbox.uploaderTier] || activeLightbox.uploaderTier}) •{' '}
+                👍 {activeLightbox.confirmWeight} / 👎 {activeLightbox.rejectWeight}
+              </Typography>
+            </DialogContent>
+            <DialogActions>
+              {user?.id && user.id !== activeLightbox.uploaderUid && (
+                <>
+                  <Button
+                    color="error"
+                    startIcon={<ThumbDownIcon />}
+                    disabled={busyId === activeLightbox.id}
+                    onClick={() => handleVotePhoto(activeLightbox.id, 'REJECT')}
+                  >
+                    Reportar
+                  </Button>
+                  <Button
+                    variant="contained"
+                    color="success"
+                    startIcon={<ThumbUpIcon />}
+                    disabled={busyId === activeLightbox.id}
+                    onClick={() => handleVotePhoto(activeLightbox.id, 'CONFIRM')}
+                  >
+                    Confirmar foto
+                  </Button>
+                </>
+              )}
+              <Button onClick={() => setLightboxPhoto(null)}>Fechar</Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
     </Card>
   );
 };

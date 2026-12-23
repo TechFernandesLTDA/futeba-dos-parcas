@@ -155,11 +155,70 @@ function mapPostDoc(id: string, locationId: string, raw: Record<string, unknown>
   };
 }
 
+const PHOTO_MAX_DIMENSION = 1600;
+const PHOTO_COMPRESS_QUALITY = 0.85;
+
+/**
+ * Strips EXIF metadata via Canvas re-encoding, caps max edge at 1600px,
+ * and computes SHA-256 hex digest for server-side duplicate protection.
+ */
+async function normalizeCommunityPhotoFile(
+  file: File,
+): Promise<{ blob: Blob; contentType: string; contentHash: string | null }> {
+  let blob: Blob = file;
+  let contentType = file.type;
+
+  try {
+    if (
+      typeof document !== 'undefined' &&
+      typeof createImageBitmap === 'function'
+    ) {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, PHOTO_MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
+      const targetW = Math.max(1, Math.round(bitmap.width * scale));
+      const targetH = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+        const encoded = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/webp', PHOTO_COMPRESS_QUALITY),
+        );
+        if (encoded && encoded.size > 0 && encoded.size <= PHOTO_MAX_BYTES) {
+          blob = encoded;
+          contentType = 'image/webp';
+        }
+      }
+      if (typeof bitmap.close === 'function') bitmap.close();
+    }
+  } catch (err) {
+    logger.warn('Fallback sem re-encode de imagem', err);
+  }
+
+  let contentHash: string | null = null;
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof blob.arrayBuffer === 'function') {
+      const buffer = await blob.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buffer);
+      contentHash = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch (err) {
+    logger.warn('Fallback sem hash SHA-256', err);
+  }
+
+  return { blob, contentType, contentHash };
+}
+
 const submitPhotoCallable = getCallable<
   {
     locationId: string;
     photoUrl: string;
     storagePath: string;
+    contentHash?: string;
     category: CommunityPhotoCategory;
     caption?: string;
     isCoverCandidate?: boolean;
@@ -298,16 +357,18 @@ export function useVenueSelfService(locationId: string | undefined) {
 
       setUploadingPhoto(true);
       try {
-        const ext = mimeToExt(file.type);
+        const normalized = await normalizeCommunityPhotoFile(file);
+        const ext = mimeToExt(normalized.contentType);
         const storagePath = `locations/${locationId}/community_photos/${user.id}/${Date.now()}.${ext}`;
         const fileRef = storageRef(storage, storagePath);
-        await uploadBytes(fileRef, file, { contentType: file.type });
+        await uploadBytes(fileRef, normalized.blob, { contentType: normalized.contentType });
         const photoUrl = await getDownloadURL(fileRef);
 
         const res = await submitPhotoCallable({
           locationId,
           photoUrl,
           storagePath,
+          contentHash: normalized.contentHash || undefined,
           category,
           caption: caption?.trim() || undefined,
           isCoverCandidate: isCoverCandidate === true,

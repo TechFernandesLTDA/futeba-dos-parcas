@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  alpha,
   Box,
   TextField,
   Button,
@@ -946,26 +947,34 @@ export const LocationFormScreen: React.FC = () => {
                           Dias disponíveis para reserva
                         </Typography>
                         <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
-                          {OPERATING_DAY_OPTIONS.map((day) => (
-                            <FormControlLabel
-                              key={day.value}
-                              control={
-                                <Checkbox
-                                  checked={form.operatingDays.includes(day.value)}
-                                  onChange={() => handleOperatingDayToggle(day.value)}
-                                  sx={{ p: 1.25 }}
-                                />
-                              }
-                              label={day.label}
-                              sx={{
-                                border: `1px solid ${form.operatingDays.includes(day.value) ? 'currentColor' : 'transparent'}`,
-                                borderRadius: 999,
-                                minHeight: 44,
-                                px: 1,
-                                mr: 0,
-                              }}
-                            />
-                          ))}
+                          {OPERATING_DAY_OPTIONS.map((day) => {
+                            const selected = form.operatingDays.includes(day.value);
+                            return (
+                              <FormControlLabel
+                                key={day.value}
+                                control={
+                                  <Checkbox
+                                    checked={selected}
+                                    onChange={() => handleOperatingDayToggle(day.value)}
+                                    size="small"
+                                    sx={{ p: 0.75 }}
+                                  />
+                                }
+                                label={day.label}
+                                sx={{
+                                  border: 1,
+                                  borderColor: selected ? 'primary.main' : 'divider',
+                                  bgcolor: (t) => selected ? alpha(t.palette.primary.main, t.palette.mode === 'dark' ? 0.14 : 0.06) : 'transparent',
+                                  borderRadius: 2,
+                                  minHeight: 40,
+                                  pl: 0.75,
+                                  pr: 1.5,
+                                  mr: 0,
+                                  transition: 'border-color 150ms ease, background-color 150ms ease',
+                                }}
+                              />
+                            );
+                          })}
                         </Stack>
                         {errors.operatingDays && (
                           <Typography variant="caption" color="error" role="alert">

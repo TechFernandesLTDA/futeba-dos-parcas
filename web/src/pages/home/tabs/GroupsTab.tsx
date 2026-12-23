@@ -68,10 +68,10 @@ const GroupListCard = React.memo(function GroupListCard({
       <Card
         sx={{
           height: '100%',
-          borderRadius: 3.5,
+          borderRadius: 3,
           display: 'flex',
           flexDirection: 'column',
-          ...(isOwner ? { borderLeft: `3.5px solid ${theme.palette.warning.main}` } : {}),
+          ...(isOwner ? { borderLeft: `3px solid ${theme.palette.warning.main}` } : {}),
         }}
       >
         <CardActionArea

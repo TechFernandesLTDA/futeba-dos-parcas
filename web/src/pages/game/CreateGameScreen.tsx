@@ -1168,7 +1168,7 @@ export const CreateGameScreen: React.FC = () => {
                   width: { xs: '100%', sm: 'auto' },
                   minWidth: { sm: 220 },
                   minHeight: 48,
-                  borderRadius: 999,
+                  borderRadius: 2.5,
                   px: 3.5,
                   fontWeight: 800,
                 }}
@@ -1222,7 +1222,7 @@ export const CreateGameScreen: React.FC = () => {
                   onClick={() => jumpToSection(sec.id)}
                   color={sec.done ? 'success' : 'default'}
                   variant={sec.done ? 'filled' : 'outlined'}
-                  sx={{ flexShrink: 0, borderRadius: 999, fontWeight: 600, minHeight: 34 }}
+                  sx={{ flexShrink: 0, borderRadius: 2, fontWeight: 600, minHeight: 34 }}
                 />
               ))}
             </Box>

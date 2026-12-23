@@ -28,6 +28,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -132,7 +133,7 @@ fun CommunityPricingCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
@@ -143,6 +144,16 @@ fun CommunityPricingCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (hasData) {
+                val confProgress = ((pricingSummary?.confidenceScore ?: 0.0) / 100.0).toFloat().coerceIn(0f, 1f)
+                LinearProgressIndicator(
+                    progress = { confProgress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = confidenceContent,
+                    trackColor = confidenceContainer
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

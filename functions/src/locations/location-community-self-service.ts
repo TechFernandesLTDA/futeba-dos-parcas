@@ -262,10 +262,23 @@ async function getContributorContext(uid: string): Promise<{
 }
 
 /**
- * Increments contributor reputation points and optional photo counter.
+ * Maps cumulative contributor points to reputation tier.
+ *
+ * @param {number} points Total contributor points.
+ * @return {ContributorTier} Derived contributor tier.
+ */
+export function resolveTierFromPoints(points: number): ContributorTier {
+  if (points >= 400) return "EMBAIXADOR";
+  if (points >= 150) return "CURADOR";
+  if (points >= 50) return "BOLEIRO_VERIFICADO";
+  return "OLHEIRO";
+}
+
+/**
+ * Increments contributor reputation points, recalculates tier, and updates counters.
  *
  * @param {string} uid Contributor UID.
- * @param {object} delta Points and photo count deltas.
+ * @param {object} delta Points and counter deltas.
  * @return {Promise<void>} Completes when stats doc is updated.
  */
 async function awardSelfServicePoints(
@@ -279,24 +292,35 @@ async function awardSelfServicePoints(
   }
 ): Promise<void> {
   const ref = db().collection(CONTRIBUTOR_STATS_COLLECTION).doc(uid);
-  const updates: Record<string, unknown> = {
-    uid,
-    points: FieldValue.increment(delta.pointsDelta),
-    updated_at: FieldValue.serverTimestamp(),
-  };
-  if (delta.photosSubmittedDelta) {
-    updates.photos_submitted = FieldValue.increment(delta.photosSubmittedDelta);
-  }
-  if (delta.validationsCountDelta) {
-    updates.validations_count = FieldValue.increment(delta.validationsCountDelta);
-  }
-  if (delta.displayName) {
-    updates.display_name = delta.displayName;
-  }
-  if (delta.photoUrl !== undefined) {
-    updates.photo_url = delta.photoUrl;
-  }
-  await ref.set(updates, {merge: true});
+  await db().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const data = snap.exists ? snap.data() || {} : {};
+    const prevPoints = typeof data.points === "number" ? data.points : 0;
+    const prevPhotos = typeof data.photos_submitted === "number" ? data.photos_submitted : 0;
+    const prevValidations = typeof data.validations_count === "number" ? data.validations_count : 0;
+    const nextPoints = Math.max(0, prevPoints + delta.pointsDelta);
+    const nextTier = resolveTierFromPoints(nextPoints);
+
+    const updates: Record<string, unknown> = {
+      uid,
+      points: nextPoints,
+      tier: nextTier,
+      updated_at: FieldValue.serverTimestamp(),
+    };
+    if (delta.photosSubmittedDelta) {
+      updates.photos_submitted = prevPhotos + delta.photosSubmittedDelta;
+    }
+    if (delta.validationsCountDelta) {
+      updates.validations_count = prevValidations + delta.validationsCountDelta;
+    }
+    if (delta.displayName) {
+      updates.display_name = delta.displayName;
+    }
+    if (delta.photoUrl !== undefined) {
+      updates.photo_url = delta.photoUrl;
+    }
+    tx.set(ref, updates, {merge: true});
+  });
 }
 
 /**
@@ -405,6 +429,7 @@ export const submitCommunityVenuePhoto = secureCallable<{
   locationId: string;
   photoUrl: string;
   storagePath?: string;
+  contentHash?: string;
   category: CommunityPhotoCategory;
   caption?: string;
   isCoverCandidate?: boolean;
@@ -438,11 +463,30 @@ export const submitCommunityVenuePhoto = secureCallable<{
     );
     const caption = optionalTrimmed(raw.caption, 200);
     const storagePath = optionalTrimmed(raw.storagePath, 400);
+    const rawContentHash = optionalTrimmed(raw.contentHash, 64)?.toLowerCase() ?? null;
+    if (rawContentHash !== null && !/^[a-f0-9]{64}$/.test(rawContentHash)) {
+      throw new HttpsError("invalid-argument", "contentHash inválido (esperado SHA-256 hex).");
+    }
     const isCoverCandidate = raw.isCoverCandidate === true;
     const rawPhotoUrl = requireNonEmptyString(raw.photoUrl, "photoUrl");
     const photoUrl = validateCommunityPhotoUrl(rawPhotoUrl, locationId, uid, storagePath);
 
     const {locRef: locationRef} = await getExistingLocation(locationId);
+
+    // Deduplicação por SHA-256 para evitar spam de fotos idênticas na mesma quadra
+    if (rawContentHash) {
+      const dupSnap = await locationRef
+        .collection(COMMUNITY_PHOTOS_SUBCOLLECTION)
+        .where("content_hash", "==", rawContentHash)
+        .limit(1)
+        .get();
+      if (!dupSnap.empty) {
+        throw new HttpsError(
+          "already-exists",
+          "Essa foto já foi enviada anteriormente para esta quadra."
+        );
+      }
+    }
 
     // Rate limit: max 5 photos/user/day per location
     const dayAgo = Timestamp.fromMillis(Date.now() - DAY_MS);
@@ -478,6 +522,7 @@ export const submitCommunityVenuePhoto = secureCallable<{
       uploader_tier: contributor.tier,
       photo_url: photoUrl,
       storage_path: storagePath,
+      content_hash: rawContentHash,
       category,
       caption,
       is_cover_candidate: isCoverCandidate,
@@ -838,17 +883,24 @@ export const reactVenueCommunityMessage = secureCallable<{
       const nextFlaggedBy = flaggedBy.includes(uid) ?
         flaggedBy :
         [...flaggedBy, uid];
-      const nextStatus: VenueCommunityPostStatus =
-        nextFlaggedBy.length >= POST_FLAG_HIDE_THRESHOLD ?
-          "HIDDEN_BY_COMMUNITY" :
-          currentStatus;
+      const shouldHide =
+        currentStatus !== "HIDDEN_BY_COMMUNITY" &&
+        nextFlaggedBy.length >= POST_FLAG_HIDE_THRESHOLD;
+      const nextStatus: VenueCommunityPostStatus = shouldHide ?
+        "HIDDEN_BY_COMMUNITY" :
+        currentStatus;
 
-      tx.update(postRef, {
+      const patch: Record<string, unknown> = {
         flagged_by: nextFlaggedBy,
         flags_count: nextFlaggedBy.length,
         status: nextStatus,
         updated_at: FieldValue.serverTimestamp(),
-      });
+      };
+      if (shouldHide) {
+        patch.hidden_at = FieldValue.serverTimestamp();
+        patch.hidden_reason = "COMMUNITY_CONSENSUS";
+      }
+      tx.update(postRef, patch);
 
       return {
         status: nextStatus,

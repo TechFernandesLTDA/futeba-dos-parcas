@@ -119,30 +119,34 @@ export const VenueSelector: React.FC<VenueSelectorProps> = ({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1, minWidth: 0 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Chip
-          icon={<PlaceIcon />}
-          color={city ? 'primary' : 'default'}
-          variant="outlined"
-          label={
-            city
-              ? t('games.create.venueSelector.currentCity', { city: formatCityLabel(city) })
-              : resolvingCity
-                ? t('games.create.venueSelector.detecting')
-                : t('games.create.venueSelector.cityUnknown')
-          }
-          sx={{ maxWidth: '100%' }}
-        />
-        {city && citySource && (
-          <Typography variant="caption" color="text.secondary">
-            {t(`games.create.venueSelector.${SOURCE_KEYS[citySource]}`)}
-          </Typography>
-        )}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', minWidth: 0 }}>
+          <Chip
+            icon={<PlaceIcon />}
+            size="small"
+            color={city ? 'primary' : 'default'}
+            variant="outlined"
+            label={
+              city
+                ? t('games.create.venueSelector.currentCity', { city: formatCityLabel(city) })
+                : resolvingCity
+                  ? t('games.create.venueSelector.detecting')
+                  : t('games.create.venueSelector.cityUnknown')
+            }
+            sx={{ maxWidth: '100%' }}
+          />
+          {city && citySource && (
+            <Typography variant="caption" color="text.secondary" noWrap>
+              {t(`games.create.venueSelector.${SOURCE_KEYS[citySource]}`)}
+            </Typography>
+          )}
+        </Box>
         <Button
           size="small"
+          variant="text"
           startIcon={<EditLocationAltIcon />}
           onClick={() => setPickerOpen(true)}
-          sx={{ minHeight: 44, ml: { sm: 'auto' } }}
+          sx={{ minHeight: 36, px: 1, whiteSpace: 'nowrap' }}
         >
           {t('games.create.venueSelector.changeCity')}
         </Button>

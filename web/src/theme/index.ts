@@ -473,8 +473,10 @@ export const futebaTheme = createTheme({
   radii,
   // #2744: spacing unit explicito para paridade com shared/design-tokens.json.
   spacing: 8,
+  // Multiplicador canônico 4px do MUI: borderRadius: 2 = 8px, 3 = 12px, 4 = 16px
+  // (antes 12 gerava cantos de 24px–48px em todas as telas).
   shape: {
-    borderRadius: radii.md,
+    borderRadius: 4,
   },
   // #1570: tokens de transição para animações consistentes entre telas
   // #2726: adota motionDuration / motionEasing do design system
@@ -502,9 +504,13 @@ export const futebaTheme = createTheme({
         root: {
           textTransform: 'none',
           fontWeight: 600,
-          borderRadius: radii.md,
-          padding: '10px 24px',
+          borderRadius: 10,
+          padding: '8px 18px',
           touchAction: 'manipulation',
+        },
+        sizeSmall: {
+          borderRadius: radii.sm,
+          padding: '5px 12px',
         },
         contained: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
           boxShadow: `0 2px 4px ${alpha(theme.palette.primary.main, 0.2)}`,
@@ -536,7 +542,7 @@ export const futebaTheme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
-          borderRadius: radii.lg,
+          borderRadius: radii.md,
           border: `1px solid ${alpha(theme.palette.divider, 0.85)}`,
           boxShadow: shadowTokens.card,
           backgroundImage: 'none',
@@ -565,15 +571,34 @@ export const futebaTheme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
+          borderRadius: radii.md,
           boxShadow: theme.shadows[4],
         }),
+      },
+    },
+    MuiAlert: {
+      styleOverrides: {
+        root: {
+          borderRadius: 10,
+          padding: '6px 14px',
+          alignItems: 'center',
+        },
+      },
+    },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: radii.sm,
+          textTransform: 'none',
+          fontWeight: 600,
+        },
       },
     },
     MuiTextField: {
       styleOverrides: {
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
           '& .MuiOutlinedInput-root': {
-            borderRadius: radii.md,
+            borderRadius: 10,
             backgroundColor: theme.palette.background.paper,
             transition: theme.transitions.create(['border-color', 'box-shadow', 'background-color'], {
               duration: theme.transitions.duration.shortest,
@@ -616,7 +641,11 @@ export const futebaTheme = createTheme({
       styleOverrides: {
         root: {
           fontWeight: 500,
-          borderRadius: radii.full,
+          borderRadius: radii.sm,
+        },
+        sizeSmall: {
+          height: 26,
+          fontSize: '0.75rem',
         },
       },
     },
@@ -926,7 +955,7 @@ export const futebaDarkTheme = createTheme({
       styleOverrides: {
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
           backgroundColor: theme.palette.background.paper,
-          borderRadius: theme.radii.lg,
+          borderRadius: theme.radii.md,
           border: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
           boxShadow: shadowTokens.card,
         }),
@@ -937,6 +966,7 @@ export const futebaDarkTheme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
+          borderRadius: theme.radii.md,
           boxShadow: `0 1px 3px ${alpha(theme.palette.common.black, 0.2)}, 0 4px 16px ${alpha(theme.palette.common.black, 0.15)}`,
           backgroundImage: `linear-gradient(${alpha(theme.palette.common.white, 0.035)}, ${alpha(theme.palette.common.white, 0)})`,
         }),
@@ -1017,7 +1047,7 @@ export const futebaDarkTheme = createTheme({
       styleOverrides: {
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
           '& .MuiOutlinedInput-root': {
-            borderRadius: theme.radii.md,
+            borderRadius: 10,
             '& .MuiOutlinedInput-notchedOutline': {
               borderColor: theme.palette.divider,
             },
@@ -1069,6 +1099,7 @@ export const futebaDarkOledTheme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
+          borderRadius: theme.radii.md,
           boxShadow: `0 1px 3px ${alpha(theme.palette.common.black, 0.3)}, 0 4px 16px ${alpha(theme.palette.common.black, 0.25)}`,
           backgroundImage: `linear-gradient(${alpha(theme.palette.common.white, 0.05)}, ${alpha(theme.palette.common.white, 0)})`,
         }),
@@ -1078,7 +1109,7 @@ export const futebaDarkOledTheme = createTheme({
       styleOverrides: {
         root: ({ theme }: { theme: import('@mui/material/styles').Theme }) => ({
           backgroundColor: theme.palette.background.paper,
-          borderRadius: theme.radii.lg,
+          borderRadius: theme.radii.md,
           border: `1px solid ${alpha(theme.palette.divider, 0.65)}`,
           boxShadow: `0 1px 3px ${alpha(theme.palette.common.black, 0.3)}, 0 4px 16px ${alpha(theme.palette.common.black, 0.2)}`,
         }),

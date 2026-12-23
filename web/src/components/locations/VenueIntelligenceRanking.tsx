@@ -31,6 +31,7 @@ import {
   useCommunityVenueIntelligence,
 } from '../../hooks/useCommunityVenueIntelligence';
 import { formatBRL } from '../../utils/formatCurrency';
+import { gamificationColors, gamificationColorsDark, gamificationColorsOnLight } from '../../theme';
 
 export interface VenueIntelligenceRankingProps {
   city?: string;
@@ -51,6 +52,7 @@ export const VenueIntelligenceRanking: React.FC<VenueIntelligenceRankingProps> =
   limit = 10,
 }) => {
   const theme = useTheme();
+  const medalText = theme.palette.mode === 'dark' ? gamificationColorsDark : gamificationColorsOnLight;
   const navigate = useNavigate();
   const { getVenueIntelligenceRankings, actionLoading, error } = useCommunityVenueIntelligence();
   const fetchRef = useRef(getVenueIntelligenceRankings);
@@ -157,23 +159,61 @@ export const VenueIntelligenceRanking: React.FC<VenueIntelligenceRankingProps> =
               </Typography>
             </Paper>
           ) : (
-            <Stack spacing={1}>
-              {data.topContributors.map((entry, idx) => (
+            <Stack spacing={1.25}>
+              {data.topContributors.map((entry, idx) => {
+                const isPodium = idx < 3;
+                const podiumBg = idx === 0
+                  ? alpha(gamificationColors.gold, theme.palette.mode === 'dark' ? 0.2 : 0.14)
+                  : idx === 1
+                    ? alpha(gamificationColors.silver, theme.palette.mode === 'dark' ? 0.18 : 0.28)
+                    : idx === 2
+                      ? alpha(gamificationColors.bronze, theme.palette.mode === 'dark' ? 0.2 : 0.14)
+                      : 'transparent';
+                const podiumColor = idx === 0
+                  ? medalText.gold
+                  : idx === 1
+                    ? medalText.silver
+                    : idx === 2
+                      ? medalText.bronze
+                      : theme.palette.text.secondary;
+
+                return (
                 <Paper
                   key={entry.uid || `${entry.displayName}-${idx}`}
                   variant="outlined"
                   sx={{
-                    p: 1.25,
+                    p: 1.5,
+                    borderRadius: 3,
                     bgcolor: idx === 0
-                      ? alpha(theme.palette.warning.main, theme.palette.mode === 'dark' ? 0.14 : 0.08)
+                      ? alpha(gamificationColors.gold, theme.palette.mode === 'dark' ? 0.1 : 0.06)
                       : 'background.paper',
+                    transition: 'transform 160ms ease, box-shadow 160ms ease',
+                    '&:hover': {
+                      transform: 'translateY(-1px)',
+                      boxShadow: theme.shadows[2],
+                    },
                   }}
                 >
                   <Stack direction="row" spacing={1.5} alignItems="center">
-                    <Typography variant="subtitle2" fontWeight={800} sx={{ width: 28, textAlign: 'center' }}>
-                      #{idx + 1}
-                    </Typography>
-                    <Avatar src={entry.photoUrl || undefined} sx={{ width: 36, height: 36 }}>
+                    <Box
+                      sx={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        bgcolor: isPodium ? podiumBg : alpha(theme.palette.action.hover, 0.7),
+                        color: podiumColor,
+                        fontWeight: 800,
+                        fontSize: '0.82rem',
+                        fontVariantNumeric: 'tabular-nums',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {idx + 1}º
+                    </Box>
+                    <Avatar src={entry.photoUrl || undefined} sx={{ width: 38, height: 38 }}>
                       {(entry.displayName || 'B').charAt(0).toUpperCase()}
                     </Avatar>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -193,12 +233,13 @@ export const VenueIntelligenceRanking: React.FC<VenueIntelligenceRankingProps> =
                         {typeof entry.pricesReported === 'number' ? ` · ${entry.pricesReported} preços` : ''}
                       </Typography>
                     </Box>
-                    <Typography variant="subtitle2" fontWeight={800} color="primary">
+                    <Typography variant="subtitle2" fontWeight={800} color="primary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                       {entry.points} pts
                     </Typography>
                   </Stack>
                 </Paper>
-              ))}
+                );
+              })}
             </Stack>
           )
         )}

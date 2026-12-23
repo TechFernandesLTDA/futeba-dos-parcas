@@ -80,7 +80,7 @@ export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
                 aria-pressed={selected}
                 sx={{
                   minHeight: 38,
-                  borderRadius: 999,
+                  borderRadius: 2,
                   fontWeight: selected ? 700 : 500,
                   px: 0.5,
                 }}
@@ -109,7 +109,7 @@ export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
                 aria-pressed={selected}
                 sx={{
                   minHeight: 38,
-                  borderRadius: 999,
+                  borderRadius: 2,
                   fontWeight: selected ? 700 : 500,
                   px: 0.5,
                 }}
@@ -253,7 +253,7 @@ export const CreateSettingsSection: React.FC<CreateSettingsSectionProps> = ({
                       color={selected ? 'primary' : 'default'}
                       variant={selected ? 'filled' : 'outlined'}
                       aria-pressed={selected}
-                      sx={{ minHeight: 36, borderRadius: 999, fontWeight: selected ? 700 : 500 }}
+                      sx={{ minHeight: 36, borderRadius: 2, fontWeight: selected ? 700 : 500 }}
                     />
                   );
                 })}

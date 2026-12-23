@@ -996,7 +996,7 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
               variant="outlined"
               startIcon={<AdminIcon />}
               onClick={() => navigate('/admin/users')}
-              sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 999, px: 2, fontWeight: 600 }}
+              sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 2.5, px: 2, fontWeight: 600 }}
             >
               Usuários
             </Button>
@@ -1005,7 +1005,7 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
             variant="outlined"
             startIcon={<TrophyIcon />}
             onClick={() => setRankingOpen((prev) => !prev)}
-            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 999, px: 2, fontWeight: 600 }}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 2.5, px: 2, fontWeight: 600 }}
           >
             {rankingOpen ? 'Ocultar ranking' : 'Ranking'}
           </Button>
@@ -1013,7 +1013,7 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
             variant="outlined"
             startIcon={<LocationIcon />}
             onClick={() => setCommunityCreateOpen(true)}
-            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 999, px: 2, fontWeight: 600 }}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 2.5, px: 2, fontWeight: 600 }}
           >
             Cadastrar nova quadra
           </Button>
@@ -1021,7 +1021,7 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
             variant="contained"
             startIcon={<AddIcon />}
             onClick={() => navigate('/location/create')}
-            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 999, px: 2.25, fontWeight: 700 }}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, borderRadius: 2.5, px: 2.25, fontWeight: 700 }}
           >
             {t('locations.addLocation')}
           </Button>
@@ -1038,7 +1038,7 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
             variant="outlined"
             startIcon={<TrophyIcon />}
             onClick={() => setRankingOpen((prev) => !prev)}
-            sx={{ flex: 1, minWidth: 140, minHeight: 44, borderRadius: 999, fontWeight: 600 }}
+            sx={{ flex: 1, minWidth: 140, minHeight: 44, borderRadius: 2.5, fontWeight: 600 }}
           >
             {rankingOpen ? 'Ocultar ranking' : 'Ranking'}
           </Button>
@@ -1046,7 +1046,7 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
             variant="contained"
             startIcon={<LocationIcon />}
             onClick={() => setCommunityCreateOpen(true)}
-            sx={{ flex: 1, minWidth: 170, minHeight: 44, borderRadius: 999, fontWeight: 600 }}
+            sx={{ flex: 1, minWidth: 170, minHeight: 44, borderRadius: 2.5, fontWeight: 600 }}
           >
             Cadastrar nova quadra
           </Button>
@@ -1508,7 +1508,7 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
                               <SoccerIcon />
                             </Avatar>
                           )}
-                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Box sx={{ flex: 1, minWidth: 0, pr: userCanManage ? 11 : 0 }}>
                             <Typography variant="subtitle1" fontWeight={600} noWrap>
                               {location.name}
                             </Typography>
@@ -1885,9 +1885,19 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
                         )}
                       </Box>
                     )}
-                    {userCanManageTeam && (
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, px: 2, pb: 2 }}>
-                        {!isAdmin && (
+                    {(userCanManage || userCanManageTeam) && (
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: 0.75,
+                          px: 2,
+                          py: 1.5,
+                          borderTop: 1,
+                          borderColor: 'divider',
+                        }}
+                      >
+                        {userCanManageTeam && !isAdmin && (
                           <Button
                             size="small"
                             variant="outlined"
@@ -1898,22 +1908,24 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
                             Enviar comprovante
                           </Button>
                         )}
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          disabled={Boolean(teamActionLoading)}
-                          onClick={() => openTeamDialog(location)}
-                        >
-                          Dono e gerentes
-                        </Button>
+                        {userCanManageTeam && (
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            disabled={Boolean(teamActionLoading)}
+                            onClick={() => openTeamDialog(location)}
+                          >
+                            Dono e gerentes
+                          </Button>
+                        )}
                       </Box>
                     )}
                     {userCanManage && (
                       <Box
                         sx={{
                           position: 'absolute',
-                          top: 8,
-                          right: 8,
+                          top: 10,
+                          right: 10,
                           display: 'flex',
                           gap: 0.5,
                         }}
@@ -1924,8 +1936,16 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
                             e.stopPropagation();
                             navigate(`/location/${location.id}/edit`);
                           }}
-                            aria-label={t('locations.editAriaLabel', { name: location.name })}
-                          sx={{ bgcolor: 'background.paper', '&:hover': { bgcolor: 'action.hover' } }}
+                          aria-label={t('locations.editAriaLabel', { name: location.name })}
+                          sx={{
+                            minWidth: 36,
+                            minHeight: 36,
+                            borderRadius: 2,
+                            border: 1,
+                            borderColor: 'divider',
+                            bgcolor: 'background.paper',
+                            '&:hover': { bgcolor: 'action.hover' },
+                          }}
                         >
                           <EditIcon fontSize="small" />
                         </IconButton>
@@ -1937,8 +1957,16 @@ const getVenueAccountStatusColor = (status?: string | null): 'success' | 'warnin
                               e.stopPropagation();
                               setDeleteTarget(location);
                             }}
-                              aria-label={t('locations.deleteLocationAria', { name: location.name })}
-                            sx={{ bgcolor: 'background.paper', '&:hover': { bgcolor: 'action.hover' } }}
+                            aria-label={t('locations.deleteLocationAria', { name: location.name })}
+                            sx={{
+                              minWidth: 36,
+                              minHeight: 36,
+                              borderRadius: 2,
+                              border: 1,
+                              borderColor: 'divider',
+                              bgcolor: 'background.paper',
+                              '&:hover': { bgcolor: 'action.hover' },
+                            }}
                           >
                             <DeleteIcon fontSize="small" color="error" />
                           </IconButton>
