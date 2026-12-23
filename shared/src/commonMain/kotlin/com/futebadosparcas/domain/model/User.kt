@@ -125,6 +125,9 @@ data class User(
     // Gamificacao
     val level: Int = 0,
     @SerialName("experience_points") val experiencePoints: Long = 0L,
+    @SerialName("contributor_xp") val contributorXp: Long = 0L,
+    @SerialName("contributor_tier") val contributorTier: String = "OLHEIRO",
+    @SerialName("contributor_weekly_streak") val contributorWeeklyStreak: Int = 0,
     @SerialName("milestones_achieved") val milestonesAchieved: List<String> = emptyList(),
     @SerialName("followers_count") val followersCount: Int = 0,
     @SerialName("following_count") val followingCount: Int = 0,

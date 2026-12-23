@@ -21,6 +21,8 @@ export interface User {
   contributorXp?: number;
   /** Tier de colaborador derivado do contributorXp. */
   contributorTier?: 'OLHEIRO' | 'BOLEIRO_VERIFICADO' | 'CURADOR' | 'EMBAIXADOR';
+  /** Semanas consecutivas contribuindo com quadras. */
+  contributorWeeklyStreak?: number;
 
   // Ratings manuais (0.0 - 5.0)
   strikerRating: number;
@@ -138,6 +140,8 @@ export interface UserStats {
   contributorXp?: number;
   /** Tier de colaborador derivado do contributorXp. */
   contributorTier?: 'OLHEIRO' | 'BOLEIRO_VERIFICADO' | 'CURADOR' | 'EMBAIXADOR';
+  /** Semanas consecutivas contribuindo com quadras. */
+  contributorWeeklyStreak?: number;
 }
 
 export interface UserBadge {

@@ -1,7 +1,24 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-23T13:17:08.731Z",
+  "generatedAt": "2026-12-23T16:43:57.919Z",
   "notes": [
+    {
+      "version": "1.77.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Nova Missão Pós-Jogo de 10 segundos na tela da partida encerrada e contador de Sequência Semanal na Trilha Dupla de XP.",
+      "highlights": [],
+      "added": [
+        "**Missão Pós-Jogo (10s)**: logo após o fim do jogo, responda 3 perguntas rápidas sobre iluminação, preço e gramado para validar a quadra com peso 2x e ganhar +25 XP.",
+        "**Sequência Semanal de Colaborador**: acompanhe suas semanas consecutivas ajudando as quadras e os bônus de +25, +60 e +120 XP direto na Jornada de Nível."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.76.0",
       "buildNumber": null,

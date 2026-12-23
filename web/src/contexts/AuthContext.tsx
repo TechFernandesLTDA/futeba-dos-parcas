@@ -152,6 +152,12 @@ function normalizeUserData(converted: Record<string, unknown>, id: string, raw: 
         ? String(raw.contributor_tier ?? converted.contributorTier)
         : 'OLHEIRO'
     ) as User['contributorTier'],
+    contributorWeeklyStreak:
+      typeof raw.contributor_weekly_streak === 'number' && Number.isFinite(raw.contributor_weekly_streak)
+        ? raw.contributor_weekly_streak
+        : typeof converted.contributorWeeklyStreak === 'number' && Number.isFinite(converted.contributorWeeklyStreak)
+          ? converted.contributorWeeklyStreak
+          : 0,
     strikerRating: typeof converted.strikerRating === 'number' ? converted.strikerRating : 0,
     midRating: typeof converted.midRating === 'number' ? converted.midRating : 0,
     defenderRating: typeof converted.defenderRating === 'number' ? converted.defenderRating : 0,

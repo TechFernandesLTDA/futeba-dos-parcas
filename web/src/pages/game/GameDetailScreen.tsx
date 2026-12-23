@@ -102,6 +102,7 @@ import { GameChatPanel } from './GameChatPanel';
 import { GameCommentsPanel } from './GameCommentsPanel';
 import { PostGameReputationPanel } from './PostGameReputationPanel';
 import { PostGameHighlightsPanel } from './PostGameHighlightsPanel';
+import { PostGameVenueMissionCard } from '../../components/locations/PostGameVenueMissionCard';
 import { PositionChoiceDialog } from './PositionChoiceDialog';
 import { PostGameMessage, usePostGameMessages, useSavePostGameMessage } from '../../hooks/usePostGameMessages';
 import type { Game, GameConfirmation, XpRewardStatus } from '../../types/game';
@@ -1153,6 +1154,13 @@ export const GameDetailScreen: React.FC = () => {
               />
             )}
             {showPostGameMessages && <PostGameMessagesPanel gameId={gameId!} canWrite={canWritePostGameMessage} />}
+            {showPostGameMessages && canWritePostGameMessage && game?.locationId && (
+              <PostGameVenueMissionCard
+                gameId={game.id}
+                locationId={game.locationId}
+                locationName={game.locationName}
+              />
+            )}
             {showPostGameMessages && (
               <PostGameReputationPanel
                 gameId={gameId!}

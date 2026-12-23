@@ -148,7 +148,7 @@ fun VenueCommunitySelfServiceCard(
                 ) {
                     Icon(Icons.Default.AddAPhoto, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Enviar foto")
+                    Text("Enviar foto (+15 XP)")
                 }
                 FilledTonalButton(
                     onClick = { showComposer = !showComposer },
@@ -156,7 +156,7 @@ fun VenueCommunitySelfServiceCard(
                 ) {
                     Icon(Icons.Default.Forum, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Resenha")
+                    Text("Resenha (+5 XP)")
                 }
                 FilledTonalButton(
                     onClick = onCreateGroupClick,

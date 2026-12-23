@@ -234,6 +234,10 @@
     "PHOTO_VOTE": 5,
     "COMMUNITY_POST": 5,
     "CORRECTION_ACCEPTED": 20,
+    "POST_GAME_MISSION": 25,
+    "WEEKLY_STREAK_2": 25,
+    "WEEKLY_STREAK_4": 60,
+    "WEEKLY_STREAK_8": 120,
     "DAILY_CAP_XP": 150
   },
   "contributorTierThresholds": {
