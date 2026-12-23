@@ -6,6 +6,8 @@ import {secureCallable} from "../middleware/secure-callable-wrapper";
 import {isValidCnpj, maskCnpj} from "../validation/cnpj";
 import {isRecord, requireSafeDocId} from "../validation/guards";
 import {isValidPhoneBR} from "../validation/phone-br";
+import {CONTRIBUTOR_XP_ACTIONS} from "../constants";
+import {safeAwardContributorXp} from "../xp/contributor-xp";
 import {
   haversineMeters,
   normalizeBrPhoneDigits,
@@ -1835,6 +1837,17 @@ export const createCommunityLocation = secureCallable<{
       pricesReportedDelta: initialHourlyPrice !== null ? 1 : 0,
     });
 
+    const xpSummary = await safeAwardContributorXp({
+      uid,
+      action: "VENUE_CREATE",
+      eventId: locRef.id,
+      locationId: locRef.id,
+      rawXp:
+        CONTRIBUTOR_XP_ACTIONS.VENUE_CREATE +
+        (initialHourlyPrice !== null ? CONTRIBUTOR_XP_ACTIONS.PRICE_REPORT : 0),
+      reason: "Criação de quadra comunitária",
+    });
+
     return {
       created: true,
       duplicateFound: duplicateCandidates.length > 0,
@@ -1842,6 +1855,7 @@ export const createCommunityLocation = secureCallable<{
       communityStatus: "COMMUNITY_DRAFT" as CommunityVenueStatus,
       duplicateCandidates,
       contributorStats,
+      ...xpSummary,
     };
   }
 );
@@ -2043,6 +2057,19 @@ export const submitLocationPriceReport = secureCallable<{
       checkinBackedDelta: hasCheckinEvidence ? 1 : 0,
     });
 
+    const xpSummary = await safeAwardContributorXp({
+      uid,
+      action: "PRICE_REPORT",
+      eventId: reportRef.id,
+      locationId,
+      rawXp:
+        CONTRIBUTOR_XP_ACTIONS.PRICE_REPORT +
+        (hasCheckinEvidence ? CONTRIBUTOR_XP_ACTIONS.PRICE_REPORT_CHECKIN_BONUS : 0),
+      reason: hasCheckinEvidence ?
+        "Relato de preço com check-in validado" :
+        "Relato de preço comunitário",
+    });
+
     return {
       reportId: reportRef.id,
       locationId,
@@ -2053,6 +2080,7 @@ export const submitLocationPriceReport = secureCallable<{
       freshnessScore: metrics.freshnessScore,
       pointsAwarded,
       contributorStats,
+      ...xpSummary,
     };
   }
 );
@@ -2311,6 +2339,20 @@ export const submitLocationCrossValidation = secureCallable<{
       checkinBackedDelta: hasCheckinEvidence ? 1 : 0,
     });
 
+    const xpSummary = await safeAwardContributorXp({
+      uid,
+      action: "CROSS_VALIDATION_VOTE",
+      eventId: validationId,
+      locationId,
+      rawXp:
+        CONTRIBUTOR_XP_ACTIONS.CROSS_VALIDATION_VOTE +
+        (hasCheckinEvidence ? CONTRIBUTOR_XP_ACTIONS.CROSS_VALIDATION_CHECKIN_BONUS : 0) +
+        (consensusStatus === "AUTO_APPROVED" ?
+          CONTRIBUTOR_XP_ACTIONS.CROSS_VALIDATION_CONSENSUS_BONUS :
+          0),
+      reason: `Validação cruzada (${attribute})`,
+    });
+
     return {
       validationId,
       locationId,
@@ -2329,6 +2371,7 @@ export const submitLocationCrossValidation = secureCallable<{
       freshnessScore: initialMetrics.freshnessScore,
       pointsAwarded,
       contributorStats,
+      ...xpSummary,
     };
   }
 );

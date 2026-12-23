@@ -17,6 +17,10 @@ export interface User {
   role: UserRole;
   level: number;
   experiencePoints: number;
+  /** XP acumulado por contribuicoes comunitarias (quadras, precos, fotos, validacoes). */
+  contributorXp?: number;
+  /** Tier de colaborador derivado do contributorXp. */
+  contributorTier?: 'OLHEIRO' | 'BOLEIRO_VERIFICADO' | 'CURADOR' | 'EMBAIXADOR';
 
   // Ratings manuais (0.0 - 5.0)
   strikerRating: number;
@@ -130,6 +134,10 @@ export interface UserStats {
   winRate: number;
   level: number;
   experiencePoints: number;
+  /** XP acumulado por contribuicoes comunitarias (quadras, precos, fotos, validacoes). */
+  contributorXp?: number;
+  /** Tier de colaborador derivado do contributorXp. */
+  contributorTier?: 'OLHEIRO' | 'BOLEIRO_VERIFICADO' | 'CURADOR' | 'EMBAIXADOR';
 }
 
 export interface UserBadge {

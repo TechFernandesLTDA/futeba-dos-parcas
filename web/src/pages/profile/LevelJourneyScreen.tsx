@@ -7,7 +7,10 @@ import {
   Card,
   CardActionArea,
   CardContent,
+  Chip,
   IconButton,
+  LinearProgress,
+  Stack,
   Divider,
   List,
   ListItem,
@@ -85,6 +88,7 @@ export const LevelJourneyScreen: React.FC = () => {
 
   const [currentXp, setCurrentXp] = useState(0);
   const [currentLevel, setCurrentLevel] = useState(0);
+  const [contributorXp, setContributorXp] = useState(0);
   const [history, setHistory] = useState<LevelHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -195,6 +199,13 @@ export const LevelJourneyScreen: React.FC = () => {
           const xp = getExperiencePoints({ ...raw, ...data });
           setCurrentXp(xp);
           setCurrentLevel(getLevelForXp(xp));
+          const rawContribXp =
+            typeof raw.contributor_xp === 'number' && Number.isFinite(raw.contributor_xp)
+              ? raw.contributor_xp
+              : typeof data.contributorXp === 'number' && Number.isFinite(data.contributorXp)
+                ? data.contributorXp
+                : 0;
+          setContributorXp(Math.max(0, rawContribXp));
         }
         userReady = true;
         markReady();
@@ -418,6 +429,105 @@ export const LevelJourneyScreen: React.FC = () => {
             </Card>
 
             {/* Guia de XP - Colapsável como Android */}
+            {/* Trilha Dupla de XP (Atleta + Colaborador) */}
+            {(() => {
+              const athleteXp = Math.max(0, currentXp - contributorXp);
+              const tierInfo =
+                contributorXp >= 400
+                  ? { label: 'Embaixador', next: null, base: 400, perks: ['Voto com peso 2x na curadoria', 'Publicação direta de fotos', 'Selo Embaixador no perfil', 'Prioridade em parcerias'] }
+                  : contributorXp >= 150
+                    ? { label: 'Curador', next: 400, base: 150, perks: ['Voto com peso 2x na curadoria', 'Publicação direta de fotos', 'Selo Curador no perfil'] }
+                    : contributorXp >= 50
+                      ? { label: 'Boleiro Verificado', next: 150, base: 50, perks: ['Selo verificado na resenha', 'Destaque no ranking comunitário'] }
+                      : { label: 'Olheiro', next: 50, base: 0, perks: ['Ganhe até 150 XP/dia validando quadras'] };
+              const tierProgress = tierInfo.next
+                ? Math.min(100, Math.round(((contributorXp - tierInfo.base) / (tierInfo.next - tierInfo.base)) * 100))
+                : 100;
+
+              return (
+                <Card variant="outlined" sx={{ mb: 2, borderRadius: 3 }}>
+                  <CardContent sx={{ p: 2 }}>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }} spacing={1}>
+                      <Box>
+                        <Typography variant="subtitle1" fontWeight={700}>
+                          Trilha Dupla de XP
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          XP de Campo + XP de Colaborador somam no seu nível geral
+                        </Typography>
+                      </Box>
+                      <Chip size="small" color="primary" label={tierInfo.label} />
+                    </Stack>
+
+                    <Box
+                      sx={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                        gap: 1,
+                        mb: 1.5,
+                      }}
+                    >
+                      <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: alpha(theme.palette.primary.main, 0.08), textAlign: 'center' }}>
+                        <Typography variant="caption" color="text.secondary" display="block">
+                          Em Campo
+                        </Typography>
+                        <Typography variant="subtitle2" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                          {athleteXp.toLocaleString('pt-BR')} XP
+                        </Typography>
+                      </Box>
+                      <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: alpha(theme.palette.success.main, 0.08), textAlign: 'center' }}>
+                        <Typography variant="caption" color="text.secondary" display="block">
+                          Colaborador
+                        </Typography>
+                        <Typography variant="subtitle2" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                          {contributorXp.toLocaleString('pt-BR')} XP
+                        </Typography>
+                      </Box>
+                      <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: alpha(theme.palette.warning.main, 0.1), textAlign: 'center' }}>
+                        <Typography variant="caption" color="text.secondary" display="block">
+                          Total
+                        </Typography>
+                        <Typography variant="subtitle2" fontWeight={700} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                          {currentXp.toLocaleString('pt-BR')} XP
+                        </Typography>
+                      </Box>
+                    </Box>
+
+                    <Box sx={{ mb: 1.5 }}>
+                      <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
+                        <Typography variant="caption" color="text.secondary">
+                          Progresso do tier comunitário
+                        </Typography>
+                        <Typography variant="caption" fontWeight={600} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                          {tierInfo.next
+                            ? `${contributorXp}/${tierInfo.next} XP`
+                            : 'Nível máximo atingido'}
+                        </Typography>
+                      </Stack>
+                      <LinearProgress
+                        variant="determinate"
+                        value={tierProgress}
+                        sx={{ height: 7, borderRadius: 4 }}
+                      />
+                    </Box>
+
+                    <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                      {tierInfo.perks.map((perk) => (
+                        <Chip
+                          key={perk}
+                          size="small"
+                          variant="outlined"
+                          icon={<CheckIcon fontSize="small" />}
+                          label={perk}
+                          sx={{ fontSize: '0.72rem' }}
+                        />
+                      ))}
+                    </Stack>
+                  </CardContent>
+                </Card>
+              );
+            })()}
+
             <Card sx={{ mb: 2 }}>
               <CardContent
                 role="button"

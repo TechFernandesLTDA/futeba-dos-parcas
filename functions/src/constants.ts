@@ -37,6 +37,8 @@ export const STREAK_BONUSES = xpConstants.streakBonuses;
 export const PERFORMANCE_BONUSES = xpConstants.performanceBonuses;
 export const BEHAVIOR_BONUSES = xpConstants.behaviorBonuses;
 export const RETENTION_BONUSES = xpConstants.retentionBonuses;
+export const CONTRIBUTOR_XP_ACTIONS = xpConstants.contributorXpActions;
+export const CONTRIBUTOR_TIER_THRESHOLDS = xpConstants.contributorTierThresholds;
 export const LEVEL_TABLE = xpConstants.levelTable;
 // #4629 item 8: piso de confirmados para pagar XP (fonte: xp-constants.json).
 export const MIN_PLAYERS_FOR_XP =

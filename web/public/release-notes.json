@@ -1,7 +1,25 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-23T12:29:00.578Z",
+  "generatedAt": "2026-12-23T13:17:08.731Z",
   "notes": [
+    {
+      "version": "1.76.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Chegou a Trilha Dupla de XP: acompanhe seu XP de Campo e XP de Colaborador lado a lado, veja os benefícios desbloqueados e ganhe XP ajudando a manter as quadras atualizadas.",
+      "highlights": [],
+      "added": [
+        "**Trilha Dupla de XP no perfil**: na Jornada de Nível, veja quanto veio de partidas em campo e quanto veio contribuindo com quadras, mais a barra de progresso do tier comunitário e os benefícios liberados.",
+        "**Gatilhos claros de contribuição**: o hub da quadra agora destaca lacunas e fotos aguardando validação cruzada com atalho em um clique e o valor exato de XP em jogo.",
+        "**Recompensas visíveis nas ações**: botões de envio de foto, voto e publicação exibem os ganhos de XP e o aviso de confirmação mostra o XP efetivamente creditado."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.75.1",
       "buildNumber": null,

@@ -229,12 +229,21 @@ const submitPhotoCallable = getCallable<
     promotedToGallery: boolean;
     hasCheckinEvidence: boolean;
     pointsAwarded: number;
+    xp_awarded?: number;
+    daily_cap_reached?: boolean;
   }
 >('submitCommunityVenuePhoto');
 
 const votePhotoCallable = getCallable<
   { locationId: string; photoId: string; vote: 'CONFIRM' | 'REJECT' },
-  { photoId: string; status: CommunityPhotoStatus; confirmWeight: number; rejectWeight: number }
+  {
+    photoId: string;
+    status: CommunityPhotoStatus;
+    confirmWeight: number;
+    rejectWeight: number;
+    xp_awarded?: number;
+    daily_cap_reached?: boolean;
+  }
 >('voteCommunityVenuePhoto');
 
 const postMessageCallable = getCallable<
@@ -245,7 +254,13 @@ const postMessageCallable = getCallable<
     linkedGroupId?: string;
     linkedGroupName?: string;
   },
-  { postId: string; status: string; pointsAwarded: number }
+  {
+    postId: string;
+    status: string;
+    pointsAwarded: number;
+    xp_awarded?: number;
+    daily_cap_reached?: boolean;
+  }
 >('postVenueCommunityMessage');
 
 const reactMessageCallable = getCallable<

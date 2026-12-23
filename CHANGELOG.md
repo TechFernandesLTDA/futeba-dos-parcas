@@ -715,6 +715,16 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 
 ## Web
 
+### [1.76.0][web-1.76.0] - 2026-12-23
+
+#### Adicionado
+- `web/src/pages/profile/LevelJourneyScreen.tsx`: card Trilha Dupla de XP (Em Campo, Colaborador, Total), barra de progresso do tier comunitário e chips de benefícios desbloqueados.
+- `web/src/components/locations/VenueCommunitySelfServiceHub.tsx`: banner proativo de lacunas/validações pendentes, chips `+15 XP` / `+5 XP` e exibição de `xp_awarded` / `daily_cap_reached` nos toasts.
+
+#### Mudado
+- `web/src/types/user.ts` e `web/src/contexts/AuthContext.tsx`: mapeamento defensivo de `contributorXp` (`contributor_xp`) e `contributorTier` (`contributor_tier`).
+- `web/src/hooks/useVenueSelfService.ts`: tipagem dos campos `xp_awarded` e `daily_cap_reached` retornados pelos callables.
+
 ### [1.75.1][web-1.75.1] - 2026-12-23
 
 #### Mudado
@@ -3134,6 +3144,16 @@ _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
 
+### [1.28.0][functions-1.28.0] - 2026-12-23
+
+#### Adicionado
+- `shared/xp-constants.json` e `functions/src/_constants/xp-constants.json`: adicionadas tabelas `contributorXpActions` e `contributorTierThresholds` em paridade.
+- `functions/src/xp/contributor-xp.ts`: motor transacional idempotente `awardContributorXp` / `safeAwardContributorXp` com teto diário BRT, `xp_logs/contrib_*`, atualização de `experience_points`, `contributor_xp`, `level`, `contributor_tier` e espelhamento de badges em `user_badges`.
+- `functions/test/contributor-xp.test.ts`: testes de tiers, idempotência, teto diário BRT e virada de dia.
+
+#### Mudado
+- Integrado `safeAwardContributorXp` nos callables `createCommunityLocation`, `submitLocationPriceReport`, `submitLocationCrossValidation`, `submitCommunityVenuePhoto`, `voteCommunityVenuePhoto` (inclui bônus de aprovação ao uploader) e `postVenueCommunityMessage`.
+
 ### [1.27.0][functions-1.27.0] - 2026-12-23
 
 #### Adicionado
@@ -4255,6 +4275,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.76.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.76.0.md
 [web-1.75.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.75.1.md
 [web-1.75.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.75.0.md
 [web-1.74.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.74.0.md
@@ -4490,6 +4511,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.28.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.28.0.md
 [functions-1.27.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.27.0.md
 [functions-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.26.0.md
 [functions-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.25.0.md
