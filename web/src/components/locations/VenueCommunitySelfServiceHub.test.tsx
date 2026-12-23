@@ -27,6 +27,14 @@ vi.mock('../../contexts/ToastContext', () => ({
   useToast: () => ({ showSuccess: mockShowSuccess, showError: mockShowError }),
 }));
 
+vi.mock('../../hooks/useCommunityVenueIntelligence', () => ({
+  readLocationIntelligence: () => ({
+    communityStatus: 'COMMUNITY_DRAFT',
+    communityIntelligenceScore: 40,
+    communityPricing: null,
+  }),
+}));
+
 vi.mock('../../hooks/useVenueSelfService', () => ({
   PHOTO_MAX_BYTES: 5 * 1024 * 1024,
   useVenueSelfService: () => ({
