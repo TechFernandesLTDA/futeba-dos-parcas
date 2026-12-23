@@ -59,6 +59,7 @@ import com.futebadosparcas.ui.settings.SettingsViewModel
 import com.futebadosparcas.ui.statistics.RankingViewModel
 import com.futebadosparcas.ui.statistics.StatisticsViewModel
 import com.futebadosparcas.ui.theme.ThemeViewModel
+import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -321,7 +322,7 @@ val viewModelKoinModule = module {
 
     viewModel {
         LocationDetailViewModel(
-            application = get(),
+            application = androidApplication(),
             locationRepository = get(),
             userRepository = get(),
             addressRepository = get(),

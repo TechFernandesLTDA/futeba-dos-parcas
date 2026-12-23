@@ -1,7 +1,24 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-23T16:43:57.912Z",
+  "generatedAt": "2026-12-23T19:09:40.362Z",
   "notes": [
+    {
+      "version": "1.59.1",
+      "buildNumber": 120,
+      "releaseDate": "2026-12-23",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Corrigimos o fechamento inesperado ao abrir ou cadastrar quadras pelo Painel do Dono de Quadra e um erro de estabilidade na tela de jogadores próximos.",
+      "highlights": [],
+      "added": [],
+      "improved": [],
+      "fixed": [
+        "**Painel do Dono de Quadra**: abrir detalhes, editar ou adicionar uma quadra agora funciona corretamente sem fechar o app.",
+        "**Jogadores próximos**: corrigido erro de layout que fechava o app ao exibir estados vazios ou de erro na lista."
+      ],
+      "issueRefs": []
+    },
     {
       "version": "1.59.0",
       "buildNumber": 119,

@@ -10,6 +10,7 @@ import com.futebadosparcas.util.RealtimeTelemetry
 import com.futebadosparcas.data.auth.PasskeyManager
 import com.futebadosparcas.data.cache.MemoryCache
 import com.futebadosparcas.ui.games.teamformation.SavedFormationRepository
+import com.futebadosparcas.data.datasource.FieldPhotoDataSource
 import com.futebadosparcas.data.datasource.GroupPhotoDataSource
 import com.futebadosparcas.domain.service.FieldAvailabilityService
 import com.futebadosparcas.domain.service.TimeSuggestionService
@@ -71,6 +72,10 @@ val utilKoinModule = module {
 
     single<GroupPhotoDataSource> {
         GroupPhotoDataSource(get(), androidContext())
+    }
+
+    single<FieldPhotoDataSource> {
+        FieldPhotoDataSource(get(), androidContext())
     }
 
     single<TimeSuggestionService> {

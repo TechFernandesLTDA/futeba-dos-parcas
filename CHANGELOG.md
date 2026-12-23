@@ -39,6 +39,15 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.59.1][android-1.59.1] - 2026-12-23
+
+#### Corrigido
+- `app/.../UtilKoinModule.kt`: registrado `FieldPhotoDataSource` no Koin para resolver `LocationDetailViewModel` (`NoDefinitionFoundException` em `1.59.0 (119)`).
+- `app/.../ViewModelKoinModule.kt`: `LocationDetailViewModel` agora usa `androidApplication()`.
+- `app/.../EmptyState.kt` e `NearbyPlayersScreen.kt`: adicionado `scrollable: Boolean = true` para evitar `verticalScroll()` dentro de `LazyColumn`.
+- `app/.../FieldOwnerDashboardScreen.kt`: chaves seguras com `itemsIndexed` na lista de locais do dono.
+- `app/.../KoinGraphTest.kt`: teste ampliado para validar todas as dependências de todos os ViewModels registrados em `allKoinModules`.
+
 ### [1.59.0][android-1.59.0] - 2026-12-23
 
 #### Mudado
@@ -4246,6 +4255,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.59.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.59.1.md
 [android-1.59.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.59.0.md
 [android-1.58.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.58.1.md
 [android-1.58.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.58.0.md
