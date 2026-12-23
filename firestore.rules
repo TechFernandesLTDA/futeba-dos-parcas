@@ -2698,6 +2698,24 @@ service cloud.firestore {
         // Escrita exclusiva via Cloud Functions (Admin SDK)
         allow write: if false;
       }
+
+      // ==========================================
+      // SUB-COLECAO: community_photos (fotos da comunidade)
+      // Escrita exclusiva via Cloud Functions / Admin SDK.
+      // ==========================================
+      match /community_photos/{photoId} {
+        allow read: if isAuthenticated();
+        allow write: if false;
+      }
+
+      // ==========================================
+      // SUB-COLECAO: community_posts (resenha, vagas, alertas e convites)
+      // Escrita exclusiva via Cloud Functions / Admin SDK.
+      // ==========================================
+      match /community_posts/{postId} {
+        allow read: if isAuthenticated();
+        allow write: if false;
+      }
     }
 
     // ============================================

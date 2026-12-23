@@ -1,5 +1,7 @@
 package com.futebadosparcas.data.service
 
+import android.content.Context
+import android.net.Uri
 import com.futebadosparcas.domain.model.CommunityPricingSummary
 import com.futebadosparcas.domain.model.CommunityVenueStatus
 import com.futebadosparcas.domain.model.ContributorTier
@@ -12,8 +14,12 @@ import com.futebadosparcas.domain.model.TimeSlotPricingSummary
 import com.futebadosparcas.domain.model.VenueIntelligenceScore
 import com.futebadosparcas.domain.model.VenueModality
 import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.storage.StorageMetadata
 import kotlinx.coroutines.tasks.await
 import org.koin.core.context.GlobalContext
 
@@ -77,14 +83,48 @@ data class OwnershipClaimResult(
     val whatsappUrl: String
 )
 
+data class CommunityVenuePhotoItem(
+    val id: String,
+    val uploaderUid: String,
+    val uploaderName: String,
+    val photoUrl: String,
+    val category: String,
+    val caption: String?,
+    val status: String,
+    val hasCheckinEvidence: Boolean,
+    val confirmWeight: Int,
+    val rejectWeight: Int,
+    val myVote: String?
+)
+
+data class CommunityVenuePostItem(
+    val id: String,
+    val authorUid: String,
+    val authorName: String,
+    val type: String,
+    val message: String,
+    val likesCount: Int,
+    val flagsCount: Int,
+    val likedByMe: Boolean,
+    val flaggedByMe: Boolean
+)
+
+data class VenueSelfServiceSnapshot(
+    val photos: List<CommunityVenuePhotoItem> = emptyList(),
+    val posts: List<CommunityVenuePostItem> = emptyList()
+)
+
 /**
- * Serviço direto para leitura ao vivo no Firestore e chamada das 5 Cloud Functions
- * de Inteligência Comunitária de Quadras (southamerica-east1), sem alterar Koin.
+ * Serviço direto para leitura ao vivo no Firestore e chamada das Cloud Functions
+ * de Inteligência Comunitária e Autogestão de Quadras (southamerica-east1),
+ * obtendo FirebaseFirestore e FirebaseStorage via Koin.
  */
 object CommunityVenueIntelligenceService {
     private const val REGION = "southamerica-east1"
 
     private fun firestore(): FirebaseFirestore = GlobalContext.get().get()
+    private fun storage(): FirebaseStorage = GlobalContext.get().get()
+    private fun currentUid(): String? = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
     private fun functions(): FirebaseFunctions = FirebaseFunctions.getInstance(REGION)
 
     suspend fun fetchLiveVenueIntelligence(locationId: String): Result<LiveVenueIntelligence> =
@@ -359,5 +399,151 @@ object CommunityVenueIntelligenceService {
             byModality = byModality,
             updatedAt = updatedAtMillis
         )
+    }
+
+    suspend fun fetchVenueSelfService(locationId: String): Result<VenueSelfServiceSnapshot> =
+        runCatching {
+            val uid = currentUid()
+            val locRef = firestore().collection("locations").document(locationId)
+            val photosSnap = locRef.collection("community_photos")
+                .whereIn("status", listOf("APPROVED", "PENDING"))
+                .orderBy("created_at", Query.Direction.DESCENDING)
+                .limit(20)
+                .get()
+                .await()
+
+            val postsSnap = locRef.collection("community_posts")
+                .whereEqualTo("status", "ACTIVE")
+                .orderBy("created_at", Query.Direction.DESCENDING)
+                .limit(25)
+                .get()
+                .await()
+
+            val photos = photosSnap.documents.map { doc ->
+                val d = doc.data.orEmpty()
+                val voters = d["voters"] as? Map<*, *>
+                val myEntry = uid?.let { voters?.get(it) as? Map<*, *> }
+                CommunityVenuePhotoItem(
+                    id = doc.id,
+                    uploaderUid = d["uploader_uid"] as? String ?: "",
+                    uploaderName = d["uploader_name"] as? String ?: "Boleiro",
+                    photoUrl = d["photo_url"] as? String ?: "",
+                    category = d["category"] as? String ?: "PITCH",
+                    caption = d["caption"] as? String,
+                    status = d["status"] as? String ?: "PENDING",
+                    hasCheckinEvidence = d["has_checkin_evidence"] as? Boolean ?: false,
+                    confirmWeight = (d["confirm_weight"] as? Number)?.toInt() ?: 0,
+                    rejectWeight = (d["reject_weight"] as? Number)?.toInt() ?: 0,
+                    myVote = myEntry?.get("vote") as? String
+                )
+            }
+
+            val posts = postsSnap.documents.map { doc ->
+                val d = doc.data.orEmpty()
+                val likedBy = (d["liked_by"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
+                val flaggedBy = (d["flagged_by"] as? List<*>)?.mapNotNull { it as? String }.orEmpty()
+                CommunityVenuePostItem(
+                    id = doc.id,
+                    authorUid = d["author_uid"] as? String ?: "",
+                    authorName = d["author_name"] as? String ?: "Boleiro",
+                    type = d["type"] as? String ?: "RESENHA",
+                    message = d["message"] as? String ?: "",
+                    likesCount = (d["likes_count"] as? Number)?.toInt() ?: likedBy.size,
+                    flagsCount = (d["flags_count"] as? Number)?.toInt() ?: flaggedBy.size,
+                    likedByMe = uid != null && likedBy.contains(uid),
+                    flaggedByMe = uid != null && flaggedBy.contains(uid)
+                )
+            }
+
+            VenueSelfServiceSnapshot(photos = photos, posts = posts)
+        }
+
+    suspend fun uploadAndSubmitCommunityPhoto(
+        context: Context,
+        locationId: String,
+        uri: Uri,
+        category: String = "PITCH",
+        caption: String? = null,
+        isCoverCandidate: Boolean = false
+    ): Result<Pair<String, Int>> = runCatching {
+        val uid = currentUid() ?: error("Usuário não autenticado.")
+        val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+        val ext = when (mime) {
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> "jpg"
+        }
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: error("Não foi possível ler a imagem selecionada.")
+        require(bytes.size <= 5 * 1024 * 1024) { "A foto deve ter no máximo 5 MB." }
+
+        val path = "locations/$locationId/community_photos/$uid/${System.currentTimeMillis()}.$ext"
+        val ref = storage().reference.child(path)
+        val metadata = StorageMetadata.Builder().setContentType(mime).build()
+        ref.putBytes(bytes, metadata).await()
+        val downloadUrl = ref.downloadUrl.await().toString()
+
+        val payload = hashMapOf<String, Any>(
+            "locationId" to locationId,
+            "photoUrl" to downloadUrl,
+            "storagePath" to path,
+            "category" to category,
+            "isCoverCandidate" to isCoverCandidate
+        )
+        caption?.trim()?.takeIf { it.isNotEmpty() }?.let { payload["caption"] = it }
+
+        val res = functions().getHttpsCallable("submitCommunityVenuePhoto").call(payload).await()
+        val map = res.data as? Map<*, *> ?: emptyMap<String, Any>()
+        val status = map["status"] as? String ?: "PENDING"
+        val points = (map["pointsAwarded"] as? Number)?.toInt() ?: 15
+        status to points
+    }
+
+    suspend fun voteCommunityVenuePhoto(
+        locationId: String,
+        photoId: String,
+        vote: String
+    ): Result<String> = runCatching {
+        val res = functions().getHttpsCallable("voteCommunityVenuePhoto").call(
+            hashMapOf(
+                "locationId" to locationId,
+                "photoId" to photoId,
+                "vote" to vote
+            )
+        ).await()
+        val map = res.data as? Map<*, *> ?: emptyMap<String, Any>()
+        map["status"] as? String ?: "PENDING"
+    }
+
+    suspend fun postVenueCommunityMessage(
+        locationId: String,
+        type: String,
+        message: String
+    ): Result<Int> = runCatching {
+        val res = functions().getHttpsCallable("postVenueCommunityMessage").call(
+            hashMapOf(
+                "locationId" to locationId,
+                "type" to type,
+                "message" to message.trim()
+            )
+        ).await()
+        val map = res.data as? Map<*, *> ?: emptyMap<String, Any>()
+        (map["pointsAwarded"] as? Number)?.toInt() ?: 5
+    }
+
+    suspend fun reactVenueCommunityMessage(
+        locationId: String,
+        postId: String,
+        action: String
+    ): Result<String> = runCatching {
+        val res = functions().getHttpsCallable("reactVenueCommunityMessage").call(
+            hashMapOf(
+                "locationId" to locationId,
+                "postId" to postId,
+                "action" to action
+            )
+        ).await()
+        val map = res.data as? Map<*, *> ?: emptyMap<String, Any>()
+        map["status"] as? String ?: "ACTIVE"
     }
 }

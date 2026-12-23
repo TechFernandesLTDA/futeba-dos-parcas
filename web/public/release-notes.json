@@ -1,7 +1,25 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-22T23:46:05.729Z",
+  "generatedAt": "2026-12-23T00:39:15.946Z",
   "notes": [
+    {
+      "version": "1.74.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Comunidade autossuficiente de quadras: envie e valide fotos, converse na resenha ao vivo, convide pelo WhatsApp e crie grupos direto da tela da quadra.",
+      "highlights": [],
+      "added": [
+        "**Fotos da comunidade com validação por consenso**: envie fotos de gramado, fachada, iluminação, vestiário, estacionamento ou tabela de preços. Quem tem check-in ou é Curador publica na hora; demais entram por consenso com 3 pontos de confirmação.",
+        "**Resenha ao vivo da quadra**: publique recados nas categorias Resenha, Vaga aberta, Alerta ou Convite de grupo, curta publicações e ajude na automoderação (3 sinalizações ocultam automaticamente).",
+        "**Criar grupo e convidar em 1 clique**: crie um grupo já preenchido com o nome e a cidade da quadra, copie o link direto ou compartilhe o convite pronto no WhatsApp com endereço e preço médio da comunidade."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.73.0",
       "buildNumber": null,
