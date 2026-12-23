@@ -43,11 +43,6 @@ interface SubmitPostGameVenueMissionResult {
   weekly_streak_bonus?: number;
 }
 
-const submitPostGameVenueMissionCallable = getCallable<
-  SubmitPostGameVenueMissionPayload,
-  SubmitPostGameVenueMissionResult
->('submitPostGameVenueMission');
-
 interface PostGameVenueMissionCardProps {
   gameId: string;
   locationId: string;
@@ -99,6 +94,10 @@ export const PostGameVenueMissionCard: React.FC<PostGameVenueMissionCardProps> =
         ...(priceStillAccurate === false && parsedPrice !== undefined ? { hourlyPrice: parsedPrice } : {}),
         ...(surfaceQuality !== null ? { surfaceQuality } : {}),
       };
+      const submitPostGameVenueMissionCallable = getCallable<
+        SubmitPostGameVenueMissionPayload,
+        SubmitPostGameVenueMissionResult
+      >('submitPostGameVenueMission');
       const res = await submitPostGameVenueMissionCallable(payload);
       const data = res.data;
       setSubmitted(true);
