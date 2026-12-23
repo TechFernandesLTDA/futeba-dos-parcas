@@ -954,7 +954,8 @@ fun AppNavHost(
             // LocationDetailScreen tem sua própria TopBar no Scaffold
             LocationDetailScreen(
                 viewModel = viewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onCreateGroupClick = { navController.navigate(Screen.CreateGroup.route) }
             )
         }
 

@@ -497,6 +497,24 @@ service firebase.storage {
     }
 
     // ============================================
+    // FOTOS DA COMUNIDADE DE QUADRAS (Autogestão)
+    // Path: locations/{locationId}/community_photos/{userId}/{fileName}
+    // Qualquer autenticado pode enviar foto para moderação/consenso
+    // comunitário via Cloud Function submitCommunityVenuePhoto.
+    // ============================================
+    match /locations/{locationId}/community_photos/{userId}/{fileName} {
+      allow read: if isAuthenticated() &&
+                    isPublicLocationImageFile(fileName);
+      allow create: if resource == null &&
+                      isOwner(userId) &&
+                      isPublicLocationImageFile(fileName) &&
+                      isImage() &&
+                      isUnderSize(5);
+      allow update: if false;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // ============================================
     // FOTOS DE CAMPOS (Fields dentro de Locations)
     // Path: locations/{locationId}/fields/{timestamp}.jpg
     // ============================================

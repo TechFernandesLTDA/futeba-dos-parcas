@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
   Typography,
@@ -39,6 +39,9 @@ export const CreateGroupScreen: React.FC = () => {
   const { t } = useTranslation();
   useDocumentTitle(t('page.title.createGroup'));
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const prefillLocationName = searchParams.get('locationName')?.trim() || '';
+  const prefillCity = searchParams.get('city')?.trim() || '';
 
   const { createGroup, loading, error } = useCreateGroup();
   const { showError } = useToast();
@@ -49,8 +52,10 @@ export const CreateGroupScreen: React.FC = () => {
     isPublic: boolean;
     defaultGender?: GameGender;
   }>({
-    name: '',
-    description: '',
+    name: prefillLocationName ? `Pelada — ${prefillLocationName}` : '',
+    description: prefillLocationName
+      ? `Grupo da comunidade na quadra ${prefillLocationName}${prefillCity ? ` (${prefillCity})` : ''}.`
+      : '',
     isPublic: false,
     defaultGender: undefined,
   });

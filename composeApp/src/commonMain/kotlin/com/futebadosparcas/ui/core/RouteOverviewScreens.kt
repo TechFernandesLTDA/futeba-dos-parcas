@@ -627,13 +627,13 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
                 item {
                     OverviewCard {
                         Text(
-                            text = "Cadastre quadras, preços e valide dados",
+                            text = "Comunidade autossuficiente de quadras",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Quanto mais informações e validações cruzadas, mais completo fica o ranking da sua cidade.",
+                            text = "Cadastre quadras, envie e valide fotos, converse na resenha, convide no WhatsApp e crie grupos direto do local.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

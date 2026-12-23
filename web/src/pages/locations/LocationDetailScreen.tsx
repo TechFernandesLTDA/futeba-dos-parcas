@@ -33,6 +33,7 @@ import { LocationEnhancementsPanel } from '../../components/locations/LocationEn
 import { LocationCommunityHub } from '../../components/locations/LocationCommunityHub';
 import { CommunityPricePanel } from '../../components/locations/CommunityPricePanel';
 import { OwnerClaimBanner } from '../../components/locations/OwnerClaimBanner';
+import { VenueCommunitySelfServiceHub } from '../../components/locations/VenueCommunitySelfServiceHub';
 import {
   LocationOn as LocationIcon,
   Phone as PhoneIcon,
@@ -798,6 +799,7 @@ export const LocationDetailScreen: React.FC = () => {
         <LocationEnhancementsPanel location={location} fields={fields} canEdit={userCanEdit} />
         <CommunityPricePanel location={location} />
         <LocationCommunityHub location={location} canEdit={userCanEdit} />
+        <VenueCommunitySelfServiceHub location={location} />
         {!userCanEdit && (
           <OwnerClaimBanner location={location} reviewsCountOverride={reviewCount} />
         )}

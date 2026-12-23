@@ -1,7 +1,25 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-22T23:46:05.724Z",
+  "generatedAt": "2026-12-23T00:39:15.940Z",
   "notes": [
+    {
+      "version": "1.57.0",
+      "buildNumber": 116,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Comunidade autossuficiente direto na quadra: envie e valide fotos, converse na resenha ao vivo, convide no WhatsApp e crie seu grupo em 1 toque.",
+      "highlights": [],
+      "added": [
+        "**Envio e validação de fotos da quadra**: escolha uma imagem direto da galeria do celular, publique instantaneamente se já fez check-in ou deixe a comunidade validar por consenso.",
+        "**Resenha ao vivo e automoderação**: publique recados de Resenha, Vaga aberta, Alerta ou Convite, curta mensagens e sinalize conteúdo inadequado (3 sinalizações ocultam automaticamente).",
+        "**Criar grupo e convidar pela quadra**: atalhos nativos com alvos acessíveis para abrir a criação de grupo ou compartilhar a quadra no WhatsApp."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.56.0",
       "buildNumber": 115,

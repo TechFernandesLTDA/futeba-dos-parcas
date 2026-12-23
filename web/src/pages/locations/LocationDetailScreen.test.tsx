@@ -128,7 +128,8 @@ vi.mock('../../utils/logger', () => ({
   }),
 }));
 
-vi.mock('../../services/firebase', () => ({ db: {} }));
+vi.mock('../../services/firebase', () => ({ db: {}, app: {} }));
+vi.mock('../../services/firebaseStorage', () => ({ storage: {} }));
 vi.mock('../../services/cloudFunctions', () => ({
   getCallable: () => vi.fn(),
   submitLocationCorrection: vi.fn(),

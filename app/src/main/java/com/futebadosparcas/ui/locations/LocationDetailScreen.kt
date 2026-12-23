@@ -55,6 +55,10 @@ import com.futebadosparcas.ui.locations.components.CommunityPriceReportDialog
 import com.futebadosparcas.ui.locations.components.CommunityPricingCard
 import com.futebadosparcas.ui.locations.components.OwnerClaimBannerCard
 import com.futebadosparcas.ui.locations.components.OwnerClaimDialog
+import com.futebadosparcas.ui.locations.components.VenueCommunitySelfServiceCard
+import com.google.firebase.auth.FirebaseAuth
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import com.futebadosparcas.ui.navigation.components.SecondaryTopBar
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
@@ -64,15 +68,28 @@ import com.futebadosparcas.ui.theme.statusBarsPadding
 @Composable
 fun LocationDetailScreen(
     viewModel: LocationDetailViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onCreateGroupClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val fieldOwners by viewModel.fieldOwners.collectAsStateWithLifecycle()
     val liveIntelligence by viewModel.liveIntelligence.collectAsStateWithLifecycle()
+    val selfServiceSnapshot by viewModel.selfServiceSnapshot.collectAsStateWithLifecycle()
     val communityActionLoading by viewModel.communityActionLoading.collectAsStateWithLifecycle()
+    val currentUserId = remember { runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull() }
     val context = LocalContext.current
     var showPriceReportDialog by remember { mutableStateOf(false) }
     var showOwnerClaimDialog by remember { mutableStateOf(false) }
+    var pendingPhotoLocationId by remember { mutableStateOf<String?>(null) }
+    val communityPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val locId = pendingPhotoLocationId
+        pendingPhotoLocationId = null
+        if (uri != null && !locId.isNullOrBlank()) {
+            viewModel.uploadCommunityPhoto(locId, uri)
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.communityActionMessage.collect { msg ->
@@ -573,6 +590,46 @@ fun LocationDetailScreen(
                                 )
                             }
                         }
+
+                        VenueCommunitySelfServiceCard(
+                            snapshot = selfServiceSnapshot,
+                            currentUserId = currentUserId,
+                            isBusy = communityActionLoading,
+                            onPickPhoto = {
+                                pendingPhotoLocationId = currentLocation.id
+                                communityPhotoPicker.launch(
+                                    androidx.activity.result.PickVisualMediaRequest(
+                                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                                    )
+                                )
+                            },
+                            onVotePhoto = { photoId, vote ->
+                                viewModel.voteCommunityPhoto(currentLocation.id, photoId, vote)
+                            },
+                            onPostMessage = { type, message ->
+                                viewModel.postVenueCommunityMessage(currentLocation.id, type, message)
+                            },
+                            onReactMessage = { postId, action ->
+                                viewModel.reactVenueCommunityMessage(currentLocation.id, postId, action)
+                            },
+                            onCreateGroupClick = onCreateGroupClick,
+                            onShareWhatsAppClick = {
+                                val text = buildString {
+                                    append("Bora jogar em ${currentLocation.name.ifBlank { "nossa quadra" }}!\n")
+                                    if (currentLocation.address.isNotBlank()) {
+                                        append("Endereço: ${currentLocation.address}\n")
+                                    }
+                                    append("Veja fotos, resenha, preços e crie seu grupo: https://futebadosparcas.com.br/locations/${currentLocation.id}")
+                                }
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, text)
+                                }
+                                runCatching {
+                                    context.startActivity(Intent.createChooser(intent, "Convidar pela quadra"))
+                                }
+                            }
+                        )
                     }
                 }
 

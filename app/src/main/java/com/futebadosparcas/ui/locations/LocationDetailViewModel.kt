@@ -42,6 +42,7 @@ import com.futebadosparcas.util.toKmpCashboxEntry
 import com.futebadosparcas.util.toKmpNotificationType
 import com.futebadosparcas.data.service.CommunityVenueIntelligenceService
 import com.futebadosparcas.data.service.LiveVenueIntelligence
+import com.futebadosparcas.data.service.VenueSelfServiceSnapshot
 import com.futebadosparcas.domain.model.CrossValidationAttribute
 import com.futebadosparcas.domain.model.OwnershipClaimRole
 import com.futebadosparcas.domain.model.PriceTimeSlot
@@ -79,6 +80,9 @@ class LocationDetailViewModel(
 
     private val _liveIntelligence = MutableStateFlow<LiveVenueIntelligence?>(null)
     val liveIntelligence: StateFlow<LiveVenueIntelligence?> = _liveIntelligence
+
+    private val _selfServiceSnapshot = MutableStateFlow(VenueSelfServiceSnapshot())
+    val selfServiceSnapshot: StateFlow<VenueSelfServiceSnapshot> = _selfServiceSnapshot
 
     private val _communityActionLoading = MutableStateFlow(false)
     val communityActionLoading: StateFlow<Boolean> = _communityActionLoading
@@ -617,6 +621,11 @@ class LocationDetailViewModel(
                 .onSuccess { _liveIntelligence.value = it }
                 .onFailure { AppLogger.w(TAG) { "Falha ao carregar inteligência comunitária de $locationId: ${it.message}" } }
         }
+        viewModelScope.launch {
+            CommunityVenueIntelligenceService.fetchVenueSelfService(locationId)
+                .onSuccess { _selfServiceSnapshot.value = it }
+                .onFailure { AppLogger.w(TAG) { "Falha ao carregar fotos/resenha de $locationId: ${it.message}" } }
+        }
     }
 
     fun submitCommunityPriceReport(
@@ -720,6 +729,102 @@ class LocationDetailViewModel(
                 onFailure = { error ->
                     _communityActionMessage.tryEmit(
                         FirestoreErrorMapper.toUserMessage(error.message, "enviar reivindicação")
+                    )
+                }
+            )
+            _communityActionLoading.value = false
+        }
+    }
+
+    fun uploadCommunityPhoto(locationId: String, uri: Uri, category: String = "PITCH", caption: String? = null) {
+        if (locationId.isBlank() || _communityActionLoading.value) return
+        viewModelScope.launch {
+            _communityActionLoading.value = true
+            CommunityVenueIntelligenceService.uploadAndSubmitCommunityPhoto(
+                context = getApplication(),
+                locationId = locationId,
+                uri = uri,
+                category = category,
+                caption = caption
+            ).fold(
+                onSuccess = { (status, points) ->
+                    val msg = if (status == "APPROVED") {
+                        "Foto publicada na galeria! +$points pts."
+                    } else {
+                        "Foto enviada para validação comunitária! +$points pts."
+                    }
+                    _communityActionMessage.tryEmit(msg)
+                    refreshLiveVenueIntelligence(locationId)
+                },
+                onFailure = { error ->
+                    _communityActionMessage.tryEmit(
+                        FirestoreErrorMapper.toUserMessage(error.message, "enviar foto da quadra")
+                    )
+                }
+            )
+            _communityActionLoading.value = false
+        }
+    }
+
+    fun voteCommunityPhoto(locationId: String, photoId: String, vote: String) {
+        if (locationId.isBlank() || _communityActionLoading.value) return
+        viewModelScope.launch {
+            _communityActionLoading.value = true
+            CommunityVenueIntelligenceService.voteCommunityVenuePhoto(locationId, photoId, vote).fold(
+                onSuccess = { status ->
+                    val msg = when (status) {
+                        "APPROVED" -> "Foto confirmada e promovida à galeria!"
+                        "REJECTED" -> "Foto removida pelo consenso."
+                        else -> "Voto registrado (+5 pts)."
+                    }
+                    _communityActionMessage.tryEmit(msg)
+                    refreshLiveVenueIntelligence(locationId)
+                },
+                onFailure = { error ->
+                    _communityActionMessage.tryEmit(
+                        FirestoreErrorMapper.toUserMessage(error.message, "votar na foto")
+                    )
+                }
+            )
+            _communityActionLoading.value = false
+        }
+    }
+
+    fun postVenueCommunityMessage(locationId: String, type: String, message: String) {
+        if (locationId.isBlank() || _communityActionLoading.value) return
+        viewModelScope.launch {
+            _communityActionLoading.value = true
+            CommunityVenueIntelligenceService.postVenueCommunityMessage(locationId, type, message).fold(
+                onSuccess = { points ->
+                    _communityActionMessage.tryEmit("Publicado na resenha! +$points pts.")
+                    refreshLiveVenueIntelligence(locationId)
+                },
+                onFailure = { error ->
+                    _communityActionMessage.tryEmit(
+                        FirestoreErrorMapper.toUserMessage(error.message, "publicar recado")
+                    )
+                }
+            )
+            _communityActionLoading.value = false
+        }
+    }
+
+    fun reactVenueCommunityMessage(locationId: String, postId: String, action: String) {
+        if (locationId.isBlank() || _communityActionLoading.value) return
+        viewModelScope.launch {
+            _communityActionLoading.value = true
+            CommunityVenueIntelligenceService.reactVenueCommunityMessage(locationId, postId, action).fold(
+                onSuccess = { status ->
+                    if (action == "FLAG") {
+                        _communityActionMessage.tryEmit(
+                            if (status == "HIDDEN_BY_COMMUNITY") "Mensagem ocultada pela comunidade." else "Sinalização registrada."
+                        )
+                    }
+                    refreshLiveVenueIntelligence(locationId)
+                },
+                onFailure = { error ->
+                    _communityActionMessage.tryEmit(
+                        FirestoreErrorMapper.toUserMessage(error.message, "reagir à mensagem")
                     )
                 }
             )

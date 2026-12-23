@@ -1,7 +1,24 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-22T23:46:05.730Z",
+  "generatedAt": "2026-12-23T00:39:15.947Z",
   "notes": [
+    {
+      "version": "1.22.0",
+      "buildNumber": 51,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Comunidade autossuficiente de quadras atualizada no iOS com acesso a fotos, resenha ao vivo, convites no WhatsApp e criação rápida de grupos.",
+      "highlights": [],
+      "added": [
+        "**Visão autossuficiente em Locais**: destaque claro para cadastro de quadras, envio e validação de fotos, resenha ao vivo, convites no WhatsApp e criação de grupos direto do local.",
+        "**Atalho rápido para donos de quadra**: solicitação oficial por e-mail (contato@techfernandes.com.br) com informações e tração da arena."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.21.0",
       "buildNumber": 50,
