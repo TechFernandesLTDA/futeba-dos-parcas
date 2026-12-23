@@ -21,6 +21,7 @@ import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDirtyGuard } from '../../hooks/useDirtyGuard';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
+import { useHideMobileTopBar } from '../../hooks/useMobileTopBarVisibility';
 import { useNavigateBack } from '../../hooks/useNavigateBack';
 import { pageSpacing } from '../../theme/pageTokens';
 import { getNavigationGlassStyles } from '../../theme/navigationGlass';
@@ -70,6 +71,7 @@ export function FormScaffold({
   const theme = useTheme();
   const { t } = useTranslation();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  useHideMobileTopBar(!isDesktop);
   const { isBlocked, attemptClose, proceed, cancel } = useDirtyGuard(isDirty);
   const kbdInset = useKeyboardInset();
   // Fechar volta pra origem (navigate(-1)). Sem histórico cai em closeDestination.
@@ -138,7 +140,9 @@ export function FormScaffold({
           mx: 'auto',
           px: { xs: 2, md: 3 },
           pt: { xs: 2, md: 2.5 },
-          pb: footer ? { xs: 2, md: 2.5 } : { xs: 2.5, md: 3 },
+          pb: footer
+            ? { xs: 'calc(112px + env(safe-area-inset-bottom, 0px))', md: 3 }
+            : { xs: 'calc(96px + env(safe-area-inset-bottom, 0px))', md: 3 },
         }}
       >
         {children}

@@ -227,7 +227,8 @@ export const CreateDateTimeSection: React.FC<CreateDateTimeSectionProps> = ({
                 sx={{
                   fontWeight: isSelected ? 700 : 500,
                   minHeight: 34,
-                  borderRadius: 999,
+                  borderRadius: 2,
+                  fontVariantNumeric: 'tabular-nums',
                   cursor: 'pointer',
                 }}
               />

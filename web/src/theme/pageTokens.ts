@@ -18,8 +18,8 @@ export const pageSpacing = {
     lg: 3,
   } satisfies Partial<Record<Breakpoint, number>>,
   pagePaddingBottom: {
-    xs: 8,
-    sm: 5,
+    xs: 12,
+    sm: 6,
     md: 3,
   } satisfies Partial<Record<Breakpoint, number>>,
   sectionSpacing: 2,

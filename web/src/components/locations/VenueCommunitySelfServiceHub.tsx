@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Avatar,
@@ -118,6 +119,7 @@ function formatRelativeTime(date: Date | null): string {
 export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHubProps> = ({
   location,
 }) => {
+  const { t } = useTranslation();
   const theme = useTheme();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -833,7 +835,7 @@ export const VenueCommunitySelfServiceHub: React.FC<VenueCommunitySelfServiceHub
                   <Chip size="small" icon={<CheckinIcon />} color="info" label="Check-in GPS" />
                 )}
               </Stack>
-              <IconButton aria-label="Fechar foto" onClick={() => setLightboxPhoto(null)}>
+              <IconButton aria-label={t('common.close')} onClick={() => setLightboxPhoto(null)}>
                 <CloseIcon />
               </IconButton>
             </DialogTitle>

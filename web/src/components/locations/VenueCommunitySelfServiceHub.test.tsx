@@ -19,6 +19,10 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'user_me', name: 'Renan' } }),
 }));
@@ -161,7 +165,7 @@ describe('VenueCommunitySelfServiceHub', () => {
     renderHub();
     fireEvent.click(screen.getByRole('button', { name: /Ampliar foto: Gramado excelente!/i }));
     expect(screen.getByRole('button', { name: /Confirmar foto/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Fechar foto/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
   });
 
   it('fills quick template chip and publishes message', async () => {

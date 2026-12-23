@@ -42,7 +42,7 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 ### [1.58.0][android-1.58.0] - 2026-12-23
 
 #### Mudado
-- Refinamento visual M3 (`20.dp`, ícones AutoMirrored, `LinearProgressIndicator` e `SuggestionChip`) em `VenueCommunitySelfServiceCard.kt` e `CommunityVenueIntelligenceComponents.kt`.
+- Refinamento visual M3 (`14.dp`/`10.dp`/`8.dp`, ícones AutoMirrored, `LinearProgressIndicator` e `SuggestionChip`) em `VenueCommunitySelfServiceCard.kt` e `CommunityVenueIntelligenceComponents.kt`.
 
 ### [1.57.0][android-1.57.0] - 2026-12-23
 
@@ -712,8 +712,11 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 ### [1.75.0][web-1.75.0] - 2026-12-23
 
 #### Mudado
+- `web/src/theme/index.ts`: `shape.borderRadius: 4` (multiplicador canônico MUI), `MuiCard`/`MuiPaper` `12px`, `MuiButton`/`MuiTextField`/`MuiAlert` `10px`, `MuiChip` `8px`.
+- `FormScaffold.tsx`: `useHideMobileTopBar(!isDesktop)` eliminando header triplo no mobile e safe-area bottom clearance em `PageContainer.tsx` e `pageTokens.ts`.
+- Ajustes diretos em `LocationFormScreen.tsx`, `ManageLocationsScreen.tsx`, `GroupsTab.tsx`, `VenueSelector.tsx`, `CreateDateTimeSection.tsx`, `CreateGameScreen.tsx` e `CreateSettingsSection.tsx`.
 - `useVenueSelfService.ts`: re-encode Canvas sem EXIF (máx. 1600px, WebP) + SHA-256 `contentHash`.
-- `VenueCommunitySelfServiceHub.tsx`, `CommunityPricePanel.tsx`, `OwnerClaimBanner.tsx` e `VenueIntelligenceRanking.tsx`: 15 refinamentos visuais usando tokens de tema e `gamificationColors`.
+- `VenueCommunitySelfServiceHub.tsx`, `CommunityPricePanel.tsx`, `OwnerClaimBanner.tsx` e `VenueIntelligenceRanking.tsx`: refinamentos visuais com tokens de tema e `gamificationColors`.
 
 ### [1.74.0][web-1.74.0] - 2026-12-23
 

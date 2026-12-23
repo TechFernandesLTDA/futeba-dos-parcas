@@ -40,7 +40,11 @@ export const PageContainer = React.memo(function PageContainer({
         },
         disablePadding ? {} : {
           px: pageSpacing.pagePadding,
-          pb: pageSpacing.pagePaddingBottom,
+          pb: {
+            xs: 'calc(96px + env(safe-area-inset-bottom, 0px))',
+            sm: pageSpacing.pagePaddingBottom.sm,
+            md: pageSpacing.pagePaddingBottom.md,
+          },
         },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}

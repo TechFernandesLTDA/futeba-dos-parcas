@@ -1,6 +1,6 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-23T02:04:00.647Z",
+  "generatedAt": "2026-12-23T02:18:55.869Z",
   "notes": [
     {
       "version": "1.75.0",
@@ -9,12 +9,14 @@
       "type": "minor",
       "showPopup": true,
       "published": true,
-      "headline": "Visual renovado nas quadras comunitárias com lightbox de fotos, barra de consenso, atalhos rápidos de resenha e pódio em Ouro, Prata e Bronze.",
+      "headline": "Padronização visual completa em todas as telas (bordas, espaçamentos, headers e respiro mobile), além do lightbox de fotos, barra de consenso e pódio acessível.",
       "highlights": [],
       "added": [
+        "**Sistema visual padronizado em todo o app**: cantos e raios proporcionais em cards, botões, campos, chips e alertas; fim dos cabeçalhos triplos em formulários no celular; e respiro inferior seguro acima da barra de navegação.",
+        "**Telas revisadas**: seleção de dias em blocos uniformes no cadastro de locais, cards de quadras sem sobreposição de ícones, alinhamento limpo de cidade e horários em Criar Jogo e borda reta nos cards de Grupos.",
         "**Privacidade e qualidade nas fotos**: metadados EXIF são removidos automaticamente no envio, com redimensionamento inteligente, barra de consenso e visualização em tela cheia.",
         "**Resenha mais rápida**: atalhos em 1 clique para avisar vaga aberta, goleiro ou condição da quadra, com selos de nível dos contribuidores e tempo relativo.",
-        "**Visual polido e atalho para jogo**: botão direto para criar jogo na quadra, hero de preço em gradiente sutil, KPIs alinhados e pódio acessível no ranking."
+        "**Atalho para jogo e ranking**: botão direto para criar jogo na quadra, hero de preço em gradiente sutil, KPIs alinhados e pódio em Ouro, Prata e Bronze."
       ],
       "improved": [],
       "fixed": [],
