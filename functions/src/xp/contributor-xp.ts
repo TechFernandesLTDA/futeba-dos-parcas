@@ -24,7 +24,8 @@ export type ContributorXpActionKey =
   | "PHOTO_APPROVED_BONUS"
   | "PHOTO_VOTE"
   | "COMMUNITY_POST"
-  | "CORRECTION_ACCEPTED";
+  | "CORRECTION_ACCEPTED"
+  | "POST_GAME_MISSION";
 
 export interface ContributorBadgeMilestone {
   badgeId: string;
@@ -96,6 +97,38 @@ export interface AwardContributorXpResult {
   levelAfter: number;
   tier: ContributorTierKey;
   unlockedBadges: string[];
+  weeklyStreak: number;
+  weeklyStreakBonus: number;
+}
+
+/**
+ * Calcula a chave ISO de semana (`YYYY-Www`) em America/Sao_Paulo a partir de uma data.
+ *
+ * @param {Date} date Data de referencia.
+ * @return {string} Chave ISO da semana BRT (ex: `2026-W52`).
+ */
+export function brtIsoWeekKey(date: Date): string {
+  const key = brtDateKey(date);
+  const [y, m, d] = key.split("-").map((n) => Number(n));
+  const utc = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((utc.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+/**
+ * Retorna o bonus de sequencia semanal de colaborador ao cruzar um marco exato (2, 4, 8 semanas).
+ *
+ * @param {number} streak Nova contagem de semanas consecutivas.
+ * @return {number} Bonus de XP (0 se nao cruzar marco).
+ */
+export function resolveWeeklyStreakBonus(streak: number): number {
+  if (streak === 8) return CONTRIBUTOR_XP_ACTIONS.WEEKLY_STREAK_8 ?? 120;
+  if (streak === 4) return CONTRIBUTOR_XP_ACTIONS.WEEKLY_STREAK_4 ?? 60;
+  if (streak === 2) return CONTRIBUTOR_XP_ACTIONS.WEEKLY_STREAK_2 ?? 25;
+  return 0;
 }
 
 /**
@@ -164,10 +197,15 @@ export async function awardContributorXp(
       levelAfter: 0,
       tier: "OLHEIRO",
       unlockedBadges: [],
+      weeklyStreak: 0,
+      weeklyStreakBonus: 0,
     };
   }
 
-  const todayBrt = brtDateKey(new Date());
+  const nowDate = new Date();
+  const todayBrt = brtDateKey(nowDate);
+  const currentWeekKey = brtIsoWeekKey(nowDate);
+  const prevWeekKey = brtIsoWeekKey(new Date(nowDate.getTime() - 7 * 86400000));
   const dailyCap = CONTRIBUTOR_XP_ACTIONS.DAILY_CAP_XP;
   const txId =
     `contrib_${action}_${safeIdSegment(eventId)}_user_${safeIdSegment(uid)}`;
@@ -194,6 +232,8 @@ export async function awardContributorXp(
         levelAfter: getLevelForXp(totalXp),
         tier: resolveContributorTierFromXp(contributorXp),
         unlockedBadges: [],
+        weeklyStreak: finiteNonNegative(existingData.contributor_weekly_streak),
+        weeklyStreakBonus: 0,
       };
     }
 
@@ -207,6 +247,8 @@ export async function awardContributorXp(
         levelAfter: 0,
         tier: "OLHEIRO",
         unlockedBadges: [],
+        weeklyStreak: 0,
+        weeklyStreakBonus: 0,
       };
     }
 
@@ -223,9 +265,9 @@ export async function awardContributorXp(
         0;
 
     const remaining = Math.max(0, dailyCap - dailyUsed);
-    const xpAwarded = Math.min(sanitizedRawXp, remaining);
+    const actionXpAwarded = Math.min(sanitizedRawXp, remaining);
 
-    if (xpAwarded <= 0) {
+    if (actionXpAwarded <= 0) {
       return {
         xpAwarded: 0,
         alreadyProcessed: false,
@@ -235,8 +277,23 @@ export async function awardContributorXp(
         levelAfter: getLevelForXp(currentTotalXp),
         tier: resolveContributorTierFromXp(currentContributorXp),
         unlockedBadges: [],
+        weeklyStreak: finiteNonNegative(userData.contributor_weekly_streak),
+        weeklyStreakBonus: 0,
       };
     }
+
+    const storedWeekKey =
+      typeof userData.contributor_last_week_key === "string" ?
+        userData.contributor_last_week_key :
+        "";
+    const storedWeeklyStreak = finiteNonNegative(userData.contributor_weekly_streak);
+    const storedBestWeeklyStreak = finiteNonNegative(userData.contributor_best_weekly_streak);
+    const advancedWeek = storedWeekKey !== currentWeekKey;
+    const nextWeeklyStreak = advancedWeek ?
+      (storedWeekKey === prevWeekKey ? storedWeeklyStreak + 1 : 1) :
+      storedWeeklyStreak;
+    const weeklyStreakBonus = advancedWeek ? resolveWeeklyStreakBonus(nextWeeklyStreak) : 0;
+    const xpAwarded = actionXpAwarded + weeklyStreakBonus;
 
     const nextTotalXp = currentTotalXp + xpAwarded;
     const nextContributorXp = currentContributorXp + xpAwarded;
@@ -314,8 +371,8 @@ export async function awardContributorXp(
       xp_result: 0,
       xp_mvp: 0,
       xp_clean_sheet: 0,
-      xp_milestones: xpAwarded,
-      xp_streak: 0,
+      xp_milestones: actionXpAwarded,
+      xp_streak: weeklyStreakBonus,
       xp_penalty: 0,
       goals: 0,
       assists: 0,
@@ -337,7 +394,10 @@ export async function awardContributorXp(
       level: levelAfter,
       contributor_tier: nextTier,
       contributor_xp_daily_key: todayBrt,
-      contributor_xp_daily_total: dailyUsed + xpAwarded,
+      contributor_xp_daily_total: dailyUsed + actionXpAwarded,
+      contributor_last_week_key: currentWeekKey,
+      contributor_weekly_streak: nextWeeklyStreak,
+      contributor_best_weekly_streak: Math.max(storedBestWeeklyStreak, nextWeeklyStreak),
       updated_at: now,
     });
     tx.set(logRef, xpLog);
@@ -345,12 +405,14 @@ export async function awardContributorXp(
     return {
       xpAwarded,
       alreadyProcessed: false,
-      dailyCapReached: xpAwarded < sanitizedRawXp,
+      dailyCapReached: actionXpAwarded < sanitizedRawXp,
       contributorXp: nextContributorXp,
       totalXp: nextTotalXp,
       levelAfter,
       tier: nextTier,
       unlockedBadges,
+      weeklyStreak: nextWeeklyStreak,
+      weeklyStreakBonus,
     };
   });
 }
@@ -360,7 +422,7 @@ export async function awardContributorXp(
  * caso ocorra contencao ou erro transitorio no Firestore.
  *
  * @param {AwardContributorXpParams} params Dados da contribuicao comunitaria.
- * @return {Promise<object>} Resumo seguro de xp_awarded e daily_cap_reached.
+ * @return {Promise<object>} Resumo seguro de xp_awarded, streak e daily_cap_reached.
  */
 export async function safeAwardContributorXp(
   params: AwardContributorXpParams
@@ -368,6 +430,8 @@ export async function safeAwardContributorXp(
   xp_awarded: number;
   daily_cap_reached: boolean;
   unlocked_badges: string[];
+  weekly_streak: number;
+  weekly_streak_bonus: number;
 }> {
   try {
     const result = await awardContributorXp(params);
@@ -375,6 +439,8 @@ export async function safeAwardContributorXp(
       xp_awarded: result.xpAwarded,
       daily_cap_reached: result.dailyCapReached,
       unlocked_badges: result.unlockedBadges,
+      weekly_streak: result.weeklyStreak,
+      weekly_streak_bonus: result.weeklyStreakBonus,
     };
   } catch (err) {
     logger.warn("[CONTRIBUTOR_XP] Failed to award contributor XP", {
@@ -387,6 +453,8 @@ export async function safeAwardContributorXp(
       xp_awarded: 0,
       daily_cap_reached: false,
       unlocked_badges: [],
+      weekly_streak: 0,
+      weekly_streak_bonus: 0,
     };
   }
 }

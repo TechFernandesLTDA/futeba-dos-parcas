@@ -1,7 +1,24 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-23T13:17:08.726Z",
+  "generatedAt": "2026-12-23T16:43:57.912Z",
   "notes": [
+    {
+      "version": "1.59.0",
+      "buildNumber": 119,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Trilha Dupla de XP e Sequência Semanal de Colaborador chegaram ao Android, com ganhos de XP visíveis no hub das quadras.",
+      "highlights": [],
+      "added": [
+        "**Trilha Dupla de XP no perfil**: acompanhe Em Campo, Colaborador, Total, tier comunitário e sequência semanal na tela Rumo ao Estrelato.",
+        "**Ganhos claros nas quadras**: botões de envio de foto e resenha mostram os valores de XP concedidos."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.58.1",
       "buildNumber": 118,

@@ -91,6 +91,7 @@ jest.mock("firebase-functions/v2", () => ({
 
 import {
   awardContributorXp,
+  brtIsoWeekKey,
   resolveContributorTierFromXp,
 } from "../src/xp/contributor-xp";
 import {brtDateKey} from "../src/xp/streaks";
@@ -240,5 +241,106 @@ describe("Contributor Dual-XP Engine", () => {
     expect(res.contributorXp).toBe(405);
     expect(res.tier).toBe("EMBAIXADOR");
     expect(res.unlockedBadges).toContain("contrib_embaixador_das_quadras");
+  });
+
+  it("calcula streak semanal BRT e paga bônus ao atingir 2, 4 e 8 semanas", async () => {
+    const now = new Date();
+    const currentWeek = brtIsoWeekKey(now);
+    const prevWeek = brtIsoWeekKey(new Date(now.getTime() - 7 * 86400000));
+
+    mockDocs.set("users/u1", {
+      experience_points: 100,
+      contributor_xp: 50,
+      level: 1,
+      contributor_last_week_key: prevWeek,
+      contributor_weekly_streak: 1,
+      contributor_best_weekly_streak: 1,
+    });
+
+    const week2 = await awardContributorXp({
+      uid: "u1",
+      action: "POST_GAME_MISSION",
+      eventId: "g-w2",
+      locationId: "loc-1",
+      rawXp: 25,
+      reason: "Missão pós-jogo",
+    });
+    expect(week2.weeklyStreak).toBe(2);
+    expect(week2.weeklyStreakBonus).toBe(25);
+    expect(week2.xpAwarded).toBe(50);
+
+    // Mesma semana não paga bônus duplicado
+    const sameWeek = await awardContributorXp({
+      uid: "u1",
+      action: "COMMUNITY_POST",
+      eventId: "p-w2",
+      locationId: "loc-1",
+      rawXp: 5,
+      reason: "Resenha",
+    });
+    expect(sameWeek.weeklyStreak).toBe(2);
+    expect(sameWeek.weeklyStreakBonus).toBe(0);
+    expect(mockDocs.get("users/u1")?.contributor_last_week_key).toBe(currentWeek);
+
+    // Marco de 4 semanas
+    mockDocs.set("users/u1", {
+      experience_points: 200,
+      contributor_xp: 100,
+      level: 1,
+      contributor_last_week_key: prevWeek,
+      contributor_weekly_streak: 3,
+      contributor_best_weekly_streak: 3,
+    });
+    const week4 = await awardContributorXp({
+      uid: "u1",
+      action: "POST_GAME_MISSION",
+      eventId: "g-w4",
+      locationId: "loc-1",
+      rawXp: 25,
+      reason: "Missão pós-jogo",
+    });
+    expect(week4.weeklyStreak).toBe(4);
+    expect(week4.weeklyStreakBonus).toBe(60);
+
+    // Marco de 8 semanas
+    mockDocs.set("users/u1", {
+      experience_points: 300,
+      contributor_xp: 200,
+      level: 1,
+      contributor_last_week_key: prevWeek,
+      contributor_weekly_streak: 7,
+      contributor_best_weekly_streak: 7,
+    });
+    const week8 = await awardContributorXp({
+      uid: "u1",
+      action: "POST_GAME_MISSION",
+      eventId: "g-w8",
+      locationId: "loc-1",
+      rawXp: 25,
+      reason: "Missão pós-jogo",
+    });
+    expect(week8.weeklyStreak).toBe(8);
+    expect(week8.weeklyStreakBonus).toBe(120);
+
+    // Reset após semana perdida
+    mockDocs.set("users/u1", {
+      experience_points: 400,
+      contributor_xp: 300,
+      level: 2,
+      contributor_last_week_key: "2020-W01",
+      contributor_weekly_streak: 9,
+      contributor_best_weekly_streak: 9,
+    });
+    const reset = await awardContributorXp({
+      uid: "u1",
+      action: "COMMUNITY_POST",
+      eventId: "p-reset",
+      locationId: "loc-1",
+      rawXp: 5,
+      reason: "Resenha",
+    });
+    expect(reset.weeklyStreak).toBe(1);
+    expect(reset.weeklyStreakBonus).toBe(0);
+    expect(mockDocs.get("users/u1")?.contributor_best_weekly_streak).toBe(9);
   });
 });

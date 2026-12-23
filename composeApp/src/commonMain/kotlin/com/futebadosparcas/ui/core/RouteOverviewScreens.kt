@@ -633,7 +633,7 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Cadastre quadras, envie e valide fotos, converse na resenha, convide no WhatsApp e crie grupos direto do local.",
+                            text = "Cadastre quadras, envie e valide fotos, converse na resenha e ganhe XP de Colaborador (Em Campo + Comunidade) com bônus semanal em 2/4/8 semanas.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -642,7 +642,7 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf("Fotos", "Resenha", "Grupos", "Ranking").forEach { tag ->
+                            listOf("Fotos +15 XP", "Validação +10 XP", "Resenha +5 XP", "Missão 10s +25 XP").forEach { tag ->
                                 FilterChip(
                                     selected = true,
                                     onClick = {

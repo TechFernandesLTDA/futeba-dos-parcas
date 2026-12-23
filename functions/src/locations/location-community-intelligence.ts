@@ -2663,3 +2663,158 @@ export const submitLocationOwnershipClaim = secureCallable<{
     };
   }
 );
+
+/**
+ * Callable 6: Post-game 10-second venue mission (Phase 2).
+ * Allows confirmed players / game owner of a FINISHED match to validate
+ * lighting, price accuracy, and pitch quality with 2x physical check-in weight.
+ */
+export const submitPostGameVenueMission = secureCallable<{
+  gameId: string;
+  locationId: string;
+  lightingGood?: boolean;
+  priceStillAccurate?: boolean;
+  hourlyPrice?: number;
+  surfaceQuality?: number;
+  notes?: string;
+}>(
+  {
+    appCheck: !process.env.FUNCTIONS_EMULATOR,
+    requireAuth: true,
+    rateLimit: {maxRequests: 10, windowMs: 60000, keyPrefix: "postGameMission"},
+  },
+  async (request) => {
+    if (!request.auth) {
+      throw new HttpsError("unauthenticated", ERROR_MSGS.UNAUTHENTICATED);
+    }
+    const {data} = request;
+    if (!isRecord(data)) {
+      throw new HttpsError("invalid-argument", ERROR_MSGS.BODY_INVALID);
+    }
+    const uid = request.auth.uid;
+
+    const gameId = requireSafeDocId(data.gameId, "gameId");
+    const locationId = requireSafeDocId(data.locationId, "locationId");
+    const lightingGood =
+      typeof data.lightingGood === "boolean" ? data.lightingGood : null;
+    const priceStillAccurate =
+      typeof data.priceStillAccurate === "boolean" ? data.priceStillAccurate : null;
+    const hourlyPrice = parseOptionalBoundedNumber(
+      data.hourlyPrice,
+      "hourlyPrice",
+      MIN_HOURLY_PRICE,
+      MAX_HOURLY_PRICE
+    );
+    const surfaceQuality = parseOptionalBoundedNumber(
+      data.surfaceQuality,
+      "surfaceQuality",
+      1,
+      5
+    );
+    const notes = optionalTrimmed(data.notes, 240);
+
+    if (
+      lightingGood === null &&
+      priceStillAccurate === null &&
+      surfaceQuality === null &&
+      hourlyPrice === null
+    ) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Responda pelo menos uma pergunta da missão pós-jogo."
+      );
+    }
+
+    const gameSnap = await db().collection("games").doc(gameId).get();
+    if (!gameSnap.exists) {
+      throw new HttpsError("not-found", "Jogo não encontrado.");
+    }
+    const gameData = gameSnap.data() || {};
+    if (String(gameData.status || "") !== "FINISHED") {
+      throw new HttpsError(
+        "failed-precondition",
+        "A missão pós-jogo só fica disponível após o fim da partida."
+      );
+    }
+
+    const isOwner = gameData.owner_id === uid || gameData.ownerId === uid;
+    if (!isOwner) {
+      const confSnap = await db()
+        .collection("confirmations")
+        .where("game_id", "==", gameId)
+        .where("user_id", "==", uid)
+        .limit(1)
+        .get();
+      if (confSnap.empty) {
+        throw new HttpsError(
+          "permission-denied",
+          "Apenas jogadores confirmados ou o organizador podem enviar a missão desta partida."
+        );
+      }
+    }
+
+    const {locRef} = await getExistingLocation(locationId);
+    const missionId = `mission_${gameId}_${uid}`;
+    const validationRef = locRef.collection(CROSS_VALIDATIONS_SUBCOLLECTION).doc(missionId);
+    const existingMission = await validationRef.get();
+    if (existingMission.exists) {
+      return {
+        alreadySubmitted: true,
+        missionId,
+        locationId,
+        xp_awarded: 0,
+        daily_cap_reached: false,
+        unlocked_badges: [] as string[],
+        weekly_streak: 0,
+        weekly_streak_bonus: 0,
+      };
+    }
+
+    const now = FieldValue.serverTimestamp();
+    await validationRef.set({
+      id: missionId,
+      location_id: locationId,
+      game_id: gameId,
+      user_id: uid,
+      source: "POST_GAME_MISSION",
+      attribute: "lighting",
+      vote: lightingGood === false ? "REJECT" : "CONFIRM",
+      lighting_good: lightingGood,
+      price_still_accurate: priceStillAccurate,
+      suggested_hourly_price: hourlyPrice,
+      surface_quality: surfaceQuality,
+      notes,
+      has_checkin_evidence: true,
+      weight: 2,
+      created_at: now,
+    });
+
+    await locRef.update({
+      freshness_status: "FRESH",
+      last_community_verified_at: now,
+      updated_at: now,
+    });
+
+    await updateContributorStats(uid, {
+      pointsDelta: CONTRIBUTOR_XP_ACTIONS.POST_GAME_MISSION ?? 25,
+      validationsCountDelta: 1,
+      checkinBackedDelta: 1,
+    });
+
+    const xpSummary = await safeAwardContributorXp({
+      uid,
+      action: "POST_GAME_MISSION",
+      eventId: gameId,
+      locationId,
+      rawXp: CONTRIBUTOR_XP_ACTIONS.POST_GAME_MISSION ?? 25,
+      reason: "Missão pós-jogo de validação da quadra (10s)",
+    });
+
+    return {
+      alreadySubmitted: false,
+      missionId,
+      locationId,
+      ...xpSummary,
+    };
+  }
+);

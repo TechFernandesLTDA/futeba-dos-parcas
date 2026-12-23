@@ -1,7 +1,23 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-23T13:17:08.732Z",
+  "generatedAt": "2026-12-23T16:43:57.920Z",
   "notes": [
+    {
+      "version": "1.24.0",
+      "buildNumber": 54,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Paridade da Trilha Dupla de XP e destaques de recompensa para Missão Pós-Jogo, Fotos, Validações e Resenha no iOS.",
+      "highlights": [],
+      "added": [
+        "**Recompensas de Colaborador visíveis**: o card da comunidade de quadras agora destaca os ganhos de XP (+15 XP fotos, +10 XP validação, +5 XP resenha e +25 XP missão pós-jogo) e o bônus semanal em 2, 4 e 8 semanas."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.23.1",
       "buildNumber": 53,

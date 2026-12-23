@@ -117,6 +117,8 @@ fun LevelJourneyScreen(
                     LevelJourneyContent(
                         currentLevel = state.user.level,
                         totalXP = state.user.experiencePoints,
+                        contributorXP = state.user.contributorXp,
+                        contributorWeeklyStreak = state.user.contributorWeeklyStreak,
                         onLevelClick = { level ->
                             if (level <= state.user.level) {
                                 expandedBadgeLevel = level
@@ -159,6 +161,8 @@ fun LevelJourneyScreen(
 private fun LevelJourneyContent(
     currentLevel: Int,
     totalXP: Long,
+    contributorXP: Long = 0L,
+    contributorWeeklyStreak: Int = 0,
     onLevelClick: (Int) -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -186,6 +190,15 @@ private fun LevelJourneyContent(
                 percentage = percentage,
                 isMaxLevel = isMaxLevel,
                 onClick = { onLevelClick(currentLevel) }
+            )
+        }
+
+        // Trilha Dupla de XP (Em Campo + Colaborador)
+        item(key = "dual_xp_contributor", contentType = "dual_xp_contributor") {
+            DualXpContributorCard(
+                totalXP = totalXP,
+                contributorXP = contributorXP,
+                contributorWeeklyStreak = contributorWeeklyStreak
             )
         }
 
@@ -236,6 +249,138 @@ private fun LevelJourneyContent(
 
         // Espaço final
         item(key = "footer_spacer", contentType = "spacer") { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun DualXpContributorCard(
+    totalXP: Long,
+    contributorXP: Long,
+    contributorWeeklyStreak: Int
+) {
+    val safeContributor = contributorXP.coerceAtLeast(0L)
+    val athleteXP = (totalXP - safeContributor).coerceAtLeast(0L)
+    val (tierLabel, baseXp, nextXp) = when {
+        safeContributor >= 400L -> Triple("Embaixador", 400L, null)
+        safeContributor >= 150L -> Triple("Curador", 150L, 400L)
+        safeContributor >= 50L -> Triple("Boleiro Verificado", 50L, 150L)
+        else -> Triple("Olheiro", 0L, 50L)
+    }
+    val progressFraction = if (nextXp != null && nextXp > baseXp) {
+        ((safeContributor - baseXp).toFloat() / (nextXp - baseXp).toFloat()).coerceIn(0f, 1f)
+    } else {
+        1f
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Trilha Dupla de XP",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Em Campo + Colaborador somam no seu nível",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Text(
+                        text = tierLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    "Em Campo" to "$athleteXP XP",
+                    "Colaborador" to "$safeContributor XP",
+                    "Total" to "$totalXP XP"
+                ).forEach { (label, value) ->
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = value,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (contributorWeeklyStreak > 0) {
+                            "Sequência: $contributorWeeklyStreak sem."
+                        } else {
+                            "Sequência semanal: +25/+60/+120 XP"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = if (nextXp != null) "$safeContributor/$nextXp XP" else "Máximo",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                LinearProgressIndicator(
+                    progress = { progressFraction },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                )
+            }
+        }
     }
 }
 

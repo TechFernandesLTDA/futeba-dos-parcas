@@ -89,6 +89,7 @@ export const LevelJourneyScreen: React.FC = () => {
   const [currentXp, setCurrentXp] = useState(0);
   const [currentLevel, setCurrentLevel] = useState(0);
   const [contributorXp, setContributorXp] = useState(0);
+  const [contributorWeeklyStreak, setContributorWeeklyStreak] = useState(0);
   const [history, setHistory] = useState<LevelHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -206,6 +207,13 @@ export const LevelJourneyScreen: React.FC = () => {
                 ? data.contributorXp
                 : 0;
           setContributorXp(Math.max(0, rawContribXp));
+          const rawStreak =
+            typeof raw.contributor_weekly_streak === 'number' && Number.isFinite(raw.contributor_weekly_streak)
+              ? raw.contributor_weekly_streak
+              : typeof data.contributorWeeklyStreak === 'number' && Number.isFinite(data.contributorWeeklyStreak)
+                ? data.contributorWeeklyStreak
+                : 0;
+          setContributorWeeklyStreak(Math.max(0, rawStreak));
         }
         userReady = true;
         markReady();
@@ -512,6 +520,18 @@ export const LevelJourneyScreen: React.FC = () => {
                     </Box>
 
                     <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                      <Chip
+                        size="small"
+                        color={contributorWeeklyStreak > 0 ? 'warning' : 'default'}
+                        variant={contributorWeeklyStreak > 0 ? 'filled' : 'outlined'}
+                        icon={<FireIcon fontSize="small" />}
+                        label={
+                          contributorWeeklyStreak > 0
+                            ? `${contributorWeeklyStreak} ${contributorWeeklyStreak === 1 ? 'semana seguida' : 'semanas seguidas'} (bônus em 2/4/8)`
+                            : 'Sequência semanal: contribua para ganhar +25/+60/+120 XP'
+                        }
+                        sx={{ fontSize: '0.72rem', fontVariantNumeric: 'tabular-nums' }}
+                      />
                       {tierInfo.perks.map((perk) => (
                         <Chip
                           key={perk}

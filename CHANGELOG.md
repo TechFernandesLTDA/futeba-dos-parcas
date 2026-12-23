@@ -39,6 +39,13 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.59.0][android-1.59.0] - 2026-12-23
+
+#### Mudado
+- `shared/.../User.kt` e `FirebaseMappingExtensions.kt`: mapeamento de `contributor_xp`, `contributor_tier` e `contributor_weekly_streak`.
+- `app/.../LevelJourneyScreen.kt`: novo card `DualXpContributorCard`.
+- `app/.../VenueCommunitySelfServiceCard.kt`: indicação de `+15 XP` e `+5 XP` nas ações.
+
 ### [1.58.1][android-1.58.1] - 2026-12-23
 
 #### Mudado
@@ -714,6 +721,15 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.77.0][web-1.77.0] - 2026-12-23
+
+#### Adicionado
+- `web/src/components/locations/PostGameVenueMissionCard.tsx` e `PostGameVenueMissionCard.test.tsx`.
+- Integrado em `web/src/pages/game/GameDetailScreen.tsx` para jogos encerrados com `locationId`.
+
+#### Mudado
+- `web/src/pages/profile/LevelJourneyScreen.tsx`, `web/src/types/user.ts` e `web/src/contexts/AuthContext.tsx`: exibindo e mapeando `contributorWeeklyStreak` (`contributor_weekly_streak`).
 
 ### [1.76.0][web-1.76.0] - 2026-12-23
 
@@ -2855,6 +2871,12 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.24.0][ios-1.24.0] - 2026-12-23
+
+#### Mudado
+- `shared/.../User.kt` e `FirebaseMappingExtensions.kt`: campos `contributorXp`, `contributorTier` e `contributorWeeklyStreak`.
+- `composeApp/.../RouteOverviewScreens.kt`: resumo da Trilha Dupla e chips de recompensa de XP.
+
 ### [1.23.1][ios-1.23.1] - 2026-12-23
 
 #### Mudado
@@ -3143,6 +3165,14 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.29.0][functions-1.29.0] - 2026-12-23
+
+#### Adicionado
+- `shared/xp-constants.json` e `functions/src/_constants/xp-constants.json`: `POST_GAME_MISSION` (`25`), `WEEKLY_STREAK_2` (`25`), `WEEKLY_STREAK_4` (`60`) e `WEEKLY_STREAK_8` (`120`).
+- `functions/src/xp/contributor-xp.ts`: `brtIsoWeekKey`, `resolveWeeklyStreakBonus` e rastreamento transacional de `contributor_weekly_streak`, `contributor_best_weekly_streak` e `contributor_last_week_key`.
+- `functions/src/locations/location-community-intelligence.ts` e `functions/src/index.ts`: callable `submitPostGameVenueMission` com dedup determinístico `mission_${gameId}_${uid}`.
+- `functions/test/contributor-xp.test.ts`: testes de streak semanal (2/4/8 semanas), não duplicação na mesma semana e reset após semana perdida.
 
 ### [1.28.0][functions-1.28.0] - 2026-12-23
 
@@ -4216,6 +4246,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.59.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.59.0.md
 [android-1.58.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.58.1.md
 [android-1.58.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.58.0.md
 [android-1.57.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.57.0.md
@@ -4275,6 +4306,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.77.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.77.0.md
 [web-1.76.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.76.0.md
 [web-1.75.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.75.1.md
 [web-1.75.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.75.0.md
@@ -4479,6 +4511,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.24.0.md
 [ios-1.23.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.23.1.md
 [ios-1.23.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.23.0.md
 [ios-1.22.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.22.0.md
@@ -4511,6 +4544,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.29.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.29.0.md
 [functions-1.28.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.28.0.md
 [functions-1.27.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.27.0.md
 [functions-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.26.0.md

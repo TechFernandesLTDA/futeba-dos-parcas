@@ -1283,6 +1283,7 @@ export {
   submitLocationCrossValidation,
   getVenueIntelligenceRankings,
   submitLocationOwnershipClaim,
+  submitPostGameVenueMission,
 } from "./locations/location-community-intelligence";
 export {
   submitCommunityVenuePhoto,
