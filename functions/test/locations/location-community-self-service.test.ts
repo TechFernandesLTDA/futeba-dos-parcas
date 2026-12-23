@@ -148,6 +148,7 @@ import {
   isElevatedContributorTier,
   postVenueCommunityMessage,
   reactVenueCommunityMessage,
+  resolveTierFromPoints,
   submitCommunityVenuePhoto,
   validateCommunityPhotoUrl,
   voteCommunityVenuePhoto,
@@ -380,5 +381,62 @@ describe("community venue posts & self-moderation", () => {
         data: {locationId: LOC_ID, type: "RESENHA", message: "Oi"},
       })
     ).rejects.toThrow();
+  });
+
+  it("rejects duplicate photo contentHash on the same location", async () => {
+    const hash = "a".repeat(64);
+    const url1 = makeStorageUrl(LOC_ID, "u_hash1", "first.jpg");
+    await invoke(submitCommunityVenuePhoto, {
+      auth: {uid: "u_hash1"},
+      data: {locationId: LOC_ID, photoUrl: url1, contentHash: hash, category: "PITCH"},
+    });
+
+    const url2 = makeStorageUrl(LOC_ID, "u_hash2", "dup.jpg");
+    await expect(
+      invoke(submitCommunityVenuePhoto, {
+        auth: {uid: "u_hash2"},
+        data: {locationId: LOC_ID, photoUrl: url2, contentHash: hash, category: "PITCH"},
+      })
+    ).rejects.toThrow(/já foi enviada/);
+  });
+
+  it("auto-upgrades contributor tier when crossing reputation thresholds", async () => {
+    expect(resolveTierFromPoints(0)).toBe("OLHEIRO");
+    expect(resolveTierFromPoints(50)).toBe("BOLEIRO_VERIFICADO");
+    expect(resolveTierFromPoints(150)).toBe("CURADOR");
+    expect(resolveTierFromPoints(400)).toBe("EMBAIXADOR");
+
+    firestoreStore.set("venue_contributor_stats/u_level", {
+      uid: "u_level",
+      points: 40,
+      tier: "OLHEIRO",
+      photos_submitted: 0,
+    });
+    const url = makeStorageUrl(LOC_ID, "u_level", "upgrade.jpg");
+    await invoke(submitCommunityVenuePhoto, {
+      auth: {uid: "u_level"},
+      data: {locationId: LOC_ID, photoUrl: url, category: "EXTERIOR"},
+    });
+    const updated = firestoreStore.get("venue_contributor_stats/u_level");
+    expect(updated?.points).toBe(55);
+    expect(updated?.tier).toBe("BOLEIRO_VERIFICADO");
+  });
+
+  it("sets hidden_reason when post reaches 3 distinct flags", async () => {
+    const posted = await invoke(postVenueCommunityMessage, {
+      auth: {uid: "u_spammer"},
+      data: {locationId: LOC_ID, type: "RESENHA", message: "Mensagem suspeita de spam"},
+    });
+    const postId = String(posted.postId);
+    for (const flagger of ["u_s1", "u_s2", "u_s3"]) {
+      await invoke(reactVenueCommunityMessage, {
+        auth: {uid: flagger},
+        data: {locationId: LOC_ID, postId, action: "FLAG"},
+      });
+    }
+    const stored = firestoreStore.get(`locations/${LOC_ID}/community_posts/${postId}`);
+    expect(stored?.status).toBe("HIDDEN_BY_COMMUNITY");
+    expect(stored?.hidden_reason).toBe("COMMUNITY_CONSENSUS");
+    expect(stored?.hidden_at).toBeDefined();
   });
 });

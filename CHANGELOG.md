@@ -39,6 +39,11 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.58.0][android-1.58.0] - 2026-12-23
+
+#### Mudado
+- Refinamento visual M3 (`20.dp`, ícones AutoMirrored, `LinearProgressIndicator` e `SuggestionChip`) em `VenueCommunitySelfServiceCard.kt` e `CommunityVenueIntelligenceComponents.kt`.
+
 ### [1.57.0][android-1.57.0] - 2026-12-23
 
 #### Adicionado
@@ -703,6 +708,12 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.75.0][web-1.75.0] - 2026-12-23
+
+#### Mudado
+- `useVenueSelfService.ts`: re-encode Canvas sem EXIF (máx. 1600px, WebP) + SHA-256 `contentHash`.
+- `VenueCommunitySelfServiceHub.tsx`, `CommunityPricePanel.tsx`, `OwnerClaimBanner.tsx` e `VenueIntelligenceRanking.tsx`: 15 refinamentos visuais usando tokens de tema e `gamificationColors`.
 
 ### [1.74.0][web-1.74.0] - 2026-12-23
 
@@ -2815,6 +2826,11 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.23.0][ios-1.23.0] - 2026-12-23
+
+#### Mudado
+- Adicionados chips de recursos comunitários em `composeApp/src/commonMain/kotlin/com/futebadosparcas/ui/core/RouteOverviewScreens.kt`.
+
 ### [1.22.0][ios-1.22.0] - 2026-12-23
 
 #### Mudado
@@ -3092,6 +3108,11 @@ _Issues: #3499, #3504, #3509 · PRs: #3511_
 _Issues: #1297 · PRs: #1294, #1298, #1299, #1468_
 
 ## Cloud Functions
+
+### [1.27.0][functions-1.27.0] - 2026-12-23
+
+#### Adicionado
+- Validação de `contentHash` SHA-256, recálculo transacional de `tier` (`resolveTierFromPoints`) e metadados `hidden_at`/`hidden_reason` em `location-community-self-service.ts`.
 
 ### [1.26.0][functions-1.26.0] - 2026-12-23
 
@@ -4150,6 +4171,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.58.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.58.0.md
 [android-1.57.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.57.0.md
 [android-1.56.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.56.0.md
 [android-1.55.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.55.0.md
@@ -4207,6 +4229,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.75.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.75.0.md
 [web-1.74.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.74.0.md
 [web-1.73.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.73.0.md
 [web-1.72.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.72.0.md
@@ -4408,6 +4431,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.23.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.23.0.md
 [ios-1.22.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.22.0.md
 [ios-1.21.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.21.0.md
 [ios-1.20.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.20.0.md
@@ -4438,6 +4462,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [ios-1.6.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.2.md
 [ios-1.6.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.1.md
 [ios-1.6.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.6.0.md
+[functions-1.27.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.27.0.md
 [functions-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.26.0.md
 [functions-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.25.0.md
 [functions-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/functions/1.24.0.md

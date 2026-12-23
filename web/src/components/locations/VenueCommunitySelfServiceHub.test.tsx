@@ -147,10 +147,33 @@ describe('VenueCommunitySelfServiceHub', () => {
     });
   });
 
-  it('navigates to CreateGroupScreen with pre-filled location params', () => {
+  it('navigates to CreateGroupScreen with pre-filled location params and CreateGameScreen', () => {
     renderHub();
     fireEvent.click(screen.getByRole('tab', { name: /Convidar & Criar Grupo/i }));
     fireEvent.click(screen.getByRole('button', { name: /Criar grupo nesta quadra/i }));
     expect(mockNavigate).toHaveBeenCalledWith('/group/create?locationName=Arena+Central&city=Curitiba');
+
+    fireEvent.click(screen.getByRole('button', { name: /Criar jogo nesta quadra/i }));
+    expect(mockNavigate).toHaveBeenCalledWith('/games/create?locationId=loc-1&locationName=Arena+Central');
+  });
+
+  it('opens photo lightbox dialog', () => {
+    renderHub();
+    fireEvent.click(screen.getByRole('button', { name: /Ampliar foto: Gramado excelente!/i }));
+    expect(screen.getByRole('button', { name: /Confirmar foto/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Fechar foto/i }));
+  });
+
+  it('fills quick template chip and publishes message', async () => {
+    renderHub();
+    fireEvent.click(screen.getByRole('tab', { name: /Resenha da Quadra/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Preciso de goleiro hoje/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => {
+      expect(mockPostMessage).toHaveBeenCalledWith(
+        'VAGA_ABERTA',
+        'Preciso de goleiro hoje aqui na quadra! Alguém disponível?',
+      );
+    });
   });
 });

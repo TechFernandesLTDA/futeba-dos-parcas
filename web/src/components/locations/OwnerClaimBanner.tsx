@@ -183,10 +183,10 @@ export const OwnerClaimBanner: React.FC<OwnerClaimBannerProps> = ({
           )}
         </Stack>
 
-        <Grid container spacing={1} sx={{ mb: 2 }}>
+        <Grid container spacing={1.25} sx={{ mb: 2 }}>
           <Grid item xs={6} sm={3}>
-            <Paper variant="outlined" sx={{ p: 1.25, textAlign: 'center', bgcolor: 'background.paper' }}>
-              <Typography variant="h6" fontWeight={800} color="secondary">
+            <Paper variant="outlined" sx={{ p: 1.5, textAlign: 'center', borderRadius: 3, bgcolor: 'background.paper', borderColor: alpha(theme.palette.secondary.main, 0.25) }}>
+              <Typography variant="h6" fontWeight={800} color="secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                 {traction.gamesCount}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -195,8 +195,8 @@ export const OwnerClaimBanner: React.FC<OwnerClaimBannerProps> = ({
             </Paper>
           </Grid>
           <Grid item xs={6} sm={3}>
-            <Paper variant="outlined" sx={{ p: 1.25, textAlign: 'center', bgcolor: 'background.paper' }}>
-              <Typography variant="h6" fontWeight={800} color="secondary">
+            <Paper variant="outlined" sx={{ p: 1.5, textAlign: 'center', borderRadius: 3, bgcolor: 'background.paper', borderColor: alpha(theme.palette.secondary.main, 0.25) }}>
+              <Typography variant="h6" fontWeight={800} color="secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                 {traction.reviewsCount}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -205,8 +205,8 @@ export const OwnerClaimBanner: React.FC<OwnerClaimBannerProps> = ({
             </Paper>
           </Grid>
           <Grid item xs={6} sm={3}>
-            <Paper variant="outlined" sx={{ p: 1.25, textAlign: 'center', bgcolor: 'background.paper' }}>
-              <Typography variant="h6" fontWeight={800} color="secondary">
+            <Paper variant="outlined" sx={{ p: 1.5, textAlign: 'center', borderRadius: 3, bgcolor: 'background.paper', borderColor: alpha(theme.palette.secondary.main, 0.25) }}>
+              <Typography variant="h6" fontWeight={800} color="secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                 {traction.contributorsCount}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -215,8 +215,8 @@ export const OwnerClaimBanner: React.FC<OwnerClaimBannerProps> = ({
             </Paper>
           </Grid>
           <Grid item xs={6} sm={3}>
-            <Paper variant="outlined" sx={{ p: 1.25, textAlign: 'center', bgcolor: 'background.paper' }}>
-              <Typography variant="h6" fontWeight={800} color="primary">
+            <Paper variant="outlined" sx={{ p: 1.5, textAlign: 'center', borderRadius: 3, bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.12 : 0.05), borderColor: alpha(theme.palette.primary.main, 0.3) }}>
+              <Typography variant="h6" fontWeight={800} color="primary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                 {traction.intelligenceScore}/100
               </Typography>
               <Typography variant="caption" color="text.secondary">

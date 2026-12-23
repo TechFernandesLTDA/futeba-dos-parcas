@@ -1,7 +1,23 @@
 {
   "platform": "ios",
-  "generatedAt": "2026-12-23T00:39:15.947Z",
+  "generatedAt": "2026-12-23T02:04:00.649Z",
   "notes": [
+    {
+      "version": "1.23.0",
+      "buildNumber": 52,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Nova apresentação visual com atalhos de Fotos, Resenha, Grupos e Ranking na tela de Locais do iOS.",
+      "highlights": [],
+      "added": [
+        "**Acesso visual rápido**: chips interativos para Fotos, Resenha, Grupos e Ranking diretamente no card da comunidade de quadras."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.22.0",
       "buildNumber": 51,

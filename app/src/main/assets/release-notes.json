@@ -1,7 +1,24 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-23T00:39:15.940Z",
+  "generatedAt": "2026-12-23T02:04:00.638Z",
   "notes": [
+    {
+      "version": "1.58.0",
+      "buildNumber": 117,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Acabamento visual Material 3 aprimorado na comunidade das quadras, com barra de consenso de fotos, atalhos rápidos de resenha e indicador de confiança de preço.",
+      "highlights": [],
+      "added": [
+        "**Fotos e preços mais claros**: barra de progresso para aprovação comunitária de fotos e indicador visual de confiança no card de preços.",
+        "**Resenha em 1 toque**: sugestões rápidas para pedir goleiro, anunciar vaga ou avisar condição da quadra, com selos coloridos por categoria."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.57.0",
       "buildNumber": 116,

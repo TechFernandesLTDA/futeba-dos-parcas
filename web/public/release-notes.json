@@ -1,7 +1,25 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-23T00:39:15.946Z",
+  "generatedAt": "2026-12-23T02:04:00.647Z",
   "notes": [
+    {
+      "version": "1.75.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-23",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Visual renovado nas quadras comunitárias com lightbox de fotos, barra de consenso, atalhos rápidos de resenha e pódio em Ouro, Prata e Bronze.",
+      "highlights": [],
+      "added": [
+        "**Privacidade e qualidade nas fotos**: metadados EXIF são removidos automaticamente no envio, com redimensionamento inteligente, barra de consenso e visualização em tela cheia.",
+        "**Resenha mais rápida**: atalhos em 1 clique para avisar vaga aberta, goleiro ou condição da quadra, com selos de nível dos contribuidores e tempo relativo.",
+        "**Visual polido e atalho para jogo**: botão direto para criar jogo na quadra, hero de preço em gradiente sutil, KPIs alinhados e pódio acessível no ranking."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.74.0",
       "buildNumber": null,
