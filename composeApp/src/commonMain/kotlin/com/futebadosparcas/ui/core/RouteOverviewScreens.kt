@@ -66,6 +66,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalUriHandler
+import com.futebadosparcas.domain.model.CommunityVenueIntelligenceFormatter
+import com.futebadosparcas.domain.model.OwnerClaimDraft
 import com.futebadosparcas.domain.model.BadgeDefinition
 import com.futebadosparcas.domain.model.CashboxAppStatus
 import com.futebadosparcas.domain.model.CashboxCategory
@@ -583,6 +586,7 @@ private fun BadgeRow(
 @Composable
 fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
     val repository: LocationRepository? = koinInjectOrNull<LocationRepository>()
+    val uriHandler = LocalUriHandler.current
     var retryKey by remember { mutableStateOf(0) }
     var state by remember(repository, retryKey) {
         mutableStateOf<RouteLoadState<List<Location>>>(RouteLoadState.Loading)
@@ -616,9 +620,60 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
                 item {
                     OverviewIntro(
                         icon = Icons.Default.LocationOn,
-                        title = "Descoberta",
-                        body = "Locais ativos cadastrados para partidas e reservas."
+                        title = "Inteligência Comunitária",
+                        body = "Locais ativos com preços, validações cruzadas e ranking alimentados pelos boleiros."
                     )
+                }
+                item {
+                    OverviewCard {
+                        Text(
+                            text = "Cadastre quadras, preços e valide dados",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Quanto mais informações e validações cruzadas, mais completo fica o ranking da sua cidade.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilledTonalButton(
+                                onClick = {
+                                    runCatching { uriHandler.openUri("https://futebadosparcas.com.br/locations") }
+                                },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                            ) {
+                                Text(
+                                    text = "Cadastro e Ranking",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    val draft = OwnerClaimDraft(
+                                        locationId = "",
+                                        locationName = "Minha Quadra",
+                                        city = "",
+                                        state = ""
+                                    )
+                                    val mailto = CommunityVenueIntelligenceFormatter.buildOwnerClaimMailtoUrl(draft)
+                                    runCatching { uriHandler.openUri(mailto) }
+                                },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                            ) {
+                                Text(
+                                    text = "É dono de quadra?",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
                 if (locations.isEmpty()) {
                     item {
@@ -680,6 +735,30 @@ fun LocationsRouteScreen(onNavigateBack: () -> Unit) {
                                             text = metaParts.joinToString(" · "),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    TextButton(
+                                        onClick = {
+                                            val draft = OwnerClaimDraft(
+                                                locationId = location.id,
+                                                locationName = location.name,
+                                                city = location.city,
+                                                state = location.state,
+                                                gamesCount = location.gamesCount,
+                                                reviewsCount = location.ratingCount,
+                                                contributorsCount = location.communityVerifiedCount
+                                            )
+                                            val mailto = CommunityVenueIntelligenceFormatter.buildOwnerClaimMailtoUrl(draft)
+                                            runCatching { uriHandler.openUri(mailto) }
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Text(
+                                            text = "Sou o dono desta quadra",
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )

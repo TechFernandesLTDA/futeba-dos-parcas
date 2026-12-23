@@ -40,6 +40,12 @@ import com.futebadosparcas.util.toKmpGameTemplate
 import com.futebadosparcas.util.toKmpCashboxFilter
 import com.futebadosparcas.util.toKmpCashboxEntry
 import com.futebadosparcas.util.toKmpNotificationType
+import com.futebadosparcas.data.service.CommunityVenueIntelligenceService
+import com.futebadosparcas.data.service.LiveVenueIntelligence
+import com.futebadosparcas.domain.model.CrossValidationAttribute
+import com.futebadosparcas.domain.model.OwnershipClaimRole
+import com.futebadosparcas.domain.model.PriceTimeSlot
+import com.futebadosparcas.domain.model.VenueModality
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,6 +76,15 @@ class LocationDetailViewModel(
 
     private val _fieldOwners = MutableStateFlow<List<KmpUser>>(emptyList())
     val fieldOwners: StateFlow<List<KmpUser>> = _fieldOwners
+
+    private val _liveIntelligence = MutableStateFlow<LiveVenueIntelligence?>(null)
+    val liveIntelligence: StateFlow<LiveVenueIntelligence?> = _liveIntelligence
+
+    private val _communityActionLoading = MutableStateFlow(false)
+    val communityActionLoading: StateFlow<Boolean> = _communityActionLoading
+
+    private val _communityActionMessage = MutableSharedFlow<String>(extraBufferCapacity = 2)
+    val communityActionMessage: SharedFlow<String> = _communityActionMessage
 
     private var currentLocation: AndroidLocation? = null
 
@@ -210,6 +225,7 @@ class LocationDetailViewModel(
                         source = navigationSource
                     )
                     loadData(kmpLocation.id, kmpLocation.toAndroidLocation())
+                    refreshLiveVenueIntelligence(kmpLocation.id)
                 },
                 onFailure = { error ->
                     _uiState.value = LocationDetailUiState.Error.fromThrowable(error)
@@ -591,6 +607,123 @@ class LocationDetailViewModel(
                  onSuccess = { loadData(location.id, location) },
                  onFailure = { error -> _uiState.value = LocationDetailUiState.Error.fromThrowable(error) }
              )
+        }
+    }
+
+    fun refreshLiveVenueIntelligence(locationId: String) {
+        if (locationId.isBlank()) return
+        viewModelScope.launch {
+            CommunityVenueIntelligenceService.fetchLiveVenueIntelligence(locationId)
+                .onSuccess { _liveIntelligence.value = it }
+                .onFailure { AppLogger.w(TAG) { "Falha ao carregar inteligência comunitária de $locationId: ${it.message}" } }
+        }
+    }
+
+    fun submitCommunityPriceReport(
+        locationId: String,
+        modality: VenueModality,
+        timeSlot: PriceTimeSlot,
+        hourlyPrice: Double?,
+        perPlayerPrice: Double?,
+        notes: String?,
+        onSuccess: () -> Unit = {}
+    ) {
+        if (locationId.isBlank() || _communityActionLoading.value) return
+        viewModelScope.launch {
+            _communityActionLoading.value = true
+            CommunityVenueIntelligenceService.submitPriceReport(
+                locationId = locationId,
+                modality = modality,
+                timeSlot = timeSlot,
+                hourlyPrice = hourlyPrice,
+                perPlayerPrice = perPlayerPrice,
+                notes = notes
+            ).fold(
+                onSuccess = { points ->
+                    _communityActionMessage.tryEmit(
+                        if (points > 0) "Preço registrado! +$points pts na sua reputação." else "Preço registrado com sucesso!"
+                    )
+                    refreshLiveVenueIntelligence(locationId)
+                    onSuccess()
+                },
+                onFailure = { error ->
+                    _communityActionMessage.tryEmit(
+                        FirestoreErrorMapper.toUserMessage(error.message, "enviar preço comunitário")
+                    )
+                }
+            )
+            _communityActionLoading.value = false
+        }
+    }
+
+    fun submitCommunityCrossValidation(
+        locationId: String,
+        attribute: CrossValidationAttribute,
+        vote: String,
+        notes: String? = null
+    ) {
+        if (locationId.isBlank() || _communityActionLoading.value) return
+        viewModelScope.launch {
+            _communityActionLoading.value = true
+            CommunityVenueIntelligenceService.submitCrossValidation(
+                locationId = locationId,
+                attribute = attribute,
+                vote = vote,
+                notes = notes
+            ).fold(
+                onSuccess = { points ->
+                    val label = if (vote == "CONFIRM") "Confirmação" else "Contestação"
+                    _communityActionMessage.tryEmit(
+                        if (points > 0) "$label registrada! +$points pts." else "$label registrada!"
+                    )
+                    refreshLiveVenueIntelligence(locationId)
+                },
+                onFailure = { error ->
+                    _communityActionMessage.tryEmit(
+                        FirestoreErrorMapper.toUserMessage(error.message, "registrar validação cruzada")
+                    )
+                }
+            )
+            _communityActionLoading.value = false
+        }
+    }
+
+    fun submitCommunityOwnershipClaim(
+        locationId: String,
+        ownerName: String,
+        role: OwnershipClaimRole,
+        phone: String,
+        email: String,
+        cnpj: String?,
+        proofNote: String?,
+        onSuccess: () -> Unit = {}
+    ) {
+        if (locationId.isBlank() || _communityActionLoading.value) return
+        viewModelScope.launch {
+            _communityActionLoading.value = true
+            CommunityVenueIntelligenceService.submitOwnershipClaim(
+                locationId = locationId,
+                ownerName = ownerName,
+                role = role,
+                phone = phone,
+                email = email,
+                cnpj = cnpj,
+                proofNote = proofNote
+            ).fold(
+                onSuccess = {
+                    _communityActionMessage.tryEmit(
+                        "Solicitação enviada! Nossa equipe retornará em ${it.supportEmail}."
+                    )
+                    refreshLiveVenueIntelligence(locationId)
+                    onSuccess()
+                },
+                onFailure = { error ->
+                    _communityActionMessage.tryEmit(
+                        FirestoreErrorMapper.toUserMessage(error.message, "enviar reivindicação")
+                    )
+                }
+            )
+            _communityActionLoading.value = false
         }
     }
 

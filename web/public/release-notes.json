@@ -1,7 +1,25 @@
 {
   "platform": "web",
-  "generatedAt": "2026-12-19T14:40:26.659Z",
+  "generatedAt": "2026-12-22T23:46:05.729Z",
   "notes": [
+    {
+      "version": "1.73.0",
+      "buildNumber": null,
+      "releaseDate": "2026-12-22",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Quadras comunitárias no celular e no desktop: cadastre novas arenas, informe preços, faça validações cruzadas e acompanhe o ranking de curadores.",
+      "highlights": [],
+      "added": [
+        "**Cadastro comunitário no Web Mobile**: os botões **Ranking** e **Cadastrar nova quadra** agora aparecem diretamente no topo da tela de locais em celulares e tablets.",
+        "**Preços e validação cruzada em tempo real**: mediana ponderada com remoção automática de valores fora da curva, decaimento temporal e peso em dobro para quem tem check-in no local.",
+        "**Banner para donos de quadra**: qualquer proprietário pode solicitar o perfil oficial pelo app, por e-mail (contato@techfernandes.com.br) ou pelo WhatsApp com a tração real da arena."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.72.0",
       "buildNumber": null,

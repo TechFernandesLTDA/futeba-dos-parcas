@@ -37,6 +37,8 @@ import com.futebadosparcas.ui.components.dialogs.DeleteConfirmationDialog
 import com.futebadosparcas.ui.components.dialogs.LocationExportDialog
 import com.futebadosparcas.ui.components.states.ErrorState
 import com.futebadosparcas.ui.components.LocationListSkeleton
+import com.futebadosparcas.ui.locations.components.CommunityVenueCreateDialog
+import com.futebadosparcas.ui.locations.components.VenueIntelligenceRankingDialog
 import com.futebadosparcas.ui.locations.components.WelcomeLocationEmptyState
 import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.R
@@ -82,7 +84,10 @@ fun ManageLocationsScreen(
     var selectedFieldToDelete by remember { mutableStateOf<com.futebadosparcas.domain.model.Field?>(null) }
     var showSeedDialog by remember { mutableStateOf(false) }
     var showDeduplicateDialog by remember { mutableStateOf(false) }
+    var showCommunityCreateDialog by remember { mutableStateOf(false) }
+    var showRankingDialog by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
@@ -179,8 +184,60 @@ fun ManageLocationsScreen(
                     onQueryChange = { searchQuery = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
+
+                // Ações comunitárias rápidas
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { showRankingDialog = true },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) {
+                        Icon(Icons.Default.EmojiEvents, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Ranking", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    FilledTonalButton(
+                        onClick = { showCommunityCreateDialog = true },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    ) {
+                        Icon(Icons.Default.AddLocationAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Cadastrar quadra", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+
+                if (showCommunityCreateDialog) {
+                    CommunityVenueCreateDialog(
+                        onDismiss = { showCommunityCreateDialog = false },
+                        onVenueCreated = { locationId ->
+                            showCommunityCreateDialog = false
+                            Toast.makeText(context, "Quadra criada pela comunidade!", Toast.LENGTH_SHORT).show()
+                            viewModel.loadAllLocations()
+                            onLocationClick(locationId)
+                        },
+                        onOpenExistingVenue = { locationId ->
+                            showCommunityCreateDialog = false
+                            onLocationClick(locationId)
+                        }
+                    )
+                }
+
+                if (showRankingDialog) {
+                    VenueIntelligenceRankingDialog(
+                        onDismiss = { showRankingDialog = false },
+                        onVenueClick = { locationId ->
+                            showRankingDialog = false
+                            onLocationClick(locationId)
+                        }
+                    )
+                }
 
                 // Conteúdo
                 when (uiState) {

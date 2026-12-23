@@ -39,6 +39,13 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.56.0][android-1.56.0] - 2026-12-22
+
+#### Adicionado
+- `CommunityVenueIntelligenceService.kt` integrando leitura ao vivo de `locations/{id}` e as 5 callables em `southamerica-east1`.
+- Diálogos Material 3 em `CommunityVenueIntelligenceDialogs.kt` (`CommunityPriceReportDialog`, `OwnerClaimDialog`, `CommunityVenueCreateDialog`, `VenueIntelligenceRankingDialog`).
+- Wiring em `LocationDetailViewModel.kt`, `LocationDetailScreen.kt` e `ManageLocationsScreen.kt`, além de links multiplataforma no `ShareHelper.kt`.
+
 ### [1.55.0][android-1.55.0] - 2026-12-19
 
 #### Adicionado
@@ -690,6 +697,12 @@ _Issues: #443, #1303, #1310 · PRs: #1295, #1313, #1312, #1286_
 - Bump de versão de manutenção após a mega audit wave de 2026-05-11, sem mudanças funcionais no Android nesta tag.
 
 ## Web
+
+### [1.73.0][web-1.73.0] - 2026-12-22
+
+#### Adicionado
+- Linha responsiva mobile (`display: { xs: 'flex', md: 'none' }`, alvos `>= 44px`) em `web/src/pages/locations/ManageLocationsScreen.tsx` liberando `Ranking` e `Cadastrar nova quadra`.
+- Smart App Banner iOS (`apple-itunes-app`) e eventos de retenção (`first_value_action`, `store_link_clicked`) já ativos na produção.
 
 ### [1.72.0][web-1.72.0] - 2026-12-19
 
@@ -2789,6 +2802,12 @@ _Issues: #1465, #1479, #1421, #1420 · PRs: #1465, #1479, #1421, #1420, #1417_
 
 ## iOS
 
+### [1.21.0][ios-1.21.0] - 2026-12-22
+
+#### Adicionado
+- Banner comunitário e CTA `"Sou o dono desta quadra"` em `composeApp/src/commonMain/kotlin/com/futebadosparcas/ui/core/RouteOverviewScreens.kt` usando `CommunityVenueIntelligenceFormatter` (`:shared`).
+- `ReviewConfig.SUCCESS_THRESHOLD` ajustado para `2` em `ReviewPrompt.kt`.
+
 ### [1.20.0][ios-1.20.0] - 2026-12-19
 
 #### Adicionado
@@ -4107,6 +4126,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.56.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.56.0.md
 [android-1.55.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.55.0.md
 [android-1.54.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.54.0.md
 [android-1.53.5]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.53.5.md
@@ -4162,6 +4182,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [android-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.26.0.md
 [android-1.25.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.25.0.md
 [android-1.24.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.24.0.md
+[web-1.73.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.73.0.md
 [web-1.72.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.72.0.md
 [web-1.71.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.71.0.md
 [web-1.70.5]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.70.5.md
@@ -4361,6 +4382,7 @@ _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 [web-1.26.2]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.2.md
 [web-1.26.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.1.md
 [web-1.26.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/web/1.26.0.md
+[ios-1.21.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.21.0.md
 [ios-1.20.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.20.0.md
 [ios-1.19.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.19.0.md
 [ios-1.18.5]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/ios/1.18.5.md

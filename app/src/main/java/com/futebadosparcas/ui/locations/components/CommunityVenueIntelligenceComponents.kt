@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AttachMoney
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Groups
@@ -110,7 +112,10 @@ fun ContributorTierBadge(
 fun CommunityPricingCard(
     pricingSummary: CommunityPricingSummary?,
     onContributePrice: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onConfirmPrice: (() -> Unit)? = null,
+    onRejectPrice: (() -> Unit)? = null,
+    isActionLoading: Boolean = false
 ) {
     val hasData = pricingSummary?.hasData() == true
     val confidenceLevel = pricingSummary?.resolvedConfidenceLevel() ?: PricingConfidenceLevel.NONE
@@ -288,8 +293,51 @@ fun CommunityPricingCard(
                 )
             }
 
+            if (hasData && (onConfirmPrice != null || onRejectPrice != null)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (onConfirmPrice != null) {
+                        OutlinedButton(
+                            onClick = onConfirmPrice,
+                            enabled = !isActionLoading,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = "Confere", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    if (onRejectPrice != null) {
+                        OutlinedButton(
+                            onClick = onRejectPrice,
+                            enabled = !isActionLoading,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = "Desatualizado", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+
             OutlinedButton(
                 onClick = onContributePrice,
+                enabled = !isActionLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -315,7 +363,8 @@ fun OwnerClaimBannerCard(
     intelligenceScore: VenueIntelligenceScore,
     onClaimByEmail: () -> Unit,
     onClaimByWhatsApp: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenClaimForm: (() -> Unit)? = null
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -397,6 +446,27 @@ fun OwnerClaimBannerCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (onOpenClaimForm != null) {
+                    Button(
+                        onClick = onOpenClaimForm,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.VerifiedUser,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Solicitar acesso pelo app",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
                 Button(
                     onClick = onClaimByEmail,
                     modifier = Modifier

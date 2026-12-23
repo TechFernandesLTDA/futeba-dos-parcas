@@ -1,7 +1,26 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-19T14:40:26.655Z",
+  "generatedAt": "2026-12-22T23:46:05.724Z",
   "notes": [
+    {
+      "version": "1.56.0",
+      "buildNumber": 115,
+      "releaseDate": "2026-12-22",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Inteligência comunitária nativa no Android: cadastre quadras, informe e valide preços ao vivo, veja o ranking de curadores e reivindique sua arena direto pelo app.",
+      "highlights": [],
+      "added": [
+        "**Preços da comunidade ao vivo**: veja mediana, faixa mínima/máxima, nível de confiança e detalhes por modalidade diretamente na tela da quadra, com botões rápidos **Confere** / **Desatualizado**.",
+        "**Cadastro comunitário com proteção contra duplicatas**: qualquer jogador pode cadastrar uma nova quadra; o app alerta quando já existe uma parecida na região.",
+        "**Ranking comunitário nativo**: confira os **Top Curadores**, as **Melhores Quadras** e as **Quadras precisando de ajuda** direto na tela de locais.",
+        "**É dono desta quadra?**: envie a solicitação de propriedade pelo formulário nativo (CNPJ salvo apenas mascarado), por e-mail (contato@techfernandes.com.br) ou pelo WhatsApp."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.55.0",
       "buildNumber": 114,
