@@ -224,7 +224,8 @@ fun NearbyPlayersScreen(
                                 icon = Icons.Default.PersonSearch,
                                 actionLabel = stringResource(R.string.nearby_players_search),
                                 onAction = ::requestSearch
-                            )
+                            ),
+                            scrollable = false
                         )
                     }
                 }
@@ -246,7 +247,8 @@ fun NearbyPlayersScreen(
                                 icon = Icons.Default.LocationOff,
                                 actionLabel = stringResource(R.string.nearby_players_search),
                                 onAction = ::requestSearch
-                            )
+                            ),
+                            scrollable = false
                         )
                     }
                 }
@@ -258,7 +260,8 @@ fun NearbyPlayersScreen(
                                 description = state.message,
                                 actionLabel = stringResource(R.string.retry),
                                 onRetry = ::requestSearch
-                            )
+                            ),
+                            scrollable = false
                         )
                     }
                 }

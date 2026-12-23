@@ -102,7 +102,8 @@ sealed class EmptyStateType {
 fun EmptyState(
     type: EmptyStateType,
     modifier: Modifier = Modifier,
-    visible: Boolean = true
+    visible: Boolean = true,
+    scrollable: Boolean = true
 ) {
     val reduceMotion = rememberReduceMotion()
     AnimatedVisibility(
@@ -119,7 +120,8 @@ fun EmptyState(
                 description = type.description,
                 iconTint = MaterialTheme.colorScheme.primary,
                 actionLabel = type.actionLabel,
-                onAction = type.onAction
+                onAction = type.onAction,
+                scrollable = scrollable
             )
 
             // Ícone próprio sem arte (ex.: cadeado de permissão) continua como ícone
@@ -131,7 +133,8 @@ fun EmptyState(
                 iconTint = MaterialTheme.colorScheme.error,
                 actionLabel = type.actionLabel ?: stringResource(R.string.action_try_again),
                 onAction = type.onRetry,
-                isError = true
+                isError = true,
+                scrollable = scrollable
             )
 
             is EmptyStateType.NoConnection -> EmptyStateContent(
@@ -141,7 +144,8 @@ fun EmptyState(
                 description = type.description ?: stringResource(R.string.empty_state_no_connection_desc),
                 iconTint = MaterialTheme.colorScheme.tertiary,
                 actionLabel = type.actionLabel ?: stringResource(R.string.action_try_again),
-                onAction = type.onRetry
+                onAction = type.onRetry,
+                scrollable = scrollable
             )
 
             is EmptyStateType.NoResults -> EmptyStateContent(
@@ -151,7 +155,8 @@ fun EmptyState(
                 description = type.description,
                 iconTint = MaterialTheme.colorScheme.secondary,
                 actionLabel = type.actionLabel ?: stringResource(R.string.action_clear_search),
-                onAction = type.onAction
+                onAction = type.onAction,
+                scrollable = scrollable
             )
         }
     }
@@ -170,13 +175,21 @@ private fun EmptyStateContent(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
-    isError: Boolean = false
+    isError: Boolean = false,
+    scrollable: Boolean = true
 ) {
-    Column(
-        modifier = modifier
+    val layoutModifier = if (scrollable) {
+        modifier
             .fillMaxSize()
             .adaptiveContentWidth()
             .verticalScroll(rememberScrollState())
+    } else {
+        modifier
+            .fillMaxWidth()
+            .adaptiveContentWidth()
+    }
+    Column(
+        modifier = layoutModifier
             .padding(horizontal = AppDimensions.spacing_large, vertical = AppDimensions.spacing_medium)
             .semantics {
                 if (isError) {

@@ -3,7 +3,7 @@ package com.futebadosparcas.ui.locations
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -137,7 +137,12 @@ private fun LocationsList(
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(locations, key = { it.id }) { location ->
+        itemsIndexed(
+            items = locations,
+            key = { index, location ->
+                if (location.id.isNotBlank()) "${location.id}_$index" else "loc_$index"
+            }
+        ) { _, location ->
             LocationDashboardCard(
                 location = location,
                 onClick = { onLocationClick(location.id) }

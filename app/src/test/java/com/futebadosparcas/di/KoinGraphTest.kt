@@ -1,5 +1,9 @@
 package com.futebadosparcas.di
 
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import com.futebadosparcas.data.repository.GameRepository
 import com.futebadosparcas.di.koin.allKoinModules
 import com.futebadosparcas.domain.gamification.BadgeAwarder
@@ -56,5 +60,52 @@ class KoinGraphTest {
             .map { it.type.classifier }
             .filter { it !in definidos }
         assertTrue(faltando.isEmpty(), "Sem definicao no Koin para: $faltando")
+    }
+
+    /**
+     * Garante que TODOS os ViewModels registrados em [allKoinModules] tem seus parametros
+     * obrigatorios de construtor cobertos por alguma definicao no Koin (evita regressao
+     * como o crash fatal de LocationDetailViewModel por ausencia de FieldPhotoDataSource).
+     */
+    @OptIn(KoinInternalApi::class)
+    @Test
+    fun `todos os ViewModels registrados no Koin tem dependencias definidas`() {
+        val app = koinApplication { modules(allKoinModules) }
+        val instancias = app.koin.instanceRegistry.instances.values
+        val definidos = instancias
+            .flatMap { listOf(it.beanDefinition.primaryType) + it.beanDefinition.secondaryTypes }
+            .toSet()
+
+        val ignorados = setOf(
+            Application::class,
+            Context::class,
+            SavedStateHandle::class,
+            String::class,
+            Boolean::class,
+            Int::class,
+            Long::class
+        )
+
+        val viewModels = instancias
+            .map { it.beanDefinition.primaryType }
+            .filter { ViewModel::class.java.isAssignableFrom(it.java) }
+            .distinct()
+
+        val problemas = mutableListOf<String>()
+        for (vmClass in viewModels) {
+            val constructor = vmClass.constructors.firstOrNull() ?: continue
+            val faltando = constructor.parameters
+                .filter { !it.isOptional }
+                .mapNotNull { it.type.classifier }
+                .filter { it !in ignorados && it !in definidos }
+            if (faltando.isNotEmpty()) {
+                problemas += "${vmClass.simpleName}: $faltando"
+            }
+        }
+
+        assertTrue(
+            problemas.isEmpty(),
+            "ViewModels com dependencias sem definicao no Koin:\n${problemas.joinToString("\n")}"
+        )
     }
 }
