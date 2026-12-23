@@ -270,7 +270,7 @@ export function RegisterScreen() {
         sx={{
           maxWidth: 440,
           width: '100%',
-          borderRadius: 4,
+          borderRadius: 3,
           boxShadow: isMd ? theme.shadows[2] : (t) => t.shadows[16],
           position: 'relative',
         }}

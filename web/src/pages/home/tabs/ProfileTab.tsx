@@ -306,7 +306,7 @@ export function ProfileTab() {
       <Card
         sx={{
           mb: 2.5,
-          borderRadius: 4,
+          borderRadius: 3,
           overflow: 'hidden',
           background: profileHeaderBackground,
           border: `1px solid ${alpha(theme.palette.primary.main, isDarkTheme ? 0.28 : 0.16)}`,

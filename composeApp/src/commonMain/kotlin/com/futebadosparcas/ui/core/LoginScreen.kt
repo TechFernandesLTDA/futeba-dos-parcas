@@ -222,7 +222,7 @@ fun LoginScreen(
 private fun AppLogo() {
     Card(
         modifier = Modifier.size(140.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer

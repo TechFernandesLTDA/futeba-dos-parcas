@@ -1070,7 +1070,7 @@ export const FieldOwnerDashboardScreen: React.FC = () => {
           sx={{
             mb: 3,
             overflow: 'hidden',
-            borderRadius: 4,
+            borderRadius: 3,
             background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.16)} 0%, ${alpha(theme.palette.background.paper, 0.98)} 58%)`,
             border: `1px solid ${alpha(theme.palette.primary.main, 0.14)}`,
           }}
@@ -1281,7 +1281,7 @@ export const FieldOwnerDashboardScreen: React.FC = () => {
                   || t('fieldOwner.notConfigured');
 
                 return (
-                  <Card key={location.id} sx={{ height: '100%', borderRadius: 4 }}>
+                  <Card key={location.id} sx={{ height: '100%', borderRadius: 3 }}>
                     <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
                       <Stack spacing={2}>
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="space-between">

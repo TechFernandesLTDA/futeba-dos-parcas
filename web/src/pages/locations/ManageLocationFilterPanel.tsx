@@ -125,7 +125,7 @@ export const ManageLocationFilterPanel: React.FC<FilterPanelProps> = ({
                 variant={active ? 'filled' : 'outlined'}
                 onClick={() => toggleQuick(quick)}
                 aria-pressed={active}
-                sx={{ minHeight: 44, borderRadius: 22 }}
+                sx={{ minHeight: 40, borderRadius: 2 }}
               />
             );
           })}

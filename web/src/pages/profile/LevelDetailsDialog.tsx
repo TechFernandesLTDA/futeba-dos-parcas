@@ -109,7 +109,7 @@ export function LevelDetailsDialog({
             placeItems: 'center',
             minHeight: { xs: 300, sm: 280 },
             mb: 2.5,
-            borderRadius: 4,
+            borderRadius: 3,
             overflow: 'hidden',
             border: `1px solid ${alpha(color, 0.25)}`,
             background: `

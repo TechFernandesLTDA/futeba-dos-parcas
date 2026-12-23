@@ -1,7 +1,23 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-23T02:18:55.859Z",
+  "generatedAt": "2026-12-23T12:29:00.551Z",
   "notes": [
+    {
+      "version": "1.58.1",
+      "buildNumber": 118,
+      "releaseDate": "2026-12-23",
+      "type": "patch",
+      "showPopup": false,
+      "published": true,
+      "headline": "Segunda onda de padronização visual com barras de busca e cards mais proporcionais em Grupos, Jogos, Ranking, Login e Cadastro.",
+      "highlights": [],
+      "added": [
+        "**Visual mais coeso**: barras de busca padronizadas com cantos suaves de 12dp e cards de destaque, pódio e autenticação ajustados para 14dp e 16dp."
+      ],
+      "improved": [],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.58.0",
       "buildNumber": 117,

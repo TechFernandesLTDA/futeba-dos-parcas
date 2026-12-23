@@ -281,7 +281,7 @@ export const LevelJourneyScreen: React.FC = () => {
             <Card
               sx={{
                 mb: 2,
-                borderRadius: 4,
+                borderRadius: 3,
                 overflow: 'visible',
                 position: 'relative',
                 border: `2px solid ${alpha(color, 0.3)}`,

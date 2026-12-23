@@ -158,7 +158,7 @@ fun GamesScreen(
                                 }
                             } else null,
                             singleLine = true,
-                            shape = RoundedCornerShape(28.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                         GamesFilters(

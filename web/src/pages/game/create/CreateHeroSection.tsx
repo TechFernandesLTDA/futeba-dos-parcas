@@ -86,7 +86,7 @@ export const CreateHeroSection: React.FC<CreateHeroSectionProps> = ({
         <Box
           sx={(theme) => ({
             minWidth: { xs: '100%', md: 260 },
-            borderRadius: 4,
+            borderRadius: 3,
             p: 2,
             bgcolor: theme.palette.mode === 'dark'
               ? alpha(theme.palette.common.black, 0.24)
