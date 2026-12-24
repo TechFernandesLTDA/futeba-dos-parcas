@@ -90,6 +90,9 @@ jobs:
       IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
       IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
       IOS_CERT_P12_PASSWORD: ${{ secrets.IOS_CERT_P12_PASSWORD }}
+      IOS_ADMOB_APP_ID: ${{ vars.IOS_ADMOB_APP_ID }}
+      IOS_ADMOB_BANNER_UNIT_ID: ${{ vars.IOS_ADMOB_BANNER_UNIT_ID }}
+      ADMOB_ALLOW_EMPTY: ${{ vars.IOS_ADMOB_ALLOW_EMPTY || 'false' }}
       MODE: ${{ inputs.mode }}
     steps:
       - name: Guard (release so da master ou tag ios-v*)
@@ -118,6 +121,14 @@ jobs:
           if [ -n "$MISSING" ]; then
             echo "::error::Credenciais ausentes para upload ao TestFlight:$MISSING"
             exit 1
+          fi
+          if [ "$ADMOB_ALLOW_EMPTY" != "true" ]; then
+            [ -n "$IOS_ADMOB_APP_ID" ] || MISSING="$MISSING IOS_ADMOB_APP_ID"
+            [ -n "$IOS_ADMOB_BANNER_UNIT_ID" ] || MISSING="$MISSING IOS_ADMOB_BANNER_UNIT_ID"
+            if [ -n "$MISSING" ]; then
+              echo "::error::Variaveis AdMob ausentes para upload ao TestFlight (ou defina IOS_ADMOB_ALLOW_EMPTY=true):$MISSING"
+              exit 1
+            fi
           fi
 
       - uses: actions/checkout@v4
@@ -300,10 +311,28 @@ jobs:
             if [ -n "${IOS_BUILD_KEYCHAIN:-}" ]; then
               SIGN_FLAGS+=(OTHER_CODE_SIGN_FLAGS="--keychain $IOS_BUILD_KEYCHAIN")
             fi
-            xcodebuild -jobs 3 archive "${ARGS[@]}" -allowProvisioningUpdates "${AUTH[@]}" "${SIGN_FLAGS[@]}" DEVELOPMENT_TEAM="$IOS_TEAM_ID"
+            ADMOB_FLAGS=()
+            if [ -n "${IOS_ADMOB_APP_ID:-}" ] && [ -n "${IOS_ADMOB_BANNER_UNIT_ID:-}" ]; then
+              ADMOB_FLAGS+=(ADMOB_APP_ID="$IOS_ADMOB_APP_ID" ADMOB_BANNER_UNIT_ID="$IOS_ADMOB_BANNER_UNIT_ID")
+            fi
+            xcodebuild -jobs 3 archive "${ARGS[@]}" -allowProvisioningUpdates "${AUTH[@]}" "${SIGN_FLAGS[@]}" "${ADMOB_FLAGS[@]}" DEVELOPMENT_TEAM="$IOS_TEAM_ID"
           fi
           test -d "$RUNNER_TEMP/iosApp.xcarchive"
           echo "archive CFBundleVersion=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' "$RUNNER_TEMP/iosApp.xcarchive/Info.plist") short=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$RUNNER_TEMP/iosApp.xcarchive/Info.plist")"
+          if [ "$MODE" = "upload" ] && [ "$ADMOB_ALLOW_EMPTY" != "true" ]; then
+            APP_PLIST="$RUNNER_TEMP/iosApp.xcarchive/Products/Applications/iosApp.app/Info.plist"
+            ARCHIVE_ADMOB_APP_ID="$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$APP_PLIST" 2>/dev/null || true)"
+            ARCHIVE_ADMOB_BANNER_ID="$(/usr/libexec/PlistBuddy -c 'Print :ADMOB_BANNER_UNIT_ID' "$APP_PLIST" 2>/dev/null || true)"
+            echo "archive GADApplicationIdentifier=$ARCHIVE_ADMOB_APP_ID ADMOB_BANNER_UNIT_ID=$ARCHIVE_ADMOB_BANNER_ID"
+            if [ -z "$ARCHIVE_ADMOB_APP_ID" ] || [ "$ARCHIVE_ADMOB_APP_ID" = "ca-app-pub-3940256099942544~1458002511" ]; then
+              echo "::error::GADApplicationIdentifier invalido ou de teste no Info.plist do archive: '$ARCHIVE_ADMOB_APP_ID'"
+              exit 1
+            fi
+            if [ -z "$ARCHIVE_ADMOB_BANNER_ID" ]; then
+              echo "::error::ADMOB_BANNER_UNIT_ID vazio no Info.plist do archive"
+              exit 1
+            fi
+          fi
 
       - name: Export and upload to TestFlight
         if: inputs.mode == 'upload'

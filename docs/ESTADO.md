@@ -5,7 +5,7 @@
 | Item | Situação | O que destrava | Quem |
 | --- | --- | --- | --- |
 | App Store `1.24.0` (build `54`) | Enviada à revisão (`WAITING_FOR_REVIEW`, envio `5477a07d-695a-4b37-9f36-cfae4582d058`, `AFTER_APPROVAL`) | Aprovação da Apple para substituir a `1.20.0` (`READY_FOR_SALE`) | Apple |
-| AdMob real no workflow iOS (`ios-testflight.yml`) | Builds `49` (`1.20.0`) e `54` (`1.24.0`) compilados pelo CI sem `ADMOB_APP_ID` / `ADMOB_BANNER_UNIT_ID` reais (usa ID de teste e unidade vazia, mantendo `AdsService.unitConfigured == false`, sem banners no iOS) | Decidir se parametriza `ADMOB_APP_ID` / `ADMOB_BANNER_UNIT_ID` no `ios-testflight.yml` (e revisar rótulos de privacidade) no próximo release iOS | Renan |
+| AdMob real no workflow iOS (`ios-testflight.yml`) | **Configurado em `23/12/2026`** para os próximos builds: variáveis `IOS_ADMOB_APP_ID` (`ca-app-pub-8024776729932634~1964846913`) e `IOS_ADMOB_BANNER_UNIT_ID` (`ca-app-pub-8024776729932634/6586297402`) criadas no GitHub Actions e injetadas no `ios-testflight.yml` com validação no `Info.plist` do `.xcarchive` (`IOS_ADMOB_ALLOW_EMPTY=true` opcional). `PrivacyInfo.xcprivacy`, `app-ads.txt` (`pub-8024776729932634`) e Política de Privacidade v2.1 já cobrem anúncios não personalizados sem ATT. Builds `49` (`1.20.0`) e `54` (`1.24.0`, em revisão) seguem sem banners no iOS. | Validar banners reais no próximo build/release iOS | Agente / Renan |
 | Disco local (Mac) | `57 GiB` livres em `/` em `23/12/2026` (saudável) | Manter `>= 25 GiB` livres antes de novos builds nativos | Agente / Renan |
 
 ## Situação das plataformas (`23/12/2026`)
