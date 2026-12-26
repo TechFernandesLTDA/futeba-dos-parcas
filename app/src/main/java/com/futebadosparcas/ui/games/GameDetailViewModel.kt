@@ -9,13 +9,17 @@ import com.futebadosparcas.data.repository.AuthRepository
 import com.futebadosparcas.data.repository.GameRepository
 import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
+import com.futebadosparcas.util.PeladaHapticEvent
 import com.futebadosparcas.util.GeoUtils
 import com.futebadosparcas.util.toKmpAppNotifications
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -63,11 +67,15 @@ class GameDetailViewModel(
     private var gameDetailsJob: Job? = null
     private var actionJob: Job? = null
     private var scheduleNextGameJob: Job? = null
+    private val _hapticEvents = MutableSharedFlow<PeladaHapticEvent>(extraBufferCapacity = 8)
+    val hapticEvents: SharedFlow<PeladaHapticEvent> = _hapticEvents.asSharedFlow()
+
     private val mutationCoordinator = GameDetailMutationCoordinator(
         scope = viewModelScope,
         gameRepository = gameRepository,
         uiState = _uiState,
-        onPresenceChanged = { refreshAfterPresenceChange() }
+        onPresenceChanged = { refreshAfterPresenceChange() },
+        onHapticEvent = { event -> _hapticEvents.tryEmit(event) }
     )
 
     private inline fun updateSuccessState(transform: (GameDetailUiState.Success) -> GameDetailUiState.Success) {
@@ -1507,7 +1515,8 @@ private class GameDetailMutationCoordinator(
     private val scope: CoroutineScope,
     private val gameRepository: GameRepository,
     private val uiState: MutableStateFlow<GameDetailUiState>,
-    private val onPresenceChanged: () -> Unit
+    private val onPresenceChanged: () -> Unit,
+    private val onHapticEvent: (PeladaHapticEvent) -> Unit = {}
 ) {
     private var presenceJob: Job? = null
     private val removalJobs = mutableMapOf<String, Job>()
@@ -1544,6 +1553,9 @@ private class GameDetailMutationCoordinator(
                 // Primeira vitória (libera anúncio/consentimento): presença confirmada.
                 if (mutation is GameDetailMutation.ConfirmPresence || mutation is GameDetailMutation.AcceptInvitation) {
                     com.futebadosparcas.monetization.MonetizationEvents.firstWin()
+                    onHapticEvent(PeladaHapticEvent.CONFIRM_PRESENCE)
+                } else if (mutation is GameDetailMutation.CancelPresence) {
+                    onHapticEvent(PeladaHapticEvent.CANCEL)
                 }
                 updateSuccessState {
                     it.copy(isPresenceSubmitting = false, canRetryLastMutation = false)

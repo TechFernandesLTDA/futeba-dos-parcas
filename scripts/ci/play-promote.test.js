@@ -44,3 +44,24 @@ test('requiresManualReview detecta o erro da Play que exige changesNotSentForRev
   assert.equal(requiresManualReview({ error: { code: 403, message: 'The caller does not have permission' } }), false);
   assert.equal(requiresManualReview(undefined), false);
 });
+
+test('buildTrackBody inclui releaseNotes pt-BR validadas quando fornecidas', () => {
+  const body = buildTrackBody({
+    track: 'production',
+    versionCode: 121,
+    userFraction: '1',
+    name: '1.60.0',
+    releaseNotesPtBr: 'Novidades da 1.60.0.',
+  });
+  assert.deepEqual(body.releases[0].releaseNotes, [
+    { language: 'pt-BR', text: 'Novidades da 1.60.0.' },
+  ]);
+  assert.throws(
+    () => buildTrackBody({
+      track: 'production',
+      versionCode: 121,
+      releaseNotesPtBr: 'x'.repeat(501),
+    }),
+    /excede 500/
+  );
+});

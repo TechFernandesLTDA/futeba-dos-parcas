@@ -21,6 +21,7 @@ import com.futebadosparcas.domain.usecase.livegame.AddGameEventUseCase
 import com.futebadosparcas.domain.usecase.livegame.FinishLiveGameUseCase
 import com.futebadosparcas.domain.util.FirestoreErrorMapper
 import com.futebadosparcas.util.AppLogger
+import com.futebadosparcas.util.PeladaHapticEvent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +59,9 @@ class LiveGameViewModel(
 
     private val _navigationEvent = MutableSharedFlow<LiveGameNavigationEvent>()
     val navigationEvent: SharedFlow<LiveGameNavigationEvent> = _navigationEvent.asSharedFlow()
+
+    private val _hapticEvents = MutableSharedFlow<PeladaHapticEvent>(extraBufferCapacity = 8)
+    val hapticEvents: SharedFlow<PeladaHapticEvent> = _hapticEvents.asSharedFlow()
 
     private val _serverOffsetMs = MutableStateFlow(0L)
     val serverOffsetMs: StateFlow<Long> = _serverOffsetMs.asStateFlow()
@@ -235,6 +239,7 @@ class LiveGameViewModel(
             }
             val result = finishLiveGameUseCase(currentGameId)
             if (result.isSuccess) {
+                _hapticEvents.tryEmit(PeladaHapticEvent.WHISTLE_TIME_UP)
                 emitFeedback("Jogo finalizado com sucesso!")
             } else {
                 emitFeedback(
@@ -303,6 +308,11 @@ class LiveGameViewModel(
                 val res = result.getOrNull()
                 if (res != null && res.serverNowMs > 0L) {
                     _serverOffsetMs.value = res.serverNowMs - nowEpochMsProvider()
+                }
+                when (action) {
+                    CLOCK_ACTION_RESUME -> _hapticEvents.tryEmit(PeladaHapticEvent.GAME_START)
+                    CLOCK_ACTION_RESET_ROUND -> _hapticEvents.tryEmit(PeladaHapticEvent.BALANCED_DRAW)
+                    else -> _hapticEvents.tryEmit(PeladaHapticEvent.TICK)
                 }
             } else {
                 AppLogger.e("LiveGameViewModel", "Erro ao controlar cronômetro ($action)", result.exceptionOrNull())
@@ -423,6 +433,7 @@ class LiveGameViewModel(
             }
             val result = liveGameRepository.deleteGameEvent(currentGameId, eventId)
             if (result.isSuccess) {
+                _hapticEvents.tryEmit(PeladaHapticEvent.SCORE_ADJUST)
                 emitFeedback("Evento desfeito!")
             } else {
                 AppLogger.e("LiveGameViewModel", "Erro ao desfazer evento $eventId", result.exceptionOrNull())
@@ -503,6 +514,7 @@ class LiveGameViewModel(
             if (result.isSuccess) {
                 val createdEvent = (result.getOrNull() as Any?) as? GameEvent
                 val undoId = createdEvent?.id?.takeIf { it.isNotBlank() }
+                _hapticEvents.tryEmit(resolveHapticEventForGameEvent(eventType))
                 emitFeedback(message = successMessage, undoEventId = undoId)
             } else {
                 AppLogger.e("LiveGameViewModel", errorMessage, result.exceptionOrNull())
@@ -535,6 +547,15 @@ class LiveGameViewModel(
             GameEventType.SAVE,
             GameEventType.ASSIST
         )
+
+        internal fun resolveHapticEventForGameEvent(eventType: GameEventType): PeladaHapticEvent = when (eventType) {
+            GameEventType.GOAL -> PeladaHapticEvent.GOAL
+            GameEventType.OWN_GOAL -> PeladaHapticEvent.OWN_GOAL
+            GameEventType.SAVE -> PeladaHapticEvent.SAVE
+            GameEventType.YELLOW_CARD -> PeladaHapticEvent.YELLOW_CARD
+            GameEventType.RED_CARD -> PeladaHapticEvent.RED_CARD
+            else -> PeladaHapticEvent.SCORE_ADJUST
+        }
     }
 }
 

@@ -259,7 +259,7 @@ private fun GroupsSuccessContent(
         ) {
             // Campo de busca
             if (showSearch) {
-                item {
+                item(key = "search_bar", contentType = "search_bar") {
                     SearchBar(
                         query = searchQuery,
                         onQueryChange = onSearchQueryChange,
@@ -271,7 +271,8 @@ private fun GroupsSuccessContent(
             // Lista de grupos
             items(
                 items = groups,
-                key = { it.groupId }
+                key = { it.groupId },
+                contentType = { "group" }
             ) { group ->
                 GroupCard(
                     group = group,

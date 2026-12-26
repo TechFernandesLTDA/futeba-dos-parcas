@@ -18,11 +18,22 @@
  * gradual). Sem esse parâmetro, ou com 1, gera status "completed" (100%).
  */
 
+const fs = require('node:fs');
+const { validateChangelogText } = require('./validate-play-changelog');
+
 const API = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications';
 const TRACKS = new Set(['internal', 'alpha', 'beta', 'production']);
 
 function parseArgs(argv) {
-  const args = { package: 'com.futebadosparcas', track: '', versionCode: '', userFraction: '', name: '', dryRun: false };
+  const args = {
+    package: 'com.futebadosparcas',
+    track: '',
+    versionCode: '',
+    userFraction: '',
+    name: '',
+    releaseNotesFile: '',
+    dryRun: false,
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i];
     const value = argv[i + 1];
@@ -31,6 +42,7 @@ function parseArgs(argv) {
     else if (key === '--version-code') { args.versionCode = value; i += 1; }
     else if (key === '--user-fraction') { args.userFraction = value; i += 1; }
     else if (key === '--name') { args.name = value; i += 1; }
+    else if (key === '--release-notes-file') { args.releaseNotesFile = value; i += 1; }
     else if (key === '--dry-run') { args.dryRun = true; }
     else throw new Error(`Argumento desconhecido: ${key}`);
   }
@@ -43,9 +55,13 @@ function parseArgs(argv) {
  * Monta o corpo de `edits.tracks.update`.
  * @returns {{track: string, releases: Array<Record<string, unknown>>}}
  */
-function buildTrackBody({ track, versionCode, userFraction, name }) {
+function buildTrackBody({ track, versionCode, userFraction, name, releaseNotesPtBr }) {
   const release = { versionCodes: [String(versionCode)], status: 'completed' };
   if (name) release.name = name;
+  if (releaseNotesPtBr !== undefined && releaseNotesPtBr !== null && releaseNotesPtBr !== '') {
+    const text = validateChangelogText(releaseNotesPtBr, 'releaseNotes(pt-BR)');
+    release.releaseNotes = [{ language: 'pt-BR', text }];
+  }
   if (userFraction !== '' && userFraction !== undefined && userFraction !== null) {
     const f = Number(userFraction);
     if (!(f > 0 && f <= 1)) throw new Error(`--user-fraction deve estar em (0, 1]: ${userFraction}`);
@@ -65,7 +81,14 @@ function requiresManualReview(data) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const body = buildTrackBody(args);
+  let releaseNotesPtBr = '';
+  if (args.releaseNotesFile) {
+    releaseNotesPtBr = validateChangelogText(
+      fs.readFileSync(args.releaseNotesFile, 'utf8'),
+      args.releaseNotesFile
+    );
+  }
+  const body = buildTrackBody({ ...args, releaseNotesPtBr });
   console.log(`Plano: ${args.package} → trilha ${args.track}: ${JSON.stringify(body.releases[0])}`);
   if (args.dryRun) return;
 

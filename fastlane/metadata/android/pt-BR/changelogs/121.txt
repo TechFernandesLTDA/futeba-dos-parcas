@@ -1,0 +1,4 @@
+Novidades da versão 1.60.0:
+- Feedback tátil nos momentos da pelada: gols, defesas, cartões, ajuste de placar ao vivo, fim de tempo do cronômetro, sorteio equilibrado e confirmação de presença.
+- Vibrações ajustadas para respeitar as configurações de toque do sistema no Android 8 ao 16.
+- Mais fluidez e estabilidade nas listas principais e no detalhe da partida.

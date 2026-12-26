@@ -683,4 +683,28 @@ class LiveGameViewModelTest {
         assertEquals(null, badges["s4"])
         assertEquals(EventMilestoneBadge.WALL, badges["s5"])
     }
+
+    @Test
+    fun `emite eventos tateis corretos para gol gol contra defesa cartoes e desfazer`() {
+        assertEquals(
+            com.futebadosparcas.util.PeladaHapticEvent.GOAL,
+            LiveGameViewModel.resolveHapticEventForGameEvent(GameEventType.GOAL)
+        )
+        assertEquals(
+            com.futebadosparcas.util.PeladaHapticEvent.OWN_GOAL,
+            LiveGameViewModel.resolveHapticEventForGameEvent(GameEventType.OWN_GOAL)
+        )
+        assertEquals(
+            com.futebadosparcas.util.PeladaHapticEvent.SAVE,
+            LiveGameViewModel.resolveHapticEventForGameEvent(GameEventType.SAVE)
+        )
+        assertEquals(
+            com.futebadosparcas.util.PeladaHapticEvent.YELLOW_CARD,
+            LiveGameViewModel.resolveHapticEventForGameEvent(GameEventType.YELLOW_CARD)
+        )
+        assertEquals(
+            com.futebadosparcas.util.PeladaHapticEvent.RED_CARD,
+            LiveGameViewModel.resolveHapticEventForGameEvent(GameEventType.RED_CARD)
+        )
+    }
 }

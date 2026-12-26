@@ -1,10 +1,6 @@
 package com.futebadosparcas.ui.notifications
 
 import android.content.Context
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -65,6 +61,7 @@ import kotlinx.coroutines.launch
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.util.rememberAppHapticFeedback
 
 /**
  * Tela principal de notificações com Material Design 3
@@ -112,6 +109,7 @@ fun NotificationsScreen(
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
+    val appHaptics = rememberAppHapticFeedback()
 
     // Melhoria 2: Filtro por tipo
     var selectedFilter by remember { mutableStateOf(NotificationFilter.ALL) }
@@ -317,8 +315,8 @@ fun NotificationsScreen(
                                         viewModel.handleNotificationAction(notification, accept = false)
                                     },
                                     onDelete = { notification ->
-                                        // Melhoria 11: Feedback háptico
-                                        vibrateDevice(context)
+                                        // Melhoria 11: Feedback háptico centralizado
+                                        appHaptics.cancel()
                                         viewModel.deleteNotification(notification.id)
                                         // Melhoria 8: Guardar para undo
                                         lastDeletedNotification = notification
@@ -670,7 +668,7 @@ private fun NotificationsContent(
         }
 
         // Melhoria 9: Espaço final para FAB
-        item {
+        item(key = "fab_spacer", contentType = "spacer") {
             Spacer(modifier = Modifier.height(80.dp))
         }
     }
@@ -1284,25 +1282,3 @@ private val notificationDateFormatter = object : ThreadLocal<SimpleDateFormat>()
         SimpleDateFormat("dd/MM/yyyy", Locale.forLanguageTag("pt-BR"))
 }
 
-/**
- * Melhoria 11: Feedback háptico ao deletar
- */
-@Suppress("DEPRECATION")
-private fun vibrateDevice(context: Context) {
-    try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-            val vibrator = vibratorManager.defaultVibrator
-            vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
-        } else {
-            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
-            } else {
-                vibrator.vibrate(50)
-            }
-        }
-    } catch (e: Exception) {
-        // Ignora erros de vibração
-    }
-}

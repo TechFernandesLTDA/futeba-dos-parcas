@@ -39,6 +39,19 @@ Mudanças já na `master` que ainda não saíram nas lojas. Entram nas notas da 
 
 ## Android
 
+### [1.60.0][android-1.60.0] - 2026-12-26
+
+#### Adicionado
+- `fastlane/metadata/android/pt-BR/changelogs/121.txt` e validador `scripts/ci/validate-play-changelog.js` (com testes) para impedir releaseNotes vazias na Google Play.
+- `app/.../ui/util/AppHapticFeedback.kt`: helper Jetpack Compose centralizado (`PeladaHapticEvent`, `rememberAppHapticFeedback`, `resolveMatchDurationSeconds`, `shouldTriggerTimeUpWhistle`).
+- `app/.../test/.../util/HapticManagerTest.kt`: cobertura JUnit 5 de políticas do sistema, APIs 24-36 e lógica de apito do cronômetro.
+
+#### Mudado
+- `app/.../util/HapticManager.kt`: abstração `HapticHardwareBackend`, checagem de `hasVibrator()` e `Settings.System.HAPTIC_FEEDBACK_ENABLED`, `VibrationAttributes.USAGE_TOUCH` (API 33-36), `VibrationEffect.createPredefined` (API 29+), fallback sem controle de amplitude e novos eventos (`scoreAdjust`, `whistleTimeUp`, `balancedDraw`).
+- `app/.../ui/livegame/LiveGameViewModel.kt`, `LiveGameScreen.kt`, `TeamFormationScreen.kt`, `GameDetailViewModel.kt`, `GameDetailScreen.kt` e `NotificationsScreen.kt`: integração do feedback tátil centralizado e remoção de `vibrateDevice` duplicado.
+- `.github/workflows/deploy-production.yml`, `scripts/ci/play-promote.js`, `scripts/ci/play-requirements-contract.test.js` e `fastlane/Fastfile`: validação obrigatória de changelog `pt-BR` (`<= 500` chars) e envio de `whatsNewDirectory` / `releaseNotes`.
+- `docs/ESTADO.md`: sincronização real das lojas (`iOS 1.24.0 build 54 READY_FOR_SALE`, `Android 1.59.1 vc 120 completed` com `releaseNotes: []`).
+
 ### [1.59.1][android-1.59.1] - 2026-12-23
 
 #### Corrigido
@@ -4255,6 +4268,7 @@ _Issues: #2981_
 _Issues: #1478, #1467 · PRs: #1478, #1467, #1500, #1501, #1516_
 
 
+[android-1.60.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.60.0.md
 [android-1.59.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.59.1.md
 [android-1.59.0]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.59.0.md
 [android-1.58.1]: https://github.com/TechFernandesLTDA/futeba-dos-parcas/blob/master/release-notes/android/1.58.1.md

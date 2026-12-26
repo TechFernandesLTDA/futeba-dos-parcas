@@ -34,9 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -66,6 +64,7 @@ import com.futebadosparcas.ui.theme.MotionDuration
 import com.futebadosparcas.ui.theme.MotionEasing
 import com.futebadosparcas.ui.theme.MotionSpring
 import com.futebadosparcas.ui.theme.rememberReduceMotion
+import com.futebadosparcas.ui.util.rememberAppHapticFeedback
 import com.futebadosparcas.util.ContrastHelper
 import com.futebadosparcas.R
 import androidx.compose.ui.res.stringResource
@@ -85,6 +84,24 @@ fun TeamFormationScreen(
     val draftAnimationState by viewModel.draftAnimationState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = androidx.compose.ui.platform.LocalResources.current
+    val appHaptics = rememberAppHapticFeedback()
+    var lastDraftState by remember { mutableStateOf<DraftAnimationState>(DraftAnimationState.Idle) }
+
+    // Feedback tátil no sorteio equilibrado: tick na revelação e sequência rítmica ao concluir.
+    LaunchedEffect(draftAnimationState, appHaptics) {
+        when (draftAnimationState) {
+            is DraftAnimationState.Revealing -> appHaptics.tick()
+            is DraftAnimationState.Completed -> {
+                if (lastDraftState is DraftAnimationState.Starting ||
+                    lastDraftState is DraftAnimationState.Revealing
+                ) {
+                    appHaptics.balancedDraw()
+                }
+            }
+            else -> Unit
+        }
+        lastDraftState = draftAnimationState
+    }
 
     // Carregar dados do jogo
     LaunchedEffect(gameId) {
@@ -161,14 +178,20 @@ fun TeamFormationScreen(
                         onStartBalancedDraw = viewModel::startBalancedDraw,
                         onStartCaptainPicks = viewModel::startCaptainPicks,
                         onCaptainPick = viewModel::captainPickPlayer,
-                        onMovePlayer = viewModel::movePlayerToTeam,
+                        onMovePlayer = { playerId, targetTeam ->
+                            appHaptics.drop()
+                            viewModel.movePlayerToTeam(playerId, targetTeam)
+                        },
                         onSetTeamColor = viewModel::setTeamColor,
                         onAddPair = viewModel::addPair,
                         onRemovePair = viewModel::removePair,
                         onSaveFormation = viewModel::saveFormation,
                         onLoadFormation = viewModel::loadFormation,
                         onDeleteFormation = viewModel::deleteFormation,
-                        onConfirmTeams = viewModel::confirmTeams,
+                        onConfirmTeams = {
+                            appHaptics.confirm()
+                            viewModel.confirmTeams()
+                        },
                         onUpdateSettings = viewModel::updateSettings
                     )
                 }
@@ -567,7 +590,7 @@ private fun TeamsDisplaySection(
     onColorClick: (Int) -> Unit,
     onCaptainPick: (String) -> Unit
 ) {
-    val haptic = LocalHapticFeedback.current
+    val appHaptics = rememberAppHapticFeedback()
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -668,7 +691,7 @@ private fun TeamsDisplaySection(
                             CaptainPickPlayerCard(
                                 player = player,
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    appHaptics.tick()
                                     onCaptainPick(playerId)
                                 }
                             )
@@ -865,7 +888,7 @@ private fun DraggablePlayerRow(
     onMoveClick: () -> Unit,
     moveActionLabel: String
 ) {
-    val haptic = LocalHapticFeedback.current
+    val appHaptics = rememberAppHapticFeedback()
 
     Row(
         modifier = Modifier
@@ -888,7 +911,7 @@ private fun DraggablePlayerRow(
             .dragAndDropSource(block = {
                 detectTapGestures(
                     onLongPress = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        appHaptics.dragStart()
                         startTransfer(
                             DragAndDropTransferData(
                                 clipData = android.content.ClipData.newPlainText("playerId", player.id)
