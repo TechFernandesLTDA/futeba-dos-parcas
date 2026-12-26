@@ -166,6 +166,12 @@ jobs:
       # - ligada: o commit falha SE o parametro NAO vier ("Changes cannot be sent for
       #   review automatically...", run 41351311196, android-v1.42.0).
       # Tenta sem o parametro e, se falhar, repete com ele (mesma logica do play-promote.js).
+      # Falha o job (inclusive em dry_run, antes de qualquer upload) se o changelog pt-BR
+      # do versionCode atual estiver ausente, vazio ou acima de 500 caracteres.
+      # Gera `$RUNNER_TEMP/play-whatsnew/whatsnew-pt-BR` no formato do r0adkll/upload-google-play.
+      - name: Guarda Play - validar e preparar changelog pt-BR
+        run: node scripts/ci/validate-play-changelog.js --prepare-whatsnew "$RUNNER_TEMP/play-whatsnew"
+
       - name: Upload AAB to Play Store (Internal Testing)
         id: play_upload
         if: ${{ !inputs.dry_run }}
@@ -178,6 +184,7 @@ jobs:
           track: internal
           status: completed
           inAppUpdatePriority: 2
+          whatsNewDirectory: ${{ runner.temp }}/play-whatsnew
 
       - name: Upload AAB to Play Store (publicacao gerenciada)
         if: ${{ !inputs.dry_run && steps.play_upload.outcome == 'failure' }}
@@ -189,4 +196,5 @@ jobs:
           track: internal
           status: completed
           inAppUpdatePriority: 2
+          whatsNewDirectory: ${{ runner.temp }}/play-whatsnew
           changesNotSentForReview: true

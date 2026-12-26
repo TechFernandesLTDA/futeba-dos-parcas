@@ -101,3 +101,19 @@ test('o script da guarda de 16 KB existe e está coberto por teste', () => {
   assert.ok(fs.existsSync(path.join(root, 'scripts/ci/check-16kb-alignment.js')));
   assert.ok(fs.existsSync(path.join(root, 'scripts/ci/check-16kb-alignment.test.js')));
 });
+
+test('deploy-production.yml valida changelog pt-BR antes do upload e envia whatsNewDirectory', () => {
+  const workflow = read('.github/workflows/deploy-production.yml');
+  const guard = workflow.indexOf('scripts/ci/validate-play-changelog.js --prepare-whatsnew');
+  const upload = workflow.indexOf('Upload AAB to Play Store');
+  assert.ok(guard >= 0, 'passo de validação de changelog pt-BR não encontrado');
+  assert.ok(upload > guard, 'a validação do changelog deve rodar antes do upload para a Play');
+
+  const stepStart = workflow.lastIndexOf('      - name:', guard);
+  const stepEnd = workflow.indexOf('\n      - name:', guard);
+  const step = workflow.slice(stepStart, stepEnd >= 0 ? stepEnd : undefined);
+  assert.doesNotMatch(step, /\n\s+if:/, 'a guarda de changelog deve rodar também em dry_run');
+
+  const whatsNewMatches = workflow.match(/whatsNewDirectory:\s*\$\{\{\s*runner\.temp\s*\}\}\/play-whatsnew/g) || [];
+  assert.equal(whatsNewMatches.length, 2, 'os dois passos de upload Play devem enviar whatsNewDirectory');
+});

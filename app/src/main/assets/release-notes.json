@@ -1,7 +1,44 @@
 {
   "platform": "android",
-  "generatedAt": "2026-12-23T19:09:40.362Z",
+  "generatedAt": "2026-12-26T14:04:49.551Z",
   "notes": [
+    {
+      "version": "1.60.0",
+      "buildNumber": 121,
+      "releaseDate": "2026-12-26",
+      "type": "minor",
+      "showPopup": true,
+      "published": true,
+      "headline": "Feedback tátil nos principais momentos da pelada e notas de lançamento em português garantidas a cada versão.",
+      "highlights": [
+        {
+          "icon": "sports_soccer",
+          "title": "Vibração nos momentos decisivos",
+          "description": "Sinta gols, ajustes de placar, apito de fim de tempo, sorteio equilibrado e confirmação de presença."
+        },
+        {
+          "icon": "tune",
+          "title": "Respeito às configurações do aparelho",
+          "description": "As vibrações seguem os ajustes de toque do Android 8 ao 16 e evitam falhas em aparelhos sem motor háptico."
+        },
+        {
+          "icon": "bolt",
+          "title": "Listas mais fluidas",
+          "description": "Melhor estabilidade nas listas de jogos, grupos, notificações e detalhe da partida."
+        }
+      ],
+      "added": [
+        "Feedback tátil nativo ao registrar gols, gols contra, defesas, cartões e ao desfazer lances na partida ao vivo.",
+        "Alerta tátil único de apito quando o cronômetro atinge a duração prevista do jogo ao vivo.",
+        "Vibração dedicada ao concluir o sorteio equilibrado de times, mover jogadores e confirmar presença na lista."
+      ],
+      "improved": [
+        "Reaproveitamento do gerenciador centralizado de vibrações também ao excluir notificações.",
+        "Chaves estáveis e tipos de conteúdo revisados nas listas principais para reduzir recomposições desnecessárias."
+      ],
+      "fixed": [],
+      "issueRefs": []
+    },
     {
       "version": "1.59.1",
       "buildNumber": 120,

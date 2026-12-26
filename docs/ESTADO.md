@@ -1,23 +1,23 @@
-# Estado do Futeba dos Parças (23/12/2026)
+# Estado do Futeba dos Parças (26/12/2026)
 
 ## Pendências atuais
 
 | Item | Situação | O que destrava | Quem |
 | --- | --- | --- | --- |
-| App Store `1.24.0` (build `54`) | Enviada à revisão (`WAITING_FOR_REVIEW`, envio `5477a07d-695a-4b37-9f36-cfae4582d058`, `AFTER_APPROVAL`) | Aprovação da Apple para substituir a `1.20.0` (`READY_FOR_SALE`) | Apple |
-| AdMob real no workflow iOS (`ios-testflight.yml`) | **Configurado em `23/12/2026`** para os próximos builds: variáveis `IOS_ADMOB_APP_ID` (`ca-app-pub-8024776729932634~1964846913`) e `IOS_ADMOB_BANNER_UNIT_ID` (`ca-app-pub-8024776729932634/6586297402`) criadas no GitHub Actions e injetadas no `ios-testflight.yml` com validação no `Info.plist` do `.xcarchive` (`IOS_ADMOB_ALLOW_EMPTY=true` opcional). `PrivacyInfo.xcprivacy`, `app-ads.txt` (`pub-8024776729932634`) e Política de Privacidade v2.1 já cobrem anúncios não personalizados sem ATT. Builds `49` (`1.20.0`) e `54` (`1.24.0`, em revisão) seguem sem banners no iOS. | Validar banners reais no próximo build/release iOS | Agente / Renan |
-| Disco local (Mac) | `57 GiB` livres em `/` em `23/12/2026` (saudável) | Manter `>= 25 GiB` livres antes de novos builds nativos | Agente / Renan |
+| Google Play `1.59.1` (vc `120`) notas vazias / `1.60.0` (vc `121`) | **`1.59.1` (vc `120`) `completed`**, mas saiu com `releaseNotes: []` vazias (`deploy-production.yml` não passava `whatsNewDirectory`). Corrigido na branch/PR da `1.60.0` (vc `121`) com `fastlane/metadata/android/pt-BR/changelogs/121.txt` + guarda obrigatória no CI (`validate-play-changelog.js`), sem envio à loja ainda. | Tag/release `android-v1.60.0` após aprovação e merge | Agente / Renan |
+| AdMob real no workflow iOS (`ios-testflight.yml`) | **Configurado em `23/12/2026`** para os próximos builds: variáveis `IOS_ADMOB_APP_ID` (`ca-app-pub-8024776729932634~1964846913`) e `IOS_ADMOB_BANNER_UNIT_ID` (`ca-app-pub-8024776729932634/6586297402`) criadas no GitHub Actions e injetadas no `ios-testflight.yml` com validação no `Info.plist` do `.xcarchive` (`IOS_ADMOB_ALLOW_EMPTY=true` opcional). `PrivacyInfo.xcprivacy`, `app-ads.txt` (`pub-8024776729932634`) e Política de Privacidade v2.1 já cobrem anúncios não personalizados sem ATT. Builds `49` (`1.20.0`) e `54` (`1.24.0`, agora `READY_FOR_SALE`) seguem sem banners no iOS. | Validar banners reais no próximo build/release iOS | Agente / Renan |
+| Disco local (Mac) | `136 GiB` livres em `/` em `26/12/2026` (saudável) | Manter `>= 25 GiB` livres antes de novos builds nativos | Agente / Renan |
 
-## Situação das plataformas (`23/12/2026`)
+## Situação das plataformas (`26/12/2026`)
 
 | Plataforma | Versão no repositório (`versions.json`) | Tag / Commit | Produção / Loja |
 | --- | --- | --- | --- |
-| **Android** | `1.59.1` (build `120`) | `android-v1.59.1` (`be83f31b`) | Google Play `completed` (`Deploy to Google Play Store` run `51419451105`, `Release` run `51419451392`) |
-| **iOS** | `1.24.0` (build `54`) | `ios-v1.24.0` (`11284799`) | No ar: `1.20.0` (build `49`, `READY_FOR_SALE`) · Em revisão: **`1.24.0` (build `54`, `WAITING_FOR_REVIEW`)** |
+| **Android** | `1.60.0` (build `121`) | Aguardando tag `android-v1.60.0` | Google Play **`1.59.1` (vc `120`) `completed`** (`releaseNotes: []` vazias; `Deploy to Google Play Store` run `51419451105`, `Release` run `51419451392`) |
+| **iOS** | `1.24.0` (build `54`) | `ios-v1.24.0` (`11284799`) | **`1.24.0` (build `54`, `READY_FOR_SALE`)** — aprovada na App Store (substituiu `1.20.0` build `49`) |
 | **Web** | `1.77.0` | `web-v1.77.0` (`11284799`) | Em produção em `https://futebadosparcas.com.br` (`HTTP/2 200`, `release-notes.json` em `1.77.0`, `last-modified: Wed, 23 Dec 2026 17:34:00 GMT`) |
 | **Cloud Functions** | `1.29.0` | `functions-v1.29.0` (`11284799`) | Em produção (`southamerica-east1`, `nodejs22`, todas as 7 funções `1.28.0`/`1.29.0` `ACTIVE`) |
 
-## Lançamento iOS `1.24.0` (build `54`), `23/12/2026`: enviada à revisão (`WAITING_FOR_REVIEW`)
+## Lançamento iOS `1.24.0` (build `54`): aprovada e `READY_FOR_SALE` (`26/12/2026`)
 
 - **Análise do commit `be83f31b` (`android-v1.59.1`) em relação ao KMP/iOS:**
   - `git diff --stat 11284799..be83f31b` alterou apenas `app/` (Android), `release-notes/android/1.59.1.md`, `CHANGELOG.md`, `versions.json` e o campo `generatedAt` nos arquivos `release-notes.json` (Android, Web e iOS).

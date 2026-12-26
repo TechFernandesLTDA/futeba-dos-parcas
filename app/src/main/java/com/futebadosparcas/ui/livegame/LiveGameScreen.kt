@@ -26,8 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -47,6 +45,9 @@ import com.futebadosparcas.ui.components.EmptyState
 import com.futebadosparcas.ui.components.EmptyStateType
 import com.futebadosparcas.ui.components.ShimmerBox
 import com.futebadosparcas.ui.components.design.AppTopBar
+import com.futebadosparcas.ui.util.rememberAppHapticFeedback
+import com.futebadosparcas.ui.util.resolveMatchDurationSeconds
+import com.futebadosparcas.ui.util.shouldTriggerTimeUpWhistle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -81,6 +82,7 @@ fun LiveGameScreen(
     val pagerState = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val appHaptics = rememberAppHapticFeedback()
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showAddEventSheet by remember { mutableStateOf(false) }
@@ -113,6 +115,12 @@ fun LiveGameScreen(
             when (event) {
                 is LiveGameNavigationEvent.NavigateToVote -> onNavigateToVote()
             }
+        }
+    }
+
+    LaunchedEffect(viewModel, appHaptics) {
+        viewModel.hapticEvents.collect { hapticEvent ->
+            appHaptics.perform(hapticEvent)
         }
     }
 
@@ -179,9 +187,16 @@ fun LiveGameScreen(
                             state = state,
                             serverOffsetMs = serverOffsetMs,
                             isClockBusy = isClockBusy,
+                            onTimeUpWhistle = { appHaptics.whistleTimeUp() },
                             onTogglePause = { viewModel.togglePauseClock() },
-                            onSelectPeriod = { viewModel.setPeriod(it) },
-                            onAddStoppage = { viewModel.addStoppageMinutes(it) },
+                            onSelectPeriod = {
+                                appHaptics.tick()
+                                viewModel.setPeriod(it)
+                            },
+                            onAddStoppage = {
+                                appHaptics.tick()
+                                viewModel.addStoppageMinutes(it)
+                            },
                             onResetRound = { viewModel.resetRound() },
                             onRequestFinishGame = { showFinishConfirmDialog = true }
                         )
@@ -464,7 +479,9 @@ private fun LiveSyncStatusBadge(
 private fun IsolatedGameTimer(
     score: LiveScore,
     serverOffsetMs: Long,
-    isFinished: Boolean
+    isFinished: Boolean,
+    targetDurationSeconds: Long? = null,
+    onTimeUpWhistle: () -> Unit = {}
 ) {
     val anchorWallMs = remember(score, serverOffsetMs) { System.currentTimeMillis() }
     val anchorMonotonicMs = remember(score, serverOffsetMs) { SystemClock.elapsedRealtime() }
@@ -480,6 +497,28 @@ private fun IsolatedGameTimer(
     }
 
     val isPaused = score.clockStatus.trim().equals(LiveClockStatus.PAUSED, ignoreCase = true)
+    var lastElapsedSeconds by rememberSaveable(score.period, score.roundNumber) {
+        mutableStateOf<Long?>(null)
+    }
+    var whistleFired by rememberSaveable(score.period, score.roundNumber, targetDurationSeconds) {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(elapsedSeconds, targetDurationSeconds, isFinished, isPaused) {
+        val current = elapsedSeconds
+        if (!whistleFired && shouldTriggerTimeUpWhistle(
+                previousSeconds = lastElapsedSeconds,
+                currentSeconds = current,
+                targetDurationSeconds = targetDurationSeconds,
+                isLive = !isFinished,
+                isPaused = isPaused
+            )
+        ) {
+            whistleFired = true
+            onTimeUpWhistle()
+        }
+        lastElapsedSeconds = current
+    }
 
     LaunchedEffect(score, serverOffsetMs, isFinished, isPaused) {
         if (!isFinished && !isPaused) {
@@ -578,6 +617,7 @@ private fun LiveGameHeader(
     state: LiveGameUiState.Success,
     serverOffsetMs: Long,
     isClockBusy: Boolean,
+    onTimeUpWhistle: () -> Unit,
     onTogglePause: () -> Unit,
     onSelectPeriod: (String) -> Unit,
     onAddStoppage: (Int) -> Unit,
@@ -587,6 +627,10 @@ private fun LiveGameHeader(
     val isFinished = state.game.getStatusEnum() == GameStatus.FINISHED
     val isPaused = state.score.clockStatus.trim().equals(LiveClockStatus.PAUSED, ignoreCase = true)
     var showClockControls by rememberSaveable { mutableStateOf(false) }
+    val targetDurationSeconds = remember(state.game.time, state.game.endTime, state.score.stoppageMinutes) {
+        resolveMatchDurationSeconds(state.game.time, state.game.endTime)
+            ?.plus(state.score.stoppageMinutes.coerceAtLeast(0) * 60L)
+    }
 
     Card(
         modifier = Modifier
@@ -607,7 +651,9 @@ private fun LiveGameHeader(
             IsolatedGameTimer(
                 score = state.score,
                 serverOffsetMs = serverOffsetMs,
-                isFinished = isFinished
+                isFinished = isFinished,
+                targetDurationSeconds = targetDurationSeconds,
+                onTimeUpWhistle = onTimeUpWhistle
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -1068,12 +1114,12 @@ private fun LiveGameFAB(
     val expanded by remember {
         derivedStateOf { pagerState.currentPage == 1 }
     }
-    val haptics = LocalHapticFeedback.current
+    val appHaptics = rememberAppHapticFeedback()
 
     ExtendedFloatingActionButton(
         onClick = {
             if (!isSubmitting) {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                appHaptics.dragStart()
                 onClick()
             }
         },
@@ -1125,6 +1171,7 @@ private fun AddEventBottomSheet(
         minute: Int
     ) -> Unit
 ) {
+    val appHaptics = rememberAppHapticFeedback()
     var selectedEventType by remember { mutableStateOf(GameEventType.GOAL) }
     var selectedTeamScore by remember { mutableStateOf(teamScores.firstOrNull()) }
     var selectedPlayer by remember { mutableStateOf<GameConfirmation?>(null) }
@@ -1241,14 +1288,20 @@ private fun AddEventBottomSheet(
                     label = stringResource(R.string.live_game_goal),
                     icon = "⚽",
                     selected = selectedEventType == GameEventType.GOAL,
-                    onClick = { selectedEventType = GameEventType.GOAL },
+                    onClick = {
+                        appHaptics.tick()
+                        selectedEventType = GameEventType.GOAL
+                    },
                     modifier = Modifier.weight(1f)
                 )
                 EventTypeChip(
                     label = stringResource(R.string.live_game_save),
                     icon = "🧤",
                     selected = selectedEventType == GameEventType.SAVE,
-                    onClick = { selectedEventType = GameEventType.SAVE },
+                    onClick = {
+                        appHaptics.tick()
+                        selectedEventType = GameEventType.SAVE
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -1261,21 +1314,30 @@ private fun AddEventBottomSheet(
                     label = stringResource(R.string.live_game_own_goal),
                     icon = "🥅",
                     selected = selectedEventType == GameEventType.OWN_GOAL,
-                    onClick = { selectedEventType = GameEventType.OWN_GOAL },
+                    onClick = {
+                        appHaptics.tick()
+                        selectedEventType = GameEventType.OWN_GOAL
+                    },
                     modifier = Modifier.weight(1f)
                 )
                 EventTypeChip(
                     label = stringResource(R.string.live_game_yellow_card),
                     icon = "🟨",
                     selected = selectedEventType == GameEventType.YELLOW_CARD,
-                    onClick = { selectedEventType = GameEventType.YELLOW_CARD },
+                    onClick = {
+                        appHaptics.tick()
+                        selectedEventType = GameEventType.YELLOW_CARD
+                    },
                     modifier = Modifier.weight(1f)
                 )
                 EventTypeChip(
                     label = stringResource(R.string.live_game_red_card),
                     icon = "🟥",
                     selected = selectedEventType == GameEventType.RED_CARD,
-                    onClick = { selectedEventType = GameEventType.RED_CARD },
+                    onClick = {
+                        appHaptics.tick()
+                        selectedEventType = GameEventType.RED_CARD
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }

@@ -62,6 +62,7 @@ import com.futebadosparcas.ui.games.components.GameChatSection
 import com.futebadosparcas.ui.games.components.GameCommentsSection
 import com.futebadosparcas.ui.games.components.GameVideosSection
 import com.futebadosparcas.ui.adaptive.adaptiveContentWidth
+import com.futebadosparcas.ui.util.rememberAppHapticFeedback
 import com.futebadosparcas.ui.theme.AppDimensions
 import com.futebadosparcas.ui.theme.MatchEventColors
 import com.google.android.gms.location.LocationServices
@@ -90,6 +91,13 @@ fun GameDetailScreen(
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val appHaptics = rememberAppHapticFeedback()
+
+    LaunchedEffect(viewModel, appHaptics) {
+        viewModel.hapticEvents.collect { hapticEvent ->
+            appHaptics.perform(hapticEvent)
+        }
+    }
 
     // Launchers
     val locationPermissionLauncher = rememberLauncherForActivityResult(
@@ -373,6 +381,7 @@ fun GameDetailContent(
     var playerPendingRemoval by remember { mutableStateOf<GameConfirmation?>(null) }
 
     val waitlistState = state.waitlistState
+    val appHaptics = rememberAppHapticFeedback()
 
     if (showCancelDialog) {
         AlertDialog(
@@ -535,7 +544,7 @@ fun GameDetailContent(
             contentPadding = PaddingValues(bottom = if (canTogglePresence) 96.dp else 24.dp)
         ) {
             // Header
-            item {
+            item(key = "header", contentType = "game_header") {
                 Column {
                     GameHeaderSection(
                         game = state.game,
@@ -559,7 +568,7 @@ fun GameDetailContent(
 
             // Live Match Section
             if (state.game.status == "LIVE" || state.game.status == "FINISHED") {
-                item {
+                item(key = "live_match", contentType = "live_match") {
                     LiveMatchSection(
                         state = state,
                         onAddEvent = { onNavigateToLiveGame() },
@@ -570,7 +579,7 @@ fun GameDetailContent(
             }
 
             resolveGameDetailVotingPresentation(state.game.status, state.hasVoted)?.let { presentation ->
-                item {
+                item(key = "post_game_voting", contentType = "voting_card") {
                     PostGameVotingCard(
                         presentation = presentation,
                         onVoteClick = onNavigateToMvpVote
@@ -580,14 +589,14 @@ fun GameDetailContent(
 
             // Teams Section
             if (state.teams.isNotEmpty()) {
-                item {
+                item(key = "teams_header", contentType = "section_header") {
                     Text(
                         stringResource(R.string.teams),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(16.dp)
                     )
                 }
-                items(state.teams, key = { it.id }) { team ->
+                items(state.teams, key = { it.id }, contentType = { "team" }) { team ->
                     TeamCard(
                         team = team,
                         players = state.confirmations.filter { it.userId in team.playerIds },
@@ -602,7 +611,7 @@ fun GameDetailContent(
             }
 
             // Confirmations Section
-            item {
+            item(key = "confirmations_header", contentType = "section_header") {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -615,7 +624,7 @@ fun GameDetailContent(
 
             // Lista de espera (Issue #1136): renderiza secao com estado vindo do VM.
             // O componente decide internamente se exibe (jogo cheio + canConfirm, ou lista nao vazia).
-            item {
+            item(key = "waitlist", contentType = "waitlist") {
                 val confirmedCount = state.confirmations.count { it.status == "CONFIRMED" }
                 val gameFull = confirmedCount >= state.game.maxPlayers
                 val canConfirm = !state.isUserConfirmed && !state.isUserPending && state.currentUserId != null
@@ -631,7 +640,11 @@ fun GameDetailContent(
                 )
             }
 
-            items(state.confirmations, key = { it.userId }) { confirmation ->
+            items(
+                items = state.confirmations,
+                key = { it.userId.ifBlank { it.id } },
+                contentType = { "confirmation" }
+            ) { confirmation ->
                 ConfirmationCard(
                     confirmation = confirmation,
                     isOwner = state.canManageGame,
@@ -645,14 +658,18 @@ fun GameDetailContent(
                     isRemoving = confirmation.userId in state.removingPlayerIds,
                     isPresenceSubmitting = state.isPresenceSubmitting,
                     onAcceptClick = {
+                        appHaptics.tick()
                         showPositionDialog = true
                     },
-                    onDeclineClick = { viewModel.declineInvitation(gameId) }
+                    onDeclineClick = {
+                        appHaptics.tick()
+                        viewModel.declineInvitation(gameId)
+                    }
                 )
             }
 
             // Issue #3230: Chat em tempo real por jogo (épico #3240)
-            item {
+            item(key = "game_social", contentType = "game_social") {
                 val now = System.currentTimeMillis()
                 val gameTs = state.game.dateTimeRaw
                 val isChatArchived = gameTs > 0 && (now - gameTs) > 7 * 24 * 60 * 60 * 1000L
@@ -688,6 +705,7 @@ fun GameDetailContent(
             Box(modifier = Modifier.align(Alignment.BottomCenter)) {
                 Button(
                     onClick = {
+                        appHaptics.tick()
                         if (state.isUserConfirmed) {
                             showCancelPresenceDialog = true
                         } else {
